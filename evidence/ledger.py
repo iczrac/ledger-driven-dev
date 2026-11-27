@@ -126,9 +126,9 @@ def build(ledger_path: Path, report_path: Path, root: Path) -> dict:
 
     - 证据路径规范化后按 root 解析，剥掉 ``./`` 前缀；
     - ``sources[].sha256`` 是取数当刻的文件字节摘要；
-    - ``capabilities[].evidence[].sha256`` 是「记录时的摘要」：优先取报告
-      ``evidence_binding.inputs`` 里该路径的摘要（报告跑测试那一刻），报告未绑定
-      时退回当前文件摘要；
+    - ``capabilities[].evidence[].sha256`` 只记录报告绑定过的摘要（报告跑测试
+      那一刻）；报告未绑定时为 null——这是「只有路径无摘要」的事实，绝不拿
+      当前文件摘要伪造；
     - 新鲜度逐条判定：文件缺失、报告摘要与当前不符、L4 记录 ``source_digest``
       与报告锚点不符，任一命中即为过期。
     """
@@ -192,7 +192,9 @@ def build(ledger_path: Path, report_path: Path, root: Path) -> dict:
             kind = KIND_MAP.get(str(raw_kind).lower(), "doc")
             for raw_path in paths or []:
                 path, current, exists = register(raw_path)
-                recorded = report_inputs.get(path, current)
+                # 记录时摘要只认报告绑定。未绑定路径不填当前文件摘要，
+                # 否则「只有路径、无摘要绑定」会被误读成「有摘要且匹配」。
+                recorded = report_inputs.get(path)
                 fresh = exists
                 if exists:
                     bound = report_inputs.get(path)
@@ -482,4 +484,5 @@ evidence-ledger/1
                              evidence_fresh, missing[]}}
   summary: {capabilities, sources, stale, missing}
   kind 取值: impl|unit_test|test_record|contract|doc（主账本 governance 映射为 doc）
+  evidence.sha256 为 null 表示报告未绑定该路径（只有路径、无内容摘要绑定）
 """

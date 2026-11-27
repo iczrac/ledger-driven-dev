@@ -125,6 +125,20 @@ class LedgerTest(unittest.TestCase):
         self.assertFalse(source["report_bound"])
         self.assertTrue(source["exists"])
 
+    def test_unbound_evidence_has_no_fabricated_digest(self) -> None:
+        """未绑定证据不能填当前文件摘要，否则「仅路径」会被误读成「有摘要且匹配」。"""
+        items = {item["path"]: item for item in self.graph["capabilities"][CODE]["evidence"]}
+        self.assertIsNotNone(items["src/demo.py"]["sha256"])
+        self.assertIsNotNone(items["src/test_demo.py"]["sha256"])
+        self.assertIsNone(items["governance/demo.json"]["sha256"])
+        record_path = f"docs/test_records/{CODE}_TEST_RECORD.md"
+        self.assertIsNone(items[record_path]["sha256"])
+        # 报告锚点仍在 sources 里，事实不丢
+        self.assertEqual(
+            self.graph["sources"][record_path]["record_source_digest"],
+            "0123456789abcdef",
+        )
+
     def test_diff_catches_digest_and_freshness_change(self) -> None:
         before = self.graph
         (self.root / "src" / "demo.py").write_text("value = 2\n", encoding="utf-8")
@@ -183,7 +197,26 @@ class LedgerTest(unittest.TestCase):
         self.assertIn("[有]", text)
         self.assertIn("第 3 级", text)
         self.assertNotIn(CODE, text.splitlines()[0])  # 主标签是中文名，不是能力码
-        self.assertIn("复算", text)
+        self.assertIn("无法独立核对", text)
+
+    def test_explain_distinguishes_digest_states(self) -> None:
+        text = explain_graph(self.graph, CODE)
+        self.assertIn("有摘要且匹配 2", text)
+        self.assertIn("摘要不符 0", text)
+        self.assertIn("仅路径 2", text)
+        self.assertIn("缺失 0", text)
+        self.assertIn("[有]", text)
+        self.assertIn("[仅路径]", text)
+        self.assertIn("记录锚定报告摘要 0123456789abcdef", text)
+        self.assertIn("没有内容摘要绑定", text)
+
+        # 全部有摘要时，结论应回到「可复算」，不残留「仅路径」提示
+        all_bound = json.loads(json.dumps(self.graph))
+        for item in all_bound["capabilities"][CODE]["evidence"]:
+            item["sha256"] = "0" * 64
+        fully_bound = explain_graph(all_bound, CODE)
+        self.assertIn("可以随时复算", fully_bound)
+        self.assertNotIn("[仅路径]", fully_bound)  # 统计行列出「仅路径 0」是正常的
 
     def test_explain_marks_missing_and_stale(self) -> None:
         (self.root / "src" / "demo.py").write_text("value = 2\n", encoding="utf-8")

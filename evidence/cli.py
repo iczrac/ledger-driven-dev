@@ -37,7 +37,8 @@ def _dump(data: dict) -> str:
 def explain_graph(graph: dict, cap_code: str) -> str:
     """把某能力的证据链讲给不懂技术的人听。
 
-    主标签是人类可读的名称，不拿能力码当主标签；每条证据标「有 / 缺 / 过期」。
+    主标签是人类可读的名称，不拿能力码当主标签；每条证据标四态之一：
+    「有摘要且匹配 / 摘要不符（过期）/ 仅路径无摘要 / 缺失」。
     """
     capabilities = graph.get("capabilities") or {}
     cap = capabilities.get(cap_code)
@@ -51,33 +52,47 @@ def explain_graph(graph: dict, cap_code: str) -> str:
 
     sources = graph.get("sources") or {}
     evidence = cap.get("evidence") or []
-    counts = {"有": 0, "缺": 0, "过期": 0}
+    counts = {"有": 0, "过期": 0, "仅路径": 0, "缺": 0}
     lines: list[str] = []
     for item in evidence:
         path = item.get("path", "")
         source = sources.get(path) if isinstance(sources, dict) else None
         if not isinstance(source, dict) or not source.get("exists"):
             status = "缺"
+        elif item.get("sha256") is None:
+            status = "仅路径"
         elif item.get("fresh") is False:
             status = "过期"
         else:
             status = "有"
         counts[status] += 1
         label = KIND_LABEL.get(item.get("kind"), str(item.get("kind", "其他证据")))
-        lines.append(f"  [{status}] {label}：{path}")
+        detail = ""
+        if status == "仅路径":
+            anchor = source.get("record_source_digest")
+            if anchor:
+                detail = f"（记录锚定报告摘要 {anchor}，本文件无独立摘要绑定）"
+        lines.append(f"  [{status}] {label}：{path}{detail}")
 
     reasons: list[str] = []
-    if counts["缺"]:
-        reasons.append("有证据文件找不到，判定无法完整复算。")
     if counts["过期"]:
         reasons.append("有证据的内容摘要和记录时不一样，需要重新取证。")
+    if counts["仅路径"]:
+        reasons.append(
+            f"{counts['仅路径']} 条证据只有路径、没有内容摘要绑定，无法独立核对；"
+            "这些判定依赖报告整体绑定。"
+        )
+    if counts["缺"]:
+        reasons.append("有证据文件找不到，判定无法完整复算。")
     if not reasons:
         reasons.append("证据齐全、摘要一致，这次判定可以随时复算。")
 
     head = [
         str(name),
         f"成熟度：第 {level} 级 · {tier_cn}",
-        f"证据链：共 {len(evidence)} 条（有 {counts['有']} / 缺 {counts['缺']} / 过期 {counts['过期']}）",
+        f"证据链：共 {len(evidence)} 条"
+        f"（有摘要且匹配 {counts['有']} / 摘要不符 {counts['过期']} / "
+        f"仅路径 {counts['仅路径']} / 缺失 {counts['缺']}）",
         "",
     ]
     return "\n".join(head + lines + [""] + reasons) + "\n"
