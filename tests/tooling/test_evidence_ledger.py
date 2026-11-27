@@ -1,5 +1,6 @@
 """证据账本定向测试：小账本 + 小报告 + 假证据文件，不碰真实治理产物。"""
 from __future__ import annotations
+MODULE_ID = "tooling"
 
 import hashlib
 import json

@@ -1,8 +1,8 @@
 """规划清单（planner）的单元测试。
 
-跑法（在仓库根目录）::
+跑法（随全量门禁 stage_tests 一同运行，也可定向）::
 
-    python3 -m unittest discover -s planner/tests -v
+    python3 -m unittest discover -s tests/tooling -v
 
 覆盖：
 * 匹配：命中中文名 / 命中路径 / 命中模块名，各断言 reasons；
@@ -13,6 +13,7 @@
 * 空图 / 空证据不崩。
 """
 from __future__ import annotations
+MODULE_ID = "tooling"
 
 import json
 import re

@@ -149,6 +149,27 @@
           "depends_on": [],
           "impl": [],
           "tests": []
+        },
+        {
+          "name": "规划入口（一句人话 → 执行清单）",
+          "domain": "PLAN",
+          "impl": ["planner/plan.py", "planner/match.py", "planner/cli.py"],
+          "tests": ["tests/tooling/test_planner_plan.py"],
+          "test_records": ["docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md"]
+        },
+        {
+          "name": "架构图纸引擎（四层图 / 影响传导 / 解析模板）",
+          "domain": "BLUEPRINT",
+          "impl": ["blueprint/graph.py", "blueprint/render.py", "blueprint/template.py", "blueprint/cli.py"],
+          "tests": ["tests/tooling/test_blueprint_graph.py"],
+          "test_records": ["docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md"]
+        },
+        {
+          "name": "证据账本（原始依据层 / 过期检测）",
+          "domain": "EVIDENCE",
+          "impl": ["evidence/ledger.py", "evidence/cli.py"],
+          "tests": ["tests/tooling/test_evidence_ledger.py"],
+          "test_records": ["docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md"]
         }
       ]
     }

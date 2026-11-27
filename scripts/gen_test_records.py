@@ -41,9 +41,34 @@ registry**（只读核对），所以声明要单独用 ``--update-registry`` �
 ----
 1. 零第三方依赖（只用标准库）；
 2. **不放宽 L4 判定规则**：本脚本只补真实证据 + 补声明，判定逻辑一字不改；
-3. 不臆造证据：报告里没有通过用例 → 不出记录（并明确报出来）；
+3. 不臆造证据：该能力声明的测试在报告里没有全部通过 → 该能力不出记录
+   （并明确报出来）；
 4. 生成与核对是同一个纯函数（报告字节 + registry 声明 → 记录正文），
    所以「重跑 diff 为空」是可复算的幂等证明，而不是口头承诺。
+
+派生闸门：全局 overall → 能力粒度（v2.x 死锁修复）
+--------------------------------------------------
+**旧闸门（错）**：``load_report()`` 看到 ``overall != "pass"`` 就整体拒绝派生。
+**新闸门（对）**：全局 ``overall`` 只作留痕，派生闸门下沉到**能力粒度**——
+某个 cap 声明的 ``tests`` 在报告里**全部存在且 status=pass** 才派生它的记录。
+
+为什么旧闸门是死锁（2026-11-28 实测）
+    源码变了（新增测试文件） → 旧 L4 记录的 ``source_digest`` 与新报告失配
+    → 第 32 条护栏 ``test_record_evidence_valid`` FAIL
+    → 该护栏被 ``tests/meta/test_spec_gate.py`` 间接调用（真的跑 verify_ledger
+      做行为负向证明） → 报告 ``overall='fail'``
+    → ``gen_test_records.py`` 守卫拒绝派生 → **记录永远更新不了**
+    → 回到第一步。整体永远 fail，证据永远刷新不了。
+
+新闸门是**更严格**而不是放宽：
+    - 别的能力/别的模块红 → 不再阻塞本能力的证据派生；
+    - 但本能力自己的测试红 → 该能力**一个记录都不出**（fail-closed），
+      且被跳过的能力会在汇总里点名「跳过 X：其声明的测试 N 个未通过」；
+    - 报告里完全没有该能力声明的测试文件 → 同样跳过（fail-closed）。
+
+被跳过的能力**不删旧记录、不撤 registry 声明**：跳过只表示「这次不刷新」，
+删掉会让证据凭空消失（旧记录还在盘上却没人认领）。旧记录摘要失配会被
+第 32 条护栏判 fail —— 那正是应该被看见的失败，不是被藏起来的失败。
 
 文件命名与「声明优先」
 ----------------------
@@ -108,17 +133,31 @@ def parse_report_time(raw: str) -> datetime:
 
 
 def load_report(path: Path) -> tuple[dict, str]:
-    """读测试报告与其文件摘要。返回 (报告, 报告文件 sha256)。"""
+    """读测试报告与其文件摘要。返回 (报告, 报告文件 sha256)。
+
+    **不再**用全局 ``overall`` 做硬闸门：``overall`` 反映的是「整个仓的测试
+    是否全绿」，而 L4 证据只依赖**该能力自己声明的那几个测试**。用全局闸门
+    会形成死锁闭环（别的模块红 → 整体 fail → 记录派生不了 → 旧记录失配 →
+    护栏红 → 更容易整体 fail → 永远 fail）。闸门下沉到能力粒度，见
+    ``_cap_tests_pass``；本函数只负责「报告可读 + schema 合法」。
+    """
     if not path.is_file():
         raise SystemExit(f"测试报告不存在：{path}")
     raw = path.read_bytes()
     report = json.loads(raw.decode("utf-8"))
     if report.get("schema") != REPORT_SCHEMA:
         raise SystemExit(f"测试报告 schema 不是 {REPORT_SCHEMA}：{report.get('schema')!r}")
-    if report.get("overall") != "pass":
-        raise SystemExit(f"测试报告整体未通过（overall={report.get('overall')!r}），"
-                         "不得据此派生 L4 证据")
     return report, sha256_bytes(raw)
+
+
+def report_warnings(report: dict) -> list[str]:
+    """报告级警告（只留痕，不阻断派生）。"""
+    overall = str(report.get("overall") or "")
+    if overall == "pass":
+        return []
+    return [f"测试报告整体未通过（overall={overall!r}）：全局 overall 只作留痕，"
+            "派生闸门已下沉到能力粒度——只有该能力声明的测试全部通过的 cap "
+            "才派生证据，失败的 cap 会被逐个点名跳过"]
 
 
 def report_source_digest(report: dict) -> str | None:
@@ -135,38 +174,73 @@ def report_source_digest(report: dict) -> str | None:
     return value or None
 
 
-def passed_cases_by_file(report: dict) -> dict[str, list[str]]:
-    """按测试文件归集**状态为 pass** 的真实用例名（按报告原序，稳定可复算）。"""
-    out: dict[str, list[str]] = {}
-    for case in report.get("cases") or []:
-        if not isinstance(case, dict):
-            continue
-        if str(case.get("status")) != "pass":
-            continue
-        path = str(case.get("file") or "")
-        cid = str(case.get("id") or "")
-        if not path or not cid:
-            continue
-        out.setdefault(path, []).append(cid)
-    return out
-
-
-def case_counts_by_file(report: dict) -> dict[str, dict[str, int]]:
-    """按测试文件统计各状态用例数（用于覆盖明细表）。"""
-    out: dict[str, dict[str, int]] = {}
+def group_cases_by_file(report: dict) -> dict[str, list[dict]]:
+    """按测试文件归集报告里的**全部**用例（不分状态），按报告原序。"""
+    out: dict[str, list[dict]] = {}
     for case in report.get("cases") or []:
         if not isinstance(case, dict):
             continue
         path = str(case.get("file") or "")
         if not path:
             continue
-        bucket = out.setdefault(path, {"total": 0, "pass": 0, "not_pass": 0})
-        bucket["total"] += 1
-        if str(case.get("status")) == "pass":
-            bucket["pass"] += 1
-        else:
-            bucket["not_pass"] += 1
+        out.setdefault(path, []).append(case)
     return out
+
+
+def passed_cases_by_file(report: dict) -> dict[str, list[str]]:
+    """按测试文件归集**状态为 pass** 的真实用例名（按报告原序，稳定可复算）。"""
+    out: dict[str, list[str]] = {}
+    for path, cases in group_cases_by_file(report).items():
+        ids = [str(case.get("id") or "") for case in cases
+               if str(case.get("status")) == "pass" and str(case.get("id") or "")]
+        if ids:
+            out[path] = ids
+    return out
+
+
+def case_counts_by_file(report: dict) -> dict[str, dict[str, int]]:
+    """按测试文件统计各状态用例数（用于覆盖明细表）。"""
+    out: dict[str, dict[str, int]] = {}
+    for path, cases in group_cases_by_file(report).items():
+        passed = sum(1 for case in cases if str(case.get("status")) == "pass")
+        out[path] = {"total": len(cases), "pass": passed,
+                     "not_pass": len(cases) - passed}
+    return out
+
+
+def _cap_tests_pass(cap: dict, report: dict) -> tuple[bool, list[str]]:
+    """该能力声明的测试在报告里是否**全部存在且 status=pass**（fail-closed）。
+
+    返回 ``(是否可派生, 原因列表)``。原因列表非空即**只跳过这一个能力**：
+    别的能力/别的模块红不该阻塞本能力的证据派生；但本能力自己的测试红，
+    就一个记录都不出。
+
+    判定口径（逐条 fail-closed）：
+      - 声明的测试文件在报告里**一个用例都没有** → 不可派生；
+      - 声明的测试文件里有任何一个用例 status != pass → 不可派生；
+      - 全部存在且 status == pass → 可派生。
+    """
+    cases_by_file = group_cases_by_file(report)
+    details: list[str] = []
+    not_pass = 0
+    for path in cap["tests"]:
+        cases = cases_by_file.get(path) or []
+        if not cases:
+            details.append(f"{path}：报告中无该文件的用例")
+            continue
+        bad = [case for case in cases if str(case.get("status")) != "pass"]
+        if bad:
+            not_pass += len(bad)
+            ids = ", ".join(str(case.get("id") or "?") for case in bad[:5])
+            more = "…" if len(bad) > 5 else ""
+            details.append(f"{path}：{len(bad)} 个用例未通过（{ids}{more}）")
+    if not details:
+        return True, []
+    if not_pass:
+        head = f"其声明的测试有 {not_pass} 个未通过，不出记录"
+    else:
+        head = "声明的测试文件在报告里没有任何用例，不出记录（不臆造证据）"
+    return False, [head] + details
 
 
 # --------------------------------------------------------------- registry 展开
@@ -404,6 +478,7 @@ def build_plan(root: Path, registry_path: Path, report_path: Path) -> dict:
         "source_digest": report_source_digest(report),
         "generated_at": generated.isoformat(),
         "generated_at_raw": str(report.get("generated_at")),
+        "overall": str(report.get("overall") or ""),
     }
     cases_by_file = passed_cases_by_file(report)
     counts_by_file = case_counts_by_file(report)
@@ -425,33 +500,52 @@ def build_plan(root: Path, registry_path: Path, report_path: Path) -> dict:
         if not cap["tests"]:
             entry["has_record"] = False
             entry["cases"] = []
-            skipped.append({"code": cap["code"],
-                            "reason": "未声明 tests（缺的是 L1/L2 证据，不是测试记录）"})
+            skipped.append({"code": cap["code"], "name": cap["name"],
+                            "reason": "未声明 tests（缺的是 L1/L2 证据，不是测试记录）",
+                            "details": ["未声明 tests"],
+                            "keeps_old_record": bool(cap["declared_records"])})
+            plan.append(entry)
+            continue
+        # 能力粒度闸门（fail-closed）：该能力声明的测试必须在报告里全部 pass。
+        # 不通过 → 只跳过这**一个**能力，其他能力照常派生。
+        ok, reasons = _cap_tests_pass(cap, report)
+        if not ok:
+            entry["has_record"] = False
+            entry["cases"] = []
+            entry["skip_reasons"] = reasons
+            skipped.append({"code": cap["code"], "name": cap["name"],
+                            "reason": "；".join(reasons),
+                            "details": reasons,
+                            "keeps_old_record": bool(cap["declared_records"])})
             plan.append(entry)
             continue
         cases = []
         for path in cap["tests"]:
             cases.extend(cases_by_file.get(path, []))
-        if not cases:
-            entry["has_record"] = False
-            entry["cases"] = []
-            skipped.append({"code": cap["code"],
-                            "reason": "声明的测试文件在报告里没有任何通过用例，不出记录（不臆造证据）"})
-            plan.append(entry)
-            continue
         entry["has_record"] = True
         entry["cases"] = cases
         entry["content"] = render_record(cap, cases_by_file, counts_by_file,
                                          report_meta, report_rel)
         plan.append(entry)
     return {"plan": plan, "skipped": skipped,
-            "report_meta": report_meta, "report_rel": report_rel}
+            "report_meta": report_meta, "report_rel": report_rel,
+            "warnings": report_warnings(report)}
 
 
 def registry_declarations(plan: list[dict]) -> dict[str, list[str]]:
-    """每个 cap 的 test_records 声明（无记录者声明为空列表 = 明确不声明）。"""
-    return {item["code"]: ([item["rel_path"]] if item["has_record"] else [])
-            for item in plan}
+    """每个 cap 的 test_records 声明。
+
+    派生出记录的 cap → 声明它自己的记录路径；
+    被跳过的 cap → **保留既有声明**：跳过只表示「这次不刷新」，不是「证据作废」。
+    撤声明会让证据凭空消失（旧记录还在盘上却没人认领），所以跳过只跳生成。
+    """
+    out: dict[str, list[str]] = {}
+    for item in plan:
+        if item["has_record"]:
+            out[item["code"]] = [item["rel_path"]]
+        else:
+            out[item["code"]] = list(item["declared_records"])
+    return out
 
 
 def _resolve_under_root(root: Path, raw: str | None, default: str) -> Path:
@@ -500,10 +594,17 @@ def run(args: argparse.Namespace) -> int:
             if actual != item["content"]:
                 problems.append(f"记录与证据不一致（需重跑生成器）：{item['rel_path']}")
         out_dirs = {item["path"].parent for item in plan if item["has_record"]}
+        out_dirs |= {item["path"].parent for item in plan
+                     if not item["has_record"] and item["declared_records"]}
         for out_dir in out_dirs:
             if not out_dir.is_dir():
                 continue
             expected = {item["path"].name for item in plan if item["has_record"]}
+            # 被跳过的 cap 保留既有声明与既有记录文件：跳过只是「这次不刷新」，
+            # 不是「记录作废」。把它算成「多余」等于凭空判死一份证据。
+            for item in plan:
+                if not item["has_record"]:
+                    expected.update(Path(p).name for p in item["declared_records"])
             for extra in sorted(out_dir.glob("*" + RECORD_SUFFIX)):
                 if extra.name not in expected:
                     problems.append(f"多余记录文件（没有任何能力点声明它）：{extra.name}")
@@ -540,12 +641,14 @@ def run(args: argparse.Namespace) -> int:
         "schema": "ledger-test-records/1",
         "mode": "check" if args.check else "generate",
         "report": built["report_rel"],
+        "report_overall": built["report_meta"].get("overall"),
         "source_sha256": built["report_meta"]["sha256"],
         "source_digest": built["report_meta"].get("source_digest"),
         "generated_at": built["report_meta"]["generated_at"],
         "records": len(records),
         "changed": changed,
         "registry_notes": registry_notes,
+        "warnings": built["warnings"],
         "skipped": skipped,
         "problems": problems,
         "records_detail": [
@@ -560,6 +663,8 @@ def run(args: argparse.Namespace) -> int:
         mode = "核对" if args.check else "生成"
         print(f"{mode} {len(records)} 份 L4 测试记录 · 证据 {built['report_rel']} "
               f"· sha256 {built['report_meta']['sha256'][:16]}")
+        for warning in built["warnings"]:
+            print(f"  [警告] {warning}")
         if changed:
             print("  变更：")
             for path in changed:
@@ -568,6 +673,8 @@ def run(args: argparse.Namespace) -> int:
             print("  变更：无（幂等：重跑不产生 diff）")
         for item in skipped:
             print(f"  跳过 {item['code']}：{item['reason']}")
+            if item.get("keeps_old_record"):
+                print("    （既有记录保留不删、不撤声明；摘要失配由第 32 条护栏判 fail）")
         for problem in problems:
             print(f"  [不一致] {problem}")
 

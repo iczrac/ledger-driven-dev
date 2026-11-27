@@ -14,7 +14,10 @@ L4 的判定规则是「docs/test_records/ 有测试记录」。只看路径存�
 3. 缺证据不出记录：报告里没有通过用例 → 明确不出记录，不假装覆盖；
 4. 篡改被 `--check` 拦下：手改记录 → exit 1 且点名该文件；
 5. registry 声明同步：`--update-registry` 外科式改写，不重排；
-6. **产出端与校验端同源**：生成器产的记录必须让第 32 条判据判 pass。
+6. **产出端与校验端同源**：生成器产的记录必须让第 32 条判据判 pass；
+7. **派生闸门下沉到能力粒度**（v2.x 死锁修复）：全局 ``overall`` 不再是
+   派生闸门，闸门是「该能力声明的 tests 在报告里全部 pass」——
+   别的模块红不阻塞本能力，本能力红只跳过本能力。
 """
 MODULE_ID = "core"
 
@@ -34,6 +37,10 @@ GENERATOR = ROOT / "scripts" / "gen_test_records.py"
 RECORD_SUFFIX = "_TEST_RECORD.md"
 CAP_CODE = "APP.CORE.ORDER.01"
 RECORD_REL = f"docs/test_records/{CAP_CODE}{RECORD_SUFFIX}"
+CAP2_CODE = "APP.CORE.BETA.02"
+RECORD2_REL = f"docs/test_records/{CAP2_CODE}{RECORD_SUFFIX}"
+ALPHA_TEST = "tests/unit/test_alpha.py"
+BETA_TEST = "tests/unit/test_beta.py"
 REPORT_TIME = "2026-11-27 01:35 HKT"
 
 
@@ -49,13 +56,16 @@ G = _load("gen_test_records", GENERATOR)
 V = _load("template_verify_ledger", ROOT / "templates" / "verify_ledger.py")
 
 PASS_CASES = [
-    {"id": "mod_alpha.TestAlpha.test_ok", "file": "tests/unit/test_alpha.py",
+    {"id": "mod_alpha.TestAlpha.test_ok", "file": ALPHA_TEST,
      "status": "pass"},
-    {"id": "mod_alpha.TestAlpha.test_other", "file": "tests/unit/test_alpha.py",
+    {"id": "mod_alpha.TestAlpha.test_other", "file": ALPHA_TEST,
      "status": "pass"},
 ]
-FAIL_CASE = {"id": "mod_beta.TestBeta.test_broken", "file": "tests/unit/test_beta.py",
+FAIL_CASE = {"id": "mod_beta.TestBeta.test_broken", "file": BETA_TEST,
              "status": "fail"}
+# 同一个文件里用例红：用来证明「闸门是能力粒度，不是文件粒度」。
+FAIL_ALPHA_CASE = {"id": "mod_alpha.TestAlpha.test_ok", "file": ALPHA_TEST,
+                   "status": "fail"}
 
 
 class GenTestRecordsTest(unittest.TestCase):
@@ -68,6 +78,8 @@ class GenTestRecordsTest(unittest.TestCase):
         (self.tmp / "tests" / "unit").mkdir(parents=True)
         (self.tmp / "tests" / "unit" / "test_alpha.py").write_text(
             "def test_ok():\n    assert 1\n", encoding="utf-8")
+        (self.tmp / "tests" / "unit" / "test_beta.py").write_text(
+            "def test_broken():\n    assert 0\n", encoding="utf-8")
         self.registry = self.tmp / "governance" / "registry.json"
         self.report = self.tmp / "governance" / "test_report.json"
         self._write_registry()
@@ -75,7 +87,11 @@ class GenTestRecordsTest(unittest.TestCase):
 
     # ------------------------------------------------------------ 夹具
 
-    def _write_registry(self, tests=("tests/unit/test_alpha.py",)):
+    def _write_registry(self, tests=(ALPHA_TEST,), extra_caps=None):
+        caps = [{"name": "订单", "domain": "ORDER",
+                 "impl": ["src/domain/order.py"],
+                 "tests": list(tests)}]
+        caps.extend(extra_caps or [])
         reg = {
             "project": {
                 "code": "APP", "name": "App", "root": ".", "governance_gate": False,
@@ -85,9 +101,7 @@ class GenTestRecordsTest(unittest.TestCase):
             },
             "modules": [{
                 "code": "CORE", "name": "核心", "src": ["src/"],
-                "caps": [{"name": "订单", "domain": "ORDER",
-                          "impl": ["src/domain/order.py"],
-                          "tests": list(tests)}],
+                "caps": caps,
             }],
         }
         self.registry.write_text(json.dumps(reg, ensure_ascii=False, indent=2),
@@ -307,15 +321,101 @@ class GenTestRecordsTest(unittest.TestCase):
         self.assertEqual(status, "fail", detail)
         self.assertIn("source_sha256", detail)
 
-    # ------------------------------------------------------------ 7 不从坏报告派生
+    # ------------------------------------------------------------ 7 派生闸门：能力粒度（v2.x 死锁修复）
 
-    def test_refuses_to_derive_from_failing_report(self):
-        """报告整体未通过 → 拒绝派生（不得据此产出 L4 证据）。"""
+    def test_overall_fail_still_derives_cap_whose_tests_pass(self):
+        """报告 overall=fail 但**该能力自己**的测试全过 → 仍能派生它的记录。
+
+        这条钉的是死锁修复的核心：旧闸门用全局 overall 拦派生，于是
+        「别的模块红 → 整体 fail → 记录派生不了 → 旧记录失配 → 护栏红 →
+        更容易整体 fail」永远闭环。现在闸门下沉到能力粒度：别的模块红
+        不阻塞本能力的证据；整体未通过只留痕。
+        """
         self._write_report(overall="fail")
+        r = self._cli("--json")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(self._record_path().is_file(),
+                        "该能力的测试全过，却被别的模块的失败挡住了")
+        data = json.loads(r.stdout)
+        self.assertEqual(data["report_overall"], "fail")
+        self.assertTrue(data["warnings"], "整体未通过必须留痕（不能静默吞掉）")
+        self.assertIn("overall='fail'", data["warnings"][0])
+        skipped_codes = [s["code"] for s in data["skipped"]]
+        self.assertNotIn(CAP_CODE, skipped_codes)
+
+    def test_failing_declared_test_skips_only_that_cap(self):
+        """overall=pass 但该能力声明的某个测试 fail → **只**跳过该能力。
+
+        其他能力照常派生：证据闸门是能力粒度，不是全仓粒度。
+        """
+        self._write_registry(
+            tests=(ALPHA_TEST,),
+            extra_caps=[{"name": "beta", "domain": "BETA",
+                         "impl": ["src/domain/beta.py"],
+                         "tests": [BETA_TEST]}])
+        self._write_report(cases=PASS_CASES + [FAIL_CASE])
+        r = self._cli("--json")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        # alpha：自己的测试全过 → 正常派生
+        self.assertTrue(self._record_path().is_file(), "alpha 应正常派生")
+        # beta：自己的测试红 → 跳过，且不产出记录
+        self.assertFalse((self.tmp / RECORD2_REL).exists(), "beta 不该出记录")
+        data = json.loads(r.stdout)
+        skipped = {s["code"]: s for s in data["skipped"]}
+        self.assertIn(CAP2_CODE, skipped, "被跳过的能力必须在汇总里点名")
+        self.assertIn("1 个用例未通过", skipped[CAP2_CODE]["reason"])
+        self.assertIn("mod_beta.TestBeta.test_broken", skipped[CAP2_CODE]["reason"])
+        derived = [d["code"] for d in data["records_detail"]]
+        self.assertIn(CAP_CODE, derived)
+
+    def test_cap_missing_from_report_is_skipped(self):
+        """报告里完全没有该能力声明的测试文件 → 跳过（fail-closed）。"""
+        self._write_report(cases=[])
+        r = self._cli("--json")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(self._record_path().exists(), "报告里没有用例却出了记录")
+        data = json.loads(r.stdout)
+        skipped = {s["code"]: s for s in data["skipped"]}
+        self.assertIn(CAP_CODE, skipped)
+        self.assertIn("报告中无该文件的用例", skipped[CAP_CODE]["reason"])
+
+    def test_skipped_caps_are_visible_in_summary(self):
+        """被跳过的能力在**文本输出**与 **JSON 汇总**里都要看得见。"""
+        self._write_report(cases=[FAIL_CASE])
+        self._write_registry(tests=(BETA_TEST,))
         r = self._cli()
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("整体未通过", r.stdout + r.stderr)
-        self.assertFalse(self._record_path().exists())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("跳过", r.stdout)
+        self.assertIn(CAP_CODE, r.stdout)
+        self.assertIn("不出记录", r.stdout)
+        rj = self._cli("--json")
+        data = json.loads(rj.stdout)
+        self.assertTrue(any(s["code"] == CAP_CODE for s in data["skipped"]),
+                        "JSON 汇总里看不到被跳过的能力")
+
+    def test_skipped_cap_keeps_old_record_and_declaration(self):
+        """被跳过的能力**不删旧记录、不撤声明**——跳过只是「这次不刷新」。
+
+        删掉会让证据凭空消失（旧记录还在盘上却没人认领）；旧记录摘要失配
+        由第 32 条护栏判 fail，那才是该被看见的失败。
+        """
+        self.assertEqual(self._cli().returncode, 0)
+        self.assertEqual(self._cli("--update-registry").returncode, 0)
+        original = self._record_path().read_text(encoding="utf-8")
+        # 现在让该能力自己的测试红 → 该能力被跳过
+        self._write_report(cases=[FAIL_ALPHA_CASE])
+        r = self._cli()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(self._record_path().is_file(), "旧记录被删了（证据凭空消失）")
+        self.assertEqual(self._record_path().read_text(encoding="utf-8"), original)
+        reg = json.loads(self.registry.read_text(encoding="utf-8"))
+        self.assertEqual(reg["modules"][0]["caps"][0]["test_records"], [RECORD_REL],
+                         "被跳过就撤声明 = 证据凭空消失")
+        # 被跳过的能力，其既有记录不该被判成「多余记录文件」
+        chk = self._cli("--check")
+        self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
+
+    # ------------------------------------------------------------ 8 无报告不派生
 
     def test_refuses_when_report_missing(self):
         """报告不存在 → 拒绝派生（无证据不产出）。"""

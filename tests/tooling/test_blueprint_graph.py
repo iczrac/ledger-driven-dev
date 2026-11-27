@@ -1,10 +1,9 @@
-"""架构图纸引擎最小切片的定向测试（含负向探针）。
+"""架构图纸引擎的契约测试（含负向探针）。
 
-刻意不改 tests/MODULES.json：本文件只供 `python3 -m unittest discover -s tests/blueprint`
-定向运行。若全量门禁的 stage_test_modules / stage_tests 因「未登记模块」报红，
-属预期发现，需由主理人决策，不得在此自行绕过。
+归属模块：tooling（辅助工具链）。随全量门禁的 stage_tests 一同运行。
 """
 from __future__ import annotations
+MODULE_ID = "tooling"
 
 import json
 import subprocess
@@ -14,13 +13,17 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from blueprint.cli import main as cli_main
-from blueprint.graph import (apply_overrides, build_from_source, check_graph,
-                             impact_up, valid_code)
-from blueprint.render import render_diff, render_focus, render_map, render_svg
-from blueprint.template import list_templates, load_template, template_for
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from blueprint.cli import main as cli_main  # noqa: E402
+from blueprint.graph import (apply_overrides, build_from_source, check_graph,  # noqa: E402
+                             impact_up, valid_code)
+from blueprint.render import (render_diff, render_focus, render_map,  # noqa: E402
+                              render_svg)
+from blueprint.template import (list_templates, load_template,  # noqa: E402
+                                template_for)
 
 
 class BlueprintGraphTest(unittest.TestCase):

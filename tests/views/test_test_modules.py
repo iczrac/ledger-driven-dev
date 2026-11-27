@@ -22,7 +22,7 @@ class TestModulesTest(unittest.TestCase):
         self.assertEqual(validate(ROOT), [])
         self.assertEqual(declared(ROOT), discovered(ROOT))
         m = load_map(ROOT)
-        self.assertEqual(len(m["modules"]), 6)
+        self.assertEqual(len(m["modules"]), 7)
         for mod in m["modules"]:
             for rel in mod["files"]:
                 p = ROOT / rel
