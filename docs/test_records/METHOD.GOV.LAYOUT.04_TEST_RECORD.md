@@ -5,14 +5,14 @@
 - cap_name: 文件布局契约
 - source_report: governance/test_report.json
 - source_digest: 394c33e58e62f564
-- source_sha256: 7f36a3fb0b382a951de777e17d32a8a137db6ed0be194304aa73a097cc6f6c2d
-- report_generated_at: 2026-11-28 01:23 HKT
-- generated_at: 2026-11-28T01:23:00+08:00
+- source_sha256: 7f0a547a8d63888fad795f7f97d56c30d746332c5874c67aa2da5d122a647349
+- report_generated_at: 2026-11-28 01:33 HKT
+- generated_at: 2026-11-28T01:33:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/meta/test_layout.py"]
 - 声明未覆盖: []
 - 结果: 14 passed
-- cases: ["_lld_test_layout_33909.LayoutDefinitionTest.test_check_catches_producer_drift", "_lld_test_layout_33909.LayoutDefinitionTest.test_cli_check_and_json", "_lld_test_layout_33909.LayoutDefinitionTest.test_definition_passes_selfcheck", "_lld_test_layout_33909.LayoutDefinitionTest.test_derived_layer_is_never_manual", "_lld_test_layout_33909.LayoutDefinitionTest.test_ledger_fields_are_not_files", "_lld_test_layout_33909.LayoutDefinitionTest.test_no_absolute_paths_in_definition", "_lld_test_layout_33909.LayoutDefinitionTest.test_render_is_deterministic_and_synced", "_lld_test_layout_33909.LayoutDiffTest.test_brownfield_draft_is_detected", "_lld_test_layout_33909.LayoutDiffTest.test_demo_is_governed_and_diff_is_readonly", "_lld_test_layout_33909.LayoutDiffTest.test_empty_project_is_bootstrap", "_lld_test_layout_33909.LayoutDiffTest.test_greenfield_bootstrap_has_eight_files", "_lld_test_layout_33909.LayoutDiffTest.test_ignored_cache_is_not_unexpected", "_lld_test_layout_33909.LayoutDiffTest.test_missing_target_fails_closed", "_lld_test_layout_33909.LayoutDiffTest.test_unexpected_governance_file_is_flagged"]
+- cases: ["_lld_test_layout_3562.LayoutDefinitionTest.test_check_catches_producer_drift", "_lld_test_layout_3562.LayoutDefinitionTest.test_cli_check_and_json", "_lld_test_layout_3562.LayoutDefinitionTest.test_definition_passes_selfcheck", "_lld_test_layout_3562.LayoutDefinitionTest.test_derived_layer_is_never_manual", "_lld_test_layout_3562.LayoutDefinitionTest.test_ledger_fields_are_not_files", "_lld_test_layout_3562.LayoutDefinitionTest.test_no_absolute_paths_in_definition", "_lld_test_layout_3562.LayoutDefinitionTest.test_render_is_deterministic_and_synced", "_lld_test_layout_3562.LayoutDiffTest.test_brownfield_draft_is_detected", "_lld_test_layout_3562.LayoutDiffTest.test_demo_is_governed_and_diff_is_readonly", "_lld_test_layout_3562.LayoutDiffTest.test_empty_project_is_bootstrap", "_lld_test_layout_3562.LayoutDiffTest.test_greenfield_bootstrap_has_eight_files", "_lld_test_layout_3562.LayoutDiffTest.test_ignored_cache_is_not_unexpected", "_lld_test_layout_3562.LayoutDiffTest.test_missing_target_fails_closed", "_lld_test_layout_3562.LayoutDiffTest.test_unexpected_governance_file_is_flagged"]
 
 ## 覆盖明细
 
