@@ -12,7 +12,10 @@ L4 的判定规则是「docs/test_records/ 有测试记录」。这条规则**�
    源码摘要绑定）。**不手写任何用例名**——用例名一律从报告里取。
 2. 每个 cap 的 ``cases`` 只取该 cap 声明的 ``tests`` 文件里**状态为 pass** 的真实用例；
    声明了但报告里没有通过用例的文件，显式列进「声明未覆盖」，不假装覆盖。
-3. 记录带 ``source_sha256``（报告文件的 sha256），护栏可与磁盘上的报告逐字节对账。
+3. 记录带 ``source_digest``（报告 ``evidence_binding.source_digest``，源码内容的摘要），
+   这是**主绑定锚点**：它证明「这些用例在当前源码上跑过」。报告带新时间戳重跑但
+   源码未变时，摘要不变，记录继续有效；``source_sha256``（报告文件字节摘要）保留
+   为兼容字段与字节留痕，不再是主锚点。
 4. ``generated_at`` 取**证据报告的生成时刻**（``time_basis: evidence_report``）：
    派生记录不自带墙钟时间，因此同一份报告重跑生成器得到逐字节相同的结果（幂等）；
    报告一旦更新，记录随证据一起刷新，不会出现「时间戳漂移但内容没变」的假 diff。
@@ -118,6 +121,20 @@ def load_report(path: Path) -> tuple[dict, str]:
     return report, sha256_bytes(raw)
 
 
+def report_source_digest(report: dict) -> str | None:
+    """从报告取源码内容摘要；旧报告没有 evidence_binding 时返回 None。
+
+    摘要口径由 ``scripts/run_tests.py`` 定义：逐档 ``path:sha256\\n`` 拼接后取
+    sha256（截 16 位），不含 generated_at 等输出元数据。这里是读取既有锚点，
+    不另算一套摘要，避免产出端与测试运行器漂移。
+    """
+    binding = report.get("evidence_binding") if isinstance(report, dict) else None
+    if not isinstance(binding, dict):
+        return None
+    value = str(binding.get("source_digest") or "").strip()
+    return value or None
+
+
 def passed_cases_by_file(report: dict) -> dict[str, list[str]]:
     """按测试文件归集**状态为 pass** 的真实用例名（按报告原序，稳定可复算）。"""
     out: dict[str, list[str]] = {}
@@ -190,7 +207,9 @@ def render_record(cap: dict, cases_by_file: dict[str, list[str]],
     """把一个能力点的真实通过用例渲染成机器可解析的测试记录。
 
     字段口径（护栏按此解析）：
-      source_sha256  报告文件字节的 sha256 —— 可与磁盘上的报告逐字节对账
+      source_digest   evidence_binding.source_digest —— 源码内容摘要，主绑定锚点；
+                      旧报告无该字段时不写，护栏回退 source_sha256
+      source_sha256   报告文件字节的 sha256 —— 兼容字段/字节留痕，不再是主锚点
       generated_at    ISO 8601；取自报告生成时刻（time_basis: evidence_report）
       cases           真实通过用例名（JSON 数组，逐字取自报告）
       覆盖             该 cap 声明的测试文件（JSON 数组）
@@ -209,6 +228,8 @@ def render_record(cap: dict, cases_by_file: dict[str, list[str]],
     lines.append(f"- cap_code: {cap['code']}")
     lines.append(f"- cap_name: {cap['name']}")
     lines.append(f"- source_report: {report_rel}")
+    if report_meta.get("source_digest"):
+        lines.append(f"- source_digest: {report_meta['source_digest']}")
     lines.append(f"- source_sha256: {report_meta['sha256']}")
     lines.append(f"- report_generated_at: {report_meta['generated_at_raw']}")
     lines.append(f"- generated_at: {report_meta['generated_at']}")
@@ -231,12 +252,20 @@ def render_record(cap: dict, cases_by_file: dict[str, list[str]],
     lines.append("本文件由 `scripts/gen_test_records.py` 从 "
                  f"`{report_rel}` 派生，**不要手改**。")
     lines.append("")
-    lines.append("- `source_sha256` 是证据报告的字节摘要，与磁盘上的报告对账即可确认同一份证据；")
-    lines.append("- `generated_at` 取证据报告的生成时刻（`time_basis: evidence_report`）："
-                 "派生记录不自带墙钟时间，因此同一份报告重跑生成器得到逐字节相同的结果；")
+    lines.append("- `source_digest` 取证据报告的 `evidence_binding.source_digest`（逐档源码"
+                 "摘要再摘要），是**主绑定锚点**：它证明这些用例在当前源码上跑过。"
+                 "报告重跑但源码不变时摘要不变，本记录仍然有效；源码变了则该对账失败，"
+                 "证据必须重跑；")
+    lines.append("- `source_sha256` 只是证据报告的字节摘要，作为兼容字段与字节留痕；"
+                 "报告时间戳变化会让它变动，但它不再是记录有效性的判据；")
+    lines.append("- `generated_at` / `report_generated_at` 取派生时的证据报告时刻"
+                 "（`time_basis: evidence_report`）：派生记录不自带墙钟时间，"
+                 "因此同一份报告重跑生成器得到逐字节相同的结果；")
     lines.append("- `cases` 只含该能力声明的测试文件里**状态为 pass** 的真实用例，"
                  "用例名逐字取自报告；")
-    lines.append("- 报告更新后重跑生成器即刷新本记录；`--check` 会在记录与证据不一致时 exit 1。")
+    lines.append("- 源码变化后重跑测试与生成器即刷新本记录；`--check` 会在记录与证据"
+                 "不一致时 exit 1。旧报告没有 `source_digest` 时本字段不写，"
+                 "护栏回退到 `source_sha256` 对账。")
     lines.append("")
     lines.append("复核命令：")
     lines.append("")
@@ -372,6 +401,7 @@ def build_plan(root: Path, registry_path: Path, report_path: Path) -> dict:
     generated = parse_report_time(report.get("generated_at", ""))
     report_meta = {
         "sha256": report_sha,
+        "source_digest": report_source_digest(report),
         "generated_at": generated.isoformat(),
         "generated_at_raw": str(report.get("generated_at")),
     }
@@ -511,6 +541,7 @@ def run(args: argparse.Namespace) -> int:
         "mode": "check" if args.check else "generate",
         "report": built["report_rel"],
         "source_sha256": built["report_meta"]["sha256"],
+        "source_digest": built["report_meta"].get("source_digest"),
         "generated_at": built["report_meta"]["generated_at"],
         "records": len(records),
         "changed": changed,

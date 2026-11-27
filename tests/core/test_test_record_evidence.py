@@ -8,8 +8,12 @@ L4 的判定规则是「docs/test_records/ 有测试记录」。只看路径存�
 2. registry 声明了不存在的记录路径，生成器只打印 WARN，没有机器检查把它揪出来；
 3. 旧记录可以冒充新证据——记录与当前测试报告之间没有任何绑定。
 
-这组用例把第 32 条钉死：四路并重（声明真实性 / 报告哈希对账 / 用例真实性 /
+这组用例把第 32 条钉死：四路并重（声明真实性 / 报告对账 / 用例真实性 /
 时间序），缺任一路即不得算通过；旧格式记录（缺机器字段）判 na 而不是 fail。
+
+R2 的对账锚点：新格式记录带 `source_digest`（报告 evidence_binding 里的源码
+内容摘要，不含输出时间戳），优先对账；没有该字段的存量记录回退到原来的
+`source_sha256` 报告字节对账。报告重跑但源码未变时，新格式记录必须仍 pass。
 
 记录字段口径与 scripts/gen_test_records.py 的渲染口径一致——同一份契约，
 生成器负责产出，校验器负责验。
@@ -37,6 +41,10 @@ CAP_CODE = "APP.CORE.ORDER.01"
 RECORD_REL = "docs/test_records/APP.CORE.ORDER.01_TEST_RECORD.md"
 REPORT_GENERATED_AT = "2026-11-27 01:35 HKT"
 RECORD_GENERATED_AT = "2026-11-27T01:35:00+08:00"
+# 与 scripts/run_tests.py 口径一致：evidence_binding.source_digest（16 位 hex）。
+SOURCE_DIGEST = "cd1b0a22fb6914ec"
+CHANGED_SOURCE_DIGEST = "7f9c2e5a1b8d4036"
+LATER_REPORT_TIME = "2026-11-27 02:35 HKT"
 CASES = [
     {"id": "mod_alpha.TestAlpha.test_ok", "file": "tests/unit/test_alpha.py",
      "status": "pass"},
@@ -57,7 +65,8 @@ class TestRecordEvidenceTest(unittest.TestCase):
 
     # ------------------------------------------------------------ 夹具
 
-    def _write_report(self, cases=None, generated_at=REPORT_GENERATED_AT):
+    def _write_report(self, cases=None, generated_at=REPORT_GENERATED_AT,
+                      source_digest=None):
         cases = CASES if cases is None else cases
         report = {
             "schema": "ledger-test-report/1",
@@ -71,6 +80,14 @@ class TestRecordEvidenceTest(unittest.TestCase):
             "cases": cases,
             "overall": "pass",
         }
+        if source_digest is not None:
+            # 用 run_tests.py 的既有锚点形态：inputs 固定，source_digest 可变。
+            report["evidence_binding"] = {
+                "algorithm": "sha256-files-v1",
+                "inputs": [{"path": "tests/unit/test_alpha.py",
+                            "sha256": "a" * 64}],
+                "source_digest": source_digest,
+            }
         (self.gov / "test_report.json").write_text(
             json.dumps(report, ensure_ascii=False), encoding="utf-8")
         return report
@@ -82,7 +99,7 @@ class TestRecordEvidenceTest(unittest.TestCase):
 
     def _record_text(self, sha=None, generated_at=RECORD_GENERATED_AT,
                      cases=None, report_generated_at=REPORT_GENERATED_AT,
-                     legacy=False):
+                     legacy=False, digest=None):
         """按 gen_test_records.py 的字段口径渲染一份测试记录。"""
         if legacy:
             return ("# 订单测试记录\n\n"
@@ -91,6 +108,7 @@ class TestRecordEvidenceTest(unittest.TestCase):
                     "- 结果：2 passed\n")
         cases = CASES if cases is None else cases
         ids = [c["id"] for c in cases]
+        digest_line = ([f"- source_digest: {digest}"] if digest is not None else [])
         return "\n".join([
             "# 订单测试记录",
             "",
@@ -98,6 +116,7 @@ class TestRecordEvidenceTest(unittest.TestCase):
             f"- cap_code: {CAP_CODE}",
             "- cap_name: 订单",
             "- source_report: governance/test_report.json",
+            *digest_line,
             f"- source_sha256: {sha or self._report_sha()}",
             f"- report_generated_at: {report_generated_at}",
             f"- generated_at: {generated_at}",
@@ -190,7 +209,76 @@ class TestRecordEvidenceTest(unittest.TestCase):
         self.assertEqual(status, "na", detail)
         self.assertIn("缺机器字段", detail)
 
+    # ------------------------------------------- R2 源码摘要绑定（新格式 + 兼容）
+
+    def test_new_format_record_with_matching_source_digest_passes(self):
+        """新格式记录（有 source_digest）且源码摘要一致 → pass。"""
+        self._write_report(source_digest=SOURCE_DIGEST)
+        self._write_record(digest=SOURCE_DIGEST)
+        self._track()
+        status, detail = self._check()
+        self.assertEqual(status, "pass", detail)
+
+    def test_report_timestamp_change_does_not_invalidate_new_record(self):
+        """核心价值：报告字节变了（时间戳重跑）但源码摘要没变 → 记录仍 pass。
+
+        这正是本次改造要消灭的空转：旧实现绑报告字节，run_tests.py 每次写
+        generated_at 都会让 16 份记录全部失效、必须重产证。新格式绑源码摘要，
+        报告时间戳只是输出元数据，不再使证据作废。
+        """
+        self._write_report(source_digest=SOURCE_DIGEST)
+        old_sha = self._report_sha()
+        self._write_record(sha=old_sha, digest=SOURCE_DIGEST)
+        self._track()
+        before, detail = self._check()
+        self.assertEqual(before, "pass", detail)
+
+        # 只改 generated_at：inputs / source_digest 一律不动。
+        self._write_report(generated_at=LATER_REPORT_TIME,
+                           source_digest=SOURCE_DIGEST)
+        new_sha = self._report_sha()
+        self.assertNotEqual(new_sha, old_sha, "时间戳变化应改变报告字节（前提）")
+        status, detail = self._check()
+        self.assertEqual(status, "pass", detail)
+        self.assertIn("四路对账全通过", detail)
+
+    def test_legacy_source_sha256_record_still_passes_by_fallback(self):
+        """兼容：旧格式记录（只有 source_sha256）即使报告有摘要锚点也照原逻辑判。"""
+        self._write_report(source_digest=SOURCE_DIGEST)
+        self._write_record()  # 不写 source_digest
+        self._track()
+        status, detail = self._check()
+        self.assertEqual(status, "pass", detail)
+
     # ------------------------------------------------------------ 负向
+
+    def test_tampered_source_digest_fails(self):
+        """篡改 source_digest → fail，错误点名源码摘要而不是报告字节。"""
+        self._write_report(source_digest=SOURCE_DIGEST)
+        self._write_record(digest=SOURCE_DIGEST)
+        self._track()
+        path = self.tmp / RECORD_REL
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            SOURCE_DIGEST, CHANGED_SOURCE_DIGEST), encoding="utf-8")
+        status, detail = self._check()
+        self.assertEqual(status, "fail", detail)
+        self.assertIn("source_digest", detail)
+        self.assertIn("源码变了", detail)
+
+    def test_source_digest_change_fails_even_if_report_bytes_binding_holds(self):
+        """反向：源码摘要变了但字节绑定的记录看起来没变 → 仍必须 fail。
+
+        记录里的 source_sha256 与当前报告字节完全一致（旧 R2 会判绿），
+        但 source_digest 指向旧源码 —— 新 R2 必须抓住这个假绿。
+        """
+        self._write_report(source_digest=CHANGED_SOURCE_DIGEST)
+        self._write_record(sha=self._report_sha(), digest=SOURCE_DIGEST)
+        self._track()
+        status, detail = self._check()
+        self.assertEqual(status, "fail", detail)
+        self.assertIn("source_digest", detail)
+        self.assertNotIn("source_sha256", detail)
+
 
     def test_declared_but_missing_file_fails(self):
         """声明了却不存在 → fail（旧实现只打印 WARN，没有任何机器检查）。"""

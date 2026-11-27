@@ -49,8 +49,8 @@
 31. analytics_test_results_detail_valid：健康投影的 test_pass_rate.detail 必须与
     test_results.cases 实算一致；禁止 sync-tests 后留下旧分子/分母（旧账本判 na）
 32. test_record_evidence_valid：L4 测试记录必须真实存在且与当前测试报告对得上——
-    声明真实性 / source_sha256 对账 / 用例真实性 / 时间序，四路并重
-    （详见下方「测试记录证据有效性」；旧格式记录判 na）
+    声明真实性 / source_digest 对账（旧记录回退 source_sha256）/ 用例真实性 /
+    时间序，四路并重（详见下方「测试记录证据有效性」；旧格式记录判 na）
 
 三态语义
 --------
@@ -198,19 +198,41 @@ def close_condition_met(cond: dict, caps_by_code: dict, repo_root: Path) -> tupl
 # 本判据四路并重（缺任一路即不得算通过）：
 #   R1 声明真实性：声明的记录文件必须真实存在；能读到 git index 时还必须已入库
 #      （「本机有、仓库没有」是最坏的一类绿灯：只在作者机器上成立）；
-#   R2 报告对账：source_sha256 必须等于当前 governance/test_report.json 的 sha256；
+#   R2 报告对账：**优先**用 source_digest 对当前报告的 evidence_binding.source_digest
+#      （源码内容摘要，不含 generated_at 等输出元数据）——报告重跑但源码不变时记录仍有效；
+#      记录没有 source_digest 时（旧格式）回退到 source_sha256 对报告字节摘要，
+#      存量记录不因为契约升级而一夜全红；
 #   R3 用例真实性：cases 里的用例名必须是当前报告里真实存在且状态为 pass 的用例；
-#   R4 时间序：generated_at 不得早于报告生成时间。
+#   R4 时间序：generated_at 不得早于报告生成时间。新格式以源码摘要绑定后，
+#      报告时间戳不再是绑定锚点，故 report_generated_at 精确相等与「记录早于报告」
+#      只对回退到 source_sha256 的旧格式生效；新格式仍要求 generated_at 可解析。
 #
 # 三态：
-#   fail：范围内有记录对不上（声明了却不存在 / 哈希不符 / 用例不存在 / 时间倒置）；
+#   fail：范围内有记录对不上（声明了却不存在 / 摘要不符 / 用例不存在 / 时间倒置）；
 #   pass：范围内每份记录都完成四路对账；
 #   na：范围内没有记录（未启用），或存在机器字段缺失的旧记录（格式旧 ≠ 伪造）。
 #
 # 记录字段口径与 scripts/gen_test_records.py 的渲染口径一致——同一份契约，
 # 生成器负责产出，校验器负责验。旧记录（只有日期/覆盖/结果三行）缺机器字段，
 # 判 na 而不是 fail：它不是伪造的证据，只是没到可机读的新格式。
-RECORD_REQUIRED_FIELDS = ("source_sha256", "generated_at", "cases")
+RECORD_COMMON_FIELDS = ("generated_at", "cases")
+# 新格式要求源码摘要，旧格式要求报告字节摘要；公共字段不变。
+RECORD_SOURCE_FIELDS_NEW = ("source_digest",)
+RECORD_SOURCE_FIELDS_LEGACY = ("source_sha256",)
+# 兼容旧调用方的常量名；实际判定走 record_required_fields(fields)。
+RECORD_REQUIRED_FIELDS = RECORD_SOURCE_FIELDS_LEGACY + RECORD_COMMON_FIELDS
+
+
+def record_required_fields(fields: dict) -> tuple:
+    """按记录实际格式选必需字段：有 source_digest 走新格式，否则走旧格式。
+
+    这不是放宽：换锚点后仍必须提供**一个**源码/证据绑定字段；只把要求从
+    source_sha256 换成 source_digest，存量旧记录继续被原逻辑检查。
+    """
+    source = (RECORD_SOURCE_FIELDS_NEW
+              if str(fields.get("source_digest") or "").strip()
+              else RECORD_SOURCE_FIELDS_LEGACY)
+    return source + RECORD_COMMON_FIELDS
 RECORD_FIELD_RE = re.compile(r"^\s*[-*+]\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*?)\s*$")
 RECORD_TS_RE = re.compile(
     r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?"
@@ -222,8 +244,8 @@ LOCAL_TZ = timezone(timedelta(hours=8), "HKT")
 def parse_record_fields(text: str) -> dict:
     """抽取测试记录里的机器字段（`- key: value` 形式）。
 
-    只认 ASCII 字段名（source_sha256 / generated_at / cases ...）；中文标签
-    （覆盖 / 结果 / 声明未覆盖）是给人看的，不参与机器判定。
+    只认 ASCII 字段名（source_digest / source_sha256 / generated_at / cases ...）；
+    中文标签（覆盖 / 结果 / 声明未覆盖）是给人看的，不参与机器判定。
     """
     fields: dict[str, str] = {}
     for line in str(text or "").splitlines():
@@ -333,6 +355,19 @@ def _load_test_report(gov_dir: Path) -> tuple[dict | None, str | None, str]:
     return report, hashlib.sha256(raw).hexdigest(), ""
 
 
+def _report_source_digest(report: dict) -> str | None:
+    """读报告里的源码内容摘要（run_tests.py 写好的既有锚点，不另算一套）。
+
+    没有 evidence_binding.source_digest 的旧报告返回 None：此时新格式记录
+    不得假装通过（明确报「无法对账」），旧格式记录照 source_sha256 回退。
+    """
+    binding = report.get("evidence_binding") if isinstance(report, dict) else None
+    if not isinstance(binding, dict):
+        return None
+    value = str(binding.get("source_digest") or "").strip()
+    return value or None
+
+
 def _git_index_files(repo_root: Path) -> set | None:
     """读 git index 的文件全集；读不到（非 git 环境 / 无 git）返回 None。
 
@@ -403,12 +438,22 @@ def _reconcile_record(fields: dict, report: dict, report_sha: str,
                       report_time: datetime | None) -> list:
     """四路并重里可判的部分：返回该记录的错误列表（空列表 = 对账通过）。"""
     errs: list[str] = []
-    # R2 报告对账：记录必须绑定当前报告的字节
-    if str(fields.get("source_sha256") or "").strip() != report_sha:
+    # R2 报告对账：新格式优先对源码摘要；旧格式回退报告字节摘要。
+    rec_digest = str(fields.get("source_digest") or "").strip()
+    new_format = bool(rec_digest)
+    if new_format:
+        want_digest = _report_source_digest(report)
+        if not want_digest:
+            errs.append("记录有 source_digest，但当前报告缺 evidence_binding.source_digest，"
+                        "无法对账")
+        elif rec_digest != want_digest:
+            errs.append("source_digest 与当前源码摘要不一致（源码变了，证据要重跑？）")
+    elif str(fields.get("source_sha256") or "").strip() != report_sha:
         errs.append("source_sha256 与当前测试报告不一致（拿旧记录冒充新证据？）")
+    # 报告生成时刻是输出元数据：只有字节绑定的旧格式才要求精确相等。
     raw_gen = str(report.get("generated_at") or "")
     rec_raw_gen = str(fields.get("report_generated_at") or "").strip()
-    if rec_raw_gen and raw_gen and rec_raw_gen != raw_gen:
+    if (not new_format and rec_raw_gen and raw_gen and rec_raw_gen != raw_gen):
         errs.append(f"report_generated_at={rec_raw_gen} ≠ 报告 {raw_gen}")
     # R3 用例真实性：声明的用例必须真实存在且通过
     full, short = _report_case_index(report)
@@ -418,11 +463,12 @@ def _reconcile_record(fields: dict, report: dict, report_sha: str,
             errs.append(f"用例 {case} 不在当前测试报告里")
         elif status != "pass":
             errs.append(f"用例 {case} 状态={status}（非 pass）")
-    # R4 时间序：记录不得早于报告
+    # R4 时间序：记录不得早于报告；新格式绑源码摘要，报告重跑时间靠后不算倒置，
+    # 但仍要求记录自身时间戳可解析（不能靠删时间字段蒙混）。
     rec_time = parse_record_time(fields.get("generated_at"))
     if rec_time is None:
         errs.append(f"generated_at 无法解析：{fields.get('generated_at')!r}")
-    elif report_time is not None and rec_time < report_time:
+    elif report_time is not None and not new_format and rec_time < report_time:
         errs.append(f"generated_at 早于报告生成时间"
                     f"（{rec_time.isoformat()} < {report_time.isoformat()}）")
     return errs
@@ -433,9 +479,12 @@ def check_test_record_evidence(repo_root: Path, registry: dict | None,
     """第 32 条：L4 测试记录证据有效性。返回 (status, detail)。
 
     三态：
-      - fail：范围内有记录对不上（声明了却不存在 / 哈希不符 / 用例不存在 / 时间倒置）；
+      - fail：范围内有记录对不上（声明了却不存在 / 摘要不符 / 用例不存在 / 时间倒置）；
       - pass：范围内每份记录都完成四路对账；
       - na：范围内没有记录（未启用），或存在机器字段缺失的旧记录（格式旧 ≠ 伪造）。
+
+    字段要求随记录格式切换：有 source_digest 要求 source_digest，否则要求
+    source_sha256；公共字段（generated_at / cases）不变。旧记录判 na 的路径不动。
     """
     scope = _declared_test_records(registry)
     seen_raw: set = set()
@@ -480,7 +529,8 @@ def check_test_record_evidence(repo_root: Path, registry: dict | None,
             errors.append(f"{code}:测试记录未入库 {rel}")
             continue
         fields = parse_record_fields(found.read_text(encoding="utf-8"))
-        missing = [f for f in RECORD_REQUIRED_FIELDS
+        required = record_required_fields(fields)
+        missing = [f for f in required
                    if not str(fields.get(f) or "").strip()]
         if missing:
             legacy.append(f"{code}:缺机器字段 {missing}")
@@ -1340,8 +1390,9 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
             (f"测试明细一致：{expected_detail}" if not t_errors
              else f"错误={t_errors[:5]}"))
 
-    # 32. 测试记录证据有效性（v2.30.0）：L4 证据必须与当前测试报告对得上。
+    # 32. 测试记录证据有效性（v2.30.0）：L4 证据必须与当前源码/测试报告对得上。
     #     四路并重 + 三态：无记录声明 → na；旧格式（缺机器字段）→ na；
+    #     R2 优先对 source_digest（旧记录回退 source_sha256）；
     #     任一路对不上 → fail；范围内每份记录都对账通过 → pass。
     rec_status, rec_detail = check_test_record_evidence(
         repo_root, registry, caps, gov_dir)
