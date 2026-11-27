@@ -1,6 +1,7 @@
 """架构图纸引擎命令行入口（标准库 argparse）。
 
-    python3 -m blueprint.cli scan  --root <path> [--registry <path>] [--ext .py] [--out <graph.json>]
+    python3 -m blueprint.cli scan  --root <path> [--registry <path>] [--template python|javascript|<path>.json] [--ext .py] [--out <graph.json>]
+    python3 -m blueprint.cli templates [--out <templates.json>]
     python3 -m blueprint.cli render --graph <g.json> [--overrides <o.json>] [--out <diagram.svg>]
     python3 -m blueprint.cli map   --graph <g.json> [--focus <node_id>] [--out <map.html>]
     python3 -m blueprint.cli focus --graph <g.json> --node <id> [--node <id> ...] [--out <focus.svg>]
@@ -11,6 +12,8 @@
 
     map   ：地图式——系统 + 模块一屏看完，点模块卡片展开组件，--focus 高亮某节点。
     focus ：聚焦式——以 --node 为中心画同心环，红＝被依赖、蓝＝包含，一眼看波及谁。
+    scan  ：--template 选解析模板（ast_import / regex 两种声明）；省略则按项目类型自动探测；
+            --ext 可覆盖模板声明的扩展名。templates 子命令列出内置模板。
 
 退出码：0 成功 / 1 参数错误（含文件不存在、JSON 解析失败）/ 2 校验失败。
 """
@@ -23,6 +26,15 @@ from pathlib import Path
 
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
 from .render import render_diff, render_focus, render_map, render_svg
+from .template import list_templates, load_template, template_for
+
+
+def _template_ids() -> str:
+    """help 中展示可用模板 id；模板缺失时也不应让 parser 构建失败。"""
+    try:
+        return ", ".join(t["id"] for t in list_templates())
+    except (OSError, ValueError):
+        return "python, javascript"
 
 
 class _Parser(argparse.ArgumentParser):
@@ -43,9 +55,14 @@ def _build_parser() -> argparse.ArgumentParser:
     scan = sub.add_parser("scan", help="从源码 + 可选 registry 自动推导图纸")
     scan.add_argument("--root", required=True, help="源码根目录")
     scan.add_argument("--registry", help="可选 registry.json（补能力层）")
-    scan.add_argument("--ext", action="append", help="扫描扩展名，可重复，默认 .py")
+    scan.add_argument("--template", metavar="ID|PATH",
+                      help=f"解析模板：内置 id 或 JSON 路径；省略则自动探测。可用：{_template_ids()}")
+    scan.add_argument("--ext", action="append", help="扫描扩展名，可重复；覆盖模板声明的 extensions")
     scan.add_argument("--out", help="输出 graph JSON 路径；省略则 stdout")
     scan.add_argument("--check", action="store_true", help="产出后校验，不合法则退出 2 且不落盘")
+
+    templates = sub.add_parser("templates", help="列出可用解析模板（id / 名称 / 扩展名 / 依赖解析方式）")
+    templates.add_argument("--out", help="输出 JSON 路径；省略则 stdout")
 
     render = sub.add_parser("render", help="把图纸渲染成单文件 SVG")
     render.add_argument("--graph", required=True, help="graph JSON 路径")
@@ -128,16 +145,26 @@ def main(argv: list[str] | None = None) -> int:
             return code
 
         if args.cmd == "scan":
+            template = (load_template(args.template) if args.template
+                        else template_for(Path(args.root)))
+            extensions = tuple(args.ext) if args.ext else tuple(template["extensions"])
             graph = build_from_source(
                 Path(args.root),
                 Path(args.registry) if args.registry else None,
-                tuple(args.ext) if args.ext else (".py",),
+                extensions=extensions,
+                template=template,
             )
             code, result = _do_check(graph)
             if args.check and code != 0:
                 sys.stderr.write(_json(result))
                 return 2
             return _emit(_json(graph), args.out)
+
+        if args.cmd == "templates":
+            summary = [{"id": t["id"], "name": t["name"], "extensions": t["extensions"],
+                        "dependency_kind": t["dependency"]["kind"]}
+                       for t in list_templates()]
+            return _emit(_json(summary), args.out)
 
         if args.cmd == "render":
             graph = _load(args.graph)

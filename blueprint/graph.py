@@ -34,6 +34,8 @@ import re
 from pathlib import Path
 from typing import Any, Iterable
 
+from .template import load_template
+
 SCHEMA = "blueprint-graph/1"
 IMPACT_SCHEMA = "blueprint-impact/1"
 NODE_TYPES = ("component", "module", "capability", "system")
@@ -82,19 +84,33 @@ def _add_edge(edges: list[dict], frm: str, to: str, kind: str) -> None:
         edges.append(edge)
 
 
-def _skipped(path: Path, root: Path) -> bool:
-    return any(part in _SKIP_DIRS or part.startswith(".") for part in path.relative_to(root).parts[:-1])
+def _skipped(path: Path, root: Path, skip_dirs: set[str] | None = None) -> bool:
+    skips = _SKIP_DIRS if skip_dirs is None else set(skip_dirs)
+    return any(part in skips or part.startswith(".") for part in path.relative_to(root).parts[:-1])
 
 
-def _name_candidates(rel: str) -> list[str]:
-    """一个源文件可被 import 引用的名字候选（含包 __init__ 与逐级后缀）。"""
+def _name_candidates(rel: str, template: dict | None = None) -> list[str]:
+    """一个源文件可被 import 引用的名字候选（含包入口与逐级后缀）。
+
+    template=None 保留原始 Python 语义（逐字等价模板化前实现）；给定模板时
+    按 name_rules 处理扩展名剥离与包入口（__init__.py / index）。
+    """
     parts = rel.split("/")
     file = parts[-1]
-    stem = file[:-3] if file.endswith(".py") else file
-    if stem == "__init__":
-        dotted = parts[:-1]
+    if template is None:
+        stem = file[:-3] if file.endswith(".py") else file
+        dotted = parts[:-1] if stem == "__init__" else parts[:-1] + [stem]
     else:
-        dotted = parts[:-1] + [stem]
+        rules = template.get("name_rules") or {}
+        stem = file
+        if rules.get("stem_strip_suffix", True):
+            for ext in sorted(set(template.get("extensions") or ()), key=len, reverse=True):
+                if ext and file.endswith(ext):
+                    stem = file[:-len(ext)]
+                    break
+        entries = (rules.get("package_init"), rules.get("index_file"))
+        is_package = any(isinstance(x, str) and x and x in (file, stem) for x in entries)
+        dotted = parts[:-1] if is_package else parts[:-1] + ([stem] if stem else [])
     out: list[str] = []
     for i in range(len(dotted)):
         name = ".".join(dotted[i:])
@@ -103,11 +119,12 @@ def _name_candidates(rel: str) -> list[str]:
     return out
 
 
-def _build_name_index(files: list[Path], root: Path) -> dict[str, list[str]]:
+def _build_name_index(files: list[Path], root: Path,
+                      template: dict | None = None) -> dict[str, list[str]]:
     index: dict[str, list[str]] = {}
     for p in files:
         cid = "component:" + _rel(p, root)
-        for name in set(_name_candidates(_rel(p, root))):
+        for name in set(_name_candidates(_rel(p, root), template)):
             index.setdefault(name, []).append(cid)
     for cids in index.values():
         cids.sort()
@@ -140,6 +157,91 @@ def _resolve_import(name: str, level: int, importer_rel: str,
     # 多个同名文件时只认与引用方同目录的那个；仍不唯一则跳过（确定性、不猜）。
     same_dir = [c for c in found if c[len("component:"):].rsplit("/", 1)[0] == importer_dir]
     return same_dir[0] if len(same_dir) == 1 else None
+
+
+# JS/TS module specifier 的扩展名（解析依赖名时剥离，避免 "./foo.ts" 匹配不到 foo.ts）。
+_SCRIPT_EXTS_RE = re.compile(r"\.(?:[cm]?jsx?|tsx?)$")
+
+
+def _script_import_args(spec: str) -> tuple[str, int]:
+    """把 JS/TS 的 module specifier 转成 _resolve_import 可吃的 (name, level)。
+
+    ``./foo`` -> ("foo", 1)，``../bar/baz`` -> ("bar.baz", 2)，
+    ``.`` / ``./`` -> ("", 1)（指向目录 index 文件），包名 -> (dotted, 0)。
+    """
+    text = spec.strip()
+    if not text.startswith("."):
+        return _SCRIPT_EXTS_RE.sub("", text).replace("/", "."), 0
+    level = 1
+    while text.startswith("../"):
+        level += 1
+        text = text[3:]
+    if text.startswith("./"):
+        text = text[2:]
+    elif text == ".":
+        text = ""
+    name = _SCRIPT_EXTS_RE.sub("", text).replace("/", ".").strip(".")
+    return name, level
+
+
+def _extract_dependencies(p: Path, rel: str, name_index: dict[str, list[str]],
+                          template: dict) -> list[str]:
+    """按模板声明从一个源文件抽出依赖目标组件 id（去重、保持发现顺序）。
+
+    - ``ast_import``：按 import_nodes 声明的节点类型遍历 ast，用声明的字段名
+      取模块名/层级/别名，走与旧实现相同的 _resolve_import 解析；
+    - ``regex``：对每个 pattern 的第 1 个捕获组取 module specifier，
+      经 _script_import_args 转相对层级后同样走 _resolve_import。
+    无法读取/解析的文件返回空列表，不中断整图构建。
+    """
+    targets: list[str] = []
+    dep = template.get("dependency") or {}
+    kind = dep.get("kind", "ast_import")
+
+    if kind == "ast_import":
+        try:
+            tree = ast.parse(p.read_text(encoding="utf-8"), filename=rel)
+        except (SyntaxError, UnicodeDecodeError, OSError):
+            return targets
+        names_field = dep.get("names_field", "names")
+        module_field = dep.get("module_field", "module")
+        level_field = dep.get("level_field", "level")
+        declared = [(name, cls) for name in dep.get("import_nodes", ("Import", "ImportFrom"))
+                    if isinstance((cls := getattr(ast, name, None)), type)]
+        for stmt in ast.walk(tree):
+            for name, cls in declared:
+                if not isinstance(stmt, cls):
+                    continue
+                if name == "Import":
+                    for alias in getattr(stmt, names_field, []) or []:
+                        targets.append(_resolve_import(alias.name, 0, rel, name_index))
+                elif name == "ImportFrom":
+                    targets.append(_resolve_import(
+                        getattr(stmt, module_field, "") or "",
+                        getattr(stmt, level_field, 0), rel, name_index))
+        return [target for target in targets if target]
+
+    try:
+        text = p.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        return targets
+    for pattern in dep.get("patterns", []):
+        regex = pattern.get("regex") if isinstance(pattern, dict) else None
+        if not regex:
+            continue
+        try:
+            matches = re.finditer(regex, text)
+            for match in matches:
+                if not match.groups():
+                    continue
+                spec = match.group(1)
+                if not spec:
+                    continue
+                target_name, level = _script_import_args(spec)
+                targets.append(_resolve_import(target_name, level, rel, name_index))
+        except re.error:
+            continue
+    return [target for target in targets if target]
 
 
 def _derive_code(project_code: object, module_code: object, domain: object, index: int) -> str:
@@ -200,22 +302,34 @@ def _registry_caps(registry_path: Path) -> tuple[str, list[dict]]:
 # 1. 自动推导
 # --------------------------------------------------------------------------- #
 def build_from_source(root: Path, registry_path: Path | None = None,
-                      extensions: tuple[str, ...] = (".py",)) -> dict:
+                      extensions: tuple[str, ...] | list[str] | None = None,
+                      template: dict | None = None) -> dict:
     """从源码（+ 可选 registry）自动推导一张 ``blueprint-graph/1``。
 
-    - 组件：root 下所有 ``extensions`` 文件（跳过隐藏目录与缓存）。
+    - 组件：root 下所有 ``extensions`` 文件（跳过隐藏目录与模板声明的目录）。
     - 模块：每个祖先目录一层；目录层级之间用 contains 串成树。
-    - 依赖：ast 解析 import，只保留能唯一解析到 root 内组件的边；注释/字符串
-      里的伪 import 不会被 ast 当成 Import 节点，天然不会误抽。
+    - 依赖：按 ``template["dependency"]`` 声明抽取，只保留能唯一解析到 root 内
+      组件的边；ast 分支下注释/字符串里的伪 import 不会被当成 Import 节点。
     - 能力：registry 的 caps[].impl 映射到组件（capability contains component）。
     - 系统：唯一顶层容器 system:root。
+
+    ``template=None`` 时内部装载 python 模板，行为与模板化前一致；
+    ``extensions=None`` 时取模板声明的扩展名（显式传入的 extensions 优先）。
     """
     root = Path(root).resolve()
+    if template is None:
+        template = load_template("python")
+    if extensions is None:
+        extensions = tuple(template.get("extensions") or (".py",))
+    else:
+        extensions = tuple(extensions)
+    skip_dirs = set(template.get("skip_dirs") or ())
     nodes: dict[str, dict] = {_SYSTEM_ID: _node(_SYSTEM_ID, "system", "系统", None, {"root": "."})}
     edges: list[dict] = []
 
     files = sorted(
-        (p for p in root.rglob("*") if p.is_file() and p.suffix in extensions and not _skipped(p, root)),
+        (p for p in root.rglob("*")
+         if p.is_file() and p.suffix in extensions and not _skipped(p, root, skip_dirs)),
         key=lambda p: _rel(p, root),
     )
     component_ids: set[str] = set()
@@ -249,25 +363,14 @@ def build_from_source(root: Path, registry_path: Path | None = None,
         pid = _SYSTEM_ID if parent_dir == root else "module:" + _rel(parent_dir, root)
         _add_edge(edges, pid, cid, "contains")
 
-    # depends：ast import 解析
-    name_index = _build_name_index(files, root)
+    # depends：按模板声明抽取（ast_import / regex 两种 kind）
+    name_index = _build_name_index(files, root, template)
     for p in files:
         rel = _rel(p, root)
         cid = "component:" + rel
-        try:
-            tree = ast.parse(p.read_text(encoding="utf-8"), filename=rel)
-        except (SyntaxError, UnicodeDecodeError, OSError):
-            continue
-        for stmt in ast.walk(tree):
-            if isinstance(stmt, ast.Import):
-                for alias in stmt.names:
-                    target = _resolve_import(alias.name, 0, rel, name_index)
-                    if target and target != cid:
-                        _add_edge(edges, cid, target, "depends")
-            elif isinstance(stmt, ast.ImportFrom):
-                target = _resolve_import(stmt.module or "", stmt.level, rel, name_index)
-                if target and target != cid:
-                    _add_edge(edges, cid, target, "depends")
+        for target in _extract_dependencies(p, rel, name_index, template):
+            if target != cid:
+                _add_edge(edges, cid, target, "depends")
 
     # 能力层：registry caps[].impl -> component（realization 用 contains 表达）
     if registry_path is not None:

@@ -1,0 +1,18 @@
+{
+  "schema": "blueprint-template/1",
+  "id": "python",
+  "name": "Python",
+  "extensions": [".py"],
+  "dependency": {
+    "kind": "ast_import",
+    "import_nodes": ["Import", "ImportFrom"],
+    "module_field": "module",
+    "level_field": "level",
+    "names_field": "names"
+  },
+  "name_rules": {
+    "stem_strip_suffix": true,
+    "package_init": "__init__.py"
+  },
+  "skip_dirs": ["__pycache__", ".git", "node_modules", ".venv", "venv"]
+}

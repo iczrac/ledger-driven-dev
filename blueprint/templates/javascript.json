@@ -1,0 +1,15 @@
+{
+  "schema": "blueprint-template/1",
+  "id": "javascript",
+  "name": "JavaScript / TypeScript",
+  "extensions": [".js", ".jsx", ".ts", ".tsx"],
+  "dependency": {
+    "kind": "regex",
+    "patterns": [
+      {"name": "es_import", "regex": "(?:from\\s+|import\\s+)['\"]([^'\"]+)['\"]"},
+      {"name": "require", "regex": "require\\(['\"]([^'\"]+)['\"]\\)"}
+    ]
+  },
+  "name_rules": {"stem_strip_suffix": true, "index_file": "index"},
+  "skip_dirs": ["node_modules", ".git", "dist", "build"]
+}

@@ -18,6 +18,7 @@ from blueprint.cli import main as cli_main
 from blueprint.graph import (apply_overrides, build_from_source, check_graph,
                              impact_up, valid_code)
 from blueprint.render import render_diff, render_focus, render_map, render_svg
+from blueprint.template import list_templates, load_template, template_for
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -357,6 +358,145 @@ class BlueprintViewsTest(unittest.TestCase):
                                        "--node", self.seed, "--out", str(focus_path)]), 0)
             self.assertEqual(ET.fromstring(focus_path.read_text(encoding="utf-8")).tag,
                              "{http://www.w3.org/2000/svg}svg")
+
+
+class BlueprintTemplateTest(unittest.TestCase):
+    """模板化：声明式依赖解析、项目类型探测、负向探针与向后兼容。"""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    @staticmethod
+    def _js_template() -> dict:
+        return {
+            "schema": "blueprint-template/1", "id": "custom_js", "name": "自定义 JS",
+            "extensions": [".ts"],
+            "dependency": {"kind": "regex", "patterns": [
+                {"name": "es_import", "regex": "from\\s+['\"]([^'\"]+)['\"]"}]},
+            "name_rules": {"stem_strip_suffix": True, "index_file": "index"},
+            "skip_dirs": ["node_modules"],
+        }
+
+    def _write_template(self, name: str, data: dict) -> Path:
+        path = self.root / name
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def _make_ts_project(self) -> None:
+        src = self.root / "src"
+        src.mkdir(exist_ok=True)
+        (self.root / "package.json").write_text('{"name":"demo"}', encoding="utf-8")
+        (src / "util.ts").write_text("export const x = 1;\n", encoding="utf-8")
+        (src / "main.ts").write_text("import { x } from './util';\n", encoding="utf-8")
+
+    # ---------- 模板加载 ----------
+    def test_load_builtin_templates(self) -> None:
+        py = load_template("python")
+        js = load_template("javascript")
+        self.assertEqual(py["schema"], "blueprint-template/1")
+        self.assertEqual(py["extensions"], [".py"])
+        self.assertEqual(py["dependency"]["kind"], "ast_import")
+        self.assertEqual(js["dependency"]["kind"], "regex")
+        self.assertEqual(len(js["dependency"]["patterns"]), 2)
+
+    def test_load_template_by_path(self) -> None:
+        path = self._write_template("custom.json", self._js_template())
+        self.assertEqual(load_template(path)["id"], "custom_js")
+        self.assertEqual(load_template(str(path))["id"], "custom_js")  # 字符串路径也支持
+
+    def test_unknown_template_id_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            load_template("no_such_template_id")
+
+    def test_list_templates_at_least_two(self) -> None:
+        ids = {t["id"] for t in list_templates()}
+        self.assertGreaterEqual(len(ids), 2)
+        self.assertIn("python", ids)
+        self.assertIn("javascript", ids)
+
+    # ---------- 自动探测 ----------
+    def test_template_for_detects_javascript(self) -> None:
+        self._make_ts_project()
+        self.assertEqual(template_for(self.root)["id"], "javascript")
+
+    def test_template_for_detects_python(self) -> None:
+        (self.root / "mod.py").write_text("x = 1\n", encoding="utf-8")
+        self.assertEqual(template_for(self.root)["id"], "python")
+        (self.root / "mod.py").unlink()
+        (self.root / "pyproject.toml").write_text("[project]\n", encoding="utf-8")
+        self.assertEqual(template_for(self.root)["id"], "python")
+
+    def test_template_for_fallback_python(self) -> None:
+        self.assertEqual(template_for(self.root)["id"], "python")  # 空目录回退
+
+    # ---------- regex 依赖抽取 ----------
+    def test_regex_depends_from_builtin_template(self) -> None:
+        self._make_ts_project()
+        (self.root / "src" / "side.ts").write_text("import './util';\n", encoding="utf-8")
+        graph = build_from_source(self.root, template=load_template("javascript"))
+        depends = {(e["from"], e["to"]) for e in graph["edges"] if e["kind"] == "depends"}
+        self.assertIn(("component:src/main.ts", "component:src/util.ts"), depends)
+        self.assertIn(("component:src/side.ts", "component:src/util.ts"), depends)
+        self.assertEqual(check_graph(graph), [])
+
+    def test_regex_depends_from_path_template(self) -> None:
+        self._make_ts_project()
+        path = self._write_template("custom.json", self._js_template())
+        graph = build_from_source(self.root, template=load_template(path))
+        self.assertIn(("component:src/main.ts", "component:src/util.ts"),
+                      {(e["from"], e["to"]) for e in graph["edges"] if e["kind"] == "depends"})
+
+    def test_cli_scan_with_template_and_ext_override(self) -> None:
+        self._make_ts_project()
+        (self.root / "src" / "ignored.js").write_text("export const y = 2;\n", encoding="utf-8")
+        out = self.root / "graph.json"
+        self.assertEqual(cli_main(["scan", "--root", str(self.root),
+                                   "--template", "javascript", "--ext", ".ts",
+                                   "--out", str(out)]), 0)
+        graph = json.loads(out.read_text(encoding="utf-8"))
+        ids = {n["id"] for n in graph["nodes"]}
+        self.assertIn("component:src/main.ts", ids)
+        self.assertNotIn("component:src/ignored.js", ids)  # --ext 覆盖模板 extensions
+        self.assertIn(("component:src/main.ts", "component:src/util.ts"),
+                      {(e["from"], e["to"]) for e in graph["edges"] if e["kind"] == "depends"})
+
+    def test_cli_scan_autodetect_matches_explicit(self) -> None:
+        self._make_ts_project()
+        explicit, detected = self.root / "e.json", self.root / "a.json"
+        self.assertEqual(cli_main(["scan", "--root", str(self.root),
+                                   "--template", "javascript", "--out", str(explicit)]), 0)
+        self.assertEqual(cli_main(["scan", "--root", str(self.root),
+                                   "--out", str(detected)]), 0)
+        self.assertEqual(json.loads(explicit.read_text(encoding="utf-8")),
+                         json.loads(detected.read_text(encoding="utf-8")))
+
+    # ---------- 负向：模板 schema ----------
+    def test_invalid_schema_raises(self) -> None:
+        bad = self._js_template()
+        bad["schema"] = "blueprint-template/2"
+        with self.assertRaises(ValueError):
+            load_template(self._write_template("bad_schema.json", bad))
+
+    def test_regex_missing_regex_raises(self) -> None:
+        bad = self._js_template()
+        del bad["dependency"]["patterns"][0]["regex"]
+        with self.assertRaises(ValueError):
+            load_template(self._write_template("bad_regex.json", bad))
+
+    def test_unknown_dependency_kind_raises(self) -> None:
+        bad = self._js_template()
+        bad["dependency"]["kind"] = "magic"
+        with self.assertRaises(ValueError):
+            load_template(self._write_template("bad_kind.json", bad))
+
+    # ---------- 向后兼容 ----------
+    def test_template_none_equals_explicit_python_template(self) -> None:
+        (self.root / "a.py").write_text("import b\n", encoding="utf-8")
+        (self.root / "b.py").write_text("x = 1\n", encoding="utf-8")
+        self.assertEqual(build_from_source(self.root),
+                         build_from_source(self.root, template=load_template("python")))
 
 
 if __name__ == "__main__":
