@@ -167,6 +167,34 @@ STANDARD_ROW = re.compile(
 )
 DOMAIN_ID = re.compile(r"^[A-Z][A-Za-z]*\.[a-z_]+$")
 
+# ---------------------------------------------------------------------------
+# 「派生不同步」的错误全集：精确相等匹配，不是子串匹配。
+#
+# 为什么必须是精确相等（2026-11-28 实测踩到的坑）：
+#   check 同时报两个互相独立的事实——
+#     ok               = 本体层是否完全自洽（任何错误都让 ok=false）
+#     generated_synced = 派生只读文件是否与权威源同步
+#   旧判据用 `"ONTOLOGY." in e` 扫全部 errors，于是
+#     undeclared_entity: 未声明实体：账本顶层键 'docs' 不在 ONTOLOGY.entity_types/ledger_top_fields
+#   这条**症状文本里恰好含子串 "ONTOLOGY."** 的、跟派生毫无关系的错误，
+#   被误判成「派生不同步」→ generated_synced=false，而派生文件与重算结果
+#   其实逐字节相同（假阴性）。
+#
+# 纪律：派生不同步的错误**只有下面这 4 条**。要用子串 / startswith / 宽正则
+# 匹配「别的错误恰好提到 ONTOLOGY 这个词」就会再次误判。
+# 这 4 条原文既是错误集合，也是 check() 里追加错误时用的唯一出处 ——
+# 同一份常量两处用，消息文本改动不会让集合与代码漂移。
+_ERR_DERIVED_JSON_UNPARSABLE = "ONTOLOGY.json 不可解析"
+_ERR_DERIVED_JSON_MISMATCH = "docs/generated/ONTOLOGY.json 与权威源 build 结果不一致"
+_ERR_DERIVED_MD_MISMATCH = "docs/generated/ONTOLOGY.md 与权威源渲染结果不一致"
+_ERR_DERIVED_MISSING = "缺少派生只读文件：先跑 build --apply --approved-by <人>"
+_GENERATED_SYNC_ERRORS: tuple[str, ...] = (
+    _ERR_DERIVED_JSON_UNPARSABLE,
+    _ERR_DERIVED_JSON_MISMATCH,
+    _ERR_DERIVED_MD_MISMATCH,
+    _ERR_DERIVED_MISSING,
+)
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -526,13 +554,13 @@ def check(root: Path = ROOT, target: Path | None = None) -> dict:
             stored = json.loads(json_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             stored = {}
-            errors.append("ONTOLOGY.json 不可解析")
+            errors.append(_ERR_DERIVED_JSON_UNPARSABLE)
         if stored != onto:
-            errors.append("docs/generated/ONTOLOGY.json 与权威源 build 结果不一致")
+            errors.append(_ERR_DERIVED_JSON_MISMATCH)
         if md_path.read_text(encoding="utf-8") != emit_md(onto):
-            errors.append("docs/generated/ONTOLOGY.md 与权威源渲染结果不一致")
+            errors.append(_ERR_DERIVED_MD_MISMATCH)
     else:
-        errors.append("缺少派生只读文件：先跑 build --apply --approved-by <人>")
+        errors.append(_ERR_DERIVED_MISSING)
 
     tv = target_violations(root, target, onto) if target else []
     failures = [v for v in tv if v.get("severity") not in ("na", "pass")
@@ -544,7 +572,11 @@ def check(root: Path = ROOT, target: Path | None = None) -> dict:
     return {
         "schema": SCHEMA_CHECK, "ok": not errors, "errors": errors,
         "ontology_digest": onto["ontology_digest"],
-        "generated_synced": synced and not any("ONTOLOGY." in e for e in errors),
+        # 派生是否同步：只看「派生不同步」那 4 条错误原文（精确相等）。
+        # 别的错误（例如 undeclared_entity 的症状里含 "ONTOLOGY."）与派生无关，
+        # 不得把它们算成派生漂移。ok 的语义不变：任何错误都让 ok=false。
+        "generated_synced": synced and not any(e in _GENERATED_SYNC_ERRORS
+                                               for e in errors),
         "drift_count": onto["summary"]["drift_count"],
         "summary": onto["summary"],
         "target": None if target is None else {

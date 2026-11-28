@@ -250,8 +250,12 @@ class UpgradeV130Test(unittest.TestCase):
         self.assertNotIn("scripts/run_tests.py", POST_UPGRADE[0])
 
     def test_post_upgrade_steps_are_conditional(self):
-        """v1.7.0：取证与 sync-tests 三步在无报告项目上必须可审计地 skip。"""
-        for i in (1, 2, 15):
+        """v1.7.0：取证与 sync-tests 三步在无报告项目上必须可审计地 skip。
+
+        v2.29.0：升级后流程重排为「产证 → 刷新 L4 记录 + 投影测试结果 → 生成器」，
+        条件化降级的三步从第 1/2/15 步变为第 1/2/3 步（步数仍是 19）。
+        """
+        for i in (1, 2, 3):
             cmd = POST_UPGRADE[i - 1]
             self.assertIn("if [", cmd)
             self.assertIn("SKIP", cmd)

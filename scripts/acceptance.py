@@ -93,7 +93,11 @@ ROADMAP_DOC = "docs/23-本体投影.md"
 CHANGELOG_DOC = "CHANGELOG.md"
 PRECOND_DOC = "feedback/ACCEPTANCE-1.7.0-PRECONDITIONS.md"
 DELAY_ANCHORS = ("v1.7.0", "v1.8.0", "v1.9.0", "v2.0.0")
-CONDITIONAL_STEPS = (1, 2, 15)
+# v2.29.0：升级后流程重排为「产证 → 刷新 L4 记录 + 投影测试结果 → 生成器」，
+# 条件化降级的那三步随之从第 1/2/15 步变成第 1/2/3 步。
+# （第 2 步同时承载 gen_test_records 与 sync-tests：两者消费同一份报告、
+#  共受一个守卫，合成一步不改变「19 步」这条被全仓机器校验的不变量。）
+CONDITIONAL_STEPS = (1, 2, 3)
 
 # ---------------------------------------------------------------- L5
 # v1.8.0 扩大范围：四缺口的机器断言，全部针对**方法论仓权威源**判定，
@@ -538,10 +542,12 @@ def evaluate_conditional(cmds: list[str], post_steps: int,
 
 
 def conditional_sop(root: Path = ROOT) -> dict:
-    """G2：第 1/2/15 步在无 tests/ 项目上降级为显式 na + 可审计 skip 记录。
+    """G2：第 1/2/3 步在无 tests/ 项目上降级为显式 na + 可审计 skip 记录。
 
     静态检查三步都带 shell 守卫与 SKIP/status=na；动态在空 fixture 上真实
     执行三步命令，断言不生成 governance/test_report.json。post 步数不变。
+
+    步号含义（v2.29.0 起）：1=产证、2=刷新 L4 记录 + 投影测试结果、3=生成器。
     """
     c = constants(root)
     cmds = c["post_upgrade_cmds"]

@@ -166,7 +166,35 @@ PRE_UPGRADE: list[str] = [
     "--out feedback/baseline.jsonl --phase baseline --apply --approved-by <人>",
 ]
 
+# 升级后流程不是一张清单，是一条**证据链**。唯一正确的因果序列：
+#
+#     产证 → 刷新 L4 测试记录 → 投影测试结果 → 生成器 → 校验
+#
+# 为什么是这个顺序（护栏判据原文见 templates/verify_ledger.py）：
+#   * 产证（run_tests）产出 governance/test_report.json；后面每一步消费的都是它。
+#   * gen_test_records 从报告派生 docs/test_records/* 并同步 registry 声明。
+#     必须早于生成器：第 32 条护栏 test_record_evidence_valid 拿记录里的
+#     source_digest 与当前报告对账——记录不刷新 = 旧摘要 = 护栏红。
+#     升级链里长期**没有**这一步，于是 docs/test_records/* 从不刷新，
+#     第 32 条要的记录永远对不上账（漂移状态下产证的死循环另一半根因）。
+#   * sync-tests 把报告投影进账本 ledger.test_results。
+#     必须早于生成器：第 24 条护栏 test_results_binding_valid 读投影的
+#     source_sha256，第 31 条护栏 analytics_test_results_detail_valid 读
+#     analytics.test_pass_rate.detail 与 test_results.cases 的实算一致性。
+#     生成器先跑就会留下旧分子/分母——护栏 31 必红。
+#   * 生成器重算 capability_model 与 analytics；它读的是上面两步刚写好的投影，
+#     所以必须最后。
+#
+# 2026-11-28 实测踩到的坑：旧顺序是「产证 → 生成器 → … → sync-tests」，
+# 升级链里护栏 31 必红，当时只能**手工绕开**（手工顺序比内置升级链更对）。
+# 绕开不是修复，留着坏路将来谁走谁踩。
+#
+# 步数保持 19（不新增独立步骤）：gen_test_records 与 sync-tests 共处第 2 步
+# ——两者消费同一份报告、同受一个条件化守卫，合成一步既保住「19 步」这条
+# 被全仓机器校验（scripts/acceptance.py 的 literal drift 探测 + 文档口径）
+# 的不变量，又让「先记录后投影」的先后由命令串内的执行顺序保证。
 POST_UPGRADE: list[str] = [
+    # 第 1 步：产证。
     # v1.3.0：报告必须在「目标项目」侧生成，方法论仓库自测由仓库 CI 负责。
     # 非 unittest 技术栈改用 work_panel.py import-report 产出同一份规范报告。
     # v1.7.0：无 tests/ 或无报告的项目降级为显式 na 与可审计 skip 记录，
@@ -174,10 +202,22 @@ POST_UPGRADE: list[str] = [
     "cd P && if [ -d tests ]; then python3 governance/run_tests.py --dir tests --top . "
     "--out governance/test_report.json --label project; "
     "else echo 'SKIP step=1 status=na reason=no-tests-dir'; fi",
+    # 第 2 步：刷新 L4 测试记录 + 把测试结果投影进账本（两者共用同一个守卫）。
+    # 先记录后投影：记录是「这份报告跑过哪些用例」的证据，投影是「这次结果
+    # 如何」的账本事实；两者都必须早于第 3 步的生成器。
+    # gen_test_records 失败不阻断 sync-tests（|| 只留 WARN）：目标项目可能没有
+    # governance/registry.json，此时记录派生无从谈起，但投影仍必须刷新。
+    "if [ -f P/governance/test_report.json ]; then "
+    "python3 scripts/gen_test_records.py --root P --update-registry "
+    "|| echo 'WARN step=2 reason=gen-test-records-failed'; "
+    "python3 scripts/work_panel.py --target P sync-tests --apply --approved-by '<人>'; "
+    "else echo 'SKIP step=2 status=na reason=no-report'; fi",
+    # 第 3 步：生成器。必须最后——它读的 test_results 投影与 analytics 的
+    # 分子/分母都来自第 2 步。
     "cd P && if [ -f governance/test_report.json ]; then "
     "python3 governance/build_capability_model.py --root . "
     "--test-report governance/test_report.json --strict-evidence; "
-    "else echo 'SKIP step=2 status=na reason=no-report'; fi",
+    "else echo 'SKIP step=3 status=na reason=no-report'; fi",
     "cd P && python3 governance/verify_ledger.py --root . --strict",
     "python3 scripts/upgrade.py --target P verify --json",
     "python3 scripts/board_contract.py --target P check --json",
@@ -190,9 +230,6 @@ POST_UPGRADE: list[str] = [
     "python3 scripts/asset_bundle.py --check",
     "python3 scripts/asset_bundle.py verify --target P --json",
     "python3 scripts/work_panel.py --target P check --json",
-    "if [ -f P/governance/test_report.json ]; then "
-    "python3 scripts/work_panel.py --target P sync-tests --apply --approved-by '<人>'; "
-    "else echo 'SKIP step=15 status=na reason=no-report'; fi",
     "python3 scripts/work_panel.py --target P nodes --json",
     "python3 scripts/test_modules.py --check",
     "python3 scripts/route_expert.py --target P --check-assets --json",

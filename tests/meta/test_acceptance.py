@@ -344,11 +344,13 @@ class PreconditionTest(unittest.TestCase):
             self.assertTrue(any("1.7.0 发布段落" in e for e in r4["errors"]), r4["errors"])
 
     def test_evaluate_conditional_named_failures(self):
+        # v2.29.0：升级后流程重排后，条件化降级的三步是第 1/2/3 步
+        # （产证 / 刷新 L4 记录 + 投影测试结果 / 生成器），步数仍是 19。
         cmds = ["noop"] * 19
-        for i in (1, 2, 15):
+        for i in (1, 2, 3):
             cmds[i - 1] = ("if [ -d tests ]; then run; "
                            "else printf 'SKIP step=%d status=na\\n'; fi" % i)
-        skips = [{"step": i, "skip": True} for i in (1, 2, 15)]
+        skips = [{"step": i, "skip": True} for i in (1, 2, 3)]
         self.assertEqual(evaluate_conditional(cmds, 19, skips, False)["status"], "pass")
         bad = list(cmds)
         bad[0] = "cd P && python3 governance/run_tests.py"
