@@ -1,0 +1,55 @@
+# EVIDENCE_CHAIN · 证据链摘要
+
+> 由 `scripts/rebuild_docs.py --with-blueprint` 从「账本 + registry + 架构图纸」派生；派生文档禁止手改。
+> 同一份输入 → 逐字节相同的产物；`scripts/check.sh` 的文档生命周期阶段会逐字节比对本文件。
+
+## 图纸概况
+
+- 图纸 schema：`blueprint-graph/1`
+- 节点：系统 1 / 模块 24 / 组件 156 / 能力点 21
+- 边：contains 231 / depends 220
+- 数据源：`python3 -m blueprint.cli scan --root . --registry governance/registry.json`
+
+## 能力点 → 实现载体 → 证据
+
+| 能力编码 | 名称 | 等级/分层 | 声明实现载体（registry） | 图纸实现载体（扫描） | 单测 | 测试记录 | 决策 |
+|---|---|---|---|---|---|---|---|
+| METHOD.GOV.FEEDBACK.01 | 反向回流观察通道 | L5/declared | `scripts/ledger_feedback.py` | `scripts/ledger_feedback.py` | `tests/meta/test_feedback.py` | `docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md` | D-002, D-003, D-004, D-005, D-006, D-007, D-008, D-009 |
+| METHOD.GOV.UPGRADE.02 | 升级与迁移引擎 | L5/declared | `scripts/upgrade.py` | `scripts/upgrade.py` | `tests/meta/test_upgrade.py` | `docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md` | D-009, D-010 |
+| METHOD.GOV.PANEL.03 | 节点工作台 | L5/declared | `scripts/work_panel.py` | `scripts/work_panel.py` | `tests/views/test_work_panel.py` | `docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md` | — |
+| METHOD.GOV.LAYOUT.04 | 文件布局契约 | L5/declared | `scripts/file_layout.py` | `scripts/file_layout.py` | `tests/meta/test_layout.py` | `docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md` | D-009 |
+| METHOD.GOV.ASSETS.05 | 方法资产清单 | L5/declared | `scripts/method_assets.py` | `scripts/method_assets.py` | `tests/meta/test_platform_contract.py` | `docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md` | — |
+| METHOD.GOV.TESTMAP.06 | 测试架构映射 | L5/declared | `scripts/test_modules.py` | `scripts/test_modules.py` | `tests/views/test_test_modules.py` | `docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md` | — |
+| METHOD.GOV.BINDING.07 | 符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到） | L5/declared | `templates/binding_advisory.py` | `templates/binding_advisory.py` | `tests/core/test_binding_advisory.py` | `docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md` | — |
+| METHOD.GOV.RESTATE.08 | 复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置 | L5/declared | `scripts/intent_restate.py` | `scripts/intent_restate.py` | `tests/routing/test_intent_restate.py` | `docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md` | D-002 |
+| METHOD.GOV.ORCH.09 | 专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包 | L5/declared | `scripts/expert_run.py` | `scripts/expert_run.py` | `tests/routing/test_expert_run.py` | `docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md` | D-010 |
+| METHOD.GOV.ANNOT.10 | 来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生 | L5/declared | `scripts/provenance_view.py` | `scripts/provenance_view.py` | `tests/routing/test_provenance_view.py` | `docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md` | — |
+| METHOD.GOV.BOARD.11 | 看板体验契约（v2.8.0）：语义结构 + 当前状态可见 + 搜索/跳转可达 + 响应式 | L5/declared | `scripts/board_contract.py`, `templates/index.html.template` | `scripts/board_contract.py` | `tests/views/test_board_views.py` | `docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md` | D-005, D-006, D-007, D-008, D-009 |
+| METHOD.GOV.VISUAL.12 | 架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航 | L5/declared | `scripts/board_contract.py`, `templates/index.html.template` | `scripts/board_contract.py` | `tests/views/test_board_views.py` | `docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md` | — |
+| METHOD.GOV.WORKBENCH.13 | 工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵 | L5/declared | `scripts/board_contract.py`, `templates/index.html.template` | `scripts/board_contract.py` | `tests/views/test_board_views.py` | `docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md` | — |
+| METHOD.GOV.ANALYTICS.14 | 可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if | L5/declared | `templates/build_capability_model.py`, `scripts/ontology.py` | `scripts/ontology.py`, `templates/build_capability_model.py` | `tests/core/test_maturity_analytics.py`, `tests/views/test_board_views.py` | `docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md` | D-008, D-009, D-013 |
+| METHOD.GOV.D3.15 | 本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动 | L5/declared | `templates/build_capability_model.py`, `templates/index.html.template`, `scripts/upgrade.py`, `scripts/file_layout.py` | `scripts/file_layout.py`, `scripts/upgrade.py`, `templates/build_capability_model.py` | `tests/core/test_maturity_analytics.py`, `tests/views/test_board_views.py`, `tests/core/test_verify.py`, `tests/meta/test_upgrade.py` | `docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md` | D-009 |
+| METHOD.GOV.RUNTIME.16 | 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排 | L5/declared | `scripts/runtime_signals.py`, `templates/build_capability_model.py` | `scripts/runtime_signals.py`, `templates/build_capability_model.py` | `tests/core/test_runtime_signals.py` | `docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md` | D-012, D-014 |
+| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（已声明、待人工批准升硬门；尚无证据，不计入完成度） | L0/declared | — | — | — | — | — |
+| METHOD.GOV.PLAN.18 | 规划入口（一句人话 → 执行清单） | L5/declared | `planner/plan.py`, `planner/match.py`, `planner/cli.py` | `planner/cli.py`, `planner/match.py`, `planner/plan.py` | `tests/tooling/test_planner_plan.py` | `docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md` | — |
+| METHOD.GOV.BLUEPRINT.19 | 架构图纸引擎（四层图 / 影响传导 / 解析模板） | L5/declared | `blueprint/graph.py`, `blueprint/render.py`, `blueprint/template.py`, `blueprint/cli.py` | `blueprint/cli.py`, `blueprint/graph.py`, `blueprint/render.py`, `blueprint/template.py` | `tests/tooling/test_blueprint_graph.py` | `docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md` | — |
+| METHOD.GOV.EVIDENCE.20 | 证据账本（原始依据层 / 过期检测） | L5/declared | `evidence/ledger.py`, `evidence/cli.py` | `evidence/cli.py`, `evidence/ledger.py` | `tests/tooling/test_evidence_ledger.py` | `docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md` | D-012 |
+| METHOD.GOV.REBUILD.21 | 全链重算入口（改动 → 一致产物） | L5/declared | `scripts/rebuild_all.py` | `scripts/rebuild_all.py` | `tests/core/test_rebuild_all_binding.py`, `tests/core/test_rebuild_all_stages.py` | `docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md` | — |
+
+## 声明了但图纸未收录的实现载体
+
+> 图纸只扫描 Python 模块（`*.py`）。以下声明不是 .py 模块，图纸扫不到；它们仍可能是真实实现载体（如 HTML 模板），需要人工确认，不等于缺失。
+
+| 能力编码 | 声明路径 |
+|---|---|
+| METHOD.GOV.BOARD.11 | `templates/index.html.template` |
+| METHOD.GOV.VISUAL.12 | `templates/index.html.template` |
+| METHOD.GOV.WORKBENCH.13 | `templates/index.html.template` |
+| METHOD.GOV.D3.15 | `templates/index.html.template` |
+
+## 关联
+
+- `docs/generated/ARCHITECTURE_MAP.html`：架构地图（点模块卡片展开组件）；
+- `docs/generated/CAPABILITY_INDEX.md`：按账本声明列的对应表；
+- `governance/registry.json`：唯一手写清单；
+- `governance/DECISION_LEDGER.json`：等级与证据分层的派生来源。

@@ -531,5 +531,121 @@ class BlueprintTemplateTest(unittest.TestCase):
                          build_from_source(self.root, template=load_template("python")))
 
 
+class BlueprintDocsDerivationTest(unittest.TestCase):
+    """图纸接进文档派生链：--with-blueprint 产出两份派生物，且逐字节可复算。
+
+    这组用例钉住三件事：
+    1) 图纸产物（架构地图 HTML + 证据链摘要 MD）真的落盘，且含可点击展开；
+    2) 同一份输入 → 逐字节相同的产物（--check 能据此发现手改与漂移）；
+    3) 非 .py 的实现载体（如 HTML 模板）不会被图纸悄悄吞掉——它在证据链
+       摘要里单列一节等人确认，而不是当成缺失。
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.rebuild = REPO_ROOT / "scripts" / "rebuild_docs.py"
+        if str(REPO_ROOT / "scripts") not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT / "scripts"))
+        from file_layout import presence_for
+        cls.presence_for = staticmethod(presence_for)
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        (self.root / "governance").mkdir()
+        (self.root / "src").mkdir()
+        (self.root / "src" / "core.py").write_text("VALUE = 1\n", encoding="utf-8")
+        (self.root / "web").mkdir()
+        (self.root / "web" / "page.html.template").write_text("<html></html>\n",
+                                                              encoding="utf-8")
+        (self.root / "governance" / "registry.json").write_text(json.dumps({
+            "project": {"code": "T", "name": "Tiny", "root": "."},
+            "modules": [{"code": "CORE", "name": "核心", "src": ["src"], "caps": [
+                {"code": "T.CORE.WEB.01", "name": "页面载体", "domain": "WEB",
+                 "impl": ["src/core.py", "web/page.html.template"],
+                 "tests": [], "test_records": []}]}],
+        }, ensure_ascii=False), encoding="utf-8")
+
+    def _run(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(self.rebuild), "--target", str(self.root), *args],
+            capture_output=True, text=True)
+
+    def _out(self) -> Path:
+        return self.root / "docs" / "generated"
+
+    def test_with_blueprint_writes_map_and_chain(self) -> None:
+        proc = self._run("--with-blueprint", "--force", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["blueprint"]["requested"], True)
+        self.assertEqual(sorted(data["blueprint"]["written"]),
+                         ["ARCHITECTURE_MAP.html", "EVIDENCE_CHAIN.md"])
+        self.assertTrue((self._out() / "ARCHITECTURE_MAP.html").exists())
+        self.assertTrue((self._out() / "EVIDENCE_CHAIN.md").exists())
+
+    def test_map_is_clickable_and_expandable(self) -> None:
+        self._run("--with-blueprint", "--force")
+        html = (self._out() / "ARCHITECTURE_MAP.html").read_text(encoding="utf-8")
+        self.assertIn("toggle(", html)
+        self.assertIn("点击展开", html)
+
+    def test_products_are_byte_identical_across_runs(self) -> None:
+        self._run("--with-blueprint", "--force")
+        first = {n: (self._out() / n).read_bytes()
+                 for n in ("ARCHITECTURE_MAP.html", "EVIDENCE_CHAIN.md")}
+        self._run("--with-blueprint", "--force")
+        for name, blob in first.items():
+            self.assertEqual(blob, (self._out() / name).read_bytes(),
+                             f"{name} 两次生成必须逐字节相同")
+
+    def test_check_detects_hand_edited_blueprint_product(self) -> None:
+        self._run("--with-blueprint", "--force")
+        ok = self._run("--check", "--json")
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        target = self._out() / "ARCHITECTURE_MAP.html"
+        target.write_text(target.read_text(encoding="utf-8") + "<!-- 手改 -->\n",
+                          encoding="utf-8")
+        bad = self._run("--check", "--json")
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("ARCHITECTURE_MAP.html", bad.stdout + bad.stderr)
+
+    def test_without_flag_blueprint_products_are_not_written(self) -> None:
+        proc = self._run("--force", "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertFalse((self._out() / "ARCHITECTURE_MAP.html").exists())
+        self.assertFalse((self._out() / "EVIDENCE_CHAIN.md").exists())
+        self.assertTrue((self._out() / "PROJECT_BRIEF.md").exists())
+        self.assertEqual(data["files"]["ARCHITECTURE_MAP.html"], "skipped")
+
+    def test_chain_lists_declared_carriers_and_flags_non_python_ones(self) -> None:
+        self._run("--with-blueprint", "--force")
+        text = (self._out() / "EVIDENCE_CHAIN.md").read_text(encoding="utf-8")
+        self.assertIn("T.CORE.WEB.01", text)
+        self.assertIn("src/core.py", text)
+        self.assertIn("web/page.html.template", text)
+        # 非 .py 载体必须单列一节等人确认，不能被图纸悄悄吞掉
+        self.assertIn("声明了但图纸未收录的实现载体", text)
+        self.assertIn("| T.CORE.WEB.01 | `web/page.html.template` |", text)
+
+    def test_products_are_registered_in_file_layout(self) -> None:
+        for name in ("ARCHITECTURE_MAP.html", "EVIDENCE_CHAIN.md"):
+            self.assertEqual(self.presence_for(f"docs/generated/{name}"), "on-demand",
+                             f"{name} 未登记进派生清单：rebuild_docs --check 会判缺失")
+
+    def test_main_repo_board_caps_declare_the_real_carriers(self) -> None:
+        """主仓事实：看板三能力点的实现载体不能只写骨架摘要校验器。"""
+        reg = json.loads((REPO_ROOT / "governance" / "registry.json")
+                         .read_text(encoding="utf-8"))
+        caps = {c.get("code"): c for m in reg["modules"] for c in m["caps"]}
+        for code in ("METHOD.GOV.BOARD.11", "METHOD.GOV.VISUAL.12",
+                     "METHOD.GOV.WORKBENCH.13"):
+            impl = caps[code]["impl"]
+            self.assertIn("scripts/board_contract.py", impl, code)
+            self.assertIn("templates/index.html.template", impl, code)
+
+
 if __name__ == "__main__":
     unittest.main()

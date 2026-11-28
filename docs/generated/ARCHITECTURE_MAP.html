@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 22px 32px;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#1b2430;background:#f7fafd}
+.hero{background:#123a5e;color:#fff;border-radius:10px;padding:14px 18px}
+.hero h1{margin:0 0 4px;font-size:21px}
+.hero .sub{margin:0;font-size:12px;color:#bcd6ef}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px;color:#5c6b7a}
+.sw{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;background:#fff;color:#123a5e;border-radius:6px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px}
+.card{background:#fff;border:1px solid #d7e3ef;border-left:4px solid #4b83c4;border-radius:8px;padding:9px 11px;box-shadow:0 1px 2px rgba(20,50,80,.05)}
+.card.focus-module{border:2px solid #e2681a;background:#fff7ed;box-shadow:0 0 0 3px #ffe6c2}
+.card-head{cursor:pointer;user-select:none;font-weight:700;font-size:14px}
+.caret{color:#4b83c4;font-size:12px;margin-right:5px}
+.meta{font-size:11px;color:#5c6b7a;margin:4px 0 0 17px}
+.badge-focus{margin-left:6px;font-size:10px;color:#fff;background:#e2681a;border-radius:8px;padding:1px 6px}
+.components{margin:7px 0 0 2px;padding:6px 0 0 10px;border-top:1px dashed #d7e3ef}
+.comp{font-size:12px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comp.focus-node{color:#e2681a;font-weight:700}
+.cap{display:inline-block;font-size:10px;color:#2e7d32;background:#e8f5e9;border-radius:7px;padding:0 5px;margin-left:4px}
+.empty{color:#5c6b7a;font-size:13px;padding:24px}
+.foot{margin-top:14px;font-size:11px;color:#5c6b7a}
+</style>
+</head>
+<body>
+<header class="hero">
+<h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
+<p class="sub">blueprint-graph/1 · 顶层 25 个节点（1 系统 + 24 模块）· 156 个组件 / 21 个能力 / 202 个节点 · 点击模块卡片展开组件</p>
+</header>
+<div class="bar">
+<div class="legend">
+<span><i class="sw" style="background:#123a5e"></i>系统</span>
+<span><i class="sw" style="background:#fff;border:1px solid #4b83c4"></i>模块</span>
+<span><i class="sw" style="background:#fff7ed;border:2px solid #e2681a"></i>聚焦高亮</span>
+<span><i class="sw" style="background:#e8f5e9"></i>能力（中文名）</span>
+</div>
+<button type="button" onclick="toggleAll()">全部展开 / 收起</button>
+</div>
+<main class="grid">
+<div class="card" id="mod-0">
+<div class="card-head" onclick="toggle(0)" title="点击展开 / 收起组件"><span class="caret" id="caret-0">+</span>blueprint</div>
+<div class="meta">5 个组件 · 1 个能力</div>
+<div class="components" id="cmp-0" style="display:none">
+<div class="comp" title="component:blueprint/__init__.py">__init__.py</div>
+<div class="comp" title="component:blueprint/cli.py">cli.py<span class="cap">架构图纸引擎（四层图 / 影响传导 / 解析模板）</span></div>
+<div class="comp" title="component:blueprint/graph.py">graph.py<span class="cap">架构图纸引擎（四层图 / 影响传导 / 解析模板）</span></div>
+<div class="comp" title="component:blueprint/render.py">render.py<span class="cap">架构图纸引擎（四层图 / 影响传导 / 解析模板）</span></div>
+<div class="comp" title="component:blueprint/template.py">template.py<span class="cap">架构图纸引擎（四层图 / 影响传导 / 解析模板）</span></div>
+</div>
+</div>
+<div class="card" id="mod-1">
+<div class="card-head" onclick="toggle(1)" title="点击展开 / 收起组件"><span class="caret" id="caret-1">+</span>evidence</div>
+<div class="meta">3 个组件 · 1 个能力</div>
+<div class="components" id="cmp-1" style="display:none">
+<div class="comp" title="component:evidence/__init__.py">__init__.py</div>
+<div class="comp" title="component:evidence/cli.py">cli.py<span class="cap">证据账本（原始依据层 / 过期检测）</span></div>
+<div class="comp" title="component:evidence/ledger.py">ledger.py<span class="cap">证据账本（原始依据层 / 过期检测）</span></div>
+</div>
+</div>
+<div class="card" id="mod-2">
+<div class="card-head" onclick="toggle(2)" title="点击展开 / 收起组件"><span class="caret" id="caret-2">+</span>examples</div>
+<div class="meta">0 个组件 · 0 个能力</div>
+<div class="components" id="cmp-2" style="display:none">
+<div class="comp">（无组件）</div>
+</div>
+</div>
+<div class="card" id="mod-3">
+<div class="card-head" onclick="toggle(3)" title="点击展开 / 收起组件"><span class="caret" id="caret-3">+</span>demo-shop</div>
+<div class="meta">0 个组件 · 0 个能力</div>
+<div class="components" id="cmp-3" style="display:none">
+<div class="comp">（无组件）</div>
+</div>
+</div>
+<div class="card" id="mod-4">
+<div class="card-head" onclick="toggle(4)" title="点击展开 / 收起组件"><span class="caret" id="caret-4">+</span>governance</div>
+<div class="meta">7 个组件 · 0 个能力</div>
+<div class="components" id="cmp-4" style="display:none">
+<div class="comp" title="component:examples/demo-shop/governance/binding_advisory.py">binding_advisory.py</div>
+<div class="comp" title="component:examples/demo-shop/governance/board_path.py">board_path.py</div>
+<div class="comp" title="component:examples/demo-shop/governance/build_capability_model.py">build_capability_model.py</div>
+<div class="comp" title="component:examples/demo-shop/governance/derived_issues.py">derived_issues.py</div>
+<div class="comp" title="component:examples/demo-shop/governance/registry_codec.py">registry_codec.py</div>
+<div class="comp" title="component:examples/demo-shop/governance/run_tests.py">run_tests.py</div>
+<div class="comp" title="component:examples/demo-shop/governance/verify_ledger.py">verify_ledger.py</div>
+</div>
+</div>
+<div class="card" id="mod-5">
+<div class="card-head" onclick="toggle(5)" title="点击展开 / 收起组件"><span class="caret" id="caret-5">+</span>src</div>
+<div class="meta">0 个组件 · 0 个能力</div>
+<div class="components" id="cmp-5" style="display:none">
+<div class="comp">（无组件）</div>
+</div>
+</div>
+<div class="card" id="mod-6">
+<div class="card-head" onclick="toggle(6)" title="点击展开 / 收起组件"><span class="caret" id="caret-6">+</span>api</div>
+<div class="meta">1 个组件 · 0 个能力</div>
+<div class="components" id="cmp-6" style="display:none">
+<div class="comp" title="component:examples/demo-shop/src/api/order_api.py">order_api.py</div>
+</div>
+</div>
+<div class="card" id="mod-7">
+<div class="card-head" onclick="toggle(7)" title="点击展开 / 收起组件"><span class="caret" id="caret-7">+</span>contracts</div>
+<div class="meta">2 个组件 · 0 个能力</div>
+<div class="components" id="cmp-7" style="display:none">
+<div class="comp" title="component:examples/demo-shop/src/contracts/data_ready.py">data_ready.py</div>
+<div class="comp" title="component:examples/demo-shop/src/contracts/order_schema.py">order_schema.py</div>
+</div>
+</div>
+<div class="card" id="mod-8">
+<div class="card-head" onclick="toggle(8)" title="点击展开 / 收起组件"><span class="caret" id="caret-8">+</span>domain</div>
+<div class="meta">2 个组件 · 0 个能力</div>
+<div class="components" id="cmp-8" style="display:none">
+<div class="comp" title="component:examples/demo-shop/src/domain/order.py">order.py</div>
+<div class="comp" title="component:examples/demo-shop/src/domain/pricing.py">pricing.py</div>
+</div>
+</div>
+<div class="card" id="mod-9">
+<div class="card-head" onclick="toggle(9)" title="点击展开 / 收起组件"><span class="caret" id="caret-9">+</span>tests</div>
+<div class="meta">0 个组件 · 0 个能力</div>
+<div class="components" id="cmp-9" style="display:none">
+<div class="comp">（无组件）</div>
+</div>
+</div>
+<div class="card" id="mod-10">
+<div class="card-head" onclick="toggle(10)" title="点击展开 / 收起组件"><span class="caret" id="caret-10">+</span>unit</div>
+<div class="meta">3 个组件 · 0 个能力</div>
+<div class="components" id="cmp-10" style="display:none">
+<div class="comp" title="component:examples/demo-shop/tests/unit/test_data_ready.py">test_data_ready.py</div>
+<div class="comp" title="component:examples/demo-shop/tests/unit/test_order.py">test_order.py</div>
+<div class="comp" title="component:examples/demo-shop/tests/unit/test_pricing.py">test_pricing.py</div>
+</div>
+</div>
+<div class="card" id="mod-11">
+<div class="card-head" onclick="toggle(11)" title="点击展开 / 收起组件"><span class="caret" id="caret-11">+</span>governance</div>
+<div class="meta">7 个组件 · 0 个能力</div>
+<div class="components" id="cmp-11" style="display:none">
+<div class="comp" title="component:governance/binding_advisory.py">binding_advisory.py</div>
+<div class="comp" title="component:governance/board_path.py">board_path.py</div>
+<div class="comp" title="component:governance/build_capability_model.py">build_capability_model.py</div>
+<div class="comp" title="component:governance/derived_issues.py">derived_issues.py</div>
+<div class="comp" title="component:governance/registry_codec.py">registry_codec.py</div>
+<div class="comp" title="component:governance/run_tests.py">run_tests.py</div>
+<div class="comp" title="component:governance/verify_ledger.py">verify_ledger.py</div>
+</div>
+</div>
+<div class="card" id="mod-12">
+<div class="card-head" onclick="toggle(12)" title="点击展开 / 收起组件"><span class="caret" id="caret-12">+</span>planner</div>
+<div class="meta">4 个组件 · 1 个能力</div>
+<div class="components" id="cmp-12" style="display:none">
+<div class="comp" title="component:planner/__init__.py">__init__.py</div>
+<div class="comp" title="component:planner/cli.py">cli.py<span class="cap">规划入口（一句人话 → 执行清单）</span></div>
+<div class="comp" title="component:planner/match.py">match.py<span class="cap">规划入口（一句人话 → 执行清单）</span></div>
+<div class="comp" title="component:planner/plan.py">plan.py<span class="cap">规划入口（一句人话 → 执行清单）</span></div>
+</div>
+</div>
+<div class="card" id="mod-13">
+<div class="card-head" onclick="toggle(13)" title="点击展开 / 收起组件"><span class="caret" id="caret-13">+</span>scripts</div>
+<div class="meta">41 个组件 · 16 个能力</div>
+<div class="components" id="cmp-13" style="display:none">
+<div class="comp" title="component:scripts/acceptance.py">acceptance.py</div>
+<div class="comp" title="component:scripts/agent_gateway.py">agent_gateway.py</div>
+<div class="comp" title="component:scripts/architect_from_docs.py">architect_from_docs.py</div>
+<div class="comp" title="component:scripts/asset_bundle.py">asset_bundle.py</div>
+<div class="comp" title="component:scripts/board_contract.py">board_contract.py<span class="cap">工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵</span><span class="cap">架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航</span><span class="cap">看板体验契约（v2.8.0）：语义结构 + 当前状态可见 + 搜索/跳转可达 + 响应式</span></div>
+<div class="comp" title="component:scripts/board_path.py">board_path.py</div>
+<div class="comp" title="component:scripts/build_system_board.py">build_system_board.py</div>
+<div class="comp" title="component:scripts/code_index.py">code_index.py</div>
+<div class="comp" title="component:scripts/compare_graphs.py">compare_graphs.py</div>
+<div class="comp" title="component:scripts/discover_project.py">discover_project.py</div>
+<div class="comp" title="component:scripts/doc_lifecycle.py">doc_lifecycle.py</div>
+<div class="comp" title="component:scripts/expert_run.py">expert_run.py<span class="cap">专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包</span></div>
+<div class="comp" title="component:scripts/file_layout.py">file_layout.py<span class="cap">文件布局契约</span><span class="cap">本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动</span></div>
+<div class="comp" title="component:scripts/gen_test_records.py">gen_test_records.py</div>
+<div class="comp" title="component:scripts/goal_ledger.py">goal_ledger.py</div>
+<div class="comp" title="component:scripts/goal_loop.py">goal_loop.py</div>
+<div class="comp" title="component:scripts/init_project.py">init_project.py</div>
+<div class="comp" title="component:scripts/intent_restate.py">intent_restate.py<span class="cap">复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置</span></div>
+<div class="comp" title="component:scripts/ledger_decide.py">ledger_decide.py</div>
+<div class="comp" title="component:scripts/ledger_feedback.py">ledger_feedback.py<span class="cap">反向回流观察通道</span></div>
+<div class="comp" title="component:scripts/ledger_io.py">ledger_io.py</div>
+<div class="comp" title="component:scripts/ledger_lesson.py">ledger_lesson.py</div>
+<div class="comp" title="component:scripts/lifecycle.py">lifecycle.py</div>
+<div class="comp" title="component:scripts/method_assets.py">method_assets.py<span class="cap">方法资产清单</span></div>
+<div class="comp" title="component:scripts/ontology.py">ontology.py<span class="cap">可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if</span></div>
+<div class="comp" title="component:scripts/provenance_view.py">provenance_view.py<span class="cap">来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生</span></div>
+<div class="comp" title="component:scripts/rebuild_all.py">rebuild_all.py<span class="cap">全链重算入口（改动 → 一致产物）</span></div>
+<div class="comp" title="component:scripts/rebuild_docs.py">rebuild_docs.py</div>
+<div class="comp" title="component:scripts/route_expert.py">route_expert.py</div>
+<div class="comp" title="component:scripts/run_tests.py">run_tests.py</div>
+<div class="comp" title="component:scripts/runtime_signals.py">runtime_signals.py<span class="cap">运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排</span></div>
+<div class="comp" title="component:scripts/scale_budget.py">scale_budget.py</div>
+<div class="comp" title="component:scripts/scale_probe.py">scale_probe.py</div>
+<div class="comp" title="component:scripts/scenario_guard.py">scenario_guard.py</div>
+<div class="comp" title="component:scripts/scenario_matrix.py">scenario_matrix.py</div>
+<div class="comp" title="component:scripts/spec_check.py">spec_check.py</div>
+<div class="comp" title="component:scripts/test_modules.py">test_modules.py<span class="cap">测试架构映射</span></div>
+<div class="comp" title="component:scripts/trace_common.py">trace_common.py</div>
+<div class="comp" title="component:scripts/trace_git.py">trace_git.py</div>
+<div class="comp" title="component:scripts/upgrade.py">upgrade.py<span class="cap">升级与迁移引擎</span><span class="cap">本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动</span></div>
+<div class="comp" title="component:scripts/work_panel.py">work_panel.py<span class="cap">节点工作台</span></div>
+</div>
+</div>
+<div class="card" id="mod-14">
+<div class="card-head" onclick="toggle(14)" title="点击展开 / 收起组件"><span class="caret" id="caret-14">+</span>templates</div>
+<div class="meta">6 个组件 · 4 个能力</div>
+<div class="components" id="cmp-14" style="display:none">
+<div class="comp" title="component:templates/binding_advisory.py">binding_advisory.py<span class="cap">符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到）</span></div>
+<div class="comp" title="component:templates/board_path.py">board_path.py</div>
+<div class="comp" title="component:templates/build_capability_model.py">build_capability_model.py<span class="cap">可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if</span><span class="cap">本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动</span><span class="cap">运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排</span></div>
+<div class="comp" title="component:templates/derived_issues.py">derived_issues.py</div>
+<div class="comp" title="component:templates/registry_codec.py">registry_codec.py</div>
+<div class="comp" title="component:templates/verify_ledger.py">verify_ledger.py</div>
+</div>
+</div>
+<div class="card" id="mod-15">
+<div class="card-head" onclick="toggle(15)" title="点击展开 / 收起组件"><span class="caret" id="caret-15">+</span>tests</div>
+<div class="meta">1 个组件 · 0 个能力</div>
+<div class="components" id="cmp-15" style="display:none">
+<div class="comp" title="component:tests/_base.py">_base.py</div>
+</div>
+</div>
+<div class="card" id="mod-16">
+<div class="card-head" onclick="toggle(16)" title="点击展开 / 收起组件"><span class="caret" id="caret-16">+</span>adoption</div>
+<div class="meta">3 个组件 · 0 个能力</div>
+<div class="components" id="cmp-16" style="display:none">
+<div class="comp" title="component:tests/adoption/__init__.py">__init__.py</div>
+<div class="comp" title="component:tests/adoption/test_bootstrap.py">test_bootstrap.py</div>
+<div class="comp" title="component:tests/adoption/test_discovery.py">test_discovery.py</div>
+</div>
+</div>
+<div class="card" id="mod-17">
+<div class="card-head" onclick="toggle(17)" title="点击展开 / 收起组件"><span class="caret" id="caret-17">+</span>core</div>
+<div class="meta">22 个组件 · 0 个能力</div>
+<div class="components" id="cmp-17" style="display:none">
+<div class="comp" title="component:tests/core/__init__.py">__init__.py</div>
+<div class="comp" title="component:tests/core/test_binding_advisory.py">test_binding_advisory.py</div>
+<div class="comp" title="component:tests/core/test_board_tristate.py">test_board_tristate.py</div>
+<div class="comp" title="component:tests/core/test_declared_evidence.py">test_declared_evidence.py</div>
+<div class="comp" title="component:tests/core/test_derived_issues.py">test_derived_issues.py</div>
+<div class="comp" title="component:tests/core/test_evidence_adapter.py">test_evidence_adapter.py</div>
+<div class="comp" title="component:tests/core/test_evidence_tier.py">test_evidence_tier.py</div>
+<div class="comp" title="component:tests/core/test_gen_test_records.py">test_gen_test_records.py</div>
+<div class="comp" title="component:tests/core/test_generation.py">test_generation.py</div>
+<div class="comp" title="component:tests/core/test_history.py">test_history.py</div>
+<div class="comp" title="component:tests/core/test_lesson_handoff.py">test_lesson_handoff.py</div>
+<div class="comp" title="component:tests/core/test_maturity_analytics.py">test_maturity_analytics.py</div>
+<div class="comp" title="component:tests/core/test_ontology_sync_flag.py">test_ontology_sync_flag.py</div>
+<div class="comp" title="component:tests/core/test_path_scope.py">test_path_scope.py</div>
+<div class="comp" title="component:tests/core/test_rebuild_all_binding.py">test_rebuild_all_binding.py</div>
+<div class="comp" title="component:tests/core/test_rebuild_all_stages.py">test_rebuild_all_stages.py</div>
+<div class="comp" title="component:tests/core/test_registry2.py">test_registry2.py</div>
+<div class="comp" title="component:tests/core/test_registry_schema.py">test_registry_schema.py</div>
+<div class="comp" title="component:tests/core/test_runtime_signals.py">test_runtime_signals.py</div>
+<div class="comp" title="component:tests/core/test_test_record_evidence.py">test_test_record_evidence.py</div>
+<div class="comp" title="component:tests/core/test_upgrade_post_order.py">test_upgrade_post_order.py</div>
+<div class="comp" title="component:tests/core/test_verify.py">test_verify.py</div>
+</div>
+</div>
+<div class="card" id="mod-18">
+<div class="card-head" onclick="toggle(18)" title="点击展开 / 收起组件"><span class="caret" id="caret-18">+</span>meta</div>
+<div class="meta">19 个组件 · 0 个能力</div>
+<div class="components" id="cmp-18" style="display:none">
+<div class="comp" title="component:tests/meta/__init__.py">__init__.py</div>
+<div class="comp" title="component:tests/meta/test_acceptance.py">test_acceptance.py</div>
+<div class="comp" title="component:tests/meta/test_acceptance_fraction.py">test_acceptance_fraction.py</div>
+<div class="comp" title="component:tests/meta/test_agent_gateway.py">test_agent_gateway.py</div>
+<div class="comp" title="component:tests/meta/test_check_gate.py">test_check_gate.py</div>
+<div class="comp" title="component:tests/meta/test_doc_architecture.py">test_doc_architecture.py</div>
+<div class="comp" title="component:tests/meta/test_doc_execution_chain.py">test_doc_execution_chain.py</div>
+<div class="comp" title="component:tests/meta/test_doc_gate_truthfulness.py">test_doc_gate_truthfulness.py</div>
+<div class="comp" title="component:tests/meta/test_dogfood.py">test_dogfood.py</div>
+<div class="comp" title="component:tests/meta/test_feedback.py">test_feedback.py</div>
+<div class="comp" title="component:tests/meta/test_layout.py">test_layout.py</div>
+<div class="comp" title="component:tests/meta/test_lifecycle.py">test_lifecycle.py</div>
+<div class="comp" title="component:tests/meta/test_ontology.py">test_ontology.py</div>
+<div class="comp" title="component:tests/meta/test_platform_contract.py">test_platform_contract.py</div>
+<div class="comp" title="component:tests/meta/test_schema_registry.py">test_schema_registry.py</div>
+<div class="comp" title="component:tests/meta/test_spec_check.py">test_spec_check.py</div>
+<div class="comp" title="component:tests/meta/test_spec_gate.py">test_spec_gate.py</div>
+<div class="comp" title="component:tests/meta/test_system_board.py">test_system_board.py</div>
+<div class="comp" title="component:tests/meta/test_upgrade.py">test_upgrade.py</div>
+</div>
+</div>
+<div class="card" id="mod-19">
+<div class="card-head" onclick="toggle(19)" title="点击展开 / 收起组件"><span class="caret" id="caret-19">+</span>routing</div>
+<div class="meta">11 个组件 · 0 个能力</div>
+<div class="components" id="cmp-19" style="display:none">
+<div class="comp" title="component:tests/routing/__init__.py">__init__.py</div>
+<div class="comp" title="component:tests/routing/test_doc_contracts.py">test_doc_contracts.py</div>
+<div class="comp" title="component:tests/routing/test_doc_lifecycle_skill.py">test_doc_lifecycle_skill.py</div>
+<div class="comp" title="component:tests/routing/test_doc_routing.py">test_doc_routing.py</div>
+<div class="comp" title="component:tests/routing/test_expert_run.py">test_expert_run.py</div>
+<div class="comp" title="component:tests/routing/test_goal_loop.py">test_goal_loop.py</div>
+<div class="comp" title="component:tests/routing/test_intent_restate.py">test_intent_restate.py</div>
+<div class="comp" title="component:tests/routing/test_provenance_view.py">test_provenance_view.py</div>
+<div class="comp" title="component:tests/routing/test_routing.py">test_routing.py</div>
+<div class="comp" title="component:tests/routing/test_scenarios.py">test_scenarios.py</div>
+<div class="comp" title="component:tests/routing/test_skills.py">test_skills.py</div>
+</div>
+</div>
+<div class="card" id="mod-20">
+<div class="card-head" onclick="toggle(20)" title="点击展开 / 收起组件"><span class="caret" id="caret-20">+</span>tooling</div>
+<div class="meta">4 个组件 · 0 个能力</div>
+<div class="components" id="cmp-20" style="display:none">
+<div class="comp" title="component:tests/tooling/__init__.py">__init__.py</div>
+<div class="comp" title="component:tests/tooling/test_blueprint_graph.py">test_blueprint_graph.py</div>
+<div class="comp" title="component:tests/tooling/test_evidence_ledger.py">test_evidence_ledger.py</div>
+<div class="comp" title="component:tests/tooling/test_planner_plan.py">test_planner_plan.py</div>
+</div>
+</div>
+<div class="card" id="mod-21">
+<div class="card-head" onclick="toggle(21)" title="点击展开 / 收起组件"><span class="caret" id="caret-21">+</span>tools</div>
+<div class="meta">2 个组件 · 0 个能力</div>
+<div class="components" id="cmp-21" style="display:none">
+<div class="comp" title="component:tests/tools/compare_health_equivalence.py">compare_health_equivalence.py</div>
+<div class="comp" title="component:tests/tools/health_equivalence_py.py">health_equivalence_py.py</div>
+</div>
+</div>
+<div class="card" id="mod-22">
+<div class="card-head" onclick="toggle(22)" title="点击展开 / 收起组件"><span class="caret" id="caret-22">+</span>traceability</div>
+<div class="meta">8 个组件 · 0 个能力</div>
+<div class="components" id="cmp-22" style="display:none">
+<div class="comp" title="component:tests/traceability/__init__.py">__init__.py</div>
+<div class="comp" title="component:tests/traceability/test_alias_suspect.py">test_alias_suspect.py</div>
+<div class="comp" title="component:tests/traceability/test_compare_graphs.py">test_compare_graphs.py</div>
+<div class="comp" title="component:tests/traceability/test_dep_topology.py">test_dep_topology.py</div>
+<div class="comp" title="component:tests/traceability/test_plan_input_scope.py">test_plan_input_scope.py</div>
+<div class="comp" title="component:tests/traceability/test_plan_status.py">test_plan_status.py</div>
+<div class="comp" title="component:tests/traceability/test_trace_arch_git.py">test_trace_arch_git.py</div>
+<div class="comp" title="component:tests/traceability/test_trace_docs.py">test_trace_docs.py</div>
+</div>
+</div>
+<div class="card" id="mod-23">
+<div class="card-head" onclick="toggle(23)" title="点击展开 / 收起组件"><span class="caret" id="caret-23">+</span>views</div>
+<div class="meta">5 个组件 · 0 个能力</div>
+<div class="components" id="cmp-23" style="display:none">
+<div class="comp" title="component:tests/views/__init__.py">__init__.py</div>
+<div class="comp" title="component:tests/views/test_assets.py">test_assets.py</div>
+<div class="comp" title="component:tests/views/test_board_views.py">test_board_views.py</div>
+<div class="comp" title="component:tests/views/test_test_modules.py">test_test_modules.py</div>
+<div class="comp" title="component:tests/views/test_work_panel.py">test_work_panel.py</div>
+</div>
+</div>
+</main>
+<p class="foot">读法：一张卡片＝一个模块；点击标题展开它包含的组件，组件后的绿色小签是中文能力名。橙色＝本次聚焦的模块 / 节点。</p>
+<script>
+function toggle(i){
+  var el=document.getElementById('cmp-'+i), c=document.getElementById('caret-'+i);
+  if(!el){return;}
+  var open=(el.style.display!=='none');
+  el.style.display=open?'none':'block';
+  if(c){c.textContent=open?'+':'−';}
+}
+function toggleAll(){
+  var cards=document.querySelectorAll('.card'), anyClosed=false;
+  for(var i=0;i<cards.length;i++){
+    var el=cards[i].querySelector('.components');
+    if(el && el.style.display==='none'){anyClosed=true;break;}
+  }
+  for(var j=0;j<cards.length;j++){
+    var box=cards[j].querySelector('.components');
+    if(!box){continue;}
+    box.style.display=anyClosed?'block':'none';
+    var c=cards[j].querySelector('.caret');
+    if(c){c.textContent=anyClosed?'−':'+';}
+  }
+}
+</script>
+</body>
+</html>

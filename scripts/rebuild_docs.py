@@ -9,11 +9,20 @@
     MODULE_MAP.md         模块 → 目录 → 能力编码
     CAPABILITY_INDEX.md   能力编码 → 文档 / 测试 / 代码 / 决策
 
+图纸产物（--with-blueprint 才落盘；--check 始终比对已存在的图纸产物）：
+    ARCHITECTURE_MAP.html 架构地图（可点击展开的模块/组件视图）
+    EVIDENCE_CHAIN.md     证据链摘要（能力码 → 实现载体 → 测试 → 等级）
+
+为什么图纸也要进派生链：治理账本、证据账本、架构图纸三套数据共用同一套能力码
+坐标系，但此前各自独立生成——图纸不进任何流程就会漂移。把它接进派生链，
+「第三套真相」才有唯一的复算入口。
+
 用法：
     python3 scripts/rebuild_docs.py --target /path/to/project --dry-run
     python3 scripts/rebuild_docs.py --target /path/to/project
     python3 scripts/rebuild_docs.py --target . --check --json   # 只读比对，不写盘
     python3 scripts/rebuild_docs.py --target . --force --json
+    python3 scripts/rebuild_docs.py --target . --with-blueprint --force --json
 """
 from __future__ import annotations
 
@@ -235,6 +244,168 @@ def build_docs(target: Path, registry: dict, ledger: dict) -> dict[str, str]:
     }
 
 
+# --------------------------------------------------------------------------- #
+# 图纸派生：把「第三套真相」接进文档派生链
+# --------------------------------------------------------------------------- #
+
+BLUEPRINT_MAP_DOC = "ARCHITECTURE_MAP.html"
+BLUEPRINT_CHAIN_DOC = "EVIDENCE_CHAIN.md"
+BLUEPRINT_DOCS = (BLUEPRINT_MAP_DOC, BLUEPRINT_CHAIN_DOC)
+
+
+def _import_blueprint():
+    """在进程内复用 blueprint 包。
+
+    blueprint 是**包**（内部用相对导入），按脚本直接跑会报
+    "attempted relative import"；这里把仓库根放进 sys.path 后按包导入，
+    等价于 `python3 -m blueprint.cli ...`，但不落中间 JSON 文件。
+    """
+    root = str(Path(__file__).resolve().parents[1])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from blueprint.graph import build_from_source
+    from blueprint.render import render_map
+    from blueprint.template import template_for
+    return build_from_source, render_map, template_for
+
+
+def build_blueprint_graph(target: Path, registry_path: Path) -> dict | None:
+    """扫描源码 + registry 得到图纸；blueprint 不可用时返回 None。
+
+    数据源与 `python3 -m blueprint.cli scan --root . --registry governance/registry.json`
+    完全一致（同一解析模板、同一扩展名口径），只是省掉中间 JSON。
+    """
+    try:
+        build_from_source, _render_map, template_for = _import_blueprint()
+    except ImportError:
+        return None
+    template = template_for(target)
+    return build_from_source(
+        target,
+        registry_path if registry_path.exists() else None,
+        extensions=tuple(template["extensions"]),
+        template=template,
+    )
+
+
+def _blueprint_impl_by_code(graph: dict) -> dict[str, list[str]]:
+    """图纸视角的实现载体：能力码 → 被 contains 的组件路径（扫描得到的 .py 模块）。"""
+    nodes = {n["id"]: n for n in graph.get("nodes", []) if isinstance(n, dict)}
+    out: dict[str, list[str]] = {}
+    for edge in graph.get("edges", []):
+        if not isinstance(edge, dict) or edge.get("kind") != "contains":
+            continue
+        frm, to = str(edge.get("from", "")), str(edge.get("to", ""))
+        if not frm.startswith("capability:"):
+            continue
+        node = nodes.get(to, {})
+        if node.get("type") != "component":
+            continue
+        code = str((node.get("meta") or {}).get("code") or frm.split(":", 1)[1])
+        out.setdefault(code, []).append(str(node.get("path") or to.split(":", 1)[1]))
+    return {code: sorted(set(paths)) for code, paths in out.items()}
+
+
+def build_evidence_chain(graph: dict, registry: dict, ledger: dict) -> str:
+    """证据链摘要：能力码 → 实现载体 → 单测 → 测试记录 → 等级 / 证据分层。
+
+    与 CAPABILITY_INDEX 的分工：那份按**账本声明**列；这份多一列**图纸扫描**
+    得到的实现载体——图纸是独立扫描源码 + registry 得到的第三视角，能暴露
+    「声明的实现载体不在扫描范围内」这类漂移（例如 HTML 模板这类非 Python
+    模块，图纸扫不到，但它确实承载实现，需要人工确认而不是当成缺失）。
+    """
+    caps = iter_caps(registry, ledger)
+    scanned = _blueprint_impl_by_code(graph)
+    nodes = [n for n in graph.get("nodes", []) if isinstance(n, dict)]
+    kinds: dict[str, int] = {}
+    for n in nodes:
+        kinds[str(n.get("type", ""))] = kinds.get(str(n.get("type", "")), 0) + 1
+    edge_kinds: dict[str, int] = {}
+    for e in graph.get("edges", []):
+        if isinstance(e, dict):
+            k = str(e.get("kind", ""))
+            edge_kinds[k] = edge_kinds.get(k, 0) + 1
+
+    def cell(items) -> str:
+        vals = [str(x) for x in (items or []) if str(x)]
+        return ", ".join(f"`{v}`" for v in vals) if vals else "—"
+
+    lines = [
+        "# EVIDENCE_CHAIN · 证据链摘要",
+        "",
+        "> 由 `scripts/rebuild_docs.py --with-blueprint` 从「账本 + registry + 架构图纸」派生；"
+        "派生文档禁止手改。",
+        "> 同一份输入 → 逐字节相同的产物；`scripts/check.sh` 的文档生命周期阶段会逐字节比对本文件。",
+        "",
+        "## 图纸概况",
+        "",
+        f"- 图纸 schema：`{graph.get('schema', 'n/a')}`",
+        f"- 节点：系统 {kinds.get('system', 0)} / 模块 {kinds.get('module', 0)} / "
+        f"组件 {kinds.get('component', 0)} / 能力点 {kinds.get('capability', 0)}",
+        f"- 边：contains {edge_kinds.get('contains', 0)} / depends {edge_kinds.get('depends', 0)}",
+        "- 数据源：`python3 -m blueprint.cli scan --root . --registry governance/registry.json`",
+        "",
+        "## 能力点 → 实现载体 → 证据",
+        "",
+        "| 能力编码 | 名称 | 等级/分层 | 声明实现载体（registry） | 图纸实现载体（扫描） | "
+        "单测 | 测试记录 | 决策 |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for cap in caps:
+        code = str(cap["code"])
+        ev = cap.get("evidence", {}) or {}
+        lines.append(
+            f"| {code} | {cap['name']} | L{cap['level']}/{cap['tier']} | "
+            f"{cell(cap.get('impl'))} | {cell(scanned.get(code))} | "
+            f"{cell(ev.get('unit_test'))} | {cell(ev.get('test_record'))} | "
+            f"{', '.join(cap['entry_ids']) or '—'} |"
+        )
+    if not caps:
+        lines.append("| （无） | — | — | — | — | — | — | — |")
+
+    # 声明了但图纸扫不到的载体：图纸只扫 .py 模块，其他形态（HTML 模板等）
+    # 仍可能是真实实现载体——列出来让人看见，而不是默默消失。
+    unmatched: list[str] = []
+    for cap in caps:
+        code = str(cap["code"])
+        found = set(scanned.get(code, []))
+        for impl in cap.get("impl", []) or []:
+            path = str(impl)
+            if path and path not in found:
+                unmatched.append(f"| {code} | `{path}` |")
+    lines += [
+        "",
+        "## 声明了但图纸未收录的实现载体",
+        "",
+        "> 图纸只扫描 Python 模块（`*.py`）。以下声明不是 .py 模块，图纸扫不到；"
+        "它们仍可能是真实实现载体（如 HTML 模板），需要人工确认，不等于缺失。",
+        "",
+        "| 能力编码 | 声明路径 |",
+        "|---|---|",
+    ]
+    lines.extend(unmatched or ["| （无） | — |"])
+    lines += [
+        "",
+        "## 关联",
+        "",
+        "- `docs/generated/ARCHITECTURE_MAP.html`：架构地图（点模块卡片展开组件）；",
+        "- `docs/generated/CAPABILITY_INDEX.md`：按账本声明列的对应表；",
+        "- `governance/registry.json`：唯一手写清单；",
+        "- `governance/DECISION_LEDGER.json`：等级与证据分层的派生来源。",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def build_blueprint_docs(registry: dict, ledger: dict, graph: dict) -> dict[str, str]:
+    """图纸产物：架构地图（HTML，可点击展开）+ 证据链摘要（Markdown）。"""
+    _build_from_source, render_map, _template_for = _import_blueprint()
+    return {
+        BLUEPRINT_MAP_DOC: render_map(graph),
+        BLUEPRINT_CHAIN_DOC: build_evidence_chain(graph, registry, ledger),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -248,6 +419,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--strict", action="store_true",
                     help="--check 的显式阻断语义；mismatch 一律非 0，not_applicable 永不阻断")
     ap.add_argument("--dry-run", action="store_true", help="只打印摘要，不写文件")
+    ap.add_argument("--with-blueprint", action="store_true",
+                    help="把架构图纸产物一并派生（架构地图 HTML + 证据链摘要 MD）")
     ap.add_argument("--json", action="store_true", help="输出机器可读摘要")
     args = ap.parse_args(argv)
 
@@ -260,6 +433,15 @@ def main(argv: list[str] | None = None) -> int:
     ledger_path = gov / "DECISION_LEDGER.json"
     ledger = load_json(ledger_path, "账本") if ledger_path.exists() else {}
     docs = build_docs(target, registry, ledger)
+    # 图纸产物始终参与 --check 比对（漂移要能被发现），但只有显式 --with-blueprint
+    # 才落盘：图纸产物是 on-demand 派生物，不该在没要求时改写工作区。
+    graph = build_blueprint_graph(target, gov / "registry.json")
+    blueprint_docs: dict[str, str] = {}
+    if graph is not None:
+        blueprint_docs = build_blueprint_docs(registry, ledger, graph)
+        docs.update(blueprint_docs)
+    else:
+        print("[WARN] blueprint 包不可用：跳过图纸产物派生（其余文档不受影响）", file=sys.stderr)
     out = Path(args.out_dir).expanduser().resolve() if args.out_dir else target / "docs" / "generated"
 
     if args.check:
@@ -297,19 +479,31 @@ def main(argv: list[str] | None = None) -> int:
         report = {"schema": "doc-rebuild-check/1", "ok": not mismatches,
                   "strict": bool(args.strict), "mismatches": mismatches,
                   "not_applicable": not_applicable, "counts": counts,
-                  "files": len(wanted_docs), "checked": checked}
+                  "files": len(wanted_docs), "checked": checked,
+                  "blueprint": {"available": graph is not None,
+                                "docs": sorted(blueprint_docs)}}
         print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
         return 0 if not mismatches else 1
 
     statuses = {}
     for name, content in docs.items():
+        if name in blueprint_docs and not args.with_blueprint and not args.dry_run:
+            statuses[name] = "skipped"
+            continue
         path = out / name
         statuses[name] = "dry-run" if args.dry_run else write_if_absent(path, content, args.force)
         if not args.dry_run and args.json is False:
             print(f"[{statuses[name]}] {path}")
 
     summary = {"schema": "doc-rebuild/1", "out_dir": rel_path(out, target),
-               "files": statuses, "capabilities": len(iter_caps(registry, ledger))}
+               "files": statuses, "capabilities": len(iter_caps(registry, ledger)),
+               "blueprint": {
+                   "available": graph is not None,
+                   "docs": sorted(blueprint_docs),
+                   "requested": bool(args.with_blueprint),
+                   "written": sorted(n for n in blueprint_docs
+                                     if statuses.get(n) == "written"),
+               }}
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True))
     elif args.dry_run:

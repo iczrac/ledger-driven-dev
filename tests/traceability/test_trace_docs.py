@@ -62,9 +62,15 @@ class TraceDocsTest(unittest.TestCase):
             data = json.loads(proc.stdout)
             self.assertEqual(data["schema"], "doc-rebuild/1")
             self.assertEqual(data["capabilities"], 4)
+            # 图纸产物进了规范集：图纸不进派生链就会漂移。未带 --with-blueprint
+            # 时它们只参与 --check 比对，不落盘（status=skipped）。
             self.assertEqual(set(data["files"]),
                              {"PROJECT_BRIEF.md", "MODULE_MAP.md", "CAPABILITY_INDEX.md",
-                              "PROJECT_STATE.md"})
+                              "PROJECT_STATE.md", "ARCHITECTURE_MAP.html",
+                              "EVIDENCE_CHAIN.md"})
+            self.assertEqual(data["files"]["ARCHITECTURE_MAP.html"], "skipped")
+            self.assertEqual(data["files"]["EVIDENCE_CHAIN.md"], "skipped")
+            self.assertEqual(data["blueprint"]["requested"], False)
 
     def test_code_index_maps_all_artifacts(self):
         with demo_copy() as (tmp, _ledger, _reg, _board):

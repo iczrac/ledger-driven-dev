@@ -60,8 +60,13 @@ class DocGateTruthfulnessTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertTrue(data["ok"])
         self.assertEqual(data["mismatches"], [])
-        self.assertEqual(data["counts"]["not_applicable"], 4)
-        self.assertEqual(len(data["not_applicable"]), 4)
+        # 规范集从 4 份扩到 6 份（架构图纸产物并入派生链）：on-demand 的文档
+        # 缺失仍算 not_applicable 而非 missing —— 图纸产物没生成不算缺失。
+        self.assertEqual(data["counts"]["not_applicable"], 6)
+        self.assertEqual(len(data["not_applicable"]), 6)
+        paths = {x["path"] for x in data["not_applicable"]}
+        self.assertIn("docs/generated/ARCHITECTURE_MAP.html", paths)
+        self.assertIn("docs/generated/EVIDENCE_CHAIN.md", paths)
         self.assertTrue(all("file_layout" in x["reason"] for x in data["not_applicable"]))
         self.assertEqual(run("file_layout.py", "--check").returncode, 0)
 

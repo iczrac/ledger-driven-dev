@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 38 · 引入后新增 33 项 · 账本内字段 12 项。
+> schema `file-layout/1` · 条目 40 · 引入后新增 35 项 · 账本内字段 12 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -43,6 +43,8 @@
 | `docs/generated/MODULE_MAP.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 模块地图：模块 → 目录 → 能力编码，回答「东西在哪」。　保护：默认不覆盖。 |
 | `docs/generated/CAPABILITY_INDEX.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 能力索引：编码 → 文档 / 测试 / 代码 / 决策 / 等级。　保护：默认不覆盖。 |
 | `docs/generated/PROJECT_STATE.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 账本与 docs.registry 的只读状态投影：能力等级/证据分层、待复核文档、队列与最近变更。　保护：可逐字节复现 / --check 只读比对。　注：派生文档禁止手改；从账本与登记重算。 |
+| `docs/generated/ARCHITECTURE_MAP.html` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 架构地图：系统 + 模块一屏看完，点模块卡片展开组件；由架构图纸引擎渲染。　保护：可逐字节复现 / --check 只读比对 / 无绝对路径。　注：与 blueprint.cli map 逐字节同源；图纸不接进派生链就会漂移，故并入 docs/generated/。 |
+| `docs/generated/EVIDENCE_CHAIN.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 证据链摘要：能力码 → 实现载体（声明 + 图纸扫描）→ 单测 → 测试记录 → 等级/证据分层。　保护：可逐字节复现 / --check 只读比对。　注：派生文档禁止手改；图纸只扫 .py 模块，非 Python 载体单列一节等人确认。 |
 | `docs/generated/GRAPH_DIFF.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | compare_graphs.py | `write-if-absent` | 禁 | 建议提交 git | 规划图与实际图差异的人类可读报告与开发顺序。　保护：默认不覆盖。 |
 | `governance/registry.draft.json` | 草稿层 | 引入方案后新增 | 仅存量接入路径出现 | discover_project.py / 人 | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 存量项目盘点草稿，schema registry-draft/1。人工确认后才被 adopt 消费。　保护：只读发现 / 默认不覆盖 / 需人工精简。　注：草稿不是事实源；重复跑 discover 不会覆盖它。 |
 | `governance/ADOPTION_REPORT.md` | 草稿层 | 引入方案后新增 | 仅存量接入路径出现 | discover_project.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 人类可读的接入盘点报告：候选模块、能力点、置信度、风险与下一步。　保护：只读发现 / 截断与无测试告警。 |
