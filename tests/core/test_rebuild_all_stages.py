@@ -1,0 +1,524 @@
+"""全链重算入口（``scripts/rebuild_all.py``）的阶段判据与**负向**测试。
+
+为什么负向路径才是重点
+----------------------
+这个入口的价值不在「跑通」，而在「**该跳过的跳过、该重跑的重跑、该作废的作废、
+红也要如实落盘**」。一条只测 happy path 的测试会把这四条纪律全部放过：
+入口安静地判错 → 报告重新开始撒谎 → 没有任何门禁会发现。
+
+所以本文件刻意覆盖这些**必须会红**的路径：
+
+1.  跳過判據：報告綁定映射 == 實算映射 → 跳過；篡改任一 sha256 → 重跑且點名文件；
+2.  產證自證：產證期間源碼變了 → **作廢、不落盤、報出差異文件清單**；
+3.  「紅也要落盤」：``overall=fail`` 的報告照實落盤（不撒謊），但退出碼是 2；
+4.  順序固化：S4 的 ``sync-tests`` 必須早於 S5 的生成器（否則護欄 24/31 必紅）；
+5.  失敗狀態表：六個鍵（stage / stage_state / repo_state / stale_artifacts /
+    resume_from / human_next）齊全；
+6.  退出碼 0/1/2/3/4 各自可達（成功 / 前置不滿足 / 判紅 / 工具報錯 / 鎖衝突）；
+7.  冪等：連跑兩次 ``--check``，第二次零寫入；
+8.  邊界：空目錄、缺檔、缺報告都不崩。
+
+所有子命令都用**假執行器**（``FakeRunner``）回放，不碰真實工具鏈、不寫真實倉；
+產證的臨時報告由假執行器寫入臨時目錄，落盤只發生在臨時倉裡。
+"""
+from __future__ import annotations
+MODULE_ID = "core"
+
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from _base import ROOT  # noqa: E402,F401  确保 sys.path 指向 templates/
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import rebuild_all  # noqa: E402
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - 非 POSIX 平台
+    fcntl = None
+
+
+# --------------------------------------------------------------------------
+# 夹具：最小可用的「方法论仓」替身
+# --------------------------------------------------------------------------
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def _make_report(root: Path, *, overall: str = "pass", total: int = 1,
+                 passed: int = 1, failed: int = 0, errors: int = 0,
+                 skipped: int = 0) -> dict:
+    """造一份「綁定當前 tests/」的證據報告。"""
+    rows = rebuild_all.compute_binding_map(root)
+    return {
+        "schema": "ledger-test-report/1",
+        "generated_at": "2026-01-01 00:00 HKT",
+        "label": "project",
+        "test_dir": "tests",
+        "command": "unittest load from tests",
+        "load_errors": [],
+        "summary": {"total": total, "passed": passed, "failed": failed,
+                    "errors": errors, "skipped": skipped},
+        "cases": [],
+        "overall": overall,
+        "raw_tail": [],
+        "evidence_binding": {
+            "algorithm": "sha256-files-v1",
+            "inputs": rows,
+            "source_digest": rebuild_all.aggregate_digest(rows),
+        },
+    }
+
+
+class FakeRepo:
+    """最小可用的方法论仓替身：每個階段的判据都能被真實地算一遍。"""
+
+    ONTOLOGY_DIGEST = "a" * 64
+    ASSETS_DIGEST = "b" * 64
+    INSTALLABLE_DIGEST = "c" * 64
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.build()
+
+    # ---- 构造 ----
+    def build(self) -> None:
+        root = self.root
+        (root / ".git").mkdir(parents=True, exist_ok=True)
+        _write(root / "tests" / "test_alpha.py",
+               "import unittest\n\n\nclass T(unittest.TestCase):\n"
+               "    def test_ok(self):\n        self.assertTrue(True)\n")
+        for rel in ("scripts/ontology.py", "scripts/upgrade.py", "scripts/run_tests.py",
+                    "scripts/gen_test_records.py", "scripts/work_panel.py",
+                    "governance/build_capability_model.py", "governance/verify_ledger.py"):
+            _write(root / rel, "# stub\n")
+        # method_assets 桩：让 S2 的摘要判据可算（真实实现只读、无副作用）。
+        _write(root / "scripts" / "method_assets.py", textwrap.dedent(f"""
+            def manifest(root=None):
+                return {{"algorithm": "sha256-files-v1",
+                         "digest": "{self.ASSETS_DIGEST}",
+                         "installable_digest": "{self.INSTALLABLE_DIGEST}",
+                         "installable_groups": ["experts"], "file_count": 1,
+                         "counts": {{"scripts": 1}}}}
+        """))
+        registry = {
+            "project": {"code": "FAKE"},
+            "modules": [{
+                "code": "GOV", "name": "治理主链工具", "src": ["scripts"],
+                "caps": [{
+                    "name": "样例能力", "domain": "D", "impl": ["scripts/x.py"],
+                    "tests": ["tests/test_alpha.py"],
+                    "test_records": ["docs/test_records/FAKE.GOV.D.01_TEST_RECORD.md"],
+                }],
+            }],
+        }
+        _write(root / "governance" / "registry.json",
+               json.dumps(registry, ensure_ascii=False, indent=2))
+        report = _make_report(root)
+        _write(root / "governance" / "test_report.json",
+               json.dumps(report, ensure_ascii=False, indent=2))
+        _write(root / "docs" / "test_records" / "FAKE.GOV.D.01_TEST_RECORD.md",
+               "# 样例记录\n\n"
+               f"- source_digest: {report['evidence_binding']['source_digest']}\n")
+        report_sha = rebuild_all.sha256_file(root / "governance" / "test_report.json")
+        ledger = {
+            "governance_meta": {
+                "method_version": "2.29.0",
+                "method_assets": {"digest": self.ASSETS_DIGEST,
+                                  "installable_digest": self.INSTALLABLE_DIGEST},
+                "ontology_digest": self.ONTOLOGY_DIGEST,
+                "tools": {},
+            },
+            "test_results": {"source_sha256": report_sha,
+                             "summary": {"total": report["summary"]["total"]}},
+            "capability_model": {"summary": {"capabilities": 1}},
+        }
+        _write(root / "governance" / "DECISION_LEDGER.json",
+               json.dumps(ledger, ensure_ascii=False, indent=2))
+        _write(root / "governance" / "fake.html",
+               "const EMBED = " + json.dumps(ledger, ensure_ascii=False)
+               + ";\nlet DATA = null;\n")
+
+    # ---- 假命令回放 ----
+    def responses(self) -> dict:
+        return {
+            "git -C": (0, ""),
+            "ontology.py check": (0, json.dumps({
+                "ok": True, "generated_synced": True, "errors": [],
+                "ontology_digest": self.ONTOLOGY_DIGEST}, ensure_ascii=False)),
+            "upgrade.py": (0, json.dumps({
+                "noop": True, "blocks": [], "risk": "none", "to_method": "2.29.0",
+                "tools": [{"path": "governance/verify_ledger.py", "state": "in-sync",
+                           "current_sha256": "x", "expected_sha256": "x"}],
+                "assets": {"digest": self.ASSETS_DIGEST,
+                           "recorded_digest": self.ASSETS_DIGEST},
+            }, ensure_ascii=False)),
+            "gen_test_records.py": (0, "核对 1 份 L4 测试记录\n"),
+            "work_panel.py": (0, "{}\n"),
+            "build_capability_model.py": (
+                0, "[OK] 账本 = f(registry, 仓库, 报告)：可复算（含派生 issue）\n"),
+            "verify_ledger.py": (0, json.dumps({
+                "passed": 3, "failed": 0, "na": 0, "all_ok": True,
+                "checks": [{"id": "a", "status": "pass"},
+                           {"id": "b", "status": "pass"},
+                           {"id": "c", "status": "pass"}],
+            }, ensure_ascii=False)),
+        }
+
+    # ---- 篡改助手 ----
+    def tamper_report_digest(self) -> None:
+        """把報告裡某個文件的 sha256 改掉（模擬「報告不是當前源碼那一版」）。"""
+        path = self.root / "governance" / "test_report.json"
+        report = json.loads(path.read_text(encoding="utf-8"))
+        report["evidence_binding"]["inputs"][0]["sha256"] = "0" * 64
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2),
+                        encoding="utf-8")
+
+    def drop_record(self) -> None:
+        (self.root / "docs" / "test_records" / "FAKE.GOV.D.01_TEST_RECORD.md").unlink()
+
+
+class FakeRunner(rebuild_all.CommandRunner):
+    """假執行器：按命令內容回放預先備好的輸出，並記錄調用序列。"""
+
+    def __init__(self, cwd: Path, responses: dict | None = None,
+                 report_builder=None, on_run_tests=None) -> None:
+        super().__init__(cwd)
+        self.responses = responses or {}
+        self.report_builder = report_builder
+        self.on_run_tests = on_run_tests
+        self.calls: list[list[str]] = []
+
+    def run(self, argv, cwd=None, timeout=None):
+        argv = [str(a) for a in argv]
+        self.calls.append(list(argv))
+        joined = " ".join(argv)
+        if "run_tests.py" in joined:
+            if self.on_run_tests is not None:
+                self.on_run_tests()
+            if self.report_builder is not None:
+                out = Path(argv[argv.index("--out") + 1])
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(json.dumps(self.report_builder(), ensure_ascii=False),
+                               encoding="utf-8")
+            return rebuild_all.CommandResult(argv, 0, "[PASS] 1/1 passed")
+        for key, (rc, out) in self.responses.items():
+            if key in joined:
+                return rebuild_all.CommandResult(argv, rc, out)
+        return rebuild_all.CommandResult(argv, 0)
+
+
+def _snapshot(root: Path) -> dict:
+    """仓库内容快照（路径 → sha256 + mtime_ns），用于「零写入」断言。
+
+    刻意**不含** ``.git/``：入口的 flock 锁文件住在 ``<target>/.git/`` 里，
+    它不进 git index、不改 .gitignore，本就不算「对仓库的写入」。
+    """
+    out: dict = {}
+    for path in sorted(root.rglob("*"), key=lambda p: tuple(p.parts)):
+        if not path.is_file() or ".git" in path.parts:
+            continue
+        stat = path.stat()
+        out[path.relative_to(root).as_posix()] = (
+            rebuild_all.sha256_file(path), stat.st_mtime_ns)
+    return out
+
+
+# --------------------------------------------------------------------------
+# 测试
+# --------------------------------------------------------------------------
+
+class RebuildAllStagesTest(unittest.TestCase):
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name).resolve() / "repo"
+        self.root.mkdir(parents=True)
+        self.repo = FakeRepo(self.root)
+
+    # ---- 夹具助手 ----
+    def _options(self, **opts):
+        parser = rebuild_all.build_parser()
+        args = parser.parse_args(["--target", str(self.root)])
+        args.check = bool(opts.pop("check", False))
+        args.approved_by = opts.pop("approved_by", "tester")
+        for key, value in opts.items():
+            setattr(args, key, value)
+        return args
+
+    def _runner(self, **kwargs) -> FakeRunner:
+        return FakeRunner(self.root, responses=self.repo.responses(), **kwargs)
+
+    def _context(self, runner=None, **opts):
+        options = self._options(**opts)
+        return rebuild_all.Context(self.root, options.approved_by,
+                                   runner or self._runner(), options)
+
+    def _rebuild(self, runner=None, **opts) -> rebuild_all.RebuildAll:
+        options = self._options(**opts)
+        return rebuild_all.RebuildAll(options, runner=runner or self._runner())
+
+    @staticmethod
+    def _run_quiet(runner_obj) -> int:
+        """跑一次全鏈，把入口的人讀輸出收進緩衝（測試輸出保持乾淨）。"""
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            return runner_obj.run()
+
+    # ---- 1. 跳过判据 ----
+    def test_s3_skips_when_report_binding_matches_live_files(self):
+        """報告綁定映射 == 實算映射 → S3 判跳過，並給出證據數值。"""
+        result = rebuild_all.S3Evidence().evaluate(self._context())
+        self.assertEqual(result["status"], "skipped")
+        self.assertTrue(result["criteria_ok"])
+        self.assertTrue(result["evidence"]["file_map_equal"])
+        self.assertEqual(result["evidence"]["live_digest"],
+                         result["evidence"]["report_digest"])
+        self.assertIn("摘要未变", result["reason"])
+
+    def test_s3_reruns_and_names_the_changed_file_when_digest_tampered(self):
+        """篡改報告裡某個 sha256 → S3 判應重跑，且點名是哪個文件變了。"""
+        self.repo.tamper_report_digest()
+        result = rebuild_all.S3Evidence().evaluate(self._context())
+        self.assertEqual(result["status"], "needs_run")
+        self.assertFalse(result["criteria_ok"])
+        self.assertEqual(result["evidence"]["changed"], ["tests/test_alpha.py"])
+        self.assertFalse(result["evidence"]["checks"]["file_map_equal"])
+
+    def test_s3_reruns_when_a_new_test_file_appears(self):
+        """新增測試文件 → 映射集合不再相等 → 應重跑。"""
+        _write(self.root / "tests" / "test_new.py", "import unittest\n")
+        result = rebuild_all.S3Evidence().evaluate(self._context())
+        self.assertEqual(result["status"], "needs_run")
+        self.assertEqual(result["evidence"]["added"], ["tests/test_new.py"])
+
+    # ---- 2. 产证自证 ----
+    def test_s3_invalidates_when_source_changes_during_evidence(self):
+        """產證期間源碼變了 → 作廢、不落盤、報出差異文件清單。"""
+        before = (self.root / "governance" / "test_report.json").read_text(encoding="utf-8")
+        counter = {"n": 0}
+
+        def mutate():
+            counter["n"] += 1
+            _write(self.root / "tests" / "test_beta.py",
+                   f"# 第 {counter['n']} 次改动\nimport unittest\n")
+
+        runner = self._runner(report_builder=lambda: _make_report(self.root),
+                              on_run_tests=mutate)
+        context = self._context(runner=runner, max_retries=1)
+        result = rebuild_all.S3Evidence().execute(context)
+
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("请勿采用", result["reason"])
+        # 差異文件被點名（第一次是「新增」，重試後是「內容變更」——都要點名）。
+        named = result["evidence"]["added"] + result["evidence"]["changed"]
+        self.assertIn("tests/test_beta.py", named)
+        self.assertEqual(result["evidence"]["attempt"], 2)  # 重試到上限仍作廢
+        # 線上報告未被覆蓋（絕不落盤一份可能撒謊的報告）。
+        self.assertEqual(
+            (self.root / "governance" / "test_report.json").read_text(encoding="utf-8"),
+            before)
+
+    def test_s3_invalidates_when_governance_is_rewritten_during_evidence(self):
+        """產證期間 governance/ 被改寫 → 作廢（撕裂賬本的權威檢測）。"""
+        def mutate():
+            _write(self.root / "governance" / "DECISION_LEDGER.json",
+                   json.dumps({"tampered": True}, ensure_ascii=False))
+
+        runner = self._runner(report_builder=lambda: _make_report(self.root),
+                              on_run_tests=mutate)
+        context = self._context(runner=runner, max_retries=0)
+        result = rebuild_all.S3Evidence().execute(context)
+
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("governance/", result["reason"])
+        self.assertTrue(result["evidence"]["changed"])
+
+    # ---- 3. 红也要落盘 ----
+    def test_red_report_is_still_written_to_disk(self):
+        """overall=fail 的報告照實落盤（不撒謊），但完成判據不成立 → 判紅。"""
+        def red_report():
+            report = _make_report(self.root, overall="fail", passed=0, failed=1)
+            return report
+
+        runner = self._runner(report_builder=red_report)
+        context = self._context(runner=runner)
+        result = rebuild_all.S3Evidence().execute(context)
+
+        self.assertEqual(result["status"], "ran")
+        self.assertFalse(result["criteria_ok"])
+        on_disk = json.loads((self.root / "governance" / "test_report.json")
+                             .read_text(encoding="utf-8"))
+        self.assertEqual(on_disk["overall"], "fail")
+
+    # ---- 4. 顺序固化 ----
+    def test_sync_tests_runs_before_the_generator(self):
+        """S4 的 sync-tests 必須早於 S5 的生成器（否則護欄 24/31 必紅）。"""
+        self.repo.drop_record()  # 让 S4 判「需要重跑」，真的會調用 sync-tests
+        responses = self.repo.responses()
+        # 让 S5 也真的執行（護欄有 fail → 完成判据不成立 → 需要重算）。
+        responses["verify_ledger.py"] = (0, json.dumps({
+            "passed": 2, "failed": 1, "na": 0, "all_ok": False,
+            "checks": [{"id": "a", "status": "fail"}]}, ensure_ascii=False))
+        runner = FakeRunner(self.root, responses=responses)
+        rebuild = self._rebuild(runner=runner)
+        self._run_quiet(rebuild)
+
+        joined = [" ".join(call) for call in runner.calls]
+        sync_index = next(i for i, c in enumerate(joined) if "sync-tests" in c)
+        gen_index = next(i for i, c in enumerate(joined)
+                         if "build_capability_model.py" in c)
+        self.assertLess(sync_index, gen_index)
+        # 生成器（寫盤模式）在 sync-tests 之後 —— 順序固化成代碼，不靠人記。
+        write_index = next(i for i, c in enumerate(joined)
+                            if "build_capability_model.py" in c
+                            and "--strict-evidence" in c and "--check" not in c)
+        self.assertLess(sync_index, write_index)
+
+    # ---- 5. 失败状态表 ----
+    def test_failure_state_table_has_all_six_keys(self):
+        """判據不成立時輸出六鍵狀態表。"""
+        self.repo.tamper_report_digest()
+        rebuild = self._rebuild(check=True)
+        code = self._run_quiet(rebuild)
+        self.assertEqual(code, rebuild_all.EXIT_DRIFT)
+
+        state = rebuild.payload["failure_state"]
+        for key in ("stage", "stage_state", "repo_state", "stale_artifacts",
+                    "resume_from", "human_next"):
+            self.assertIn(key, state)
+        self.assertEqual(state["stage"], "S3")
+        self.assertIn("file_map_equal", state["stage_state"])
+        self.assertIn("ledger_matches", state["repo_state"])
+        self.assertEqual(state["resume_from"], "S3")
+        self.assertTrue(state["human_next"])
+
+    # ---- 6. 退出码 ----
+    def test_exit_0_when_every_stage_criterion_holds(self):
+        """全鏈一致 → 0。"""
+        rebuild = self._rebuild(check=True)
+        self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_OK)
+        statuses = [s["status"] for s in rebuild.payload["stages"]]
+        self.assertEqual(statuses.count("skipped"), 5)  # S1..S5
+        self.assertEqual(statuses[0], "ran")            # S0 恆跑
+
+    def test_exit_1_when_precondition_missing(self):
+        """前置不滿足 → 1（不是 3：這是「世界不對」，不是「流程壞了」）。"""
+        (self.root / "governance" / "registry.json").unlink()
+        rebuild = self._rebuild(check=True)
+        self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_USAGE)
+        self.assertEqual(rebuild.payload["stages"][0]["status"], "precondition")
+
+    def test_exit_1_when_target_is_not_a_repo(self):
+        """target 不存在 → 1。"""
+        self.assertEqual(
+            rebuild_all.main(["--target", str(self.root / "nope"), "--check"]),
+            rebuild_all.EXIT_USAGE)
+
+    def test_exit_1_when_approved_by_missing(self):
+        """要寫盤卻缺 --approved-by → 1（不擅自代批）。"""
+        rebuild = self._rebuild(approved_by="")
+        self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_USAGE)
+
+    def test_exit_2_when_criteria_do_not_hold(self):
+        """狀態判紅 → 2（與「工具報錯」的 3 分開）。"""
+        self.repo.tamper_report_digest()
+        rebuild = self._rebuild(check=True)
+        self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_DRIFT)
+
+    def test_exit_3_when_managed_command_crashes(self):
+        """受管子命令非 0 退出 → 3。"""
+        self.repo.drop_record()  # 让 S4 真的會執行
+        responses = self.repo.responses()
+        responses["work_panel.py"] = (1, "boom\n")
+        runner = FakeRunner(self.root, responses=responses)
+        rebuild = self._rebuild(runner=runner)
+        self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_TOOL)
+
+    @unittest.skipIf(fcntl is None, "本平台無 fcntl，鎖降級為事後比對")
+    def test_exit_4_when_another_instance_holds_the_lock(self):
+        """另一實例持鎖 → 4（與真失敗分開，讓 CI 能快速重試）。"""
+        lock_path = self.root / ".git" / "rebuild_all.lock"
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            rebuild = self._rebuild(check=True)
+            self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_LOCK)
+        finally:
+            os.close(fd)
+
+    # ---- 7. 幂等 ----
+    def test_two_check_runs_write_nothing(self):
+        """連跑兩次 --check：零寫入、零狀態變化（天然可續跑）。"""
+        before = _snapshot(self.root)
+        first = self._rebuild(check=True)
+        code1 = self._run_quiet(first)
+        after_first = _snapshot(self.root)
+        second = self._rebuild(check=True)
+        code2 = self._run_quiet(second)
+        after_second = _snapshot(self.root)
+
+        self.assertEqual(code1, code2)
+        self.assertEqual(before, after_first)
+        self.assertEqual(before, after_second)
+        self.assertEqual(first.payload["summary"]["writes"], [])
+
+    def test_dry_run_prints_plan_and_writes_nothing(self):
+        """--dry-run 只打印計劃，零寫盤。"""
+        before = _snapshot(self.root)
+        rebuild = self._rebuild()
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = rebuild.run()
+        self.assertEqual(code, rebuild_all.EXIT_OK)
+        self.assertEqual(before, _snapshot(self.root))
+        self.assertIn("S3", buffer.getvalue())
+
+    # ---- 8. 边界 ----
+    def test_missing_report_is_a_drift_not_a_crash(self):
+        """報告缺失 → 判「需要重跑」，不崩。"""
+        (self.root / "governance" / "test_report.json").unlink()
+        result = rebuild_all.S3Evidence().evaluate(self._context())
+        self.assertEqual(result["status"], "needs_run")
+        self.assertFalse(result["criteria_ok"])
+
+    def test_empty_tests_directory_fails_precondition(self):
+        """tests/ 裡沒有 test_*.py → 前置不滿足 → 1。"""
+        for path in (self.root / "tests").glob("test_*.py"):
+            path.unlink()
+        rebuild = self._rebuild(check=True)
+        self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_USAGE)
+
+    def test_empty_graph_helpers_do_not_crash(self):
+        """空圖 / 缺檔：純函數必須給出可判定結果而不是拋異常。"""
+        empty_root = Path(self._tmp.name).resolve() / "empty"
+        (empty_root / "tests").mkdir(parents=True)
+        self.assertEqual(rebuild_all.compute_binding_map(empty_root), [])
+        self.assertEqual(rebuild_all.snapshot_tree(empty_root, "governance"), {})
+        result = rebuild_all.verify_report_binding(None, empty_root)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["live_files"], 0)
+        diff = rebuild_all.diff_file_maps({}, {})
+        self.assertEqual(diff, {"added": [], "removed": [], "changed": []})
+
+    def test_unknown_stage_name_is_rejected(self):
+        """未知階段名 → 1（CLI 用法錯）。"""
+        rebuild = self._rebuild(stages="S9")
+        self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_USAGE)
+
+
+if __name__ == "__main__":
+    unittest.main()
