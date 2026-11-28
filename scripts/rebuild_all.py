@@ -1475,20 +1475,28 @@ class RebuildAll:
         if self.options.dry_run:
             return self._dry_run(stages)
 
-        lock = RepoLock(self.target, self.options.lock_timeout)
-        if not lock.acquire():
-            holder = lock.holder or "（未知持有者）"
-            print(f"[FAIL] 锁冲突：另一实例持有 {lock.path} · 持有者信息：{holder}",
-                  file=sys.stderr)
-            return EXIT_LOCK
-        if lock.degraded:
-            self.ctx.notes.append("本平台未启用独占（无 fcntl 或无 .git/）："
-                              "改用「产证前后摘要比对」作为唯一保证。")
+        # 只读模式（--check / --dry-run）**不拿锁**：它不写任何东西，
+        # 而「产证期间想看一眼链的状态」是极常见的操作——若只读也拿锁，
+        # 它会直接 exit 4，把一个纯查询挡在门外（实测踩过：门禁的单元测试
+        # 在产证持锁期间真跑入口 --check，直接失败）。
+        # 锁只保护**会写盘**的执行。
+        lock: RepoLock | None = None
+        if not read_only:
+            lock = RepoLock(self.target, self.options.lock_timeout)
+            if not lock.acquire():
+                holder = lock.holder or "（未知持有者）"
+                print(f"[FAIL] 锁冲突：另一实例持有 {lock.path} · 持有者信息：{holder}",
+                      file=sys.stderr)
+                return EXIT_LOCK
+            if lock.degraded:
+                self.ctx.notes.append("本平台未启用独占（无 fcntl 或无 .git/）："
+                                  "改用「产证前后摘要比对」作为唯一保证。")
         try:
             for stage in stages:
                 self.results.append(self._run_stage(stage))
         finally:
-            lock.release()
+            if lock is not None:
+                lock.release()
         return self._finalize()
 
     def _run_stage(self, stage: Stage) -> dict:
@@ -1512,6 +1520,17 @@ class RebuildAll:
                                  {}, criteria_ok=False)
             else:
                 result = stage.execute(self.ctx)
+                # 执行后**重新评估**完成判据：execute 改变的事实（例如
+                # sync-tests 刷新了账本投影）必须反映到最终判定上。
+                # 2026-11-28 实测踩到：S4 执行后投影已与报告一致，但若仍用
+                # 执行前读到的判据值判定，阶段永远报「判据不成立」→
+                # 每次跑都 exit 2，即使链其实已经一致。
+                recheck = stage.evaluate(self.ctx)
+                if recheck.get("status") == "skipped":
+                    result["status"] = "skipped"
+                    result["reason"] = recheck.get("reason") or result.get("reason")
+                    result["evidence"] = recheck.get("evidence") or result.get("evidence")
+                    result["criteria_ok"] = True
 
         result["id"] = stage.id
         result["name"] = stage.name

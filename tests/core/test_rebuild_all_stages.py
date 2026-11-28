@@ -449,13 +449,18 @@ class RebuildAllStagesTest(unittest.TestCase):
 
     @unittest.skipIf(fcntl is None, "本平台無 fcntl，鎖降級為事後比對")
     def test_exit_4_when_another_instance_holds_the_lock(self):
-        """另一實例持鎖 → 4（與真失敗分開，讓 CI 能快速重試）。"""
+        """另一實例持鎖 → 4（與真失敗分開，讓 CI 能快速重試）。
+
+        2026-11-28 語義變更：**只讀模式（--check）不再搶鎖** —— 它不寫任何
+        東西，「產證期間想看一眼鏈的狀態」不該被擋在門外。因此這裡必須用
+        **寫盤模式**測鎖衝突；只讀模式的行為見同檔案裡另一條回歸測試。
+        """
         lock_path = self.root / ".git" / "rebuild_all.lock"
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
-            rebuild = self._rebuild(check=True)
+            rebuild = self._rebuild(check=False)
             self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_LOCK)
         finally:
             os.close(fd)
@@ -518,6 +523,86 @@ class RebuildAllStagesTest(unittest.TestCase):
         """未知階段名 → 1（CLI 用法錯）。"""
         rebuild = self._rebuild(stages="S9")
         self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_USAGE)
+
+
+
+class RebalAllLockAndRecheckTest(unittest.TestCase):
+    """两个实战踩到的 bug 的回归测试。
+
+    1. 只读模式（--check）曾经也去抢锁 → 「产证期间想看一眼链的状态」
+       （或门禁的单元测试真跑入口）会被挡在门外，直接 exit 4。
+       只读不写盘，本就不需要互斥。
+    2. 阶段 execute 之后曾经不重新评估完成判据 → S4 执行 sync-tests 后
+       投影已与报告一致，却仍按执行前读到的值判定为「判据不成立」，
+       于是每次跑都 exit 2，即使链其实已经一致。
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name) / "repo"
+        (self.root / "governance").mkdir(parents=True)
+        (self.root / "tests").mkdir()
+        (self.root / "scripts").mkdir()
+        (self.root / ".git").mkdir()
+        (self.root / "governance" / "registry.json").write_text("{}", encoding="utf-8")
+        (self.root / "governance" / "DECISION_LEDGER.json").write_text("{}", encoding="utf-8")
+        (self.root / "tests" / "test_x.py").write_text("x = 1\n", encoding="utf-8")
+        (self.root / "scripts" / "run_tests.py").write_text("", encoding="utf-8")
+        (self.root / "scripts" / "verify_ledger.py").write_text("", encoding="utf-8")
+        (self.root / "scripts" / "build_capability_model.py").write_text("", encoding="utf-8")
+
+    def _options(self, **opts):
+        args = rebuild_all.build_parser().parse_args([])
+        args.check = bool(opts.pop("check", False))
+        args.approved_by = opts.pop("approved_by", "tester")
+        for key, value in opts.items():
+            setattr(args, key, value)
+        return args
+
+    @unittest.skipIf(fcntl is None, "非 POSIX 平台无 flock")
+    def test_read_only_check_does_not_need_the_lock(self):
+        """只读检查在别人持锁时必须照常跑（它不写任何东西）。"""
+        lock_path = self.root / ".git" / "rebuild_all.lock"
+        fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            rebuild = rebuild_all.RebuildAll(self._options(check=True))
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = rebuild.run()
+            self.assertNotEqual(code, rebuild_all.EXIT_LOCK,
+                                "只读检查不应因锁冲突失败")
+        finally:
+            os.close(fd)
+
+    def test_stage_reassesses_criteria_after_execute(self):
+        """execute 之后必须重新评估判据 —— 达成即判跳过，不再报 needs_run。"""
+        calls: list[str] = []
+
+        class FakeStage(rebuild_all.Stage):
+            id = "FX"
+            name = "假阶段"
+
+            def evaluate(self, ctx):
+                calls.append("evaluate")
+                if len(calls) == 1:
+                    return rebuild_all._result("needs_run", "执行前不成立", {},
+                                               criteria_ok=False)
+                return rebuild_all._result("skipped", "执行后成立", {},
+                                           criteria_ok=True)
+
+            def execute(self, ctx):
+                calls.append("execute")
+                return rebuild_all._result("ran", "做了", {}, criteria_ok=False)
+
+        rebuild = rebuild_all.RebuildAll(self._options())
+        stage = FakeStage()
+        result = rebuild._run_stage(stage)
+        self.assertIn("execute", calls, "阶段没有真正执行")
+        self.assertEqual(result["status"], "skipped",
+                         "执行后判据已达成，阶段不应仍报 needs_run")
+        self.assertTrue(result["criteria_ok"])
 
 
 if __name__ == "__main__":
