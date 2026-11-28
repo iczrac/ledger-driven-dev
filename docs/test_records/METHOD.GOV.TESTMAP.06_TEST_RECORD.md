@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.TESTMAP.06
 - cap_name: 测试架构映射
 - source_report: governance/test_report.json
-- source_digest: 394c33e58e62f564
-- source_sha256: 7f0a547a8d63888fad795f7f97d56c30d746332c5874c67aa2da5d122a647349
-- report_generated_at: 2026-11-28 01:33 HKT
-- generated_at: 2026-11-28T01:33:00+08:00
+- source_digest: 8b1930327972320f
+- source_sha256: f37d709846c6d0a8e4a63a45d954a41c8e97e6bce9fd51aeb81c8419aa917beb
+- report_generated_at: 2026-11-28 08:03 HKT
+- generated_at: 2026-11-28T08:03:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_test_modules.py"]
 - 声明未覆盖: []
 - 结果: 5 passed
-- cases: ["_lld_test_test_modules_2649.TestModulesTest.test_detects_missing_module_id_and_bad_module_name", "_lld_test_test_modules_2649.TestModulesTest.test_map_module_id_and_discovery_agree", "_lld_test_test_modules_2649.TestModulesTest.test_render_is_deterministic_and_describes_modules", "_lld_test_test_modules_2649.TestModulesTest.test_target_report_flags_modules_without_tests", "_lld_test_test_modules_2649.TestModulesTest.test_two_discovery_mechanisms_find_same_files"]
+- cases: ["_lld_test_test_modules_43994.TestModulesTest.test_detects_missing_module_id_and_bad_module_name", "_lld_test_test_modules_43994.TestModulesTest.test_map_module_id_and_discovery_agree", "_lld_test_test_modules_43994.TestModulesTest.test_render_is_deterministic_and_describes_modules", "_lld_test_test_modules_43994.TestModulesTest.test_target_report_flags_modules_without_tests", "_lld_test_test_modules_43994.TestModulesTest.test_two_discovery_mechanisms_find_same_files"]
 
 ## 覆盖明细
 

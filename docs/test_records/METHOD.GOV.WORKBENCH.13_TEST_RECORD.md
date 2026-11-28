@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.WORKBENCH.13
 - cap_name: 工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵
 - source_report: governance/test_report.json
-- source_digest: 394c33e58e62f564
-- source_sha256: 7f0a547a8d63888fad795f7f97d56c30d746332c5874c67aa2da5d122a647349
-- report_generated_at: 2026-11-28 01:33 HKT
-- generated_at: 2026-11-28T01:33:00+08:00
+- source_digest: 8b1930327972320f
+- source_sha256: f37d709846c6d0a8e4a63a45d954a41c8e97e6bce9fd51aeb81c8419aa917beb
+- report_generated_at: 2026-11-28 08:03 HKT
+- generated_at: 2026-11-28T08:03:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_board_views.py"]
 - 声明未覆盖: []
 - 结果: 8 passed
-- cases: ["_lld_test_board_views_46823.BoardViewsTest.test_board_analytics_contract", "_lld_test_board_views_46823.BoardViewsTest.test_board_contract_and_budget_include_new_views", "_lld_test_board_views_46823.BoardViewsTest.test_board_ux_contract", "_lld_test_board_views_46823.BoardViewsTest.test_board_visual_contract", "_lld_test_board_views_46823.BoardViewsTest.test_board_workbench_contract", "_lld_test_board_views_46823.BoardViewsTest.test_local_d3_contract", "_lld_test_board_views_46823.BoardViewsTest.test_template_has_all_work_views_and_anchors", "_lld_test_board_views_46823.BoardViewsTest.test_work_views_degrade_without_data"]
+- cases: ["_lld_test_board_views_59040.BoardViewsTest.test_board_analytics_contract", "_lld_test_board_views_59040.BoardViewsTest.test_board_contract_and_budget_include_new_views", "_lld_test_board_views_59040.BoardViewsTest.test_board_ux_contract", "_lld_test_board_views_59040.BoardViewsTest.test_board_visual_contract", "_lld_test_board_views_59040.BoardViewsTest.test_board_workbench_contract", "_lld_test_board_views_59040.BoardViewsTest.test_local_d3_contract", "_lld_test_board_views_59040.BoardViewsTest.test_template_has_all_work_views_and_anchors", "_lld_test_board_views_59040.BoardViewsTest.test_work_views_degrade_without_data"]
 
 ## 覆盖明细
 

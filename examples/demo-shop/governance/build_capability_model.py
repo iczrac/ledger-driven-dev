@@ -2140,6 +2140,14 @@ def main() -> None:
     new_event = evolve(ledger, model, ts)
     # evolve 之后重算分析层与队列：趋势必须包含本次新事件，
     # 任务卡则携带最新已确认经验与健康增益（build 内那次只是未接入经验的快照）。
+    # v2.x：本轮**先收敛派生 issue，再算分析层**——顺序反了会写出自相矛盾的账本。
+    # apply_analytics 按当时的 work_items 算 work_health（issue 条数计分），
+    # 而落盘的 work_items 是收敛后的集合；护栏 28 analytics_maturity_valid 按
+    # 最终状态复算 → 分数与重算不符 → 判红。只要本轮关单/重开任何一条派生
+    # issue 就会触发（2026-11-28 实测复现：单次跑出 all_ok=False）。
+    synced_items = _sync_derived_issues(
+        ledger.get("work_items") or [], _caps_of_model(model))
+    ledger["work_items"] = synced_items
     apply_analytics(model, ledger, runtime_signals=runtime_signals)
     sync_architecture(ledger, model, repo_root, first_cfg["root"])
 
@@ -2185,8 +2193,9 @@ def main() -> None:
     ledger["capability_model"] = model
     # v2.3.0：把非 bound 能力投影成派生 issue（幂等；保留人工 owner/detail；
     # 转 bound 自动关单）。issue 是账本视图，不靠手工 add 维护。
-    ledger["work_items"] = _sync_derived_issues(
-        ledger.get("work_items") or [], _caps_of_model(model))
+    # v2.x：复用上面已收敛的同一份集合（_sync_derived_issues 幂等，两次调用
+    # 结果相同），保证「分析层取数的 work_items」与「落盘的 work_items」同版本。
+    ledger["work_items"] = synced_items
     ledger["last_updated"] = ts
     Path(ledger_path).parent.mkdir(parents=True, exist_ok=True)
     Path(ledger_path).write_text(json.dumps(ledger, ensure_ascii=False, indent=2))
