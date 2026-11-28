@@ -540,6 +540,20 @@ class Context:
         self.notes: list[str] = []
 
     # ---- 事實源（只讀、帶緩存；缺失一律回 None 而不是拋） ----
+    def invalidate(self) -> None:
+        """丢弃事实源缓存，让下一次读取重新从磁盘加载。
+
+        阶段 execute 之后必须调用它：execute 可能改写了账本（sync-tests 刷新
+        test_results 投影）、registry（gen_test_records 外科式补 test_records
+        声明）、报告（产证原子落盘）。若不失效，后续 evaluate 会读到**执行前**
+        的旧值 → 阶段永远报「判据不成立」→ 每次跑都 exit 2，即使链其实一致。
+        2026-11-28 实战踩到：S4 执行后投影已与报告一致，却仍报不匹配。
+        """
+        self._ledger = None
+        self._registry = None
+        self._report = None
+        self._report_loaded = False
+
     @property
     def ledger(self) -> dict | None:
         if self._ledger is None:
@@ -1525,6 +1539,8 @@ class RebuildAll:
                 # 2026-11-28 实测踩到：S4 执行后投影已与报告一致，但若仍用
                 # 执行前读到的判据值判定，阶段永远报「判据不成立」→
                 # 每次跑都 exit 2，即使链其实已经一致。
+                # 关键前提：先失效事实源缓存，否则 evaluate 读到的还是旧值。
+                self.ctx.invalidate()
                 recheck = stage.evaluate(self.ctx)
                 if recheck.get("status") == "skipped":
                     result["status"] = "skipped"

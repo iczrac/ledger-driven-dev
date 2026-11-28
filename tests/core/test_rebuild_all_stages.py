@@ -605,5 +605,70 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
         self.assertTrue(result["criteria_ok"])
 
 
+
+class ContextInvalidateTest(unittest.TestCase):
+    """事实源缓存的失效语义 —— 一类会「靜悄悄地一直不對」的缺陷。
+
+    階段 execute 之後若不失效緩存，evaluate 讀到的仍是**執行前**的舊值 →
+    階段永遠報「判據不成立」→ 每次跑都 exit 2，即使鏈其實已經一致。
+    2026-11-28 實戰連踩兩次：先踩「執行後不重新評估」，修完又踩「重新評估
+    但讀的是緩存裡的舊值」。這裡把「失效後能讀到新值」固化成測試。
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name) / "repo"
+        (self.root / "governance").mkdir(parents=True)
+        self.ledger_path = self.root / "governance" / "DECISION_LEDGER.json"
+        self.ledger_path.write_text('{"v": 1}', encoding="utf-8")
+
+    def _ctx(self):
+        args = rebuild_all.build_parser().parse_args([])
+        args.approved_by = "tester"
+        runner = rebuild_all.CommandRunner(self.root)
+        return rebuild_all.Context(self.root, "tester", runner, args)
+
+    def test_invalidate_makes_facts_reload_from_disk(self):
+        ctx = self._ctx()
+        self.assertEqual(ctx.ledger, {"v": 1})
+        self.ledger_path.write_text('{"v": 2}', encoding="utf-8")
+        self.assertEqual(ctx.ledger, {"v": 1}, "缓存期内应仍是旧值")
+        ctx.invalidate()
+        self.assertEqual(ctx.ledger, {"v": 2},
+                         "失效后必须读到磁盘上的新值，否则阶段会永远误判")
+
+    def test_stage_sees_updated_facts_after_execute(self):
+        """端到端语义：execute 改写事实源 → 重新评估必须看到新值。"""
+        ctx = self._ctx()
+        seen: list[object] = []
+        ledger_path = self.ledger_path
+
+        class FakeStage(rebuild_all.Stage):
+            id = "FX"
+            name = "假阶段"
+
+            def evaluate(self, c):
+                seen.append((c.ledger or {}).get("v"))
+                if len(seen) == 1:
+                    return rebuild_all._result("needs_run", "执行前不成立", {},
+                                               criteria_ok=False)
+                return rebuild_all._result("skipped", "执行后成立", {},
+                                           criteria_ok=True)
+
+            def execute(self, c):
+                ledger_path.write_text('{"v": 2}', encoding="utf-8")
+                return rebuild_all._result("ran", "改了账本", {}, criteria_ok=False)
+
+        args = rebuild_all.build_parser().parse_args([])
+        args.approved_by = "tester"
+        rebuild = rebuild_all.RebuildAll(args, runner=rebuild_all.CommandRunner(self.root))
+        rebuild.ctx = ctx
+        result = rebuild._run_stage(FakeStage())
+        self.assertEqual(seen[0], 1)
+        self.assertEqual(seen[1], 2, "重新评估必须看到 execute 写下的新值")
+        self.assertEqual(result["status"], "skipped")
+
+
 if __name__ == "__main__":
     unittest.main()
