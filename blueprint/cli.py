@@ -9,6 +9,7 @@
     python3 -m blueprint.cli diff  --before <g1.json> --after <g2.json> [--out <diff.svg>]
     python3 -m blueprint.cli check --graph <g.json>
     python3 -m blueprint.cli --check --graph <g.json>
+    python3 -m blueprint.cli confirm --intent-file <intent.json> [--out <confirm.svg>] [--json]
 
     render：清单式——单文件 SVG，一屏看全，给不能开浏览器的人看，或放进文档/邮件、离线查看。
     map   ：地图式——系统 + 模块一屏看完，点模块卡片展开组件，--focus 高亮某节点。
@@ -17,6 +18,9 @@
     focus ：聚焦式——以 --node 为中心画同心环，红＝被依赖、蓝＝包含，一眼看波及谁。
     scan  ：--template 选解析模板（ast_import / regex 两种声明）；省略则按项目类型自动探测；
             --ext 可覆盖模板声明的扩展名。templates 子命令列出内置模板。
+    confirm：画图纸前的复述确认图（六段：原话 / 复述 / 目标 / 方法方向 /
+            传导链 / 对账口径）。数据取自 intent.json，缺字段显示「待填」，
+            失锁时图上标红；--json 输出摘要（三段摘要值 / 已确认 / 是否失锁）。
 
 退出码：0 成功 / 1 参数错误（含文件不存在、JSON 解析失败）/ 2 校验失败。
 """
@@ -29,6 +33,7 @@ from pathlib import Path
 
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
 from .render import render_diff, render_focus, render_map, render_svg
+from .render_intent import confirmation_summary, render_confirmation
 from .template import list_templates, load_template, template_for
 
 
@@ -115,6 +120,19 @@ def _build_parser() -> argparse.ArgumentParser:
 
     check = sub.add_parser("check", help="校验 graph JSON：id 唯一 / 边端点存在 / 无环")
     check.add_argument("--graph", required=True, help="graph JSON 路径")
+
+    confirm = sub.add_parser(
+        "confirm",
+        help="画图纸前的复述确认图（六段对齐 / 失锁标红）",
+        description=(
+            "把 intent.json 渲染成六段确认图：原话 / 我方复述 / 目标 / "
+            "方法方向（四张图）/ 传导链 / 对账口径。"
+            "目标、图名、受众、问题全部取自 intent 数据，缺字段显示「待填」；"
+            "人未点头显示「待确认」，复述或目标被改动则用红字标出原确认失效。"
+            "--json 输出三段摘要值与确认 / 失锁状态，供编排层消费。"))
+    confirm.add_argument("--intent-file", required=True, help="intent.json 路径")
+    confirm.add_argument("--out", help="输出 SVG 路径；省略则 stdout")
+    confirm.add_argument("--json", action="store_true", help="stdout 输出结构化摘要 JSON")
     return parser
 
 
@@ -233,6 +251,17 @@ def main(argv: list[str] | None = None) -> int:
             code, result = _do_check(_load(args.graph))
             sys.stdout.write(_json(result))
             return code
+
+        if args.cmd == "confirm":
+            intent = _load(args.intent_file)
+            svg = render_confirmation(intent)
+            if args.json:
+                if args.out:
+                    Path(args.out).write_text(svg, encoding="utf-8")
+                    print(f"已写入 {args.out}", file=sys.stderr)
+                sys.stdout.write(_json(confirmation_summary(intent)))
+                return 0
+            return _emit(svg, args.out)
 
         parser.print_help()
         return 0

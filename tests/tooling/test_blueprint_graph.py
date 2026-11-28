@@ -6,6 +6,7 @@ from __future__ import annotations
 MODULE_ID = "tooling"
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,9 @@ from blueprint.render import (render_diff, render_focus, render_map,  # noqa: E4
                               render_svg)
 from blueprint.template import (list_templates, load_template,  # noqa: E402
                                 template_for)
+from blueprint.render_intent import (  # noqa: E402
+    CONFIRMATION_SCHEMA, confirmation_summary, goal_sha256,
+    render_confirmation, restatement_sha256)
 
 
 class BlueprintGraphTest(unittest.TestCase):
@@ -648,6 +652,200 @@ class BlueprintDocsDerivationTest(unittest.TestCase):
             impl = caps[code]["impl"]
             self.assertIn("scripts/board_contract.py", impl, code)
             self.assertIn("templates/index.html.template", impl, code)
+
+
+class BlueprintIntentConfirmationTest(unittest.TestCase):
+    """可视化确认门：六段确认图 / 失锁标红 / 人点头留痕的外科式改写。
+
+    这一层钉住用户确立的工作流：画图纸前先确认清晰要画什么，且复述这个
+    环节本身要产出可再生的可视化。目标不是另一套验证机制，而是对账链上
+    的期望终点；因此图上的目标 / 判据必须与 confirmation 摘要联动。
+    """
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.intent_path = self.root / "intent.json"
+        self.minimal = {
+            "schema": "intent-restate/0",
+            "raw_intent": "把四个看板改成描述性文件名",
+            "restatement": "收敛看板路径解析层，仅追加治理元数据，不改账本事实。",
+            "intents": ["code"],
+            "capabilities": [], "write_scope": ["src/**"], "open_questions": [],
+        }
+
+    def _write(self, data: dict) -> Path:
+        self.intent_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                                    encoding="utf-8")
+        return self.intent_path
+
+    def _signed(self) -> dict:
+        data = json.loads(json.dumps(self.minimal))
+        data["goal"] = {
+            "description": "原子改名四个看板，且不改账本 entries/history",
+            "success_criteria": [
+                {"id": "c1", "metric": "invariant_all", "op": "eq", "target": True},
+                {"id": "c2", "metric": "level_progress", "target": "METHOD.GOV.BOARD.11",
+                 "baseline": 3, "op": "gte"},
+            ],
+        }
+        data["blueprints"] = [
+            {"id": "goal", "name": "目标图", "audience": "你", "question": "要达成什么"},
+            {"id": "map", "name": "架构地图", "audience": "开发者 / AI", "question": "波及谁"},
+            {"id": "evidence", "name": "证据图", "audience": "审计 / 你", "question": "靠什么撑着"},
+            {"id": "work", "name": "工作图", "audience": "AI 执行者", "question": "下一步做什么"},
+        ]
+        data["confirmation"] = {
+            "approved_by": "iczrac", "at": "2026-01-01T00:00:00Z",
+            "restatement_sha256": restatement_sha256(data),
+            "goal_sha256": goal_sha256(data),
+        }
+        return data
+
+    def _run_confirm_script(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "intent_confirm.py"),
+             "--target", str(REPO_ROOT), "--intent-file", str(self.intent_path), *args],
+            capture_output=True, text=True)
+
+    @staticmethod
+    def _strip_confirmation(text: str) -> str:
+        """移除脚本插入的 confirmation 文本块，用于逐字比对其他内容。"""
+        match = re.search(r',\n  "confirmation"\s*:', text)
+        if not match:
+            return text
+        # raw_decode 不跳空白：从冒号后手动跳过空白才是 confirmation 值的起点。
+        begin = match.end()
+        while text[begin] in " \n":
+            begin += 1
+        _, end = json.JSONDecoder().raw_decode(text, begin)
+        return text[:match.start()] + text[end:]
+
+    # ---------- 向后兼容 ----------
+    def test_minimal_intent_renders_pending_without_crash(self) -> None:
+        svg = render_confirmation(self.minimal)
+        self.assertEqual(ET.fromstring(svg).tag, "{http://www.w3.org/2000/svg}svg")
+        for title in ("原话", "我方复述", "目标", "方法方向", "传导链", "对账口径"):
+            self.assertIn(title, svg)
+        self.assertIn("待填", svg)
+        self.assertIn("待确认", svg)
+        self.assertNotIn("复述已被改动，原确认失效", svg)  # 未失锁不该出现红字
+        self.assertNotIn(str(self.root), svg)  # 无绝对路径
+
+    def test_reconcile_metrics_are_fixed_template(self) -> None:
+        svg = render_confirmation(self.minimal)
+        for metric in ("invariant_all", "cap_level", "level_progress",
+                       "queue_empty", "method_version"):
+            self.assertIn(metric, svg)
+
+    # ---------- 数据驱动 ----------
+    def test_data_driven_blueprints_and_confirmation(self) -> None:
+        data = self._signed()
+        svg = render_confirmation(data)
+        for value in ("目标图", "架构地图", "证据图", "工作图",
+                      "开发者 / AI", "审计 / 你", "AI 执行者", "要达成什么"):
+            self.assertIn(value, svg)
+        self.assertIn("已确认 · iczrac · 2026-01-01T00:00:00Z", svg)
+        self.assertIn(data["goal"]["description"], svg)
+        self.assertIn("invariant_all eq true", svg)
+        self.assertNotIn("待确认", svg)
+
+    def test_stale_restatement_is_red_and_explained(self) -> None:
+        data = self._signed()
+        data["restatement"] += "（被人改过一句）"
+        svg = render_confirmation(data)
+        self.assertIn("复述已被改动，原确认失效", svg)
+        self.assertIn("#c62828", svg)
+        summary = confirmation_summary(data)
+        self.assertTrue(summary["stale"])
+        self.assertIn("restatement", summary["stale_reasons"])
+        self.assertFalse(summary["confirmed"])
+
+    def test_stale_goal_also_invalidates_confirmation(self) -> None:
+        data = self._signed()
+        data["goal"]["success_criteria"][0]["target"] = False
+        summary = confirmation_summary(data)
+        self.assertTrue(summary["stale"])
+        self.assertIn("goal", summary["stale_reasons"])
+        self.assertIn("目标 / 判据已被改动，原确认失效", render_confirmation(data))
+
+    def test_hash_covers_restatement_and_goal_separately(self) -> None:
+        data = json.loads(json.dumps(self.minimal))
+        r1, g1 = restatement_sha256(data), goal_sha256(data)
+        data["goal"] = {"description": "新目标"}
+        self.assertEqual(restatement_sha256(data), r1)
+        self.assertNotEqual(goal_sha256(data), g1)
+        data["restatement"] += "x"
+        self.assertNotEqual(restatement_sha256(data), r1)
+
+    # ---------- CLI ----------
+    def test_cli_confirm_json_and_svg(self) -> None:
+        path = self._write(self._signed())
+        out = self.root / "confirm.svg"
+        proc = subprocess.run(
+            [sys.executable, "-m", "blueprint.cli", "confirm", "--intent-file", str(path),
+             "--out", str(out), "--json"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["schema"], CONFIRMATION_SCHEMA)
+        self.assertTrue(data["confirmed"])
+        self.assertFalse(data["stale"])
+        self.assertEqual(data["restatement_sha256"], restatement_sha256(self._signed()))
+        self.assertEqual(data["goal_sha256"], goal_sha256(self._signed()))
+        self.assertEqual(data["approved_by"], "iczrac")
+        svg = out.read_text(encoding="utf-8")
+        self.assertEqual(ET.fromstring(svg).tag, "{http://www.w3.org/2000/svg}svg")
+
+    # ---------- 人点头留痕 ----------
+    def test_confirm_write_is_surgical_and_check_roundtrip(self) -> None:
+        original = self._write(self.minimal).read_text(encoding="utf-8")
+        written = self._run_confirm_script("--approved-by", "iczrac")
+        self.assertEqual(written.returncode, 0, written.stderr)
+        after = self.intent_path.read_text(encoding="utf-8")
+        self.assertEqual(self._strip_confirmation(after), original)
+        stored = json.loads(after)["confirmation"]
+        self.assertEqual(stored["approved_by"], "iczrac")
+        self.assertEqual(stored["restatement_sha256"], restatement_sha256(self.minimal))
+        self.assertEqual(stored["goal_sha256"], goal_sha256(self.minimal))
+        self.assertRegex(stored["at"], r"^\d{4}-\d{2}-\d{2}T.*Z$")
+        checked = self._run_confirm_script("--check")
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self.assertIn("已确认：iczrac", checked.stdout)
+
+    def test_check_detects_unlocked_intent(self) -> None:
+        self._write(self.minimal)
+        missing = self._run_confirm_script("--check")       # 未确认（只读，无 approved-by）
+        self.assertEqual(missing.returncode, 2, missing.stdout)
+        self.assertIn("未确认", missing.stdout)
+        no_signer = self._run_confirm_script()               # 写入缺批准人
+        self.assertEqual(no_signer.returncode, 1)
+        self.assertIn("不代批", no_signer.stderr)
+
+        self._run_confirm_script("--approved-by", "iczrac")
+        data = json.loads(self.intent_path.read_text(encoding="utf-8"))
+        data["restatement"] += "（点头后被人改了）"
+        self._write(data)
+        stale = self._run_confirm_script("--check")
+        self.assertEqual(stale.returncode, 2, stale.stdout)
+        self.assertIn("失锁", stale.stdout)
+        self.assertIn("原确认已失效", stale.stdout)
+
+    def test_confirm_rewrite_existing_confirmation_no_duplicate_keys(self) -> None:
+        self._write(self._signed())
+        self.assertEqual(self._run_confirm_script("--approved-by", "第二人").returncode, 0)
+        text = self.intent_path.read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r'"confirmation"\s*:', text)), 1)
+        self.assertEqual(json.loads(text)["confirmation"]["approved_by"], "第二人")
+        self.assertEqual(self._run_confirm_script("--check").returncode, 0)
+
+    def test_confirm_script_help_mentions_no_delegated_approval(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "intent_confirm.py"), "--help"],
+            capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--check", proc.stdout)
+        self.assertIn("不代批", proc.stdout)
 
 
 if __name__ == "__main__":
