@@ -629,6 +629,9 @@ class BlueprintDocsDerivationTest(unittest.TestCase):
         # 非 .py 载体必须单列一节等人确认，不能被图纸悄悄吞掉
         self.assertIn("声明了但图纸未收录的实现载体", text)
         self.assertIn("| T.CORE.WEB.01 | `web/page.html.template` |", text)
+        # 关键事实：两套口径都看不见它 ⇒ 不能撑起 verified（不是「无害地不在图里」）
+        self.assertIn("声明存在 ≠ 证据可核对", text)
+        self.assertIn("不能作为 `verified` 的证据依据", text)
 
     def test_products_are_registered_in_file_layout(self) -> None:
         for name in ("ARCHITECTURE_MAP.html", "EVIDENCE_CHAIN.md"):
