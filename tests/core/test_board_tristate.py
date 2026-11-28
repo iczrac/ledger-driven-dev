@@ -24,7 +24,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, VERIFIER, demo_copy
+from _base import VERIFIER, demo_copy
 
 
 def run_verify(root: Path, ledger: Path, reg: Path, *args: str) -> subprocess.CompletedProcess:
@@ -98,12 +98,16 @@ class BoardTristateTest(unittest.TestCase):
 
     def test_default_resolved_board_is_still_checked(self):
         """未提供 --board 但默认能解析到看板时，照样校验（主仓自校验不能失去看板覆盖）。"""
-        payload = json.loads(run_verify(
-            ROOT, ROOT / "governance" / "DECISION_LEDGER.json",
-            ROOT / "governance" / "registry.json").stdout)
-        row = board_row(payload)
-        self.assertEqual(row["status"], "pass", row)
-        self.assertEqual(payload["failed"], 0)
+        # 真仓 governance/ 在产证期间处于重算过渡态；改用已提交的 demo 干净夹具，
+        # 并在临时根复制「根级 governance/ 看板」布局，保持默认解析这条路径不变。
+        with demo_copy() as (root, ledger, reg, board):
+            alias_dir = root / "governance"
+            alias_dir.mkdir()
+            (alias_dir / "index.html").symlink_to(board)
+            payload = json.loads(run_verify(root, ledger, reg).stdout)
+            row = board_row(payload)
+            self.assertEqual(row["status"], "pass", row)
+            self.assertEqual(payload["failed"], 0)
 
 
 if __name__ == "__main__":

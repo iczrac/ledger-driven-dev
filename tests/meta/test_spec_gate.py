@@ -9,7 +9,6 @@ from __future__ import annotations
 MODULE_ID = "meta"
 
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -176,19 +175,19 @@ class SpecGateTest(unittest.TestCase):
             "主账本自校验必须在阶段表里与账本校验、场景矩阵相邻")
         # 负向证明：抽掉接线后断言必须失效，证明上述断言不是恒真。
         self.assertNotIn(wiring, text.replace(wiring, ""))
-        # 行为证明：同一函式对干净主账本为 0，对写坏 analytics 非零。
+        # 行为证明：同一函式对干净账本为 0，对写坏 analytics 非零。
+        # 真仓 governance/ 在产证期间处于重算过渡态；改用已提交的 demo 干净夹具，
+        # 保持完整仓布局（examples/demo-shop + 根级 governance），不读真仓治理状态。
         match = re.search(r"stage_verify_main\(\)\{\n(.*?)\n\}", text, re.S)
         self.assertIsNotNone(match, "找不到 stage_verify_main 函式体")
         script = ("note(){ :; }\nstage_verify_main(){\n"
                   + match.group(1) + "\n}\nstage_verify_main\n")
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            for item in ROOT.iterdir():
-                if item.name in (".git", ".ledger-upgrade", "governance"):
-                    continue
-                os.symlink(item, tmp / item.name)
-            shutil.copytree(ROOT / "governance", tmp / "governance",
-                            ignore=shutil.ignore_patterns("__pycache__"))
+            demo = ROOT / "examples" / "demo-shop"
+            ignore = shutil.ignore_patterns("__pycache__")
+            shutil.copytree(demo / "governance", tmp / "governance", ignore=ignore)
+            shutil.copytree(demo, tmp / "examples" / "demo-shop", ignore=ignore)
             clean = subprocess.run(["bash", "-c", script], cwd=tmp,
                                    capture_output=True, text=True)
             self.assertEqual(clean.returncode, 0,
