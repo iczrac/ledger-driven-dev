@@ -28,9 +28,12 @@ import contextlib
 import io
 import json
 import os
+import signal
 import sys
 import tempfile
 import textwrap
+import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -193,17 +196,22 @@ class FakeRunner(rebuild_all.CommandRunner):
     """假執行器：按命令內容回放預先備好的輸出，並記錄調用序列。"""
 
     def __init__(self, cwd: Path, responses: dict | None = None,
-                 report_builder=None, on_run_tests=None) -> None:
+                 report_builder=None, on_run_tests=None, on_command=None) -> None:
         super().__init__(cwd)
         self.responses = responses or {}
         self.report_builder = report_builder
         self.on_run_tests = on_run_tests
+        # on_command(joined, argv)：模擬「子命令把事實源改歪」（QA 注入
+        # work_panel.py 投影 bug 的最小複刻）。
+        self.on_command = on_command
         self.calls: list[list[str]] = []
 
     def run(self, argv, cwd=None, timeout=None):
         argv = [str(a) for a in argv]
         self.calls.append(list(argv))
         joined = " ".join(argv)
+        if self.on_command is not None:
+            self.on_command(joined, argv)
         if "run_tests.py" in joined:
             if self.on_run_tests is not None:
                 self.on_run_tests()
@@ -577,7 +585,12 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
             os.close(fd)
 
     def test_stage_reassesses_criteria_after_execute(self):
-        """execute 之后必须重新评估判据 —— 达成即判跳过，不再报 needs_run。"""
+        """execute 之后必须重新评估判据 —— 达成即判一致，不再报 needs_run。
+
+        2026-11-28 D-3 语义变更：**跑过**的阶段状态保留 ``ran``（不再被覆蓋成
+        ``skipped``）——它真的跑了（产证一次 42 分钟），说成「跳过」就是撒谎。
+        判据本身仍以复评（执行后）的事实为准。
+        """
         calls: list[str] = []
 
         class FakeStage(rebuild_all.Stage):
@@ -598,11 +611,21 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
 
         rebuild = rebuild_all.RebuildAll(self._options())
         stage = FakeStage()
-        result = rebuild._run_stage(stage)
+        rebuild.stages = [stage]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rebuild.run()
+        result = rebuild.payload["stages"][0]
         self.assertIn("execute", calls, "阶段没有真正执行")
-        self.assertEqual(result["status"], "skipped",
-                         "执行后判据已达成，阶段不应仍报 needs_run")
-        self.assertTrue(result["criteria_ok"])
+        self.assertEqual(result["status"], "ran",
+                         "跑过的阶段应保留 ran，不得被覆写成 skipped")
+        self.assertTrue(result["reassessed"], "跑过的阶段必须标记复评过")
+        self.assertTrue(result["criteria_ok"],
+                        "执行后判据已达成，判据位必须为真")
+        self.assertEqual(rebuild.payload["summary"]["skipped"], 0,
+                         "跑过的阶段不得计入 skipped")
+        self.assertEqual(rebuild.payload["summary"]["estimated_saved_minutes"], 0.0,
+                         "跑过的阶段不得算成「省下的时间」")
 
 
 
@@ -664,10 +687,330 @@ class ContextInvalidateTest(unittest.TestCase):
         args.approved_by = "tester"
         rebuild = rebuild_all.RebuildAll(args, runner=rebuild_all.CommandRunner(self.root))
         rebuild.ctx = ctx
-        result = rebuild._run_stage(FakeStage())
+        rebuild.stages = [FakeStage()]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rebuild.run()
+        result = rebuild.payload["stages"][0]
         self.assertEqual(seen[0], 1)
         self.assertEqual(seen[1], 2, "重新评估必须看到 execute 写下的新值")
-        self.assertEqual(result["status"], "skipped")
+        self.assertEqual(result["status"], "ran",
+                         "跑过的阶段保留 ran（它真的执行了）")
+        self.assertTrue(result["criteria_ok"])
+
+
+# --------------------------------------------------------------------------
+# QA 验收发现的 4 个缺陷（D-2 / D-3 / D-4 / D-5）的回归测试
+# --------------------------------------------------------------------------
+
+class ReassessTruthfulnessTest(RebuildAllStagesTest):
+    """D-2（严重）：执行后的复评必须读**执行后**的事实，且结果双向落地。
+
+    缺陷原文：入口在自己的输出里说假话，并且能在链已经坏掉时判出绿灯。
+    QA 复现：把 ``work_panel.py`` 的投影摘要算错（注入真实世界的 bug），
+    跑 ``--stages S4 --force``，入口 exit 0 且声称「记录与声明一致」，
+    而磁盘实况是账本 source_sha256=0000…、报告摘要=09fc…。
+
+    两个根因：
+      1. execute 内部复评读的是**执行前**的缓存旧值；
+      2. 复评结果**只升不降**（只在 skipped 时覆盖结果）。
+    """
+
+    def test_s4_must_detect_the_projection_its_own_execute_broke(self):
+        """execute 把账本投影写歪 → 阶段必须判红，证据必须是执行后的事实。"""
+        def break_projection(joined, argv):
+            if "work_panel.py" in joined and "sync-tests" in joined:
+                path = self.root / "governance" / "DECISION_LEDGER.json"
+                ledger = json.loads(path.read_text(encoding="utf-8"))
+                ledger["test_results"]["source_sha256"] = "0" * 64
+                path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2),
+                                encoding="utf-8")
+
+        runner = self._runner(on_command=break_projection)
+        rebuild = self._rebuild(runner=runner, force=True, stages="S4")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = rebuild.run()
+
+        stage = rebuild.payload["stages"][0]
+        self.assertNotEqual(code, rebuild_all.EXIT_OK,
+                            "链已被 execute 弄歪却判绿 = 撒谎")
+        self.assertEqual(code, rebuild_all.EXIT_DRIFT)
+        self.assertFalse(stage["criteria_ok"],
+                         "判据不成立必须如实反映（不能停在 execute 的乐观结论）")
+        self.assertEqual(stage["status"], "needs_run")
+        # 证据必须是**执行后**的事实（坏值），不是执行前缓存里的好值。
+        self.assertEqual(stage["evidence"]["ledger_source_sha256"], "0" * 64)
+        self.assertNotEqual(stage["evidence"]["ledger_source_sha256"],
+                            stage["evidence"]["report_source_sha256"],
+                            "证据取的是执行前的旧值 = 复评读到了缓存")
+        # 人读输出也不许出现「一致」这种安心话术。
+        text = buffer.getvalue()
+        self.assertNotIn("记录与声明一致", text,
+                         "人读输出仍在声称一致 = 撒谎")
+
+    def test_recheck_verdict_must_be_landed_in_both_directions(self):
+        """复评判 needs_run / failed → 结果必须降级落地（不能只升不降）。"""
+        for verdict, expect_status, expect_code in (
+                ("needs_run", "needs_run", rebuild_all.EXIT_DRIFT),
+                ("failed", "failed", rebuild_all.EXIT_TOOL)):
+            with self.subTest(verdict=verdict):
+                class FakeStage(rebuild_all.Stage):
+                    id = "FX"
+                    name = "假阶段"
+
+                    def __init__(self, verdict):
+                        self.verdict = verdict
+                        self.calls = 0
+
+                    def evaluate(self, ctx):
+                        self.calls += 1
+                        if self.calls == 1:
+                            return rebuild_all._result("needs_run", "执行前不成立",
+                                                       {}, criteria_ok=False)
+                        return rebuild_all._result(self.verdict, "执行后不成立",
+                                                   {}, criteria_ok=False)
+
+                    def execute(self, ctx):
+                        # execute 自以为成功（乐观结论）——复评必须能推翻它。
+                        return rebuild_all._result("ran", "自称做成了", {},
+                                                   criteria_ok=True)
+
+                rebuild = self._rebuild()
+                rebuild.stages = [FakeStage(verdict)]
+                code = self._run_quiet(rebuild)
+                stage = rebuild.payload["stages"][0]
+                self.assertEqual(stage["status"], expect_status,
+                                 "复评的负面结论必须落地（只升不降 = 撒谎）")
+                self.assertFalse(stage["criteria_ok"])
+                self.assertEqual(code, expect_code)
+
+    def test_execute_failure_is_not_downgraded_by_the_recheck(self):
+        """execute 本身失败（工具报错）→ 复评不得把它降级成 needs_run。"""
+        class FakeStage(rebuild_all.Stage):
+            id = "FX"
+            name = "假阶段"
+
+            def evaluate(self, ctx):
+                return rebuild_all._result("needs_run", "不成立", {},
+                                           criteria_ok=False)
+
+            def execute(self, ctx):
+                return rebuild_all._result("failed", "工具报错", {},
+                                           criteria_ok=False)
+
+        rebuild = self._rebuild()
+        rebuild.stages = [FakeStage()]
+        code = self._run_quiet(rebuild)
+        stage = rebuild.payload["stages"][0]
+        self.assertEqual(stage["status"], "failed")
+        self.assertEqual(code, rebuild_all.EXIT_TOOL)
+
+
+class RanVsSkippedTest(RebuildAllStagesTest):
+    """D-3（一般）：「跑过」被记成「跳过」→ 小结与「省了多少」都是假的。
+
+    QA 实测：同一份 JSON 里 S3 duration_s=2510.571（42 分钟）、writes=2，
+    人读输出却说「[SKIP] S3 产证 … 跳过节省约 25 分钟」，而且人读输出里
+    根本没有耗时栏位。
+    """
+
+    def _fake_ran_stage(self):
+        class FakeStage(rebuild_all.Stage):
+            id = "FX"
+            name = "假阶段"
+
+            def evaluate(self, ctx):
+                return rebuild_all._result("skipped", "判据成立", {"ok": True},
+                                           criteria_ok=True)
+
+            def execute(self, ctx):
+                return rebuild_all._result("ran", "真的跑了 42 分钟", {"ok": True},
+                                           criteria_ok=True)
+
+        return FakeStage()
+
+    def test_ran_stage_keeps_ran_status_and_is_not_counted_as_saved(self):
+        """跑过的阶段：status=ran、标 reassessed、不计入 skipped、不算节省。"""
+        rebuild = self._rebuild(force=True)
+        rebuild.stages = [self._fake_ran_stage()]
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            rebuild.run()
+
+        stage = rebuild.payload["stages"][0]
+        summary = rebuild.payload["summary"]
+        self.assertEqual(stage["status"], "ran")
+        self.assertTrue(stage["executed"])
+        self.assertTrue(stage["reassessed"])
+        self.assertEqual(summary["skipped"], 0)
+        self.assertEqual(summary["ran"], 1)
+        self.assertEqual(summary["estimated_saved_minutes"], 0.0,
+                         "跑过的阶段不得算成「省下的时间」")
+        self.assertEqual(summary["executed"], 1)
+
+    def test_human_output_shows_duration_and_never_claims_a_ran_stage_was_skipped(self):
+        """人读输出必须有耗时；跑过的阶段不得被说成「跳过」。"""
+        rebuild = self._rebuild(force=True)
+        rebuild.stages = [self._fake_ran_stage()]
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            rebuild.run()
+        text = buffer.getvalue()
+
+        self.assertIn("耗时", text, "人读输出必须给出耗时")
+        self.assertIn("跑过（复评后一致）", text)
+        self.assertNotIn("[SKIP]", text,
+                         "跑过的阶段不得在人读输出里说成「跳过」")
+
+    def test_real_s3_that_actually_ran_is_reported_as_ran(self):
+        """真跑一次产证：S3 状态必须是 ran，且不得计入「跳过节省」。"""
+        runner = self._runner(report_builder=lambda: _make_report(self.root))
+        rebuild = self._rebuild(runner=runner, force=True, stages="S3")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            rebuild.run()
+
+        stage = rebuild.payload["stages"][0]
+        summary = rebuild.payload["summary"]
+        self.assertEqual(stage["status"], "ran")
+        self.assertTrue(stage["executed"])
+        self.assertTrue(stage["reassessed"])
+        self.assertEqual(summary["skipped"], 0)
+        self.assertEqual(summary["estimated_saved_minutes"], 0.0)
+        self.assertIn("耗时", buffer.getvalue())
+
+    def test_a_stage_that_never_ran_is_still_counted_as_saved(self):
+        """真的没跑的阶段才算节省（对照用例，防止把 saved 算成 0 的假修）。"""
+        rebuild = self._rebuild(check=True)
+        self._run_quiet(rebuild)
+        summary = rebuild.payload["summary"]
+        self.assertGreater(summary["skipped"], 0)
+        self.assertGreater(summary["estimated_saved_minutes"], 0.0)
+        self.assertEqual(summary["executed"], 0)
+
+
+class HumanOutputTruthfulnessTest(RebuildAllStagesTest):
+    """D-4（轻微）：人读输出要点名变化文件；键名要与 JSON 一致。"""
+
+    def test_human_output_must_name_the_changed_file(self):
+        """规格 A4：篡改报告里某个文件的 sha256 → 人读输出必须点名那个文件。"""
+        self.repo.tamper_report_digest()
+        rebuild = self._rebuild(check=True)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = rebuild.run()
+        text = buffer.getvalue()
+
+        self.assertEqual(code, rebuild_all.EXIT_DRIFT)
+        self.assertIn("tests/test_alpha.py", text,
+                      "人读输出必须点名是哪个文件变了（只给「变更 1」等于没说）")
+        self.assertIn("变更", text)
+
+    def test_failure_state_table_keys_match_the_json_payload(self):
+        """人读输出的键名必须与 JSON 的 failure_state 逐字一致。"""
+        self.repo.tamper_report_digest()
+        rebuild = self._rebuild(check=True)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            rebuild.run()
+        text = buffer.getvalue()
+        state = rebuild.payload["failure_state"]
+
+        self.assertIn("stale_artifacts", state, "JSON 侧键名")
+        for key in state:
+            self.assertIn(f"  {key.ljust(15)}:", text,
+                          f"人读输出缺少与 JSON 同名的键：{key}")
+        self.assertNotIn("\n  stale:", text,
+                         "人读输出的键名 stale 与 JSON 的 stale_artifacts 不一致")
+
+
+class OrphanAndTempFileTest(RebuildAllStagesTest):
+    """D-5（轻微）：入口被杀 → 孤儿进程 + 临时文件竞态。"""
+
+    def test_temp_report_path_is_exclusive_per_run(self):
+        """两次运行的临时报告路径必须不同（孤儿与新实例不能抢同一个文件）。"""
+        paths = []
+        for _ in range(2):
+            runner = self._runner(report_builder=lambda: _make_report(self.root))
+            context = self._context(runner=runner)
+            rebuild_all.S3Evidence().execute(context)
+            calls = [c for c in runner.calls if "run_tests.py" in " ".join(c)]
+            self.assertTrue(calls, "产证没有真正执行")
+            argv = calls[0]
+            paths.append(Path(argv[argv.index("--out") + 1]))
+
+        self.assertNotEqual(paths[0], paths[1],
+                            "两次运行共用同一个临时路径 → 孤儿与新实例会竞态")
+        for path in paths:
+            self.assertTrue(path.name.startswith(rebuild_all.REPORT_TMP_PREFIX),
+                            f"临时报告名必须带独占前缀：{path.name}")
+            self.assertEqual(path.parent.name, "governance",
+                             "临时报告必须与线上报告同目录（os.replace 原子性）")
+
+    def test_signal_handlers_are_registered_during_the_run(self):
+        """入口必须注册 SIGTERM / SIGINT 处理器（否则留下继续跑的孤儿）。"""
+        seen: dict = {}
+
+        class SpyRunner(FakeRunner):
+            def run(self, argv, cwd=None, timeout=None):
+                seen["term"] = signal.getsignal(signal.SIGTERM)
+                seen["int"] = signal.getsignal(signal.SIGINT)
+                return super().run(argv, cwd=cwd, timeout=timeout)
+
+        runner = SpyRunner(self.root, responses=self.repo.responses())
+        rebuild = self._rebuild(runner=runner)
+        before_term = signal.getsignal(signal.SIGTERM)
+        before_int = signal.getsignal(signal.SIGINT)
+        self._run_quiet(rebuild)
+
+        self.assertNotEqual(seen.get("term"), signal.SIG_DFL,
+                            "运行期间必须注册 SIGTERM 处理器")
+        self.assertTrue(callable(seen.get("term")),
+                        "SIGTERM 处理器必须是可调用的函数")
+        self.assertNotEqual(seen.get("int"), signal.SIG_DFL,
+                            "运行期间必须注册 SIGINT 处理器")
+        # 跑完必须把原处理器还回去（不污染调用方的进程状态）。
+        self.assertIs(signal.getsignal(signal.SIGTERM), before_term)
+        self.assertIs(signal.getsignal(signal.SIGINT), before_int)
+
+    def test_signal_handler_terminates_the_child_process_group(self):
+        """信号处理必须真的把子进程组带走（否则孤儿继续跑）。"""
+        calls: list[str] = []
+
+        class SpyRunner(rebuild_all.CommandRunner):
+            def cleanup(self):
+                calls.append("cleanup")
+                return 1
+
+        rebuild = self._rebuild(runner=SpyRunner(self.root))
+        killed = rebuild._handle_signal(signal.SIGTERM)
+        self.assertEqual(killed, 1)
+        self.assertEqual(calls, ["cleanup"])
+
+    def test_kill_live_stops_the_running_child_process(self):
+        """真跑一次：kill_live 必须让正在跑的子进程停下（而不是变孤儿）。"""
+        runner = rebuild_all.CommandRunner(self.root)
+        done: dict = {}
+
+        def worker():
+            done["res"] = runner.run(
+                [sys.executable, "-c", "import time; time.sleep(60)"],
+                cwd=self.root)
+
+        thread = threading.Thread(target=worker, daemon=True)
+        thread.start()
+        deadline = time.time() + 10
+        while runner._live is None and time.time() < deadline:
+            time.sleep(0.02)
+        self.assertIsNotNone(runner._live, "子进程没有启动")
+        pid = runner._live.pid
+
+        self.assertEqual(runner.kill_live(), 1)
+        thread.join(timeout=15)
+        self.assertFalse(thread.is_alive(), "子进程没有被带走")
+        with self.assertRaises(OSError):
+            os.kill(pid, 0)  # 进程必须已经消失（不是变成孤儿继续跑）
 
 
 if __name__ == "__main__":

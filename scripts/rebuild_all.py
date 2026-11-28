@@ -119,11 +119,15 @@ REPORT_SCHEMA = "ledger-test-report/1"
 DIGEST_ALGORITHM = "sha256-files-v1"
 RECORD_SUFFIX = "_TEST_RECORD.md"
 
-# 產證的臨時報告檔名。它**刻意**落在 governance/ 裡（與線上報告同目錄 →
+# 產證的臨時報告檔名前綴。它**刻意**落在 governance/ 裡（與線上報告同目錄 →
 # os.replace 保證同文件系統、原子替換），所以「governance/ 快照」必須排除它：
 # 否則入口會把自己的寫入誤判成「外部進程改寫了 governance/」。
-REPORT_TMP_NAME = ".rebuild_all_test_report.tmp"
-SNAPSHOT_EXCLUDE = (REPORT_TMP_NAME,)
+#
+# **前綴 + 每次運行獨佔檔名**（見 ``_report_tmp_path``）：固定檔名會讓
+# 「被 kill 掉的入口留下的孤兒進程」與「新實例」寫同一個檔案 → 競態 →
+# 孤兒的半份報告可能被 os.replace 換上線（2026-11-28 QA 實測）。
+REPORT_TMP_PREFIX = ".rebuild_all_test_report."
+SNAPSHOT_EXCLUDE_PREFIXES = (REPORT_TMP_PREFIX,)
 
 STAGE_IDS = ("S0", "S1", "S2", "S3", "S4", "S5", "S6")
 
@@ -279,15 +283,17 @@ def verify_report_binding(report: dict | None, root: Path,
 
 
 def snapshot_tree(root: Path, rel: str = GOV_REL,
-                  exclude: tuple[str, ...] = SNAPSHOT_EXCLUDE) -> dict[str, str]:
+                  exclude_prefixes: tuple[str, ...] = SNAPSHOT_EXCLUDE_PREFIXES
+                  ) -> dict[str, str]:
     """目錄內容快照（排除 ``__pycache__`` 與入口自己的臨時檔）：``{相對路徑: sha256}``。
 
     這是坑 B 的**權威**保證：前後快照相等 ⟹ 產證期間沒有外部寫者動過
     ``governance/`` ⟹ 被拷貝的帳本不可能是撕裂的。鎖只能約束合作進程，
     「檢測」才是對不持鎖寫者有效的防線。
 
-    ``exclude`` 默認排除產證臨時報告：它由入口自己寫在 ``governance/`` 裡
-    （為了 os.replace 原子性），不是「外部寫者改寫」的證據。
+    ``exclude_prefixes`` 默認排除產證臨時報告：它由入口自己寫在 ``governance/`` 裡
+    （為了 os.replace 原子性），不是「外部寫者改寫」的證據。按**前綴**排除是因為
+    臨時檔名每次運行獨佔（孤兒進程的那一份也必須被排除，否則會被誤判成外部改寫）。
     """
     base = Path(root) / rel
     out: dict[str, str] = {}
@@ -298,7 +304,7 @@ def snapshot_tree(root: Path, rel: str = GOV_REL,
             continue
         if "__pycache__" in path.parts or path.suffix == ".pyc":
             continue
-        if path.name in exclude:
+        if any(path.name.startswith(prefix) for prefix in exclude_prefixes):
             continue
         out[path.relative_to(base).as_posix()] = sha256_file(path)
     return out
@@ -318,6 +324,35 @@ def short(value: object, n: int = 16) -> str:
     return text if len(text) <= n else text[:n] + "…"
 
 
+def human_duration(seconds: object) -> str:
+    """把秒數寫成人讀的耗時。
+
+    分鐘級的階段（產證動輒 40+ 分鐘）必須在輸出裡**看得出來** —— 否則人會
+    以為「跳過產證省了 25 分鐘」，而實際上那 42 分鐘它跑掉了（D-3）。
+    """
+    try:
+        value = float(seconds or 0.0)
+    except (TypeError, ValueError):
+        value = 0.0
+    if value < 60:
+        return f"{value:.1f}s"
+    return f"{value:.1f}s（{value / 60:.1f} 分）"
+
+
+def name_list(names: object, limit: int = 5) -> str:
+    """人讀輸出的檔名清單（前 limit 個 + 「等 N 個」）。
+
+    規格 A4：**必須點名是哪個檔案變了**（只給「變更 1」等於沒說）。
+    """
+    items = [str(n) for n in (names or [])]
+    if not items:
+        return "（无）"
+    head = "、".join(items[:limit])
+    if len(items) > limit:
+        return f"{head} 等 {len(items)} 个"
+    return head
+
+
 def rel_to(path: Path, root: Path) -> str:
     """把絕對路徑轉成相對 root 的 POSIX 路徑；無法相對化時退回文件名。
 
@@ -327,6 +362,33 @@ def rel_to(path: Path, root: Path) -> str:
         return Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
     except (ValueError, OSError):
         return Path(path).name
+
+
+def _report_tmp_path(root: Path) -> Path:
+    """本次運行**獨佔**的臨時報告路徑。
+
+    落在 ``governance/`` 裡（與線上報告同目錄 → 同文件系統 → ``os.replace``
+    原子替換），但**檔名每次運行獨佔**（pid + 隨機串）：
+
+    2026-11-28 QA 實測 D-5：入口被 ``kill -TERM`` 後，孤兒的 run_tests.py
+    子進程**繼續跑到結束**，而它與新實例共用同一個固定臨時路徑 → 競態 →
+    孤兒寫的那份可能被 ``os.replace`` 換上線。
+
+    附註（QA 順帶糾正的一處診斷，別再錯）：孤兒**不持有** flock —— ``Popen``
+    默認 ``close_fds=True``，子進程不繼承鎖 fd → 父進程一死，新實例立刻能拿到
+    鎖，**沒有陳舊鎖殘留**。所以問題不是「孤兒持鎖」，而是「孤兒繼續跑 +
+    共用臨時檔」：前者靠信號處理器解決，後者靠本函數。
+    """
+    gov = Path(root) / GOV_REL
+    gov.mkdir(parents=True, exist_ok=True)
+    fd, path = tempfile.mkstemp(prefix=REPORT_TMP_PREFIX, suffix=".tmp",
+                                dir=str(gov))
+    os.close(fd)
+    try:
+        os.chmod(path, 0o644)  # mkstemp 給 0600；落盤後的報告權限要跟舊檔一致
+    except OSError:
+        pass
+    return Path(path)
 
 
 def _import_from(path: Path, name: str):
@@ -387,6 +449,8 @@ class CommandRunner:
         self.cwd = Path(cwd)
         self.stage_timeout = int(stage_timeout or 0)
         self.calls: list[list[str]] = []
+        # 當前正在跑的子進程（供信號處理器殺進程組用）。
+        self._live: subprocess.Popen | None = None
 
     def run(self, argv: list[str], cwd: Path | None = None,
             timeout: int | None = None) -> CommandResult:
@@ -401,6 +465,7 @@ class CommandRunner:
                 text=True, start_new_session=True)
         except OSError as exc:
             return CommandResult(argv, 127, "", str(exc), time.monotonic() - started)
+        self._live = proc
         try:
             out, err = proc.communicate(timeout=limit or None)
         except subprocess.TimeoutExpired:
@@ -411,6 +476,8 @@ class CommandRunner:
                 out, err = "", ""
             return CommandResult(argv, 124, out or "", err or "",
                                  time.monotonic() - started, timed_out=True)
+        finally:
+            self._live = None
         return CommandResult(argv, proc.returncode, out or "", err or "",
                              time.monotonic() - started)
 
@@ -428,6 +495,34 @@ class CommandRunner:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
             except (OSError, AttributeError):
                 pass
+
+    # ---- 信號路徑：把「正在跑的子進程組」一起帶走 ----
+
+    def kill_live(self, sig: int = signal.SIGTERM) -> int:
+        """殺掉**當前正在跑**的子進程組（信號處理器用）。
+
+        返回被信號到的進程組數（0 = 此刻沒有活著的子進程）。
+
+        這裡**故意不 wait()**：調用方（信號處理器）隨後會自殺，等 reap 是子進程
+        自己的事；在信號上下文裡搶著 reap 反而會與 ``communicate()`` 打架。
+        只負責「把整組人一起帶走」——否則父進程一死，子進程就變成**孤兒**
+        （2026-11-28 QA 實測：父進程 SIGTERM 後 run_tests.py 仍跑到結束）。
+        """
+        proc = self._live
+        if proc is None:
+            return 0
+        try:
+            os.killpg(os.getpgid(proc.pid), sig)
+        except (OSError, AttributeError):
+            return 0
+        return 1
+
+    def cleanup(self) -> int:
+        """收尾清理：把還活著的子進程組一起帶走（防孤兒）。
+
+        正常路徑下此刻沒有活著的子進程（``communicate`` 已返回）→ 返回 0。
+        """
+        return self.kill_live(signal.SIGTERM)
 
 
 # --------------------------------------------------------------------------
@@ -615,6 +710,21 @@ class Stage:
     def execute(self, ctx: Context) -> dict:  # pragma: no cover - 抽象
         raise NotImplementedError
 
+    def reassess(self, ctx: Context) -> dict:
+        """執行後重新評估完成判據。
+
+        **必須先 invalidate 事實源緩存**：execute 可能改寫了事實源（S4 的
+        sync-tests 刷新帳本投影、S3 原子落盤報告、S1/S2 重寫派生文件），
+        不失效緩存的話 evaluate 讀到的還是**執行前**的舊值 → 階段永遠報
+        「判據成立」→ **入口在自己的輸出裡撒謊**。
+
+        2026-11-28 QA 復驗 D-2 實測：把 work_panel.py 注入「投影算錯摘要」的
+        bug 後跑 S4，入口判綠（exit 0）且聲稱「記錄與聲明一致」，而磁盤實況是
+        帳本 source_sha256=0000…、報告摘要=09fc… —— 工具在鏈已壞時判綠。
+        """
+        ctx.invalidate()
+        return self.evaluate(ctx)
+
     def planned_commands(self, ctx: Context) -> list[list[str]]:
         return []
 
@@ -745,7 +855,7 @@ class S1Ontology(Stage):
             return _result("failed", f"ontology build 失败（rc={res.rc}）",
                            {"rc": res.rc, "tail": res.tail()},
                            criteria_ok=False, commands=[cmd])
-        after = self.evaluate(ctx)
+        after = self.reassess(ctx)
         after["commands"] = [cmd]
         after["writes"] = self.planned_writes(ctx)
         after["status"] = "ran"
@@ -854,7 +964,7 @@ class S2Upgrade(Stage):
             return _result("failed", f"upgrade apply 失败（rc={res.rc}）",
                            {"rc": res.rc, "tail": res.tail()}, criteria_ok=False,
                            commands=[cmd])
-        after = self.evaluate(ctx)
+        after = self.reassess(ctx)
         after["commands"] = [cmd]
         after["writes"] = self.planned_writes(ctx)
         return after
@@ -912,8 +1022,9 @@ class S3Evidence(Stage):
         failed = [k for k, v in binding["checks"].items() if not v]
         detail = ""
         if binding["added"] or binding["removed"] or binding["changed"]:
+            # 規格 A4：必須點名是哪個檔案變了（只給「變更 1」等於沒說）。
             detail = (f"（新增 {len(binding['added'])} / 删除 {len(binding['removed'])}"
-                      f" / 变更 {len(binding['changed'])}）")
+                      f" / 变更 {len(binding['changed'])}：{name_list(binding['changed'])}）")
         return _result("needs_run",
                         f"完成判据不成立：{', '.join(failed)}{detail}",
                         evidence, criteria_ok=False)
@@ -931,7 +1042,7 @@ class S3Evidence(Stage):
     def _attempt(self, ctx: Context, attempt: int) -> dict:
         root = ctx.target
         tmpdir = Path(tempfile.mkdtemp(prefix="rebuild_all_"))
-        report_tmp = root / GOV_REL / REPORT_TMP_NAME
+        report_tmp = _report_tmp_path(root)
         cmd = ctx.py(TOOL_RUN_TESTS) + ["--dir", TEST_DIR_REL, "--top", ".",
                                          "--out", str(report_tmp), "--label", "project"]
         writes: list[str] = []
@@ -1029,7 +1140,7 @@ class S3Evidence(Stage):
             else:
                 shutil.rmtree(tmpdir, ignore_errors=True)
 
-        after = self.evaluate(ctx)
+        after = self.reassess(ctx)
         after["commands"] = [cmd]
         after["writes"] = sorted(set(writes))
         after["status"] = "ran"
@@ -1184,7 +1295,7 @@ class S4Projection(Stage):
                 return _result("failed", f"子命令失败（rc={res.rc}）：{cmd[1]}",
                                {"rc": res.rc, "tail": res.tail()},
                                criteria_ok=False, commands=cmds)
-        after = self.evaluate(ctx)
+        after = self.reassess(ctx)
         after["commands"] = cmds
         after["writes"] = self.planned_writes(ctx)
         after["status"] = "ran"
@@ -1289,7 +1400,7 @@ class S5Verify(Stage):
             return _result("failed", f"build_capability_model 失败（rc={res.rc}）",
                            {"rc": res.rc, "tail": res.tail()}, criteria_ok=False,
                            commands=[cmd])
-        after = self.evaluate(ctx)
+        after = self.reassess(ctx)
         after["commands"] = [cmd]
         after["writes"] = self.planned_writes(ctx)
         after["status"] = "ran"
@@ -1445,6 +1556,7 @@ class RebuildAll:
         self.results: list[dict] = []
         self.writes: list[str] = []
         self.payload: dict = {}
+        self._prev_signal_handlers: dict[int, object] = {}
 
     # ---- 選階段 ----
     def selected(self) -> list[Stage]:
@@ -1472,6 +1584,68 @@ class RebuildAll:
 
     # ---- 主流程 ----
     def run(self) -> int:
+        # 信號處理：父進程被殺時把子進程組一起帶走（否則留下繼續跑的孤兒）。
+        self._install_signal_handlers()
+        try:
+            return self._execute()
+        finally:
+            self._restore_signal_handlers()
+
+    # ---- 信號處理（D-5） ----
+
+    def _install_signal_handlers(self) -> None:
+        """註冊 SIGTERM / SIGINT 處理器：父進程被殺時把子進程組一起帶走。
+
+        沒有這一層，被 ``kill -TERM`` 的入口會留下**繼續跑到結束的孤兒**
+        （2026-11-28 QA 實測：父進程 SIGTERM 後 ``run_tests.py`` 子進程仍在跑），
+        而孤兒寫的臨時報告又與新實例搶同一個檔案 → 競態。
+
+        診斷要點（QA 糾正過，別再錯）：孤兒**不持有** flock —— ``Popen`` 默認
+        ``close_fds=True``，子進程不繼承鎖 fd → 父進程一死，新實例立刻能拿到
+        鎖，**沒有陳舊鎖殘留**。所以這裡解決的是「孤兒繼續跑」，「共用臨時檔」
+        由每次運行獨佔的臨時路徑解決。
+        """
+        def _handler(signum, frame):  # pragma: no cover - 需真實信號觸發
+            self._handle_signal(signum)
+            # 恢復默認處置並自殺：讓父進程以「被信號終止」的姿態退出，
+            # 而不是假裝正常結束（假裝正常 = 撒謊）。
+            try:
+                signal.signal(signum, signal.SIG_DFL)
+                os.kill(os.getpid(), signum)
+            except (OSError, ValueError):
+                os._exit(128 + signum)
+
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            try:
+                self._prev_signal_handlers[sig] = signal.getsignal(sig)
+                signal.signal(sig, _handler)
+            except (ValueError, OSError):  # 非主線程 / 不支持該信號
+                self._prev_signal_handlers.pop(sig, None)
+
+    def _restore_signal_handlers(self) -> None:
+        for sig, previous in list(self._prev_signal_handlers.items()):
+            try:
+                signal.signal(sig, previous)
+            except (ValueError, OSError, TypeError):
+                pass
+        self._prev_signal_handlers.clear()
+
+    def _handle_signal(self, signum: int) -> int:
+        """信號處理器的動作部分：終止子進程組（可單測，不自殺）。
+
+        返回被信號到的進程組數（0 = 此刻沒有活著的子進程）。
+        """
+        killed = 0
+        cleanup = getattr(self.runner, "cleanup", None)
+        if callable(cleanup):
+            try:
+                killed = int(cleanup())
+            except Exception:  # noqa: BLE001 - 信號上下文裡不能拋
+                killed = 0
+        self.ctx.notes.append(f"收到信号 {signum}：已终止子进程组 {killed} 个")
+        return killed
+
+    def _execute(self) -> int:
         try:
             stages = self.selected()
         except ValueError as exc:
@@ -1509,6 +1683,14 @@ class RebuildAll:
             for stage in stages:
                 self.results.append(self._run_stage(stage))
         finally:
+            # 收尾：無論正常結束還是中途出錯，都不留下孤兒進程（否則孤兒會
+            # 繼續跑到結束，並與下一次運行的臨時報告搶同一個檔案 —— D-5）。
+            try:
+                killed = self.runner.cleanup()
+            except Exception:  # noqa: BLE001 - 收尾不許拋
+                killed = 0
+            if killed:
+                self.ctx.notes.append(f"收尾清理：终止了 {killed} 个残留子进程组")
             if lock is not None:
                 lock.release()
         return self._finalize()
@@ -1533,20 +1715,7 @@ class RebuildAll:
                                  "需要 --approved-by（人工批准）才能执行写盘动作",
                                  {}, criteria_ok=False)
             else:
-                result = stage.execute(self.ctx)
-                # 执行后**重新评估**完成判据：execute 改变的事实（例如
-                # sync-tests 刷新了账本投影）必须反映到最终判定上。
-                # 2026-11-28 实测踩到：S4 执行后投影已与报告一致，但若仍用
-                # 执行前读到的判据值判定，阶段永远报「判据不成立」→
-                # 每次跑都 exit 2，即使链其实已经一致。
-                # 关键前提：先失效事实源缓存，否则 evaluate 读到的还是旧值。
-                self.ctx.invalidate()
-                recheck = stage.evaluate(self.ctx)
-                if recheck.get("status") == "skipped":
-                    result["status"] = "skipped"
-                    result["reason"] = recheck.get("reason") or result.get("reason")
-                    result["evidence"] = recheck.get("evidence") or result.get("evidence")
-                    result["criteria_ok"] = True
+                result = self._execute_stage(stage)
 
         result["id"] = stage.id
         result["name"] = stage.name
@@ -1554,9 +1723,59 @@ class RebuildAll:
         result.setdefault("writes", [])
         result.setdefault("commands", [])
         result.setdefault("criteria_ok", None)
+        result.setdefault("executed", False)
+        result.setdefault("reassessed", False)
         for path in result.get("writes", []):
             if path not in self.writes:
                 self.writes.append(path)
+        return result
+
+    def _execute_stage(self, stage: Stage) -> dict:
+        """执行阶段，并把**执行后**的复评结果双向落地。
+
+        D-2（严重）的两个根因都在这里：
+
+        1. execute 内部复评读的是**执行前**的缓存旧值 → 阶段报「判据成立」，
+           而链其实已经被 execute 弄歪了。QA 复验：注入「投影算错摘要」的 bug
+           后跑 S4，入口 exit 0 且声称「记录与声明一致」，而磁盘实况是
+           账本 source_sha256=0000…、报告摘要=09fc… —— 工具在链已坏时判绿。
+           修法：复评前 **invalidate** 事实源缓存（见 ``Stage.reassess``）。
+
+        2. 复评结果**只升不降**（旧实现只在 recheck.status == "skipped" 时覆盖）
+           → 复评判 needs_run / failed 时结果不落地，入口照样判绿。
+           修法：复评结果**双向**落地 —— 判据不成立必须如实反映。
+
+        「跑过」与「跳过」是两件事：跑过的阶段（哪怕复评后一致）保留 ``ran``
+        状态并标 ``reassessed``，否则 42 分钟的产证会被记成「跳过、省了 25 分钟」
+        （D-3）。
+        """
+        result = stage.execute(self.ctx)
+        result["executed"] = True
+        result["executed_reason"] = result.get("reason")
+        if result.get("status") in ("failed", "invalid"):
+            # 执行本身就失败 / 作废（工具报错 / 报告不可信）：复评不覆盖它 ——
+            # 这两种状态比「判据不成立」更强（exit 3 vs exit 2），不能被降级。
+            result["reassessed"] = False
+            return result
+        recheck = stage.reassess(self.ctx)
+        result["reassessed"] = True
+        result["recheck_status"] = recheck.get("status")
+        if recheck.get("status") == "skipped":
+            # 跑过 + 复评一致：**动作状态保留 ran**（它真的跑了），只把判据与
+            # 证据换成复评（执行后）的事实。
+            result["status"] = "ran"
+            result["criteria_ok"] = True
+            result["reason"] = "跑过（复评后一致）· " + (recheck.get("reason") or "")
+            result["evidence"] = recheck.get("evidence") or result.get("evidence")
+        else:
+            # 复评判不成立 → 如实落地（只升不降 = 撒谎）。
+            result["status"] = recheck.get("status") or result.get("status")
+            result["criteria_ok"] = recheck.get("criteria_ok")
+            reason = recheck.get("reason") or result.get("reason") or ""
+            # 說清楚「它跑過了，只是複評不通過」——只說「判據不成立」會讓人
+            # 誤以為沒跑。
+            result["reason"] = "已执行但复评不通过 · " + reason
+            result["evidence"] = recheck.get("evidence") or result.get("evidence")
         return result
 
     def _dry_run(self, stages: list[Stage]) -> int:
@@ -1656,8 +1875,13 @@ class RebuildAll:
         needs = sum(1 for r in self.results if r["status"] == "needs_run")
         invalid = sum(1 for r in self.results if r["status"] == "invalid")
         na = sum(1 for r in self.results if r["status"] == "n/a")
+        executed = sum(1 for r in self.results if r.get("executed"))
+        elapsed = sum(float(r.get("duration_s") or 0.0) for r in self.results)
+        # 「省了多少」只算**真的沒跑**的階段。跑過（複評後一致）的階段不算節省：
+        # 它花了 42 分鐘產證、寫了 24 個檔案，說成「跳過產證、省 25 分鐘」= 撒謊（D-3）。
         saved = sum(STAGE_ESTIMATE_S.get(r["id"], 0.0)
-                    for r in self.results if r["status"] == "skipped")
+                    for r in self.results
+                    if r["status"] == "skipped" and not r.get("executed"))
         return {
             "schema": SCHEMA,
             "mode": "check" if self.options.check else "run",
@@ -1668,12 +1892,17 @@ class RebuildAll:
                 "reason": r["reason"], "evidence": r["evidence"],
                 "criteria_ok": r.get("criteria_ok"),
                 "duration_s": r.get("duration_s", 0.0),
+                "executed": bool(r.get("executed")),
+                "reassessed": bool(r.get("reassessed")),
+                "executed_reason": r.get("executed_reason"),
                 "writes": r.get("writes", []),
                 "commands": [self._rel_argv(c) for c in r.get("commands", [])],
             } for r in self.results],
             "summary": {
                 "ran": ran, "skipped": skipped, "failed": failed,
                 "needs_run": needs, "invalid": invalid, "n/a": na,
+                "executed": executed,
+                "actual_duration_s": round(elapsed, 3),
                 "estimated_saved_minutes": round(saved / 60.0, 1),
                 "writes": sorted(set(self.writes)),
             },
@@ -1760,8 +1989,11 @@ class RebuildAll:
                   "failed": "FAIL", "invalid": "VOID", "n/a": "N/A ",
                   "precondition": "PRE "}
         for row in payload["stages"]:
-            print(f"[{labels.get(row['status'], row['status'])}] {row['id']} {row['name']}"
+            print(f"[{labels.get(row['status'], row['status'])}] {row['id']} "
+                  f"{row['name']} · 耗时 {human_duration(row.get('duration_s'))}"
                   f" · 理由：{row['reason']}")
+            if row.get("executed_reason"):
+                print(f"         · 已执行：{row['executed_reason']}")
             if row["evidence"]:
                 extra = self._evidence_line(row)
                 if extra:
@@ -1770,21 +2002,29 @@ class RebuildAll:
         summary = payload["summary"]
         print(f"小结：ran {summary['ran']} / skipped {summary['skipped']} / "
               f"needs_run {summary['needs_run']} / failed {summary['failed']} / "
-              f"invalid {summary['invalid']} / n/a {summary['n/a']}"
-              f" · 跳过节省约 {summary['estimated_saved_minutes']:.0f} 分钟")
+              f"invalid {summary['invalid']} / n/a {summary['n/a']}")
+        print(f"      · 实际执行 {summary.get('executed', 0)} 个阶段"
+              f"（ran 计数含恒跑的预检） · "
+              f"实际耗时 {human_duration(summary.get('actual_duration_s'))} · "
+              f"跳过节省约 {summary['estimated_saved_minutes']:.0f} 分钟")
         for note in payload.get("notes", []):
             print(f"注：{note}")
         if state:
             print("失败状态表：")
-            print(f"  stage        : {state['stage']}")
-            print(f"  stage_state  : {state['stage_state']}")
-            repo = state["repo_state"]
-            print(f"  repo_state   : 账本可复算={repo.get('ledger_matches')} · "
-                  f"护栏 fail={repo.get('guardrail_failed')} · "
-                  f"报告新鲜={repo.get('report_fresh')}")
-            print(f"  stale        : {', '.join(state['stale_artifacts']) or '（无）'}")
-            print(f"  resume_from  : {state['resume_from']}")
-            print(f"  human_next   : {state['human_next']}")
+            for key in ("stage", "stage_state", "repo_state", "stale_artifacts",
+                        "resume_from", "human_next"):
+                if key == "repo_state":
+                    repo = state.get("repo_state") or {}
+                    value = (f"账本可复算={repo.get('ledger_matches')} · "
+                             f"护栏 fail={repo.get('guardrail_failed')} · "
+                             f"报告新鲜={repo.get('report_fresh')}")
+                elif key == "stale_artifacts":
+                    value = ", ".join(state.get("stale_artifacts") or []) or "（无）"
+                else:
+                    value = state.get(key)
+                # 鍵名與 JSON 的 failure_state 一致（曾是人讀「stale」/JSON
+                # 「stale_artifacts」兩個名字 → 兩邊對不上，D-4）。
+                print(f"  {key:<15}: {value}")
         if payload["exit_code"] == EXIT_OK:
             print("结论：全链一致。")
         elif payload["exit_code"] == EXIT_DRIFT:
@@ -1805,10 +2045,15 @@ class RebuildAll:
                 parts.append(f"{ev.get('live_files')} 文件")
             if ev.get("cases") is not None:
                 parts.append(f"用例 {ev.get('cases')}")
-            if ev.get("added") or ev.get("removed") or ev.get("changed"):
-                parts.append(f"新增 {len(ev.get('added') or [])} / "
-                             f"删除 {len(ev.get('removed') or [])} / "
-                             f"变更 {len(ev.get('changed') or [])}")
+            # 規格 A4：**必須點名是哪個檔案變了**（只給「變更 1」等於沒說）。
+            diff_parts = []
+            for label, key in (("新增", "added"), ("删除", "removed"),
+                               ("变更", "changed")):
+                names = ev.get(key) or []
+                if names:
+                    diff_parts.append(f"{label} {len(names)}：{name_list(names)}")
+            if diff_parts:
+                parts.append(" · ".join(diff_parts))
             return " · ".join(parts)
         if sid == "S1":
             return (f"ontology_digest {short(ev.get('ontology_digest'))} vs 账本 "
@@ -1820,10 +2065,16 @@ class RebuildAll:
                     f"{ev.get('tools_in_sync')}/{ev.get('tools_total')} in-sync · "
                     f"全量摘要：{ev.get('full_digest_scope')}")
         if sid == "S4":
-            return (f"{ev.get('records')} 条记录 / 声明 {ev.get('declared_paths')} · "
+            line = (f"{ev.get('records')} 条记录 / 声明 {ev.get('declared_paths')} · "
                     f"摘要 {ev.get('report_digest')} · 投影 sha "
                     f"{short(ev.get('ledger_source_sha256'))} vs 实况 "
                     f"{short(ev.get('report_source_sha256'))}")
+            stale = ev.get("stale_records") or []
+            mismatched = ev.get("digest_mismatched") or []
+            if stale or mismatched:
+                line += (f" · 记录异常：缺摘要 {name_list(stale)} · "
+                         f"摘要不符 {name_list(mismatched)}")
+            return line
         if sid == "S5":
             return (f"护栏 {ev.get('guardrail_total')} 条：{ev.get('guardrail_passed')} pass + "
                     f"{ev.get('guardrail_na')} na + {ev.get('guardrail_failed')} fail · "
