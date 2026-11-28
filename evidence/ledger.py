@@ -36,6 +36,37 @@ KIND_LABEL: dict[str, str] = {
     "doc": "文档与治理证据",
 }
 
+# --------------------------------------------------------------------------- #
+# 证据四态——**唯一的定义处，也是唯一的判定处**
+# --------------------------------------------------------------------------- #
+# 历史上四态被实现了两遍：本模块 build() 只算一个 fresh 布尔，
+# ``planner/plan.py`` 又按自己的口径算一遍四态，两边靠一条测试防漂移。
+# 那是「防漂移」，不是「消除重复」——任何一边改语义，另一边都得跟着改。
+# 现在：语义只在这里定义一次，判定只在这里实现一次，
+# ``evidence.cli`` 与 ``planner.plan`` 都引用本模块。
+STATE_BOUND_MATCH = "bound_match"
+STATE_BOUND_MISMATCH = "bound_mismatch"
+STATE_PATH_ONLY = "path_only"
+STATE_MISSING = "missing"
+ALL_STATES: tuple[str, ...] = (
+    STATE_BOUND_MATCH, STATE_BOUND_MISMATCH, STATE_PATH_ONLY, STATE_MISSING,
+)
+
+# 人话标签：长标签用于计数行，短标签用于每条证据的行前缀。
+# 两处消费方（evidence.cli / planner.plan）共用，避免同一句话写两遍。
+STATE_LABEL: dict[str, str] = {
+    STATE_BOUND_MATCH: "有摘要且匹配",
+    STATE_BOUND_MISMATCH: "摘要不符",
+    STATE_PATH_ONLY: "仅路径",
+    STATE_MISSING: "缺失",
+}
+STATE_TAG: dict[str, str] = {
+    STATE_BOUND_MATCH: "有",
+    STATE_BOUND_MISMATCH: "过期",
+    STATE_PATH_ONLY: "仅路径",
+    STATE_MISSING: "缺",
+}
+
 _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 _TEST_RECORD_RE = re.compile(r"docs/test_records/[^/]+_TEST_RECORD\.md$")
 _SOURCE_DIGEST_RE = re.compile(r"^\s*-\s*source_digest:\s*(\S+)\s*$", re.MULTILINE)
@@ -121,6 +152,47 @@ def _iter_caps(ledger: dict) -> list[dict]:
     return out
 
 
+def classify_state(item: object, source: object) -> str:
+    """判一条证据处于四态中的哪一态——**四态判定的唯一实现**。
+
+    口径（自上而下，命中即止）：
+
+    1. 文件当前不存在 → ``missing``；
+    2. 报告没绑定内容摘要（只有路径） → ``path_only``；
+    3. 有摘要绑定但当前不匹配（``fresh`` 为 False） → ``bound_mismatch``；
+    4. 其余（有摘要绑定且当前匹配） → ``bound_match``。
+
+    「当前不匹配」以账本里的 ``fresh`` 为准：它同时覆盖「文件字节摘要与报告
+    绑定不一致」与「测试记录锚定的报告摘要与本次报告不一致」两种情况。
+
+    ``source`` 取 ``sources[path]``；传 None 或缺 ``exists`` 一律按缺失处理。
+    """
+    if not isinstance(item, dict):
+        return STATE_MISSING
+    if not isinstance(source, dict) or not source.get("exists"):
+        return STATE_MISSING
+    if item.get("sha256") is None:
+        return STATE_PATH_ONLY
+    if item.get("fresh") is False:
+        return STATE_BOUND_MISMATCH
+    return STATE_BOUND_MATCH
+
+
+def resolve_state(item: object, sources: object) -> str:
+    """取一条证据的四态：优先用账本里**已冻结**的 ``state``。
+
+    旧账本（``evidence-ledger/1`` 早期版本）没有 ``state`` 字段，
+    这时退回 :func:`classify_state`——**同一套判定**，不在调用方另写一遍。
+    """
+    if isinstance(item, dict):
+        state = item.get("state")
+        if isinstance(state, str) and state in ALL_STATES:
+            return state
+    path = item.get("path", "") if isinstance(item, dict) else ""
+    source = sources.get(path) if isinstance(sources, dict) else None
+    return classify_state(item, source)
+
+
 def build(ledger_path: Path, report_path: Path, root: Path) -> dict:
     """从主账本与测试报告构造证据账本快照。
 
@@ -130,7 +202,10 @@ def build(ledger_path: Path, report_path: Path, root: Path) -> dict:
       那一刻）；报告未绑定时为 null——这是「只有路径无摘要」的事实，绝不拿
       当前文件摘要伪造；
     - 新鲜度逐条判定：文件缺失、报告摘要与当前不符、L4 记录 ``source_digest``
-      与报告锚点不符，任一命中即为过期。
+      与报告锚点不符，任一命中即为过期；
+    - ``capabilities[].evidence[].state`` 是**四态的冻结结论**（取值见
+      ``ALL_STATES``），由 :func:`classify_state` 判定。消费方（``evidence.cli``
+      ``planner.plan``）直接读这个字段，不再各自判断一遍。
     """
     ledger = _read_json(Path(ledger_path))
     report = _read_json(Path(report_path))
@@ -207,12 +282,15 @@ def build(ledger_path: Path, report_path: Path, root: Path) -> dict:
                 if not exists and path not in missing:
                     missing.append(path)
                 all_fresh = all_fresh and fresh
-                evidence.append({
+                item = {
                     "path": path,
                     "sha256": recorded,
                     "kind": kind,
                     "fresh": fresh,
-                })
+                }
+                # 四态在这里冻结：判定只此一处，消费方只读不算。
+                item["state"] = classify_state(item, sources[path])
+                evidence.append(item)
 
         capabilities[code] = {
             "name": str(cap.get("name", "")),
@@ -450,6 +528,21 @@ def check(ev: dict) -> dict:
                 )
             if not isinstance(item.get("fresh"), bool):
                 errors.append(f"capabilities[{code}].evidence[{index}].fresh 必须是布尔")
+            state = item.get("state")
+            if state is not None:
+                if state not in ALL_STATES:
+                    errors.append(
+                        f"capabilities[{code}].evidence[{index}].state 非法: {state!r}"
+                    )
+                else:
+                    # 冻结的结论必须与同一套判定一致——账本被手改过要看得出来。
+                    expect = classify_state(
+                        item, sources.get(path) if isinstance(sources, dict) else None)
+                    if state != expect:
+                        errors.append(
+                            f"capabilities[{code}].evidence[{index}].state "
+                            f"与实际判定不符: {state!r} ≠ {expect!r}"
+                        )
 
     summary = ev.get("summary")
     if not isinstance(summary, dict):
@@ -480,9 +573,16 @@ evidence-ledger/1
   root: "."（恒定）
   built_from: {ledger, report, source_digest}
   sources: {<相对路径>: {sha256, exists, tracked, report_bound, record_source_digest}}
-  capabilities: {<能力码>: {name, level, tier, evidence[{path,sha256,kind,fresh}],
+  capabilities: {<能力码>: {name, level, tier, evidence[{path,sha256,kind,fresh,state}],
                              evidence_fresh, missing[]}}
   summary: {capabilities, sources, stale, missing}
   kind 取值: impl|unit_test|test_record|contract|doc（主账本 governance 映射为 doc）
   evidence.sha256 为 null 表示报告未绑定该路径（只有路径、无内容摘要绑定）
+  evidence.state 为冻结的四态结论，取值:
+      bound_match     有内容摘要绑定且当前匹配
+      bound_mismatch  有内容摘要绑定但当前不匹配
+      path_only       只有路径、无内容摘要绑定
+      missing         文件当前不存在
+  四态的语义定义与判定只有一处（evidence/ledger.py 的 ALL_STATES / classify_state）；
+  旧账本没有 state 字段时，消费方按同一套判定补齐，不得各自实现。
 """

@@ -14,7 +14,9 @@ import json
 import sys
 from pathlib import Path
 
-from .ledger import KIND_LABEL, SCHEMA, build, check, diff
+from .ledger import (KIND_LABEL, SCHEMA, STATE_BOUND_MATCH, STATE_BOUND_MISMATCH,
+                     STATE_LABEL, STATE_MISSING, STATE_PATH_ONLY, STATE_TAG,
+                     build, check, diff, resolve_state)
 
 EXIT_OK = 0
 EXIT_USAGE = 1
@@ -39,6 +41,9 @@ def explain_graph(graph: dict, cap_code: str) -> str:
 
     主标签是人类可读的名称，不拿能力码当主标签；每条证据标四态之一：
     「有摘要且匹配 / 摘要不符（过期）/ 仅路径无摘要 / 缺失」。
+
+    四态的**判定来源**是账本里冻结的 ``state`` 字段（``evidence.ledger`` 是
+    唯一定义处）；措辞与标签也统一取自 ``evidence.ledger``，本函数不再自己判。
     """
     capabilities = graph.get("capabilities") or {}
     cap = capabilities.get(cap_code)
@@ -52,37 +57,32 @@ def explain_graph(graph: dict, cap_code: str) -> str:
 
     sources = graph.get("sources") or {}
     evidence = cap.get("evidence") or []
-    counts = {"有": 0, "过期": 0, "仅路径": 0, "缺": 0}
+    counts = {state: 0 for state in (STATE_BOUND_MATCH, STATE_BOUND_MISMATCH,
+                                     STATE_PATH_ONLY, STATE_MISSING)}
     lines: list[str] = []
     for item in evidence:
         path = item.get("path", "")
         source = sources.get(path) if isinstance(sources, dict) else None
-        if not isinstance(source, dict) or not source.get("exists"):
-            status = "缺"
-        elif item.get("sha256") is None:
-            status = "仅路径"
-        elif item.get("fresh") is False:
-            status = "过期"
-        else:
-            status = "有"
-        counts[status] += 1
+        state = resolve_state(item, sources)
+        status = STATE_TAG[state]
+        counts[state] += 1
         label = KIND_LABEL.get(item.get("kind"), str(item.get("kind", "其他证据")))
         detail = ""
-        if status == "仅路径":
-            anchor = source.get("record_source_digest")
+        if state == STATE_PATH_ONLY:
+            anchor = source.get("record_source_digest") if isinstance(source, dict) else None
             if anchor:
                 detail = f"（记录锚定报告摘要 {anchor}，本文件无独立摘要绑定）"
         lines.append(f"  [{status}] {label}：{path}{detail}")
 
     reasons: list[str] = []
-    if counts["过期"]:
+    if counts[STATE_BOUND_MISMATCH]:
         reasons.append("有证据的内容摘要和记录时不一样，需要重新取证。")
-    if counts["仅路径"]:
+    if counts[STATE_PATH_ONLY]:
         reasons.append(
-            f"{counts['仅路径']} 条证据只有路径、没有内容摘要绑定，无法独立核对；"
+            f"{counts[STATE_PATH_ONLY]} 条证据只有路径、没有内容摘要绑定，无法独立核对；"
             "这些判定依赖报告整体绑定。"
         )
-    if counts["缺"]:
+    if counts[STATE_MISSING]:
         reasons.append("有证据文件找不到，判定无法完整复算。")
     if not reasons:
         reasons.append("证据齐全、摘要一致，这次判定可以随时复算。")
@@ -91,8 +91,10 @@ def explain_graph(graph: dict, cap_code: str) -> str:
         str(name),
         f"成熟度：第 {level} 级 · {tier_cn}",
         f"证据链：共 {len(evidence)} 条"
-        f"（有摘要且匹配 {counts['有']} / 摘要不符 {counts['过期']} / "
-        f"仅路径 {counts['仅路径']} / 缺失 {counts['缺']}）",
+        f"（{STATE_LABEL[STATE_BOUND_MATCH]} {counts[STATE_BOUND_MATCH]} / "
+        f"{STATE_LABEL[STATE_BOUND_MISMATCH]} {counts[STATE_BOUND_MISMATCH]} / "
+        f"{STATE_LABEL[STATE_PATH_ONLY]} {counts[STATE_PATH_ONLY]} / "
+        f"{STATE_LABEL[STATE_MISSING]} {counts[STATE_MISSING]}）",
         "",
     ]
     return "\n".join(head + lines + [""] + reasons) + "\n"

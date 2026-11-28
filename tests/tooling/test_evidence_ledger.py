@@ -14,7 +14,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from evidence.cli import explain_graph  # noqa: E402
-from evidence.ledger import build, check, diff  # noqa: E402
+from evidence.ledger import (ALL_STATES, STATE_BOUND_MATCH,  # noqa: E402
+                             STATE_BOUND_MISMATCH, STATE_MISSING,
+                             STATE_PATH_ONLY, build, check, classify_state, diff)
 
 CODE = "METHOD.DEMO.01"
 
@@ -140,6 +142,60 @@ class LedgerTest(unittest.TestCase):
             "0123456789abcdef",
         )
 
+    # ---------- 四态：唯一判定处 ----------
+    def test_build_freezes_four_states(self) -> None:
+        """四态被冻结进账本：bound_match / bound_mismatch / path_only / missing。"""
+        items = {item["path"]: item for item in self.graph["capabilities"][CODE]["evidence"]}
+        self.assertEqual(items["src/demo.py"]["state"], STATE_BOUND_MATCH)
+        self.assertEqual(items["src/test_demo.py"]["state"], STATE_BOUND_MATCH)
+        self.assertEqual(items["governance/demo.json"]["state"], STATE_PATH_ONLY)
+        record_path = f"docs/test_records/{CODE}_TEST_RECORD.md"
+        self.assertEqual(items[record_path]["state"], STATE_PATH_ONLY)
+
+        # 改了文件 → 摘要不符；删了文件 → 缺失
+        (self.root / "src" / "demo.py").write_text("value = 2\n", encoding="utf-8")
+        (self.root / "governance" / "demo.json").unlink()
+        after = build(self.ledger_path, self.report_path, self.root)
+        items2 = {item["path"]: item for item in after["capabilities"][CODE]["evidence"]}
+        self.assertEqual(items2["src/demo.py"]["state"], STATE_BOUND_MISMATCH)
+        self.assertEqual(items2["governance/demo.json"]["state"], STATE_MISSING)
+
+        # 冻结值 == 同一套判定：消费方不必再判一遍
+        for item in after["capabilities"][CODE]["evidence"]:
+            self.assertEqual(item["state"],
+                             classify_state(item, after["sources"].get(item["path"])))
+
+    def test_frozen_state_covers_all_four_values(self) -> None:
+        """四态取值集合固定，账本里出现的 state 必须都在集合内。"""
+        seen = set()
+        for item in self.graph["capabilities"][CODE]["evidence"]:
+            self.assertIn(item["state"], ALL_STATES)
+            seen.add(item["state"])
+        self.assertTrue(seen <= set(ALL_STATES))
+
+    def test_check_rejects_invalid_state(self) -> None:
+        bad = json.loads(json.dumps(self.graph))
+        bad["capabilities"][CODE]["evidence"][0]["state"] = "whatever"
+        result = check(bad)
+        self.assertFalse(result["ok"])
+        self.assertTrue(any("state 非法" in err for err in result["errors"]))
+
+    def test_check_rejects_state_inconsistent_with_facts(self) -> None:
+        """冻结结论与事实不符 = 账本被手改过，必须被自检抓出来。"""
+        bad = json.loads(json.dumps(self.graph))
+        items = {item["path"]: item for item in bad["capabilities"][CODE]["evidence"]}
+        items["governance/demo.json"]["state"] = STATE_BOUND_MATCH   # 该条其实是 path_only
+        result = check(bad)
+        self.assertFalse(result["ok"])
+        self.assertTrue(any("与实际判定不符" in err for err in result["errors"]))
+
+    def test_check_accepts_legacy_ledger_without_state(self) -> None:
+        """旧账本（没有 state 字段）仍可校验：消费方按同一套判定补齐即可。"""
+        legacy = json.loads(json.dumps(self.graph))
+        for item in legacy["capabilities"][CODE]["evidence"]:
+            item.pop("state", None)
+        self.assertTrue(check(legacy)["ok"])
+
     def test_diff_catches_digest_and_freshness_change(self) -> None:
         before = self.graph
         (self.root / "src" / "demo.py").write_text("value = 2\n", encoding="utf-8")
@@ -212,12 +268,22 @@ class LedgerTest(unittest.TestCase):
         self.assertIn("没有内容摘要绑定", text)
 
         # 全部有摘要时，结论应回到「可复算」，不残留「仅路径」提示
-        all_bound = json.loads(json.dumps(self.graph))
-        for item in all_bound["capabilities"][CODE]["evidence"]:
-            item["sha256"] = "0" * 64
+        # （账本冻结的 state 是权威，所以这里重造一份「全部绑定」的账本，
+        #   而不是手改 sha256 —— 手改会让 state 与事实不符，check 会报红）
+        report = json.loads(self.report_path.read_text(encoding="utf-8"))
+        report["evidence_binding"]["inputs"] = [
+            {"path": rel, "sha256": _sha(self.root / rel)}
+            for rel in ("src/demo.py", "src/test_demo.py",
+                        f"docs/test_records/{CODE}_TEST_RECORD.md",
+                        "governance/demo.json")
+        ]
+        self.report_path.write_text(json.dumps(report, ensure_ascii=False),
+                                    encoding="utf-8")
+        all_bound = build(self.ledger_path, self.report_path, self.root)
         fully_bound = explain_graph(all_bound, CODE)
         self.assertIn("可以随时复算", fully_bound)
         self.assertNotIn("[仅路径]", fully_bound)  # 统计行列出「仅路径 0」是正常的
+        self.assertIn("有摘要且匹配 4", fully_bound)
 
     def test_explain_marks_missing_and_stale(self) -> None:
         (self.root / "src" / "demo.py").write_text("value = 2\n", encoding="utf-8")

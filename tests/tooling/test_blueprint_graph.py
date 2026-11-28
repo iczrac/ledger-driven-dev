@@ -362,6 +362,35 @@ class BlueprintViewsTest(unittest.TestCase):
             self.assertEqual(ET.fromstring(focus_path.read_text(encoding="utf-8")).tag,
                              "{http://www.w3.org/2000/svg}svg")
 
+    def test_render_and_map_help_state_their_scenarios(self) -> None:
+        """两个视角的 help 必须各自说清适用场景——用途不同，不是重复功能。
+
+        render = 单文件导出（离线/文档/邮件）；map = 交互式浏览（浏览器点开钻取）。
+        """
+        def help_of(cmd: str) -> str:
+            proc = subprocess.run(
+                [sys.executable, "-m", "blueprint.cli", cmd, "--help"],
+                cwd=str(REPO_ROOT), capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            return proc.stdout
+
+        render_help = help_of("render")
+        map_help = help_of("map")
+        # 各自点名自己的适用场景
+        self.assertIn("单文件", render_help)
+        self.assertIn("离线", render_help)
+        self.assertIn("文档", render_help)
+        self.assertIn("交互", map_help)
+        self.assertIn("浏览器", map_help)
+        # 互相指路：用错命令时看 help 就知道该换哪个
+        self.assertIn("map", render_help)
+        self.assertIn("render", map_help)
+        # 功能一个都没少
+        for flag in ("--graph", "--out", "--check"):
+            self.assertIn(flag, render_help)
+        for flag in ("--graph", "--focus", "--out", "--check"):
+            self.assertIn(flag, map_help)
+
 
 class BlueprintTemplateTest(unittest.TestCase):
     """模板化：声明式依赖解析、项目类型探测、负向探针与向后兼容。"""

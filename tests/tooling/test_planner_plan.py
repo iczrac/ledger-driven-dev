@@ -8,6 +8,8 @@
 * 匹配：命中中文名 / 命中路径 / 命中模块名，各断言 reasons；
 * 诚实性负向：模糊意图不得给出高置信度命中，但必须给沾边候选；
 * 证据四态：有摘要且匹配 / 摘要不符 / 仅路径 / 缺失，各生成对应待办；
+* **四态只有一处**：planner 不再自己判——不定义自己的状态常量、不读 sha256/fresh、
+  直接读账本冻结的 ``state``；旧账本缺 ``state`` 时退回同一套判定并如实报 ``derived``；
 * 建议顺序：没被依赖的排前面；
 * 人话输出：关键短语齐全；未命中时明说「这是新功能」；
 * 空图 / 空证据不崩。
@@ -15,6 +17,7 @@
 from __future__ import annotations
 MODULE_ID = "tooling"
 
+import ast
 import json
 import re
 import sys
@@ -77,7 +80,10 @@ def fixture_graph() -> dict:
 
 
 def fixture_evidence() -> dict:
-    """证据账本固定装置：把四种证据状态各造一条。"""
+    """证据账本固定装置：把四种证据状态各造一条。
+
+    每条证据都带账本冻结的 ``state``（四态）——planner 现在直接读它。
+    """
     sources = {
         "src/board.py": {"sha256": "a" * 64, "exists": True, "tracked": True,
                          "report_bound": True, "record_source_digest": None},
@@ -100,12 +106,14 @@ def fixture_evidence() -> dict:
             "DEMO.UI.BOARD.01": {
                 "name": "看板体验", "level": 5, "tier": "verified",
                 "evidence": [
-                    {"path": "src/board.py", "sha256": "a" * 64, "kind": "impl", "fresh": True},
+                    {"path": "src/board.py", "sha256": "a" * 64, "kind": "impl",
+                     "fresh": True, "state": "bound_match"},
                     {"path": "src/stale.py", "sha256": "c" * 64, "kind": "unit_test",
-                     "fresh": False},
+                     "fresh": False, "state": "bound_mismatch"},
                     {"path": "src/only_path.py", "sha256": None, "kind": "test_record",
-                     "fresh": True},
-                    {"path": "src/gone.py", "sha256": None, "kind": "doc", "fresh": True},
+                     "fresh": True, "state": "path_only"},
+                    {"path": "src/gone.py", "sha256": None, "kind": "doc",
+                     "fresh": True, "state": "missing"},
                 ],
                 "evidence_fresh": False, "missing": [],
             },
@@ -113,7 +121,7 @@ def fixture_evidence() -> dict:
                 "name": "邮件通知", "level": 4, "tier": "verified",
                 "evidence": [
                     {"path": "src/notify.py", "sha256": "b" * 64, "kind": "impl",
-                     "fresh": True},
+                     "fresh": True, "state": "bound_match"},
                 ],
                 "evidence_fresh": True, "missing": [],
             },
@@ -268,7 +276,7 @@ class EvidenceTodoTest(unittest.TestCase):
         self.assertIn("确认归属", kinds)
 
     def test_evidence_state_matches_evidence_cli(self):
-        """与 evidence.cli.explain 的四态口径逐条一致（同一事实、两种读法）。"""
+        """planner 的四态与 evidence.cli 逐条一致——因为两边读的是同一份账本事实。"""
         evidence = real_evidence()
         from planner.plan import check_evidence
         for code, cap in evidence["capabilities"].items():
@@ -282,6 +290,87 @@ class EvidenceTodoTest(unittest.TestCase):
                 [counts["ok"], counts["stale"], counts["path_only"], counts["missing"]],
                 [int(x) for x in found.groups()],
                 f"{code} 的四态计数与 evidence.cli 不一致")
+
+
+# --------------------------------------------------------------------------- #
+# 四态只有一处：planner 不再自己判
+# --------------------------------------------------------------------------- #
+class SingleSourceOfTruthTest(unittest.TestCase):
+    """「消除重复」的回归护栏：判定只在 evidence.ledger 一处，planner 只读。"""
+
+    def test_planner_defines_no_state_constants(self):
+        """planner 不得自己定义四态常量（常量只在 evidence.ledger）。"""
+        source = (ROOT / "planner" / "plan.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        assigned = {
+            target.id
+            for node in ast.walk(tree) if isinstance(node, ast.Assign)
+            for target in node.targets if isinstance(target, ast.Name)
+        }
+        self.assertEqual(
+            [name for name in assigned if name.startswith("STATE_")], [],
+            "planner 不得自己定义四态常量——语义只保留一处")
+
+    def test_planner_has_no_own_state_judgment(self):
+        """planner 不得再有自己判四态的函数，也不得再读 sha256/fresh 字段。"""
+        source = (ROOT / "planner" / "plan.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        functions = {node.name for node in ast.walk(tree)
+                     if isinstance(node, ast.FunctionDef)}
+        self.assertNotIn("evidence_state", functions,
+                         "planner 不得保留自己的四态判定函数")
+        self.assertNotIn('get("sha256")', source,
+                         "planner 不该再读 sha256——不读就不可能自己判")
+        self.assertNotIn('get("fresh")', source,
+                         "planner 不该再读 fresh——不读就不可能自己判")
+
+    def test_planner_reads_state_from_evidence_ledger(self):
+        """planner 的判定来源明确指向 evidence.ledger（唯一实现处）。"""
+        source = (ROOT / "planner" / "plan.py").read_text(encoding="utf-8")
+        self.assertIn("from evidence.ledger import", source)
+        self.assertIn("resolve_state", source)
+
+    def test_planner_follows_ledger_state_instead_of_rejudging(self):
+        """账本冻结的结论就是结论：planner 读 state，不按 sources 重判。
+
+        这条把冻结值故意改成与 sources 矛盾——若 planner 仍自己判，
+        结论会是 missing；读账本则必须是 bound_match。
+        """
+        from planner.plan import check_evidence
+        evidence = json.loads(json.dumps(real_evidence()))
+        code = "METHOD.GOV.BOARD.11"
+        cap = evidence["capabilities"][code]
+        before, _ = check_evidence(cap, evidence["sources"])
+        item = cap["evidence"][0]
+        item["state"] = "bound_match"
+        evidence["sources"][item["path"]] = {
+            **evidence["sources"][item["path"]], "exists": False}
+        counts, _ = check_evidence(cap, evidence["sources"])
+        self.assertEqual(counts["ok"], before["ok"] + 1,
+                         "planner 必须读账本冻结的 state")
+        self.assertEqual(counts["missing"], before["missing"],
+                         "planner 不得按 sources 自行重判")
+
+    def test_legacy_ledger_without_state_falls_back_to_one_judgment(self):
+        """旧账本没有 state 字段 → 退回同一套判定（集中在 evidence.ledger），并如实报缺。"""
+        from planner.plan import check_evidence, evidence_state_source
+        evidence = json.loads(json.dumps(real_evidence()))
+        code = "METHOD.GOV.BOARD.11"
+        cap = evidence["capabilities"][code]
+        for item in cap["evidence"]:
+            item.pop("state", None)
+        self.assertEqual(evidence_state_source(cap), "derived")
+        counts, _ = check_evidence(cap, evidence["sources"])
+        # 与带 state 时同一套判定算出的结果一致
+        self.assertEqual(counts["path_only"], 4)
+        self.assertEqual(counts["ok"], 1)
+        self.assertEqual(counts["missing"], 0)
+
+    def test_state_source_is_ledger_when_state_present(self):
+        """账本带 state 时如实说「取自账本」。"""
+        from planner.plan import evidence_state_source
+        cap = fixture_evidence()["capabilities"]["DEMO.UI.BOARD.01"]
+        self.assertEqual(evidence_state_source(cap), "ledger")
 
 
 # --------------------------------------------------------------------------- #

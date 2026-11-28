@@ -4,8 +4,11 @@
 ------
 1. **定位**——用 :func:`planner.match.match_capabilities` 找到相关能力，
    命中理由逐条带出来（命中了哪个词、命中在哪）；
-2. **查账**——逐条证据分四态：**有摘要且匹配 / 摘要不符 / 仅路径 / 缺失**。
-   「摘要不符」与「仅路径」「缺失」是待办的来源（判定口径与 ``evidence.cli.explain`` 一致）；
+2. **查账**——逐条证据读证据账本里**已冻结**的四态结论
+   （``capabilities[].evidence[].state``）：**有摘要且匹配 / 摘要不符 / 仅路径 / 缺失**。
+   四态的语义定义与判定**只有一处**（``evidence.ledger``），本模块不再自己判一遍；
+   旧账本缺 ``state`` 字段时也退回那一套判定，不另起炉灶。
+   「摘要不符」与「仅路径」「缺失」是待办的来源；
 3. **算波及**——用 ``blueprint.graph.impact_up`` 算「改了这里会连带影响谁」。
 
 输出 schema ``planner-plan/1``
@@ -19,7 +22,8 @@
       "confidence": "high|medium|low|none",
       "targets": [                    # 要动的能力
         {"code", "name", "why", "files",
-         "evidence": {"ok", "stale", "path_only", "missing"},
+         "evidence": {"ok", "stale", "path_only", "missing"},   # 四态计数（见下）
+         "evidence_state_source": "ledger|derived",  # 四态取自账本冻结值还是按同一套判定补算
          "todos": [{"kind", "target", "detail"}]}
       ],
       "suggestions": [                # 未命中时给沾边的建议
@@ -31,6 +35,9 @@
       ],
       "match": {…}                    # 完整匹配结果（逐条理由，供机器核对）
     }
+
+``targets[].evidence`` 的四个计数字段名是 ``planner-plan/1`` 的历史契约，
+对应关系见 :data:`PLAN_COUNT_KEY`——**只做名字映射，不做判定**。
 
 零第三方依赖、纯函数、不写任何文件。
 """
@@ -45,22 +52,33 @@ if str(_ROOT) not in sys.path:          # 允许从任意工作目录 import 本
 
 from blueprint.graph import impact_up    # noqa: E402  （只 import，不改 blueprint/）
 
+from evidence.ledger import (            # noqa: E402  （四态的唯一定义处）
+    ALL_STATES,
+    STATE_BOUND_MATCH,
+    STATE_BOUND_MISMATCH,
+    STATE_LABEL,
+    STATE_MISSING,
+    STATE_PATH_ONLY,
+    resolve_state,
+)
+
 from .match import match_capabilities    # noqa: E402
 
 SCHEMA = "planner-plan/1"
 
-# 证据四态（与 evidence.cli.explain_graph 同一口径）
-STATE_OK = "ok"
-STATE_STALE = "stale"
-STATE_PATH_ONLY = "path_only"
-STATE_MISSING = "missing"
-
-STATE_LABEL = {
-    STATE_OK: "有摘要且匹配",
-    STATE_STALE: "摘要不符",
-    STATE_PATH_ONLY: "仅路径",
-    STATE_MISSING: "缺失",
+# planner-plan/1 的历史计数字段名 ↔ 规范四态。
+# 这是一张**名字映射表**，不是判定表：判定在 evidence.ledger.classify_state。
+PLAN_COUNT_KEY = {
+    STATE_BOUND_MATCH: "ok",
+    STATE_BOUND_MISMATCH: "stale",
+    STATE_PATH_ONLY: "path_only",
+    STATE_MISSING: "missing",
 }
+# 「有缺口」的三个计数字段名（用于排序时的缺口计数）。
+GAP_COUNT_KEYS = tuple(
+    PLAN_COUNT_KEY[state]
+    for state in (STATE_BOUND_MISMATCH, STATE_PATH_ONLY, STATE_MISSING)
+)
 
 # 待办四类（kind 取值固定，便于机器消费）
 TODO_BIND_DIGEST = "补摘要绑定"
@@ -72,40 +90,51 @@ TODO_KINDS = (TODO_BIND_DIGEST, TODO_ADD_FILE, TODO_RETAKE, TODO_CONFIRM_OWNER)
 
 
 # --------------------------------------------------------------------------- #
-# 证据四态
+# 证据四态：**只读账本，不再自己判**
 # --------------------------------------------------------------------------- #
-def evidence_state(item: dict, sources: dict) -> str:
-    """判一条证据处于四态中的哪一态。
-
-    口径与 ``evidence/cli.py:explain_graph`` 逐条一致：先看文件在不在，
-    再看有没有内容摘要，最后看摘要新不新鲜。
-    """
-    if not isinstance(item, dict):
-        return STATE_MISSING
-    path = item.get("path", "")
-    source = sources.get(path) if isinstance(sources, dict) else None
-    if not isinstance(source, dict) or not source.get("exists"):
-        return STATE_MISSING
-    if item.get("sha256") is None:
-        return STATE_PATH_ONLY
-    if item.get("fresh") is False:
-        return STATE_STALE
-    return STATE_OK
-
-
 def check_evidence(cap: dict, sources: dict) -> tuple[dict, list[tuple[str, str]]]:
-    """返回 (四态计数, [(状态, 路径)])。``cap`` 缺字段时按缺失处理，不崩。"""
+    """返回 (四态计数, [(状态, 路径)])。
+
+    状态一律取自证据账本：``evidence[].state``（账本冻结值）优先；
+    旧账本没有该字段时，由 :func:`evidence.ledger.resolve_state` 用**同一套**
+    判定补齐——本模块不实现任何判定分支。
+
+    ``cap["missing"]`` 里的路径按缺失态计入，但已在 ``evidence`` 里出现过的
+    路径不重复计（同一事实只算一次）。
+    """
     cap = cap if isinstance(cap, dict) else {}
-    counts = {STATE_OK: 0, STATE_STALE: 0, STATE_PATH_ONLY: 0, STATE_MISSING: 0}
+    counts = {key: 0 for key in PLAN_COUNT_KEY.values()}
     states: list[tuple[str, str]] = []
+    seen: set[str] = set()
     for item in cap.get("evidence") or []:
-        state = evidence_state(item, sources)
-        counts[state] += 1
-        states.append((state, str(item.get("path", "")) if isinstance(item, dict) else ""))
+        state = resolve_state(item, sources)
+        path = str(item.get("path", "")) if isinstance(item, dict) else ""
+        counts[PLAN_COUNT_KEY[state]] += 1
+        states.append((state, path))
+        seen.add(path)
     for path in cap.get("missing") or []:
-        counts[STATE_MISSING] += 1
-        states.append((STATE_MISSING, str(path)))
+        key = str(path)
+        if key in seen:
+            continue          # 同一事实只算一次：evidence 里已按缺失态计过
+        counts[PLAN_COUNT_KEY[STATE_MISSING]] += 1
+        states.append((STATE_MISSING, key))
+        seen.add(key)
     return counts, states
+
+
+def evidence_state_source(cap: dict) -> str:
+    """这条能力的四态结论来自哪里：``ledger``=账本冻结值，``derived``=按同一套判定补算。
+
+    旧账本没有 ``state`` 字段时如实说 ``derived``——不把补算说成账本事实。
+    """
+    cap = cap if isinstance(cap, dict) else {}
+    items = [item for item in (cap.get("evidence") or []) if isinstance(item, dict)]
+    if not items:
+        return "ledger" if not (cap.get("missing") or []) else "derived"
+    if all(isinstance(item.get("state"), str) and item["state"] in ALL_STATES
+           for item in items):
+        return "ledger"
+    return "derived"
 
 
 # --------------------------------------------------------------------------- #
@@ -127,7 +156,7 @@ def build_todos(code: str, cap: dict, states: list[tuple[str, str]],
     """
     todos: list[dict] = []
     for state, path in states:
-        if state == STATE_STALE:
+        if state == STATE_BOUND_MISMATCH:
             todos.append({
                 "kind": TODO_RETAKE,
                 "target": path,
@@ -323,8 +352,7 @@ def order_targets(graph: dict, targets: list[dict],
             if len(own_dependencies) > 3:
                 shown += f" 等 {len(own_dependencies)} 个"
             parts.append(f"它自己压在「{shown}」之上")
-        gap = sum(target.get("evidence", {}).get(k, 0)
-                  for k in (STATE_STALE, STATE_PATH_ONLY, STATE_MISSING))
+        gap = sum(target.get("evidence", {}).get(k, 0) for k in GAP_COUNT_KEYS)
         if gap:
             parts.append(f"证据还有 {gap} 处缺口，先补上再动手")
         steps.append({
@@ -425,6 +453,7 @@ def build_plan(intent: str, graph: dict, evidence: dict) -> dict:
             "why": candidate.get("why", ""),
             "files": candidate.get("paths", []),
             "evidence": counts,
+            "evidence_state_source": evidence_state_source(cap),
             "todos": build_todos(code, cap, states, components),
         })
 
@@ -525,10 +554,14 @@ def render_explain(plan: dict) -> str:
         lines.append("     最坏后果：改错地方——"
                      "这次改动落到别的能力上，问题看着解决了，"
                      "但真正该改的地方没动，下次还会犯。")
-        lines.append(f"     证据现状：有摘要且匹配 {counts.get('ok', 0)} / "
-                     f"摘要不符 {counts.get('stale', 0)} / "
-                     f"仅路径 {counts.get('path_only', 0)} / "
-                     f"缺失 {counts.get('missing', 0)}")
+        lines.append(f"     证据现状：{STATE_LABEL[STATE_BOUND_MATCH]} "
+                     f"{counts.get(PLAN_COUNT_KEY[STATE_BOUND_MATCH], 0)} / "
+                     f"{STATE_LABEL[STATE_BOUND_MISMATCH]} "
+                     f"{counts.get(PLAN_COUNT_KEY[STATE_BOUND_MISMATCH], 0)} / "
+                     f"{STATE_LABEL[STATE_PATH_ONLY]} "
+                     f"{counts.get(PLAN_COUNT_KEY[STATE_PATH_ONLY], 0)} / "
+                     f"{STATE_LABEL[STATE_MISSING]} "
+                     f"{counts.get(PLAN_COUNT_KEY[STATE_MISSING], 0)}")
     lines.append("")
 
     todos = [(target, todo) for target in targets for todo in target.get("todos") or []]

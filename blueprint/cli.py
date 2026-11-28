@@ -10,7 +10,10 @@
     python3 -m blueprint.cli check --graph <g.json>
     python3 -m blueprint.cli --check --graph <g.json>
 
+    render：清单式——单文件 SVG，一屏看全，给不能开浏览器的人看，或放进文档/邮件、离线查看。
     map   ：地图式——系统 + 模块一屏看完，点模块卡片展开组件，--focus 高亮某节点。
+            （render 与 map 是同一张图的两种视角，用途不同，不是重复功能：
+              要「导一份带走的」用 render，要「自己钻取着看」用 map。）
     focus ：聚焦式——以 --node 为中心画同心环，红＝被依赖、蓝＝包含，一眼看波及谁。
     scan  ：--template 选解析模板（ast_import / regex 两种声明）；省略则按项目类型自动探测；
             --ext 可覆盖模板声明的扩展名。templates 子命令列出内置模板。
@@ -64,7 +67,15 @@ def _build_parser() -> argparse.ArgumentParser:
     templates = sub.add_parser("templates", help="列出可用解析模板（id / 名称 / 扩展名 / 依赖解析方式）")
     templates.add_argument("--out", help="输出 JSON 路径；省略则 stdout")
 
-    render = sub.add_parser("render", help="把图纸渲染成单文件 SVG")
+    render = sub.add_parser(
+        "render",
+        help="把图纸渲染成单文件 SVG（清单式）",
+        description=(
+            "把图纸渲染成单文件 SVG（清单式视图）。"
+            "适用场景：要给不能开浏览器的人看、要放进文档或邮件、"
+            "要离线保存或版本对比时用这个。"
+            "要在浏览器里点着模块展开组件，请用 map。"
+        ))
     render.add_argument("--graph", required=True, help="graph JSON 路径")
     render.add_argument("--overrides", help="人确认修正 JSON（叠加且修正优先）")
     render.add_argument("--out", help="输出 SVG 路径；省略则 stdout")
@@ -76,7 +87,15 @@ def _build_parser() -> argparse.ArgumentParser:
     impact.add_argument("--out", help="输出 impact JSON 路径；省略则 stdout")
     impact.add_argument("--check", action="store_true", help="计算前校验，不合法则退出 2")
 
-    map_view = sub.add_parser("map", help="地图式 HTML：系统 + 模块一屏看完，点击展开组件")
+    map_view = sub.add_parser(
+        "map",
+        help="地图式 HTML（交互式浏览）：系统 + 模块一屏看完，点击展开组件",
+        description=(
+            "把图纸渲染成可交互的地图式 HTML：浏览器里打开，系统与模块一屏看完，"
+            "点模块卡片展开组件。"
+            "适用场景：要自己浏览、逐层钻取、演示给人看时用这个。"
+            "要一份能直接放进文档或邮件、离线也能看的单文件，请用 render。"
+        ))
     map_view.add_argument("--graph", required=True, help="graph JSON 路径")
     map_view.add_argument("--focus", help="可选，要高亮并默认展开的节点 id")
     map_view.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
