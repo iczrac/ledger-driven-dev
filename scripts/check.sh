@@ -26,8 +26,10 @@ if [ "$MODE" = "--fast" ]; then MODE=all; fi
 # 门禁耗时（QA 实测值，机器空载）。**唯一来源**：--help 与快检横幅都从这里取，
 # 免得两处各写一个数字、某天只改一处（过期的成本数字会让下一个人的估算建立在
 # 错误前提上——这比数字本身不准更糟）。
-# 实测口径：全量约 4250s（≈71 分钟），其中「测试」阶段约 4200s（占 95%+）——
-# 该阶段把本仓用例套件按「双口径」跑了两遍（unittest discover + run_tests.py）。
+# 实测口径（改造前）：全量约 4250s（≈71 分钟），其中「测试」阶段约 4200s（占 95%+）——
+# 当时把本仓用例套件按「双口径」跑了两遍（unittest discover + run_tests.py）。
+# 现已改为**只跑一次**（run_tests.py 产报告），另一口径只建 suite 做枚举核对；
+# 降本后的全量耗时待主理人复测，下面的数字保留改造前口径，不得当成新承诺。
 # 数字随仓库规模变化，成本估算**以实测为准**，别把这里当承诺。
 FULL_GATE_COST="约 4250s（≈71 分钟）"
 FAST_GATE_COST="约 100s"
@@ -37,10 +39,10 @@ FAST_GATE_COST="约 100s"
 #
 # 纪律：新增 / 删除 / 重排阶段只改这一张表。--fast 由本表过滤得出，
 # 绝不另写第二份阶段清单——两份清单必然漂移，而这正是门禁要防的病。
-# 「快检是否包含」目前只有 stage_tests 是 0：它是全量用例那一关（实测占全量
-# 门禁 95% 以上的时间——全量约 4250s，这一步约 4200s，因为它把本仓用例套件
-# 按「双口径」跑了两遍）。其余阶段（模板/示例同步、看板 EMBED、文档内链等契约
-# 检查）全在快检内——它们不是「可以省的部分」。
+# 「快检是否包含」目前只有 stage_tests 是 0：它是全量用例那一关（改造前实测占
+# 全量门禁 95% 以上——全量约 4250s，这一步约 4200s，当时把套件按「双口径」跑了两遍；
+# 现在只跑 run_tests.py 一次，另一口径只做枚举+计数）。其余阶段（模板/示例同步、
+# 看板 EMBED、文档内链等契约检查）全在快检内——它们不是「可以省的部分」。
 STAGE_TABLE=(
   "测试|stage_tests|0|测试"
   "测试架构|stage_test_modules|1|测试架构"
@@ -61,6 +63,7 @@ STAGE_TABLE=(
   "验收契约|stage_acceptance|1|验收契约"
   "前置条件|stage_preconditions|1|前置条件"
   "全链一致性|stage_rebuild_all|1|全链一致性"
+  "证据强度（shadow）|stage_evidence_strength|1|证据强度（shadow）"
 )
 
 # 本次要跑的阶段，由阶段表按 FAST 过滤而来；驱动、计数、汇总共用同一份。
@@ -103,24 +106,61 @@ pass(){ printf '[PASS] %s\n' "$1"; }
 fail(){ printf '[FAIL] %s — %s\n' "$1" "$2"; FAILURES=$((FAILURES+1)); }
 
 stage_tests(){
-  note '单元测试（unittest discover 与 run_tests.py 双口径，必须同数）'
-  python3 -m unittest discover -s tests -v >/dev/null || return 1
+  note '单元测试（run_tests.py 单次执行 + discover 枚举核对：文件集相等 + 用例数相等）'
   local tmp report
   tmp="$(mktemp -d)"
   report="$tmp/repo-tests.json"
+  # 唯一一次**执行**：run_tests.py 产出报告（证据源）。
   python3 scripts/run_tests.py --dir tests --top . --out "$report" --label repo >/dev/null \
     || { rm -rf "$tmp"; return 1; }
+  # 第二口径降级为**枚举**：TestLoader().discover 只建 suite，不跑任何用例。
+  # 本阶段守的是「两套发现口径仍指向同一批文件、同一个用例数」，
+  # 不是「两个装载器都绿」——用例是否通过，由上面那一次执行说了算。
   python3 - "$report" <<'PY'
-import json, sys
+import json, sys, unittest
+from pathlib import Path
+
 r = json.load(open(sys.argv[1]))
 assert r['schema'] == 'ledger-test-report/1', '报告 schema 错误'
 assert r['overall'] == 'pass', '仓库自身测试未全过'
 assert r['summary']['total'] >= 170, '用例数异常'
 m = json.load(open('tests/MODULES.json'))
-assert len(r['evidence_binding']['inputs']) == sum(len(x['files']) for x in m['modules']), \
-    '测试架构清单与发现口径不一致'
+declared = sum(len(x['files']) for x in m['modules'])
+inputs_list = r['evidence_binding']['inputs']
+inputs = {i['path'] for i in inputs_list}
+assert len(inputs) == len(inputs_list), '报告输入文件有重复路径'
+assert len(inputs) == declared, '测试架构清单与发现口径不一致'
+
+
+def leaves(suite):
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from leaves(item)
+        else:
+            yield item
+
+
+suite = unittest.TestLoader().discover('tests')
+cases = list(leaves(suite))
+root = Path.cwd().resolve()
+enumerated = set()
+for case in cases:
+    mod = sys.modules.get(type(case).__module__)
+    filename = getattr(mod, '__file__', None)
+    if not filename:
+        raise AssertionError(f'枚举到的用例无法定位源文件：{type(case).__module__}')
+    enumerated.add(Path(filename).resolve().relative_to(root).as_posix())
+# 集合相等（不是子集、不只是数量相等）：unittest discover 要 __init__.py 链与
+# test*.py，run_tests.py 走 rglob test_*.py 并合成顶层名；规则不同，今天全等
+# 不代表明天全等。任何漂移都必须在这里被抓住，不得放宽成子集判断。
+only_discover = sorted(enumerated - inputs)
+only_report = sorted(inputs - enumerated)
+assert enumerated == inputs, (
+    f'枚举与报告文件集合不等：discover-only={only_discover[:5]} report-only={only_report[:5]}')
+assert len(cases) == r['summary']['total'], (
+    f'枚举用例数 {len(cases)} != 报告用例数 {r["summary"]["total"]}')
 print(f"  仓库测试 {r['summary']['passed']}/{r['summary']['total']} passed · "
-      f"绑定 {len(r['evidence_binding']['inputs'])} 个模块内测试文件")
+      f"单次执行 · 枚举核对 {len(enumerated)} 文件集合相等 / {len(cases)} 用例数相等")
 PY
   local rc=$?
   rm -rf "$tmp"
@@ -354,6 +394,38 @@ PY
   if [ "$DOC_STRICT" -eq 1 ] && { [ "$rc" -ne 0 ] || [ "$gate_rc" -ne 0 ] || [ "$derived_rc" -ne 0 ]; }; then
     return 1
   fi
+  return 0
+}
+
+stage_evidence_strength(){
+  # shadow 阶段（与 doc_lifecycle 同款）：只读诊断，只打印 [EVID-STRENGTH]，
+  # **不改变退出码**。探针 exit 1 表示「有 L5 能力的证据撑不起等级」——那是要给
+  # 人看的诊断结论，不是门禁失败；工具报错（exit 2）同样不阻断，但要显式说出来。
+  note '证据强度（shadow）：证据是否撑得起能力（只读诊断，不阻断门禁）'
+  local tmp rc
+  tmp="$(mktemp -d)"
+  python3 scripts/evidence_strength.py --root . >"$tmp/out.txt" 2>"$tmp/err.txt"
+  rc=$?
+  python3 - "$tmp/out.txt" "$tmp/err.txt" "$rc" <<'PY'
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1]).read_text(encoding='utf-8', errors='replace')
+err = Path(sys.argv[2]).read_text(encoding='utf-8', errors='replace')
+rc = int(sys.argv[3])
+if rc not in (0, 1):
+    tail = err.strip() or out.strip()
+    print(f'  [EVID-STRENGTH] 诊断工具不可用（exit {rc}）：{tail[:200]}')
+else:
+    lines = out.splitlines()
+    summary = [x for x in lines if x.startswith('合计')]
+    bad = [x for x in lines if ' fail ' in x and not x.startswith('合计')]
+    for x in summary + bad:
+        print(f'  [EVID-STRENGTH] {x.strip()}')
+    if not summary:
+        print('  [EVID-STRENGTH] 诊断未产出合计行（输出格式可能漂移）')
+PY
+  rm -rf "$tmp"
   return 0
 }
 
@@ -651,10 +723,12 @@ elif [ "$MODE" = "--help" ]; then
   echo "  --fast  中途快检：阶段表里跳过「测试」（全量用例那一关），其余阶段全跑，${FAST_GATE_COST}"
   echo "          【中途快检，非提交依據】提交前必须再跑一次全量 bash scripts/check.sh"
   echo "  --strict  把文档生命周期 shadow 告警升为阻断（须人工批准后使用）"
+  echo "  「证据强度（shadow）」为只读诊断：只打印 [EVID-STRENGTH]，不改变退出码。"
   echo ""
   echo "耗时（实测值，随仓库规模变化，成本估算以实测为准）："
   echo "  快检 --fast   $FAST_GATE_COST"
-  echo "  全量          ${FULL_GATE_COST}（其中「测试」阶段约 4200s，占 95%+：它把本仓用例套件按双口径跑了两遍）"
+  echo "  全量          ${FULL_GATE_COST}（改造前实测口径：当时「测试」阶段约 4200s，把套件按双口径跑了两遍；"
+  echo "                现在只跑一次 + 枚举核对，降本后耗时待复测）"
 else
   if [ "$FAST" -eq 1 ]; then
     printf '\n== 快检模式（--fast）==\n'

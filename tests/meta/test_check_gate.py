@@ -2,10 +2,12 @@
 
 为什么
 ----
-全量门禁 `bash scripts/check.sh` 实测约 4250s（≈71 分钟），其中「测试」阶段
-（全量用例）约 4200s（占 95%+）——它把本仓用例套件按「双口径」跑了两遍
-（`unittest discover` 一遍 + `run_tests.py` 一遍）。实施中途每改一点就跑一次
-全量不现实，因此加一档「快检」（`--fast`），把中途验证压到 100s 级。
+全量门禁 `bash scripts/check.sh` 改造前实测约 4250s（≈71 分钟），其中「测试」
+阶段约 4200s（占 95%+）——当时把套件按「双口径」跑了两遍（`unittest discover`
+一遍 + `run_tests.py` 一遍）。现只跑一次 `run_tests.py`（报告是证据源），
+`TestLoader().discover` 只建 suite 做枚举核对（文件集合相等 + 用例数相等）。
+实施中途每改一点就跑一次全量不现实，因此加一档「快检」（`--fast`），
+把中途验证压到 100s 级。降本后的全量耗时待主理人复测，旧数字只是改造前口径。
 
 （这两个数字是 QA 实测值，随仓库规模变化；成本估算以实测为准。）
 
@@ -197,13 +199,18 @@ class FastModeTest(unittest.TestCase):
         self.assertNotIn("stage_sync", fast_broken)
 
     def test_fast_skips_exactly_the_expensive_stage(self):
-        """「比全量快」的结构性证明：被跳过的正是跑全量用例的那一关。"""
+        """「比全量快」的结构性证明：被跳过的正是跑全量用例的那一关。
+
+        执行口径改为单次后，识别特征从「双口径执行」扩展为「执行 + 枚举」：
+        `run_tests.py` 只 call 一次，`TestLoader().discover` 只建 suite 不跑。
+        """
         text = _read()
         rows = _parse_table(text)
         costly = []
         for label, fn, _fast, _sname in rows:
             body = _function_def(text, fn)
-            if "unittest discover" in body or "--dir tests" in body:
+            if any(token in body for token in
+                   ("--dir tests", "TestLoader().discover", "-m unittest")):
                 costly.append(fn)
         self.assertEqual(costly, ["stage_tests"],
                          "只有「测试」阶段该跑全量用例；若别的阶段也跑，它也必须被跳过")
@@ -586,6 +593,56 @@ class RebuildAllStageTest(unittest.TestCase):
         r = self._run(work)
         for token in ("待办", "失败", "作废", "无法评估"):
             self.assertIn(token, r.stdout, f"输出没说出「{token}」这一态")
+
+
+class StageTestsBodyTest(unittest.TestCase):
+    """stage_tests 的降本语义：一次执行 + 枚举核对，且不得自称「双口径都绿」。"""
+
+    def setUp(self):
+        self.text = _read()
+        self.body = _function_def(self.text, "stage_tests")
+
+    def test_exactly_one_execution_and_enumeration_only(self):
+        self.assertEqual(self.body.count("scripts/run_tests.py"), 1,
+                         "run_tests.py 必须且只能执行一次（它是报告/证据源）")
+        self.assertIn("TestLoader().discover", self.body,
+                      "第二口径必须降级为只建 suite 的枚举")
+        self.assertNotIn("-m unittest discover", self.body,
+                         "不得再跑第二遍完整用例")
+        self.assertNotIn("runner.run", self.body,
+                         "枚举阶段不得执行测试")
+        self.assertIn("assert r['overall'] == 'pass'", self.body,
+                      "唯一一次执行仍必须判 pass")
+
+    def test_enumeration_guards_set_and_count_not_subset(self):
+        self.assertIn("assert enumerated == inputs", self.body,
+                      "必须断言文件集合相等（不是子集、也不只是数量相等）")
+        self.assertIn("assert len(cases) == r['summary']['total']", self.body,
+                      "必须断言枚举用例数等于报告总数")
+        self.assertIn("assert len(inputs) == declared", self.body,
+                      "原有的 MODULES.json 文件数不变量必须保留")
+        for weak in ("issubset", "only_discover <= inputs", "only_report <= inputs"):
+            self.assertNotIn(weak, self.body, f"保护强度被放宽为：{weak}")
+
+    def test_display_name_says_enumeration_not_dual_green(self):
+        note_line = next(line for line in self.body.splitlines()
+                         if line.strip().startswith("note '"))
+        for token in ("单次执行", "枚举核对", "文件集相等", "用例数相等"):
+            self.assertIn(token, note_line, f"阶段显示名没说清现在守的是：{token}")
+        for stale in ("双口径", "都绿", "两个装载器"):
+            self.assertNotIn(stale, note_line, f"阶段显示名仍在宣称旧语义：{stale}")
+
+    def test_shadow_stage_never_changes_exit_code(self):
+        body = _function_def(self.text, "stage_evidence_strength")
+        self.assertIn("scripts/evidence_strength.py", body)
+        self.assertIn("[EVID-STRENGTH]", body)
+        self.assertIn("return 0", body)
+        self.assertNotIn("FAILURES=$((FAILURES+1))", body,
+                         "shadow 阶段不得计入门禁失败")
+        rows = _parse_table(self.text)
+        self.assertIn("stage_evidence_strength", {r[1] for r in rows})
+        self.assertEqual(rows[-1][1], "stage_evidence_strength",
+                         "新增阶段只能追加在阶段表末尾，避免打乱既有汇总顺序")
 
 
 class CostFactsTest(unittest.TestCase):
