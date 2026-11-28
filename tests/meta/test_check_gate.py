@@ -362,16 +362,74 @@ class RebuildAllStageTest(unittest.TestCase):
         return subprocess.run(["bash", str(self._harness(work))],
                               capture_output=True, text=True)
 
-    # ---- 三态判定 ----
+    # ---- 接线与三态判定 ----
 
-    def test_stage_is_in_table_and_passes_on_healthy_repo(self):
+    def test_stage_is_wired_into_gate(self):
+        """入口必须接进阶段表、且门禁真的会调它（接线证据）。
+
+        **为什么不能在真仓上真跑入口来证明「它是绿的」**：
+        产证期间真仓正处于「半更新」过渡态（账本正在被重算、护栏暂时红）。
+        入口 --check 读到的是一个**过渡态**的仓 → 判「链有漂移」→ 阶段判红 →
+        「真仓此刻是绿的」这个断言被打破。更糟的是它会**自我维持**：这条用例失败
+        → 产证报告 overall=fail → 链更红 → 下一轮产证它继续失败。
+
+        所以分工是：**真仓上只验接线（静态 + dispatch）**，链健康/链坏的行为
+        用临时目录里的假入口验（见下面两条）。这样证据强度不减反增：
+        多了一条「链坏必须红」的真实路径。
+        """
         rows = _parse_table(self.text)
         self.assertIn("stage_rebuild_all", [r[1] for r in rows],
                       "入口未接进门禁阶段表 —— 它会变成第二事实源")
+        self.assertIn("stage_rebuild_all(){", self.text,
+                      "阶段函数 stage_rebuild_all 未定义")
+        # 阶段体必须真的调入口：路径写错 = 阶段对着空气评估链
+        body = _function_def(self.text, "stage_rebuild_all")
+        self.assertIn("scripts/rebuild_all.py", body,
+                      "阶段体没有调用重算入口 —— 它在对着空气评估链")
+        # dispatch 证据：桩化阶段函数后跑一遍 --fast，「全链一致性」必须被调到
+        with tempfile.TemporaryDirectory() as td:
+            script = _build_harness(Path(td), self.text, rows)
+            r = _run_harness(script, "--fast")
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr[-400:])
+        self.assertIn("全链一致性", r.stdout,
+                      "门禁 dispatch 没有调用「全链一致性」阶段")
+
+    def test_stage_passes_when_chain_is_healthy(self):
+        """链健康时阶段必须判绿（真实阶段体 + 临时目录里的假入口）。
+
+        假入口输出「全链一致」的 JSON：failed/invalid/needs_run 全 0、exit 0、
+        护栏全过。这才是「链健康」在入口输出里的样子。
+        """
+        work = self._work("healthy")
+        self._fake_entry(
+            work,
+            "import json\n"
+            "print(json.dumps({'exit_code': 0,\n"
+            "                  'summary': {'ran': 1, 'skipped': 6, 'failed': 0,\n"
+            "                               'needs_run': 0, 'invalid': 0, 'n/a': 1},\n"
+            "                  'stages': [{'status': 'ran', 'id': 'S0',\n"
+            "                              'name': '预检', 'reason': '前置齐备'}]}))\n")
+        r = self._run(work)
+        self.assertEqual(r.returncode, 0,
+                         "链健康却判红：" + r.stdout[-600:] + r.stderr[-400:])
+        self.assertIn("全链状态", r.stdout)
+
+    def test_stage_runs_against_real_repo_without_depending_on_its_state(self):
+        """真仓上真跑入口，但**只断言它给出了可解析的判定**，不断言绿。
+
+        这条保留「入口在真仓上跑得起来」这个证据（路径对、输出是合法 JSON、
+        判定逻辑没崩、判红时会说清为什么），但不断言「真仓此刻是绿的」——
+        那是自指：产证期间真仓本来就不是绿的。
+        """
         r = subprocess.run(["bash", str(self._harness(ROOT))],
                            capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-400:])
-        self.assertIn("全链状态", r.stdout)
+        self.assertIn("全链状态", r.stdout,
+                      "阶段在真仓上没有给出判定：" + r.stdout[-400:])
+        self.assertIn(r.returncode, (0, 1),
+                      f"阶段退出码只能是 0/1，实得 {r.returncode}")
+        if r.returncode != 0:
+            self.assertRegex(r.stdout, r"(?m)^\s+- ",
+                             "判红时必须逐条说明理由，不能沉默地红")
 
     def test_stage_fails_when_chain_is_broken(self):
         """负向：链真的坏了（failed>0）时阶段必须红 —— 证明它看计数不看退出码。"""
