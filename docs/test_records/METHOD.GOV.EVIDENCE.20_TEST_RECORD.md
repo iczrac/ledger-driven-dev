@@ -4,21 +4,21 @@
 - cap_code: METHOD.GOV.EVIDENCE.20
 - cap_name: 证据账本（原始依据层 / 过期检测）
 - source_report: governance/test_report.json
-- source_digest: afd21617789305e0
-- source_sha256: 09fc7c1164e132155eb7f0bc0f856f13027b85737c3cc52acf40652d45a963b3
-- report_generated_at: 2026-11-28 14:23 HKT
-- generated_at: 2026-11-28T14:23:00+08:00
+- source_digest: ac7c5a15d6d117b5
+- source_sha256: 9c6f2439250410be40c57752eb29434370f9707036575a251fab9c5690328da4
+- report_generated_at: 2026-11-28 23:20 HKT
+- generated_at: 2026-11-28T23:20:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/tooling/test_evidence_ledger.py"]
 - 声明未覆盖: []
-- 结果: 11 passed
-- cases: ["_lld_test_evidence_ledger_42627.LedgerTest.test_build_extracts_evidence", "_lld_test_evidence_ledger_42627.LedgerTest.test_check_rejects_absolute_path", "_lld_test_evidence_ledger_42627.LedgerTest.test_check_rejects_bad_sha256_and_wrong_summary", "_lld_test_evidence_ledger_42627.LedgerTest.test_diff_catches_digest_and_freshness_change", "_lld_test_evidence_ledger_42627.LedgerTest.test_explain_distinguishes_digest_states", "_lld_test_evidence_ledger_42627.LedgerTest.test_explain_is_human_chinese", "_lld_test_evidence_ledger_42627.LedgerTest.test_explain_marks_missing_and_stale", "_lld_test_evidence_ledger_42627.LedgerTest.test_explain_unknown_cap", "_lld_test_evidence_ledger_42627.LedgerTest.test_missing_evidence_reported", "_lld_test_evidence_ledger_42627.LedgerTest.test_report_bound_false_when_not_in_report", "_lld_test_evidence_ledger_42627.LedgerTest.test_unbound_evidence_has_no_fabricated_digest"]
+- 结果: 16 passed
+- cases: ["_lld_test_evidence_ledger_23361.LedgerTest.test_build_extracts_evidence", "_lld_test_evidence_ledger_23361.LedgerTest.test_build_freezes_four_states", "_lld_test_evidence_ledger_23361.LedgerTest.test_check_accepts_legacy_ledger_without_state", "_lld_test_evidence_ledger_23361.LedgerTest.test_check_rejects_absolute_path", "_lld_test_evidence_ledger_23361.LedgerTest.test_check_rejects_bad_sha256_and_wrong_summary", "_lld_test_evidence_ledger_23361.LedgerTest.test_check_rejects_invalid_state", "_lld_test_evidence_ledger_23361.LedgerTest.test_check_rejects_state_inconsistent_with_facts", "_lld_test_evidence_ledger_23361.LedgerTest.test_diff_catches_digest_and_freshness_change", "_lld_test_evidence_ledger_23361.LedgerTest.test_explain_distinguishes_digest_states", "_lld_test_evidence_ledger_23361.LedgerTest.test_explain_is_human_chinese", "_lld_test_evidence_ledger_23361.LedgerTest.test_explain_marks_missing_and_stale", "_lld_test_evidence_ledger_23361.LedgerTest.test_explain_unknown_cap", "_lld_test_evidence_ledger_23361.LedgerTest.test_frozen_state_covers_all_four_values", "_lld_test_evidence_ledger_23361.LedgerTest.test_missing_evidence_reported", "_lld_test_evidence_ledger_23361.LedgerTest.test_report_bound_false_when_not_in_report", "_lld_test_evidence_ledger_23361.LedgerTest.test_unbound_evidence_has_no_fabricated_digest"]
 
 ## 覆盖明细
 
 | 测试文件 | 用例数 | 通过 | 未通过 |
 | --- | --- | --- | --- |
-| tests/tooling/test_evidence_ledger.py | 11 | 11 | 0 |
+| tests/tooling/test_evidence_ledger.py | 16 | 16 | 0 |
 
 ## 复算说明
 
