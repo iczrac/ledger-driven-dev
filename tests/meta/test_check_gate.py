@@ -312,5 +312,59 @@ class FastDispatchTest(unittest.TestCase):
         self.assertIn("脱敏无残留；文档内链全部有效", r.stdout)
 
 
+class RebuildAllStageTest(unittest.TestCase):
+    """「全链一致性」阶段必须真跑得起来 —— 新增门禁阶段最容易被漏掉的一类 bug：
+
+    阶段体里把 JSON 用 `printf ... | python3 - <<'PY'` 传给解析器时，
+    **heredoc 会抢走 stdin**（python 读到的是脚本文本而非 JSON），
+    于是阶段永远读不到 JSON、永远判「工具报错」→ 门禁恒红。
+    这条测试真跑阶段函数，防止这类问题复发。
+    """
+
+    def setUp(self):
+        self.text = _read()
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+
+    def _harness(self, workdir: Path) -> Path:
+        parts = [
+            "#!/usr/bin/env bash",
+            "set -uo pipefail",
+            f'cd "{workdir}"',
+            "FAILURES=0",
+            "\n".join(re.findall(r"^(?:note|pass|fail)\(\)\{.*?\}$", self.text, re.M)),
+            _function_def(self.text, "stage_rebuild_all"),
+            "stage_rebuild_all",
+        ]
+        script = Path(self._tmp.name) / "rebuild_stage.sh"
+        script.write_text("\n".join(parts) + "\n", encoding="utf-8")
+        return script
+
+    def test_stage_is_in_table_and_passes_on_healthy_repo(self):
+        rows = _parse_table(self.text)
+        self.assertIn("stage_rebuild_all", [r[1] for r in rows],
+                      "入口未接进门禁阶段表 —— 它会变成第二事实源")
+        r = subprocess.run(["bash", str(self._harness(ROOT))],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-400:])
+        self.assertIn("全链状态", r.stdout)
+
+    def test_stage_fails_when_chain_is_broken(self):
+        """负向：链真的坏了（failed>0）时阶段必须红 —— 证明它看计数不看退出码。"""
+        work = Path(self._tmp.name) / "broken"
+        (work / "scripts").mkdir(parents=True)
+        (work / "scripts" / "rebuild_all.py").write_text(
+            "import json\n"
+            "print(json.dumps({'summary': {'failed': 1, 'invalid': 0, 'needs_run': 0},\n"
+            "                  'stages': [{'status': 'failed', 'id': 'S3',\n"
+            "                              'name': '产证', 'reason': '假的失败'}]}))\n",
+            encoding="utf-8")
+        r = subprocess.run(["bash", str(self._harness(work))],
+                           capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0,
+                            "链坏了却判通过 —— 门禁会变成假绿")
+        self.assertIn("S3", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

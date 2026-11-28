@@ -438,11 +438,15 @@ stage_rebuild_all(){
   # 入口在「改了代码、还没重算」的状态下必然 exit 2（报告绑的是旧摘要 →
   # S3 判据不成立 → 需要产证），那是**正常的待办状态**而不是「链坏了」。
   # 若看退出码，任何人改完代码没重算就红 —— 门禁变成噪音。
-  local out
+  local out tmp
+  tmp="$(mktemp -d)"
   out="$(python3 scripts/rebuild_all.py --target . --check --json 2>&1)" || true
-  printf '%s' "$out" | python3 - <<'PY' || return 1
+  # 注意：JSON 走临时文件而不是管道 —— `cmd | python3 - <<'PY'` 会被 heredoc
+  # 抢走 stdin（读到的脚本文本而非 JSON），是本阶段最初的实现 bug。
+  printf '%s' "$out" > "$tmp/rebuild_all.json"
+  python3 - "$tmp/rebuild_all.json" <<'PY' || { rm -rf "$tmp"; return 1; }
 import json, sys
-raw = sys.stdin.read()
+raw = open(sys.argv[1], encoding='utf-8').read()
 try:
     data = json.loads(raw)
 except Exception as exc:
@@ -460,6 +464,7 @@ if failed or invalid:
             print(f"    [{stage.get('status')}] {stage.get('id')} {stage.get('name')} · {stage.get('reason')}")
     sys.exit(1)
 PY
+  rm -rf "$tmp"
 }
 stage_hygiene(){
   note '脱敏 + 文档内链'
