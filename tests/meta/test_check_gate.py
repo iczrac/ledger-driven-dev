@@ -50,6 +50,21 @@ def _slice(text: str, start: str, end: str | None = None) -> str:
     return text[i:j]
 
 
+# 既有阶段的汇总短名（历史事实，v2.29.0 时的 18 个阶段，顺序不得被改动）。
+# 新增阶段只允许**追加在末尾**——增量改动不得插队或改写既有输出。
+LEGACY_STAGE_SUMMARY = [
+    "测试", "测试架构", "证据分层", "32 条三态不变量", "主账本自校验",
+    "场景矩阵", "文件布局", "文档生命周期（shadow）", "升级与接入",
+    "资产与工作台契约", "幂等", "同步", "反向回流", "本体层",
+    "卫生（脱敏+文档链接）", "规范自查", "验收契约", "前置条件",
+]
+
+
+def _fast_stage_count(text: str) -> int:
+    """快检应跑的阶段数：从阶段表派生，不硬编码（加阶段不必改测试）。"""
+    return sum(1 for r in _parse_table(text) if r[2] == "1")
+
+
 def _parse_table(text: str) -> list[tuple[str, str, str, str]]:
     """解析 STAGE_TABLE；每行 4 字段：显示名|阶段函数|快检是否包含|汇总短名。"""
     m = re.search(r"STAGE_TABLE=\(\n(.*?)\n\)", text, re.S | re.M)
@@ -112,7 +127,13 @@ class StageTableTest(unittest.TestCase):
 
     def test_table_rows_are_wellformed(self):
         rows = _parse_table(_read())
-        self.assertEqual(len(rows), 18, "顶层阶段数应为 18")
+        # 顶层阶段数：新增阶段会增长，所以断言下界而不是等值；
+        # 真正的保护在下面——既有阶段一个都不能少，且新增只能追加在末尾。
+        self.assertGreaterEqual(len(rows), len(LEGACY_STAGE_SUMMARY),
+                                "顶层阶段数不得少于既有阶段数")
+        summary_names = [r[3] for r in rows]
+        for name in LEGACY_STAGE_SUMMARY:
+            self.assertIn(name, summary_names, f"既有阶段「{name}」不得从阶段表消失")
         labels = [r[0] for r in rows]
         self.assertEqual(len(labels), len(set(labels)), "阶段显示名不得重复")
         fns = [r[1] for r in rows]
@@ -137,9 +158,13 @@ class StageTableTest(unittest.TestCase):
 
     def test_full_mode_summary_shape_unchanged(self):
         """全量模式的末行内容与改造前保持一致（增量改动不得改既有输出）。"""
-        summary = " / ".join(r[3] for r in _parse_table(_read()))
+        rows = _parse_table(_read())
+        summary = " / ".join(r[3] for r in rows)
         self.assertTrue(summary.startswith("测试 / 测试架构 / 证据分层 /"))
-        self.assertTrue(summary.endswith("/ 验收契约 / 前置条件"))
+        # 既有阶段的短名与相对顺序必须逐字不变；新增阶段只允许追加在末尾。
+        self.assertEqual([r[3] for r in rows][:len(LEGACY_STAGE_SUMMARY)],
+                         LEGACY_STAGE_SUMMARY,
+                         "既有阶段的汇总短名与顺序不得被增量改动打乱")
         self.assertIn("32 条三态不变量", summary)
         self.assertIn("卫生（脱敏+文档链接）", summary)
 
@@ -152,7 +177,9 @@ class FastModeTest(unittest.TestCase):
         skipped = [r[1] for r in rows if r[2] != "1"]
         self.assertEqual(skipped, ["stage_tests"],
                          "快检只能跳「测试」这一关，其余阶段一律要跑")
-        self.assertEqual(len(rows) - len(skipped), 17)
+        self.assertEqual(len(rows) - len(skipped),
+                         _fast_stage_count(_read()),
+                         "快检应跑的阶段数须与阶段表里 fast=1 的行数一致")
 
     def test_fast_keeps_sync_and_hygiene(self):
         """快检不得漏掉抓过真实回归的两个阶段（看板改名回归＝「同步」抓到的）。"""
@@ -212,13 +239,15 @@ class FastDispatchTest(unittest.TestCase):
     def test_full_mode_runs_all_stages(self):
         r = _run_harness(self.script)
         self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr[-400:])
-        self.assertEqual(len(self._passed(r.stdout)), 18)
+        self.assertEqual(len(self._passed(r.stdout)), len(self.rows),
+                         "全量应跑阶段表里的每一个阶段")
 
     def test_fast_mode_runs_17_stages_and_skips_tests(self):
         r = _run_harness(self.script, "--fast")
         self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr[-400:])
         passed = self._passed(r.stdout)
-        self.assertEqual(len(passed), 17, f"快检应跑 17 个阶段，实得 {passed}")
+        expected = _fast_stage_count(_read())
+        self.assertEqual(len(passed), expected, f"快检应跑 {expected} 个阶段，实得 {passed}")
         self.assertNotIn("测试", passed, "快检不得跑全量用例那一关")
         self.assertIn("同步", passed, "快检漏了「同步」")
         self.assertIn("卫生", passed, "快检漏了「卫生」")
@@ -247,13 +276,14 @@ class FastDispatchTest(unittest.TestCase):
         self.assertIn("已忽略快检旗标", r.stdout)
 
     def test_strict_flag_stays_independent(self):
-        """--strict 是扫全部 args 的独立旗标：全量跑 18 阶段；--fast 时跑 17。"""
+        """--strict 是扫全部 args 的独立旗标：全量跑全部阶段；--fast 时跑快检子集。"""
+        fast_expected = _fast_stage_count(self.text)
         r = _run_harness(self.script, "--strict")
-        self.assertEqual(len(self._passed(r.stdout)), 18)
+        self.assertEqual(len(self._passed(r.stdout)), len(self.rows))
         r = _run_harness(self.script, "--fast", "--strict")
-        self.assertEqual(len(self._passed(r.stdout)), 17)
+        self.assertEqual(len(self._passed(r.stdout)), fast_expected)
         r = _run_harness(self.script, "--strict", "--fast")
-        self.assertEqual(len(self._passed(r.stdout)), 17)
+        self.assertEqual(len(self._passed(r.stdout)), fast_expected)
 
     def test_fast_runs_real_sync_and_hygiene_stages(self):
         """真跑「同步」「卫生」两个阶段：证明快检里它们不是摆设，真跑会红。"""

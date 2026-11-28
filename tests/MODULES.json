@@ -17,6 +17,10 @@
       ],
       "files": [
         "tests/core/test_generation.py",
+        "tests/core/test_rebuild_all_binding.py",
+        "tests/core/test_rebuild_all_stages.py",
+        "tests/core/test_ontology_sync_flag.py",
+        "tests/core/test_upgrade_post_order.py",
         "tests/core/test_path_scope.py",
         "tests/core/test_declared_evidence.py",
         "tests/core/test_history.py",

@@ -50,6 +50,7 @@ STAGE_TABLE=(
   "规范自查|stage_spec|1|规范自查"
   "验收契约|stage_acceptance|1|验收契约"
   "前置条件|stage_preconditions|1|前置条件"
+  "全链一致性|stage_rebuild_all|1|全链一致性"
 )
 
 # 本次要跑的阶段，由阶段表按 FAST 过滤而来；驱动、计数、汇总共用同一份。
@@ -427,6 +428,38 @@ stage_preconditions(){
   note 'v1.7.0 前置条件（独立阶段）：G1 规划一致性 / G2 条件化 SOP / G3 activation 占位'
   # 与第 14 阶段同源断言，单列出来是为了让「范围裁剪」不会被整包绿灯掩盖。
   python3 scripts/acceptance.py --preconditions --check --full
+}
+stage_rebuild_all(){
+  # 全链重算入口自检。入口必须「自我入网」：否则它自己的判据会默默漂移
+  # （例如 scripts/run_tests.py 改了摘要算法，入口的跳过判据就失准了，
+  #  而没有任何门禁会发现）—— 入口不在阶段表 = 入口不在治理体系内 = 第二事实源。
+  note '全链一致性（重算入口自检：派生物是否与事实源同代）'
+  # 判定标准读 JSON 的 failed / invalid 计数，**不看入口的退出码**：
+  # 入口在「改了代码、还没重算」的状态下必然 exit 2（报告绑的是旧摘要 →
+  # S3 判据不成立 → 需要产证），那是**正常的待办状态**而不是「链坏了」。
+  # 若看退出码，任何人改完代码没重算就红 —— 门禁变成噪音。
+  local out
+  out="$(python3 scripts/rebuild_all.py --target . --check --json 2>&1)" || true
+  printf '%s' "$out" | python3 - <<'PY' || return 1
+import json, sys
+raw = sys.stdin.read()
+try:
+    data = json.loads(raw)
+except Exception as exc:
+    print(f'  重算入口未产出可解析 JSON（工具报错）：{exc}')
+    print('  ' + raw.strip()[:400])
+    sys.exit(1)
+summary = data.get('summary') or {}
+failed = int(summary.get('failed') or 0)
+invalid = int(summary.get('invalid') or 0)
+needs = int(summary.get('needs_run') or 0)
+print(f'  全链状态：待跑 {needs} 阶段 · 失败 {failed} · 作废 {invalid}')
+if failed or invalid:
+    for stage in data.get('stages') or []:
+        if stage.get('status') in ('failed', 'invalid'):
+            print(f"    [{stage.get('status')}] {stage.get('id')} {stage.get('name')} · {stage.get('reason')}")
+    sys.exit(1)
+PY
 }
 stage_hygiene(){
   note '脱敏 + 文档内链'

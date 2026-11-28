@@ -170,6 +170,13 @@
           "impl": ["evidence/ledger.py", "evidence/cli.py"],
           "tests": ["tests/tooling/test_evidence_ledger.py"],
           "test_records": ["docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md"]
+        },
+        {
+          "name": "全链重算入口（改动 → 一致产物）",
+          "domain": "REBUILD",
+          "impl": ["scripts/rebuild_all.py"],
+          "tests": ["tests/core/test_rebuild_all_binding.py", "tests/core/test_rebuild_all_stages.py"],
+          "test_records": ["docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md"]
         }
       ]
     }
