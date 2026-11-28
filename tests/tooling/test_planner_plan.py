@@ -367,9 +367,18 @@ class SingleSourceOfTruthTest(unittest.TestCase):
             item.pop("state", None)
         self.assertEqual(evidence_state_source(cap), "derived")
         counts, _ = check_evidence(cap, evidence["sources"])
-        # 与带 state 时同一套判定算出的结果一致
-        self.assertEqual(counts["path_only"], 4)
-        self.assertEqual(counts["ok"], 1)
+        # 与带 state 时同一套判定算出的结果一致。
+        # 注意：这里不写死 path_only 的数字——BOARD.11 的 impl 后来新增了
+        # templates/index.html.template（真实实现载体），path_only 从 4 变 5
+        # 是事实变化，不是回归。断言改成「与带 state 时的判定逐项相等」，
+        # 才是在验「旧账本回退到同一套判定」这件事本身。
+        with_state = json.loads(json.dumps(real_evidence()))
+        with_counts, _ = check_evidence(with_state["capabilities"][code],
+                                        with_state["sources"])
+        self.assertEqual(counts, with_counts,
+                         "旧账本无 state 时的判定必须与带 state 时逐项相等")
+        self.assertEqual(sum(counts.values()), len(cap["evidence"]),
+                         "四态计数之和必须等于证据条目数（不漏不重）")
         self.assertEqual(counts["missing"], 0)
 
     def test_state_source_is_ledger_when_state_present(self):
