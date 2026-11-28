@@ -2,9 +2,12 @@
 
 为什么
 ----
-全量门禁 `bash scripts/check.sh` 实测约 445s，其中「测试」阶段（全量用例）
-约 400s（占 90%）。实施中途每改一点就跑一次全量不现实，因此加一档「快检」
-（`--fast`），把中途验证压到 50s 级。
+全量门禁 `bash scripts/check.sh` 实测约 4250s（≈71 分钟），其中「测试」阶段
+（全量用例）约 4200s（占 95%+）——它把本仓用例套件按「双口径」跑了两遍
+（`unittest discover` 一遍 + `run_tests.py` 一遍）。实施中途每改一点就跑一次
+全量不现实，因此加一档「快检」（`--fast`），把中途验证压到 100s 级。
+
+（这两个数字是 QA 实测值，随仓库规模变化；成本估算以实测为准。）
 
 纪律
 ----
@@ -319,6 +322,11 @@ class RebuildAllStageTest(unittest.TestCase):
     **heredoc 会抢走 stdin**（python 读到的是脚本文本而非 JSON），
     于是阶段永远读不到 JSON、永远判「工具报错」→ 门禁恒红。
     这条测试真跑阶段函数，防止这类问题复发。
+
+    另外覆盖 D-1：阶段必须分清**三态**——待办（needs_run）判绿、
+    坏掉（failed / invalid / 复评后仍不一致）与无法评估（入口 exit 1 /
+    前置不满足 / JSON 不可解析 / 入口不存在）判红。
+    只看 failed/invalid 计数的旧实现会在链真的坏了的时候报绿（阶段级假绿）。
     """
 
     def setUp(self):
@@ -340,6 +348,22 @@ class RebuildAllStageTest(unittest.TestCase):
         script.write_text("\n".join(parts) + "\n", encoding="utf-8")
         return script
 
+    def _work(self, name: str) -> Path:
+        work = Path(self._tmp.name) / name
+        work.mkdir(parents=True, exist_ok=True)
+        return work
+
+    def _fake_entry(self, work: Path, source: str) -> None:
+        """在 work 里放一个假的重算入口（可控其输出与退出码）。"""
+        (work / "scripts").mkdir(parents=True, exist_ok=True)
+        (work / "scripts" / "rebuild_all.py").write_text(source, encoding="utf-8")
+
+    def _run(self, work: Path) -> subprocess.CompletedProcess:
+        return subprocess.run(["bash", str(self._harness(work))],
+                              capture_output=True, text=True)
+
+    # ---- 三态判定 ----
+
     def test_stage_is_in_table_and_passes_on_healthy_repo(self):
         rows = _parse_table(self.text)
         self.assertIn("stage_rebuild_all", [r[1] for r in rows],
@@ -351,19 +375,207 @@ class RebuildAllStageTest(unittest.TestCase):
 
     def test_stage_fails_when_chain_is_broken(self):
         """负向：链真的坏了（failed>0）时阶段必须红 —— 证明它看计数不看退出码。"""
-        work = Path(self._tmp.name) / "broken"
-        (work / "scripts").mkdir(parents=True)
-        (work / "scripts" / "rebuild_all.py").write_text(
+        work = self._work("broken")
+        self._fake_entry(
+            work,
             "import json\n"
             "print(json.dumps({'summary': {'failed': 1, 'invalid': 0, 'needs_run': 0},\n"
             "                  'stages': [{'status': 'failed', 'id': 'S3',\n"
-            "                              'name': '产证', 'reason': '假的失败'}]}))\n",
-            encoding="utf-8")
-        r = subprocess.run(["bash", str(self._harness(work))],
-                           capture_output=True, text=True)
+            "                              'name': '产证', 'reason': '假的失败'}]}))\n")
+        r = self._run(work)
         self.assertNotEqual(r.returncode, 0,
                             "链坏了却判通过 —— 门禁会变成假绿")
         self.assertIn("S3", r.stdout)
+
+    def test_stage_fails_when_entry_cannot_evaluate(self):
+        """负向一（D-1 复现 1）：入口 exit 1（S0 前置不满足）必须判红。
+
+        这是 QA 实测的阶段级假绿：入口说「链无法评估」，旧阶段却只数
+        failed/invalid，于是报「待跑 N 阶段 · 失败 0」并判绿。
+        """
+        work = self._work("cannot_evaluate")
+        self._fake_entry(
+            work,
+            "import json\n"
+            "print(json.dumps({'exit_code': 1,\n"
+            "                  'summary': {'failed': 0, 'invalid': 0, 'needs_run': 3},\n"
+            "                  'stages': [{'status': 'precondition', 'id': 'S0',\n"
+            "                              'name': '预检',\n"
+            "                              'reason': '前置不满足：缺少测试目录：tests/'}]}))\n"
+            "raise SystemExit(1)\n")
+        r = self._run(work)
+        self.assertNotEqual(r.returncode, 0,
+                            "入口 exit 1（前置不满足）却判通过 —— 工具坏了属于流程坏了")
+        self.assertIn("无法评估", r.stdout)
+
+    def test_stage_fails_when_precondition_counted(self):
+        """summary.precondition 计数非零 → 判红（不依赖退出码也能看出前置不满足）。"""
+        work = self._work("precondition_count")
+        self._fake_entry(
+            work,
+            "import json\n"
+            "print(json.dumps({'exit_code': 0,\n"
+            "                  'summary': {'failed': 0, 'invalid': 0, 'needs_run': 0,\n"
+            "                               'precondition': 1},\n"
+            "                  'stages': [{'status': 'precondition', 'id': 'S0',\n"
+            "                              'name': '预检', 'reason': '前置不满足'}]}))\n")
+        r = self._run(work)
+        self.assertNotEqual(r.returncode, 0,
+                            "前置不满足却判通过 —— 链根本没被评估过")
+
+    def test_stage_fails_when_guardrails_broken(self):
+        """负向二（D-1 复现 2）：投影摘要算错 → 账本 32 条不变量破 → 判红。
+
+        这类损坏「重算也修不好」（事实源没变，是派生物本身算错了），
+        与「改了代码还没重算」的待办不同，必须判红。
+        """
+        work = self._work("guardrails_broken")
+        self._fake_entry(
+            work,
+            "import json\n"
+            "print(json.dumps({'exit_code': 2,\n"
+            "                  'summary': {'failed': 0, 'invalid': 0, 'needs_run': 1},\n"
+            "                  'stages': [{'status': 'needs_run', 'id': 'S5',\n"
+            "                              'name': '账本校验',\n"
+            "                              'reason': '完成判据不成立：guardrails_all_ok',\n"
+            "                              'evidence': {'checks': {\n"
+            "                                  'ledger_recomputable': True,\n"
+            "                                  'guardrails_all_ok': False}}}]}))\n"
+            "raise SystemExit(2)\n")
+        r = self._run(work)
+        self.assertNotEqual(r.returncode, 0,
+                            "账本不变量破了却判通过 —— 复评后仍不一致就是坏掉")
+
+    def test_stage_passes_when_only_pending(self):
+        """待办不是坏掉：needs_run>0 且没别的毛病 → 判绿。
+
+        负向证明：把「坏掉」的判据去掉（needs_run>0 就红），本断言必须失效。
+        """
+        work = self._work("pending_only")
+        self._fake_entry(
+            work,
+            "import json\n"
+            "print(json.dumps({'exit_code': 2,\n"
+            "                  'summary': {'failed': 0, 'invalid': 0, 'needs_run': 1},\n"
+            "                  'stages': [{'status': 'needs_run', 'id': 'S3',\n"
+            "                              'name': '产证',\n"
+            "                              'reason': '完成判据不成立：file_map_equal',\n"
+            "                              'evidence': {'checks': {\n"
+            "                                  'file_map_equal': False,\n"
+            "                                  'overall_pass': True}}}]}))\n"
+            "raise SystemExit(2)\n")
+        r = self._run(work)
+        self.assertEqual(r.returncode, 0,
+                         "只是待办（改了代码还没重算）却判红 —— 门禁会变成噪音")
+        self.assertIn("待办", r.stdout)
+
+    def test_stage_fails_when_json_unparsable(self):
+        """负向三：入口输出非法 JSON（工具报错）→ 判红，不能静默跳过。"""
+        work = self._work("garbage")
+        self._fake_entry(work, "print('boom: 工具炸了')\nraise SystemExit(1)\n")
+        r = self._run(work)
+        self.assertNotEqual(r.returncode, 0,
+                            "入口输出不可解析却判通过 —— 工具坏了不能当没事")
+
+    def test_stage_fails_when_entry_missing(self):
+        """负向四：入口不存在 → 判红（没有工具就没人盯派生物是否同代）。"""
+        work = self._work("no_entry")
+        r = self._run(work)
+        self.assertNotEqual(r.returncode, 0,
+                            "入口不存在却判通过 —— 这一关等于没设")
+
+    def test_stage_fails_when_tool_error_exit_code(self):
+        """负向五：入口 exit 3（工具报错）→ 判红。"""
+        work = self._work("tool_error")
+        self._fake_entry(
+            work,
+            "import json\n"
+            "print(json.dumps({'exit_code': 3,\n"
+            "                  'summary': {'failed': 1, 'invalid': 0, 'needs_run': 0},\n"
+            "                  'stages': [{'status': 'failed', 'id': 'S5',\n"
+            "                              'name': '账本校验',\n"
+            "                              'reason': 'verify_ledger 未产出可解析 JSON'}]}))\n"
+            "raise SystemExit(3)\n")
+        r = self._run(work)
+        self.assertNotEqual(r.returncode, 0,
+                            "入口 exit 3（工具报错）却判通过 —— 工具坏了不算没事")
+
+    def test_stage_keeps_entry_exit_code(self):
+        """入口退出码必须留住：兜底 true 会把它吞掉（D-1 的成因）。
+
+        查的是**代码形状**（捕获输出的那行不得带 `|| true` 兜底），
+        不是注释里的字样——否则这条断言会被自己的说明文字绊倒。
+        """
+        body = _function_def(self.text, "stage_rebuild_all")
+        self.assertNotRegex(
+            body, r'out="[^"]*"\s*\|\|\s*true',
+            "捕获入口输出的那行不得用兜底 true：它会吞掉入口退出码，"
+            "于是「前置不满足」与「链有漂移」分不开")
+        self.assertIn("rc=$?", body, "阶段必须取回入口退出码")
+
+    def test_stage_output_shows_which_state(self):
+        """输出必须让人看出是哪一种：待办 N / 失败 N / 作废 N / 无法评估 N。"""
+        work = self._work("states")
+        self._fake_entry(
+            work,
+            "import json\n"
+            "print(json.dumps({'exit_code': 1,\n"
+            "                  'summary': {'failed': 2, 'invalid': 1, 'needs_run': 3,\n"
+            "                               'precondition': 1},\n"
+            "                  'stages': [{'status': 'failed', 'id': 'S3',\n"
+            "                              'name': '产证', 'reason': '炸了'}]}))\n"
+            "raise SystemExit(1)\n")
+        r = self._run(work)
+        for token in ("待办", "失败", "作废", "无法评估"):
+            self.assertIn(token, r.stdout, f"输出没说出「{token}」这一态")
+
+
+class CostFactsTest(unittest.TestCase):
+    """门禁耗时的成本事实：单一来源 + 不得留过期数字。
+
+    过期的耗时不只是「不准」——它会让下一个人的成本估算建立在错误前提上
+    （以为全量 7 分钟而实际 71 分钟），比没有数字更糟。
+    """
+
+    def _costs(self) -> dict:
+        text = _read()
+        out = {}
+        for name in ("FULL_GATE_COST", "FAST_GATE_COST"):
+            m = re.search(rf'^{name}="([^"]*)"$', text, re.M)
+            self.assertIsNotNone(m, f"check.sh 缺少耗时常量 {name}")
+            out[name] = m.group(1)
+        return out
+
+    def test_help_shows_measured_cost(self):
+        costs = self._costs()
+        r = subprocess.run(["bash", str(CHECK_SH), "--help"],
+                           capture_output=True, text=True, cwd=str(ROOT))
+        self.assertEqual(r.returncode, 0, r.stdout[-400:] + r.stderr[-400:])
+        self.assertIn(costs["FULL_GATE_COST"], r.stdout)
+        self.assertIn(costs["FAST_GATE_COST"], r.stdout)
+        self.assertIn("实测", r.stdout,
+                      "耗时必须标明是实测值，不能让人把它当承诺")
+
+    def test_fast_banner_uses_same_cost_constant(self):
+        """快检横幅与 --help 必须用同一个常量：两处各写一个数字，迟早只改一处。"""
+        costs = self._costs()
+        text = _read()
+        rows = _parse_table(text)
+        with tempfile.TemporaryDirectory() as td:
+            script = _build_harness(Path(td), text, rows)
+            r = _run_harness(script, "--fast")
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr[-400:])
+        self.assertIn(costs["FULL_GATE_COST"], r.stdout,
+                      "快检横幅里的全量耗时与 --help 不是同一个来源")
+
+    def test_no_stale_cost_numbers(self):
+        """旧的实测值不得留在 check.sh 里（它们是过期事实，不是保守估计）。"""
+        text = _read()
+        for stale in ("445s", "约 45s", "400s", "50s 级"):
+            self.assertNotIn(stale, text,
+                             f"过期的耗时数字「{stale}」还在 check.sh 里")
+        self.assertIn("以实测为准", text,
+                      "耗时要说明以实测为准，避免被当成固定承诺")
 
 
 if __name__ == "__main__":

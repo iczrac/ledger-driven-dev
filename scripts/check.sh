@@ -23,13 +23,23 @@ done
 if [ "$MODE" = "--strict" ]; then MODE=all; fi
 if [ "$MODE" = "--fast" ]; then MODE=all; fi
 
+# 门禁耗时（QA 实测值，机器空载）。**唯一来源**：--help 与快检横幅都从这里取，
+# 免得两处各写一个数字、某天只改一处（过期的成本数字会让下一个人的估算建立在
+# 错误前提上——这比数字本身不准更糟）。
+# 实测口径：全量约 4250s（≈71 分钟），其中「测试」阶段约 4200s（占 95%+）——
+# 该阶段把本仓用例套件按「双口径」跑了两遍（unittest discover + run_tests.py）。
+# 数字随仓库规模变化，成本估算**以实测为准**，别把这里当承诺。
+FULL_GATE_COST="约 4250s（≈71 分钟）"
+FAST_GATE_COST="约 100s"
+
 # ---------------------------------------------------------------- 阶段表
 # 顶层阶段表（唯一事实源）：每行 "显示名|阶段函数|快检是否包含(1/0)|汇总短名"
 #
 # 纪律：新增 / 删除 / 重排阶段只改这一张表。--fast 由本表过滤得出，
 # 绝不另写第二份阶段清单——两份清单必然漂移，而这正是门禁要防的病。
 # 「快检是否包含」目前只有 stage_tests 是 0：它是全量用例那一关（实测占全量
-# 门禁约 90% 的时间）。其余阶段（模板/示例同步、看板 EMBED、文档内链等契约
+# 门禁 95% 以上的时间——全量约 4250s，这一步约 4200s，因为它把本仓用例套件
+# 按「双口径」跑了两遍）。其余阶段（模板/示例同步、看板 EMBED、文档内链等契约
 # 检查）全在快检内——它们不是「可以省的部分」。
 STAGE_TABLE=(
   "测试|stage_tests|0|测试"
@@ -434,35 +444,143 @@ stage_rebuild_all(){
   # （例如 scripts/run_tests.py 改了摘要算法，入口的跳过判据就失准了，
   #  而没有任何门禁会发现）—— 入口不在阶段表 = 入口不在治理体系内 = 第二事实源。
   note '全链一致性（重算入口自检：派生物是否与事实源同代）'
-  # 判定标准读 JSON 的 failed / invalid 计数，**不看入口的退出码**：
-  # 入口在「改了代码、还没重算」的状态下必然 exit 2（报告绑的是旧摘要 →
-  # S3 判据不成立 → 需要产证），那是**正常的待办状态**而不是「链坏了」。
-  # 若看退出码，任何人改完代码没重算就红 —— 门禁变成噪音。
-  local out tmp
+  # 判定分**三态**（QA 实测复现的阶段级假绿，D-1）：
+  #   待办（needs_run）        改了代码还没重算 —— 正常待办，PASS
+  #   坏掉（failed/invalid/复评后仍不一致）—— FAIL
+  #   无法评估（入口 exit 1 / 前置不满足 / JSON 不可解析 / 入口不存在）—— FAIL
+  # 「无法评估」判红而不是跳过：工具坏了属于流程坏了，静默跳过等于门禁自己瞎了。
+  local out rc tmp
   tmp="$(mktemp -d)"
-  out="$(python3 scripts/rebuild_all.py --target . --check --json 2>&1)" || true
+  # 退出码必须留住：`|| true` 会把入口的退出码吞掉，于是「入口 exit 1（前置
+  # 不满足）」与「exit 2（链有漂移）」根本分不开——这正是 D-1 假绿的成因。
+  # stdout 与 stderr 分开捕获：stdout 是 JSON，stderr 是工具报错文本；
+  # 混在一起（2>&1）会让带告警的合法输出也解析失败。
+  out="$(python3 scripts/rebuild_all.py --target . --check --json 2>"$tmp/stderr.txt")"; rc=$?
   # 注意：JSON 走临时文件而不是管道 —— `cmd | python3 - <<'PY'` 会被 heredoc
   # 抢走 stdin（读到的脚本文本而非 JSON），是本阶段最初的实现 bug。
   printf '%s' "$out" > "$tmp/rebuild_all.json"
-  python3 - "$tmp/rebuild_all.json" <<'PY' || { rm -rf "$tmp"; return 1; }
+  python3 - "$tmp/rebuild_all.json" "$tmp/stderr.txt" "$rc" <<'PY' || { rm -rf "$tmp"; return 1; }
 import json, sys
-raw = open(sys.argv[1], encoding='utf-8').read()
+
+json_path, err_path, proc_rc = sys.argv[1], sys.argv[2], int(sys.argv[3])
+
+
+def _int(value):
+    """宽松取整数：入口给的是 JSON 数字，但坏工具也可能给字符串或 None。"""
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _err_tail(path):
+    try:
+        return open(path, encoding="utf-8", errors="replace").read().strip()[:400]
+    except OSError:
+        return ""
+
+
+def _state_line(todo, failed, invalid, unevaluable):
+    """三态计数行：待办 N / 失败 N / 作废 N / 无法评估 N。"""
+    return (f"  全链状态：待办 {todo} 阶段 · 失败 {failed} · 作废 {invalid}"
+            f" · 无法评估 {unevaluable}")
+
+
+# ---- 0) 无法评估：入口没产出可解析的 JSON（工具报错 / 入口不存在） ----
+try:
+    raw = open(json_path, encoding="utf-8").read()
+except OSError as exc:
+    print(_state_line(0, 0, 0, 1))
+    print(f"  重算入口读不到输出（工具报错）：{exc}")
+    sys.exit(1)
 try:
     data = json.loads(raw)
 except Exception as exc:
-    print(f'  重算入口未产出可解析 JSON（工具报错）：{exc}')
-    print('  ' + raw.strip()[:400])
+    print(_state_line(0, 0, 0, 1))
+    print(f"  重算入口未产出可解析 JSON（工具报错）：{exc}")
+    tail = _err_tail(err_path)
+    if tail:
+        print("  " + tail.replace("\n", "\n  "))
+    elif raw.strip():
+        print("  " + raw.strip()[:400].replace("\n", "\n  "))
     sys.exit(1)
-summary = data.get('summary') or {}
-failed = int(summary.get('failed') or 0)
-invalid = int(summary.get('invalid') or 0)
-needs = int(summary.get('needs_run') or 0)
-print(f'  全链状态：待跑 {needs} 阶段 · 失败 {failed} · 作废 {invalid}')
-if failed or invalid:
-    for stage in data.get('stages') or []:
-        if stage.get('status') in ('failed', 'invalid'):
-            print(f"    [{stage.get('status')}] {stage.get('id')} {stage.get('name')} · {stage.get('reason')}")
+if not isinstance(data, dict):
+    print(_state_line(0, 0, 0, 1))
+    print("  重算入口输出的不是 JSON 对象（工具报错）")
     sys.exit(1)
+
+summary = data.get("summary")
+if not isinstance(summary, dict):
+    print(_state_line(0, 0, 0, 1))
+    print("  重算入口 JSON 缺少 summary（工具报错）")
+    sys.exit(1)
+
+stages = [s for s in (data.get("stages") or []) if isinstance(s, dict)]
+
+failed = _int(summary.get("failed"))
+invalid = _int(summary.get("invalid"))
+needs = _int(summary.get("needs_run"))
+# summary.precondition 由入口提供；它还没落地时这里取 0，判定不依赖它
+# （下面用「入口 exit 1」这个独立信号兜底，两边可以并行推进）。
+precondition = _int(summary.get("precondition"))
+
+# 入口自己的退出码：JSON 的 exit_code 优先（它随 JSON 一起留存，不会因为
+# 管道/重定向丢掉），进程退出码兜底。
+entry_code = data.get("exit_code")
+if isinstance(entry_code, bool) or not isinstance(entry_code, int):
+    entry_code = proc_rc
+
+precond_stages = [s for s in stages if s.get("status") == "precondition"]
+unevaluable = max(precondition, len(precond_stages), 1 if entry_code == 1 else 0)
+
+# 「复评后仍不一致」：账本自己的 32 条不变量破了。这不是「待办」——
+# 事实源没变、是派生物本身算错了（重算修不好它）。两个独立来源，
+# 都来自入口的只读评估：
+#   a) 阶段证据里的 guardrails_all_ok（阶段级，最直接）
+#   b) failure_state.repo_state.guardrail_failed（收尾级）
+guardrail_hit = []
+for s in stages:
+    checks = ((s.get("evidence") or {}).get("checks") or {})
+    if checks.get("guardrails_all_ok") is False:
+        guardrail_hit.append(str(s.get("id") or "?"))
+repo_state = ((data.get("failure_state") or {}).get("repo_state") or {})
+gr_failed = repo_state.get("guardrail_failed")
+if isinstance(gr_failed, int) and not isinstance(gr_failed, bool) and gr_failed > 0:
+    guardrail_hit.append("failure_state")
+
+problems = []
+# 入口退出码语义：0=全链一致 · 1=前置不满足 · 2=有漂移/作废 · 3=工具报错。
+# 1 与 3 都是「链没法被评估 / 工具自己坏了」→ 判红；2 是漂移，
+# 得再看计数才能分清「待办」和「坏掉」（见下）。
+if entry_code == 1:
+    problems.append("入口 exit 1：前置不满足或参数错，链无法评估")
+elif entry_code == 3:
+    problems.append("入口 exit 3：工具报错，链无法评估")
+elif entry_code not in (0, 2):
+    problems.append(f"入口 exit {entry_code}：未知退出码，链无法评估")
+if precondition:
+    problems.append(f"前置不满足 {precondition} 个阶段")
+if failed:
+    problems.append(f"阶段失败 {failed} 个（工具报错）")
+if invalid:
+    problems.append(f"阶段作废 {invalid} 个（结论不可信）")
+if guardrail_hit:
+    problems.append(f"账本不变量失败（复评后仍不一致）：{'/'.join(guardrail_hit)}")
+
+if problems:
+    print(_state_line(needs, failed, invalid, unevaluable))
+    for p in problems:
+        print(f"    - {p}")
+    for s in stages:
+        if s.get("status") in ("failed", "invalid", "precondition"):
+            print(f"    [{s.get('status')}] {s.get('id')} {s.get('name')} · {s.get('reason')}")
+    sys.exit(1)
+
+# 待办不是坏掉：needs_run > 0 只说明「改了代码还没重算」，判绿。
+print(_state_line(needs, failed, invalid, unevaluable))
+if needs:
+    print("  （待办＝改了代码还没重算，不是链坏了；重算后判据成立即转绿）")
+sys.exit(0)
 PY
   rm -rf "$tmp"
 }
@@ -530,15 +648,19 @@ elif [ "$MODE" = "--only-doc-lifecycle" ]; then
   run '文档生命周期（shadow）' stage_doc_lifecycle
 elif [ "$MODE" = "--help" ]; then
   echo "用法: bash scripts/check.sh [all|--strict|--fast|--only-idempotence|--only-doc-lifecycle|--help]"
-  echo "  --fast  中途快检：阶段表里跳过「测试」（全量用例那一关），其余阶段全跑，约 45s"
-  echo "          【中途快检，非提交依據】提交前必须再跑一次全量 bash scripts/check.sh（约 445s）"
+  echo "  --fast  中途快检：阶段表里跳过「测试」（全量用例那一关），其余阶段全跑，${FAST_GATE_COST}"
+  echo "          【中途快检，非提交依據】提交前必须再跑一次全量 bash scripts/check.sh"
   echo "  --strict  把文档生命周期 shadow 告警升为阻断（须人工批准后使用）"
+  echo ""
+  echo "耗时（实测值，随仓库规模变化，成本估算以实测为准）："
+  echo "  快检 --fast   $FAST_GATE_COST"
+  echo "  全量          ${FULL_GATE_COST}（其中「测试」阶段约 4200s，占 95%+：它把本仓用例套件按双口径跑了两遍）"
 else
   if [ "$FAST" -eq 1 ]; then
     printf '\n== 快检模式（--fast）==\n'
     printf '【中途快检，非提交依據】本次只跑 %d/%d 个阶段（跳过：%s）。\n' \
       "${#SELECTED[@]}" "${#STAGE_TABLE[@]}" "$(skipped_summary)"
-    printf '快检结果不可作为提交依据：提交前必须跑一次全量 `bash scripts/check.sh`（约 445s），全量门禁是唯一的提交依据。\n'
+    printf '快检结果不可作为提交依据：提交前必须跑一次全量 `bash scripts/check.sh`（%s），全量门禁是唯一的提交依据。\n' "$FULL_GATE_COST"
     printf '模板/示例同步、看板 EMBED、文档内链等契约检查仍在快检内——它们不是「可以省的部分」。\n'
   fi
   run_stage_table
