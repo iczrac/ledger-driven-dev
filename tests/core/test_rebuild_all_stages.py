@@ -798,6 +798,10 @@ class ContextInvalidateTest(unittest.TestCase):
 
         args = rebuild_all.build_parser().parse_args([])
         args.approved_by = "tester"
+        # target 必须指向临时仓：RebuildAll.run() 会取 <target>/.git/rebuild_all.lock
+        # 的排他锁，而产证时父进程（入口）正持有真仓那把锁 —— 同仓抢锁必然冲突
+        # （本地单跑不冲突、产证里必冲突，就是这个原因）。
+        args.target = str(self.root)
         rebuild = rebuild_all.RebuildAll(args, runner=rebuild_all.CommandRunner(self.root))
         rebuild.ctx = ctx
         rebuild.stages = [FakeStage()]
