@@ -29,6 +29,7 @@ import io
 import json
 import os
 import signal
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -656,6 +657,19 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
     2. 阶段 execute 之后曾经不重新评估完成判据 → S4 执行 sync-tests 后
        投影已与报告一致，却仍按执行前读到的值判定为「判据不成立」，
        于是每次跑都 exit 2，即使链其实已经一致。
+
+    本类所有用例都**只针对临时仓**（``--target`` 指向 ``self.root``），不碰真仓。
+    原因（自指陷阱，2026-11-28 产证实测）：
+
+    * ``RebuildAll.run()`` 会取 ``<target>/.git/rebuild_all.lock`` 的排他锁。
+      target 若指向**真仓**，产证期间父进程（入口）正持有真仓那把锁 →
+      子进程里的用例抢锁失败 → ``run()`` 提前返回 EXIT_LOCK、payload 为空 →
+      用例直接报错。本地单跑没有别的持锁者，所以是「本地绿、产证红」。
+    * 更深一层：即使锁不冲突，也不能断言「真仓此刻是绿的」——产证期间真仓
+      处于**半更新过渡态**（账本正在重算、护栏暂时红），而且**会自我维持**
+      （用例红 → 报告 fail → 链更红 → 下一轮继续红）。
+    所以这类用例只验证**行为**（阶段执行后会重新评估判据），判据输入全部
+    来自假阶段，与真仓状态无关。
     """
 
     def setUp(self):
@@ -670,11 +684,26 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
         (self.root / "governance" / "DECISION_LEDGER.json").write_text("{}", encoding="utf-8")
         (self.root / "tests" / "test_x.py").write_text("x = 1\n", encoding="utf-8")
         (self.root / "scripts" / "run_tests.py").write_text("", encoding="utf-8")
-        (self.root / "scripts" / "verify_ledger.py").write_text("", encoding="utf-8")
-        (self.root / "scripts" / "build_capability_model.py").write_text("", encoding="utf-8")
+        # S0 预检要求的两个脚本在 **governance/** 下（见 rebuild_all 的
+        # TOOL_BUILD_MODEL / TOOL_VERIFY_LEDGER 常量）—— 放错位置的话 S0 直接
+        # 判「前置不满足」，用例会因为**别的原因**退出，测不到本该测的东西。
+        (self.root / "governance" / "verify_ledger.py").write_text("", encoding="utf-8")
+        (self.root / "governance" / "build_capability_model.py").write_text(
+            "", encoding="utf-8")
+        # S0 预检还要求 target 是**可读的 git 仓**（git ls-files 必须成功）。
+        # 只 mkdir 一个 .git 目录不够 —— git 会报「not a git repository」。
+        try:
+            subprocess.run(["git", "init", "-q", str(self.root)], check=True,
+                           capture_output=True)
+        except (OSError, subprocess.CalledProcessError) as exc:  # pragma: no cover
+            self.skipTest(f"临时仓无法 git init（{exc}）")
 
     def _options(self, **opts):
         args = rebuild_all.build_parser().parse_args([])
+        # target 必须指向临时仓：run() 会取 <target>/.git/rebuild_all.lock 的
+        # 排他锁，而产证期间父进程（入口）正持有**真仓**那把锁 —— 同仓抢锁
+        # 必然冲突（本地单跑不冲突、产证里必冲突，就是这个原因）。
+        args.target = str(self.root)
         args.check = bool(opts.pop("check", False))
         args.approved_by = opts.pop("approved_by", "tester")
         for key, value in opts.items():
@@ -683,7 +712,12 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
 
     @unittest.skipIf(fcntl is None, "非 POSIX 平台无 flock")
     def test_read_only_check_does_not_need_the_lock(self):
-        """只读检查在别人持锁时必须照常跑（它不写任何东西）。"""
+        """只读检查在别人持锁时必须照常跑（它不写任何东西）。
+
+        持锁者与入口指向**同一个**临时仓：这样这条用例才真的在测「只读路径
+        不抢锁」（旧版持锁在临时仓、入口却指向真仓 → 两者压根不是一把锁，
+        测了个寂寞）。
+        """
         lock_path = self.root / ".git" / "rebuild_all.lock"
         fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
         try:
@@ -694,6 +728,8 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
                 code = rebuild.run()
             self.assertNotEqual(code, rebuild_all.EXIT_LOCK,
                                 "只读检查不应因锁冲突失败")
+            self.assertNotIn("锁冲突", out.getvalue() + err.getvalue(),
+                             "只读检查不应出现锁冲突")
         finally:
             os.close(fd)
 
@@ -703,6 +739,16 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
         2026-11-28 D-3 语义变更：**跑过**的阶段状态保留 ``ran``（不再被覆蓋成
         ``skipped``）——它真的跑了（产证一次 42 分钟），说成「跳过」就是撒谎。
         判据本身仍以复评（执行后）的事实为准。
+
+        为什么本用例不能依赖真仓（自指陷阱，见本类 docstring）
+        ------------------------------------------------------
+        ``run()`` 会抢 ``<target>/.git/rebuild_all.lock``：target 指向真仓时，
+        产证期间父进程（入口）正持有那把锁 → 本用例抢锁失败 → ``run()`` 提前
+        返回 EXIT_LOCK、payload 为空 → 用例直接报错（本地单跑却绿）。
+        就算锁不冲突，也不能断言「真仓此刻是绿的」：产证期间真仓处于半更新
+        过渡态，且会自我维持（用例红 → 报告 fail → 链更红 → 下一轮继续红）。
+        所以 target 固定指向临时仓、判据输入全部来自假阶段 —— 本用例验证的是
+        **行为**，不是「真仓此刻的状态」。
         """
         calls: list[str] = []
 
@@ -727,7 +773,10 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
         rebuild.stages = [stage]
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rebuild.run()
+            code = rebuild.run()
+        self.assertEqual(code, rebuild_all.EXIT_OK,
+                         "跑过的阶段判据一致时入口应判绿（抢锁/前置失败都说明"
+                         "用例又依赖上了真仓状态）")
         result = rebuild.payload["stages"][0]
         self.assertIn("execute", calls, "阶段没有真正执行")
         self.assertEqual(result["status"], "ran",
@@ -739,6 +788,52 @@ class RebalAllLockAndRecheckTest(unittest.TestCase):
                          "跑过的阶段不得计入 skipped")
         self.assertEqual(rebuild.payload["summary"]["estimated_saved_minutes"], 0.0,
                          "跑过的阶段不得算成「省下的时间」")
+
+    def test_reassess_semantics_are_identical_on_both_paths(self):
+        """``run()`` 路径与 ``_run_stage()`` 路径的复评语义必须一致。
+
+        这条用例把「产品行为」钉死：两条路径都走同一个 ``_execute_stage()``，
+        所以「跑过 → status 保留 ran + reassessed + criteria_ok=True」在两处
+        必须逐字相同。若哪天有人只改其中一条路径，这里立刻红。
+        """
+        def make_stage(calls: list[str]):
+            class FakeStage(rebuild_all.Stage):
+                id = "FX"
+                name = "假阶段"
+
+                def evaluate(self, ctx):
+                    calls.append("evaluate")
+                    if len(calls) == 1:
+                        return rebuild_all._result("needs_run", "执行前不成立", {},
+                                                   criteria_ok=False)
+                    return rebuild_all._result("skipped", "执行后成立", {},
+                                               criteria_ok=True)
+
+                def execute(self, ctx):
+                    calls.append("execute")
+                    return rebuild_all._result("ran", "做了", {}, criteria_ok=False)
+
+            return FakeStage()
+
+        calls_run: list[str] = []
+        rebuild = rebuild_all.RebuildAll(self._options())
+        rebuild.stages = [make_stage(calls_run)]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rebuild.run()
+        via_run = rebuild.payload["stages"][0]
+
+        calls_direct: list[str] = []
+        rebuild2 = rebuild_all.RebuildAll(self._options())
+        via_direct = rebuild2._run_stage(make_stage(calls_direct))
+
+        for key in ("status", "criteria_ok", "reassessed"):
+            self.assertEqual(via_run[key], via_direct[key],
+                             f"两条路径的 {key} 不一致：复评语义必须只有一份")
+        self.assertEqual(via_run["status"], "ran",
+                         "跑过的阶段在两条路径上都必须保留 ran（D-3）")
+        self.assertTrue(via_direct["reassessed"])
+        self.assertTrue(via_direct["criteria_ok"])
 
 
 
