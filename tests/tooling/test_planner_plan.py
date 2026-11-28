@@ -10,6 +10,8 @@
 * 证据四态：有摘要且匹配 / 摘要不符 / 仅路径 / 缺失，各生成对应待办；
 * **四态只有一处**：planner 不再自己判——不定义自己的状态常量、不读 sha256/fresh、
   直接读账本冻结的 ``state``；旧账本缺 ``state`` 时退回同一套判定并如实报 ``derived``；
+* 零成本入口：``--intent-file`` 读 intent.json → 过复述门 → 才出清单；
+  复述门不 allow 时明确报结论并停止（reject=2 / need_clarification=1）；全程只读；
 * 建议顺序：没被依赖的排前面；
 * 人话输出：关键短语齐全；未命中时明说「这是新功能」；
 * 空图 / 空证据不崩。
@@ -18,9 +20,12 @@ from __future__ import annotations
 MODULE_ID = "tooling"
 
 import ast
+import contextlib
+import io
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -30,6 +35,7 @@ if str(ROOT) not in sys.path:
 
 from blueprint.graph import build_from_source                      # noqa: E402
 from evidence.cli import explain_graph                            # noqa: E402
+from planner.cli import main as planner_cli_main                   # noqa: E402
 from planner.match import HIT_THRESHOLD, match_capabilities        # noqa: E402
 from planner.plan import build_plan, render_explain, short_name    # noqa: E402
 
@@ -469,6 +475,125 @@ class EmptyInputTest(unittest.TestCase):
         graph = {"schema": "blueprint-graph/1", "root": ".", "nodes": [], "edges": []}
         plan = build_plan("看板", graph, fixture_evidence())
         self.assertFalse(plan["matched"])
+
+
+class PlannerIntentFileEntryTest(unittest.TestCase):
+    """planner 的零成本入口：``--intent-file`` 先过复述门再出清单（全程只读）。
+
+    为什么要有这个入口：planner 之前只能吃一句人话，人得自己敲。
+    改成「读一份 intent.json → 过复述门 → 出清单」后，它能被叫到，
+    而且**不必新建 scripts/*.py**（新建会改 method_assets 的 scripts 组摘要
+    → 触发账本重算 + 看板同步）；扩 planner/ 不触发资产组 → 零治理链条。
+
+    复述门的判定规则只在 ``scripts/intent_restate.py`` 一处，本入口只调用。
+    """
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.graph_path = self.dir / "graph.json"
+        self.graph_path.write_text(json.dumps(real_graph(), ensure_ascii=False),
+                                   encoding="utf-8")
+        self.evidence_path = ROOT / "evidence" / "EVIDENCE_LEDGER.json"
+
+    def _intent(self, **fields) -> Path:
+        data = {
+            "schema": "intent-restate/0",
+            "raw_intent": "改进看板的搜索体验",
+            "restatement": "改进看板体验契约里的搜索与跳转可达性",
+            "intents": ["code"],
+            "capabilities": ["METHOD.GOV.BOARD.11"],
+            "write_scope": ["src/**"],
+            "open_questions": [],
+        }
+        data.update(fields)
+        path = self.dir / "intent.json"
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def _run(self, intent_path: Path) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = planner_cli_main([
+                "plan", "--intent-file", str(intent_path),
+                "--graph", str(self.graph_path),
+                "--evidence", str(self.evidence_path),
+                "--explain",
+            ])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_missing_intent_file_is_a_clear_usage_error(self):
+        """意圖文件不存在 → 明確報錯（退出碼 1），不是崩。"""
+        code, _out, err = self._run(self.dir / "nope.json")
+        self.assertEqual(code, 1)
+        self.assertIn("意图文件不存在", err)
+
+    def test_gate_reject_stops_and_reports_the_conclusion(self):
+        """幻觉能力码 → 复述门 reject → 明确报出结论并停止，不出清单。"""
+        path = self._intent(capabilities=["METHOD.GOV.NOT.EXIST.99"])
+        code, out, err = self._run(path)
+        self.assertEqual(code, 2)
+        self.assertIn("复述门：reject", err)
+        self.assertIn("cap_anchored", err)
+        self.assertNotIn("要动的地方", out, "没过门不得出清单")
+
+    def test_gate_need_clarification_stops_with_exit_1(self):
+        """复述与原话逐字相同 → need_clarification → 报出结论并停止（退出码 1）。"""
+        path = self._intent(restatement="改进看板的搜索体验")
+        code, out, err = self._run(path)
+        self.assertEqual(code, 1)
+        self.assertIn("复述门：need_clarification", err)
+        self.assertIn("restate_nonempty", err)
+        self.assertNotIn("要动的地方", out)
+
+    def test_gate_allow_produces_the_plan(self):
+        """allow → 正常出清单，并带上复述门的结论。"""
+        path = self._intent()
+        code, out, err = self._run(path)
+        self.assertEqual(code, 0)
+        self.assertIn("复述门：allow", err)
+        self.assertIn("要动的地方", out)
+
+    def test_entry_writes_nothing(self):
+        """全程只读：账本、registry、意圖文件的内容一个字都不许变。"""
+        watched = [
+            ROOT / "governance" / "DECISION_LEDGER.json",
+            ROOT / "governance" / "registry.json",
+            ROOT / "evidence" / "EVIDENCE_LEDGER.json",
+        ]
+        path = self._intent()
+        watched.append(path)
+        before = {p: p.read_bytes() for p in watched}
+        code, _out, _err = self._run(path)
+        self.assertEqual(code, 0)
+        for p in watched:
+            self.assertEqual(p.read_bytes(), before[p],
+                             f"{p.name} 被改了——本入口必须只读")
+
+    def test_declared_and_matched_capabilities_disagreement_is_reported(self):
+        """声明的能力与清单命中的不一致时必须说出来（不悄悄挑一个信）。"""
+        path = self._intent(capabilities=["METHOD.GOV.VISUAL.12"],
+                             restatement="把看板的搜索与跳转可达性再打磨一遍")
+        code, out, err = self._run(path)
+        self.assertEqual(code, 0)
+        self.assertIn("不一致", err)
+
+    def test_plain_intent_path_output_is_unchanged(self):
+        """原有 --intent 路径的输出**一字不变**（本轮只做接入，不改既有语义）。"""
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = planner_cli_main([
+                "plan", "--intent", "改进看板的搜索体验",
+                "--graph", str(self.graph_path),
+                "--evidence", str(self.evidence_path),
+                "--explain",
+            ])
+        self.assertEqual(code, 0)
+        text = out.getvalue()
+        self.assertIn("我理解你要做的是：改进看板的搜索体验", text)
+        self.assertNotIn("复述门", text, "普通路径不该出现复述门的字样")
+        self.assertNotIn("复述门", err.getvalue())
 
 
 if __name__ == "__main__":

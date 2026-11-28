@@ -134,6 +134,17 @@ class FakeRepo:
         _write(root / "docs" / "test_records" / "FAKE.GOV.D.01_TEST_RECORD.md",
                "# 样例记录\n\n"
                f"- source_digest: {report['evidence_binding']['source_digest']}\n")
+        # 证据账本包（相对导入 → 只能按模块跑）+ 与报告同代的快照。
+        _write(root / "evidence" / "__init__.py", "")
+        _write(root / "evidence" / "cli.py", "# stub\n")
+        _write(root / "evidence" / "EVIDENCE_LEDGER.json", json.dumps({
+            "schema": "evidence-ledger/1", "root": ".",
+            "built_from": {"ledger": "governance/DECISION_LEDGER.json",
+                           "report": "governance/test_report.json",
+                           "source_digest": report["evidence_binding"]["source_digest"]},
+            "capabilities": {},
+            "summary": {"capabilities": 1, "sources": 1, "stale": 0, "missing": 0},
+        }, ensure_ascii=False, indent=2))
         report_sha = rebuild_all.sha256_file(root / "governance" / "test_report.json")
         ledger = {
             "governance_meta": {
@@ -177,6 +188,8 @@ class FakeRepo:
                            {"id": "b", "status": "pass"},
                            {"id": "c", "status": "pass"}],
             }, ensure_ascii=False)),
+            "evidence.cli build": (0, "已生成 evidence/EVIDENCE_LEDGER.json · 能力 1\n"),
+            "evidence.cli check": (0, "校验通过 · schema evidence-ledger/1 · 1 个能力\n"),
         }
 
     # ---- 篡改助手 ----
@@ -190,6 +203,14 @@ class FakeRepo:
 
     def drop_record(self) -> None:
         (self.root / "docs" / "test_records" / "FAKE.GOV.D.01_TEST_RECORD.md").unlink()
+
+    def stale_evidence_ledger(self) -> None:
+        """把证据账本快照的摘要改成旧值（模拟「产物比报告旧一个产证周期」）。"""
+        path = self.root / "evidence" / "EVIDENCE_LEDGER.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["built_from"]["source_digest"] = "0" * 16
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2),
+                        encoding="utf-8")
 
 
 class FakeRunner(rebuild_all.CommandRunner):
@@ -419,7 +440,7 @@ class RebuildAllStagesTest(unittest.TestCase):
         rebuild = self._rebuild(check=True)
         self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_OK)
         statuses = [s["status"] for s in rebuild.payload["stages"]]
-        self.assertEqual(statuses.count("skipped"), 5)  # S1..S5
+        self.assertEqual(statuses.count("skipped"), 6)  # S1..S6
         self.assertEqual(statuses[0], "ran")            # S0 恆跑
 
     def test_exit_1_when_precondition_missing(self):
@@ -532,6 +553,98 @@ class RebuildAllStagesTest(unittest.TestCase):
         rebuild = self._rebuild(stages="S9")
         self.assertEqual(self._run_quiet(rebuild), rebuild_all.EXIT_USAGE)
 
+
+
+class EvidenceLedgerStageTest(RebuildAllStagesTest):
+    """S6 证据账本：链的下游派生物也必须被重算，且**红要 fail-closed**。
+
+    为什么多一个阶段：证据账本的输入（账本 + 测试报告）都是链的产物，它却是
+    唯一没人重算的派生物——实测它的快照比报告摘要旧了一整个产证周期。
+    挂在链上，「过期检测」才从人工变成自动。
+
+    三条判据（内容相等，不认 mtime）：
+      ① 产物 built_from.source_digest == 报告 source_digest；
+      ② 产物能力数 == registry 声明数；
+      ③ evidence cli check 退出 0。
+    """
+
+    def test_s6_skips_when_artifact_is_same_generation_as_report(self):
+        """产物与报告同代 → 跳过，并给出三条判据的证据数值。"""
+        result = rebuild_all.S6EvidenceLedger().evaluate(self._context())
+        self.assertEqual(result["status"], "skipped")
+        self.assertTrue(result["criteria_ok"])
+        checks = result["evidence"]["checks"]
+        self.assertTrue(checks["source_digest_match"])
+        self.assertTrue(checks["capability_count_matches"])
+        self.assertTrue(checks["evidence_check_exit_0"])
+        self.assertEqual(result["evidence"]["artifact_digest"],
+                         result["evidence"]["report_digest"])
+
+    def test_s6_reruns_when_artifact_digest_is_stale(self):
+        """产物摘要比报告旧 → 判「需要重算」，并点名是哪条判据不成立。"""
+        self.repo.stale_evidence_ledger()
+        result = rebuild_all.S6EvidenceLedger().evaluate(self._context())
+        self.assertEqual(result["status"], "needs_run")
+        self.assertFalse(result["criteria_ok"])
+        self.assertFalse(result["evidence"]["checks"]["source_digest_match"])
+        self.assertIn("source_digest_match", result["reason"])
+
+    def test_s6_reruns_when_capability_count_drifts(self):
+        """产物能力数与 registry 声明数不一致 → 也要重算（产物少了一代能力）。"""
+        path = self.root / "evidence" / "EVIDENCE_LEDGER.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["summary"]["capabilities"] = 99
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2),
+                        encoding="utf-8")
+        result = rebuild_all.S6EvidenceLedger().evaluate(self._context())
+        self.assertEqual(result["status"], "needs_run")
+        self.assertFalse(result["evidence"]["checks"]["capability_count_matches"])
+
+    def test_s6_fails_closed_when_evidence_check_is_red(self):
+        """check 红 → **failed**（不是 needs_run）。
+
+        磁盘上的产物与事实不符是硬事实，必须报出来让人处理；
+        「重算一次大概就好了」不能把坏掉的产物悄悄盖过去。
+        """
+        responses = self.repo.responses()
+        responses["evidence.cli check"] = (2, "[FAIL] summary.stale=0，实际应为 1\n")
+        runner = FakeRunner(self.root, responses=responses)
+        result = rebuild_all.S6EvidenceLedger().evaluate(self._context(runner=runner))
+        self.assertEqual(result["status"], "failed")
+        self.assertFalse(result["criteria_ok"])
+        self.assertEqual(result["evidence"]["check_rc"], 2)
+
+    def test_s6_executes_build_and_reports_the_artifact_it_writes(self):
+        """执行 = build + 复评；写盘位置必须被如实声明。"""
+        runner = self._runner()
+        result = rebuild_all.S6EvidenceLedger().execute(self._context(runner=runner))
+        joined = [" ".join(call) for call in runner.calls]
+        self.assertTrue(any("evidence.cli build" in c for c in joined),
+                        "阶段必须真的调用 evidence cli build")
+        self.assertTrue(any("evidence.cli check" in c for c in joined),
+                        "阶段必须真的调用 evidence cli check 复评")
+        self.assertEqual(result["status"], "ran")
+        self.assertIn("evidence/EVIDENCE_LEDGER.json", result["writes"])
+
+    def test_s6_is_ordered_after_s5_and_downstream_becomes_s7(self):
+        """新阶段必须排在 S5（重算账本）之后；跨仓升级顺延为 S7。"""
+        stages = rebuild_all.build_stages()
+        ids = [s.id for s in stages]
+        names = [s.name for s in stages]
+        self.assertLess(ids.index("S5"), ids.index("S6"),
+                        "证据账本的输入是账本 + 报告，必须在 S5 之后")
+        self.assertLess(ids.index("S6"), ids.index("S7"))
+        self.assertEqual(names[-1], "跨仓升级")
+        self.assertEqual(ids[-1], "S7")
+        self.assertIn("S6", rebuild_all.STAGE_IDS)
+        self.assertIn("S7", rebuild_all.STAGE_IDS)
+
+    def test_s6_is_n_a_when_target_has_no_evidence_package(self):
+        """下游项目没有 evidence/ 包 → n/a（不是红）。"""
+        (self.root / "evidence" / "cli.py").unlink()
+        result = rebuild_all.S6EvidenceLedger().evaluate(self._context())
+        self.assertEqual(result["status"], "n/a")
+        self.assertTrue(result["criteria_ok"])
 
 
 class RebalAllLockAndRecheckTest(unittest.TestCase):

@@ -15,7 +15,7 @@
 这三个坑有同一个形状：**顺序与「能不能跳」只存在于人的脑子里**。
 所以本入口只做三件事，把人的记忆换成机器可验的等式：
 
-    1  把**顺序**固化成代码：S0→S1→S2→S3→S4→S5→S6，跨脚本的先后不再靠人记；
+    1  把**顺序**固化成代码：S0→S1→S2→S3→S4→S5→S6→S7，跨脚本的先后不再靠人记；
     2  把「**能不能跳**」固化成数值等式：跳过只认**内容相等**（逐文件 sha256
        映射相等），不认 mtime；跳过时必须输出「跳过 + 理由 + 证据数值」，
        让人知道不是漏跑；
@@ -68,7 +68,11 @@ verified 如实回落 declared；若不落盘，线上报告永远停在旧版�
                  的 source_sha256 / summary.total == 报告实况
     S5 取证校验  ``build_capability_model --check`` → ``[OK] 账本 = f(registry,仓库,报告)``；
                  ``verify_ledger --strict`` → all_ok 且 fail==0；看板 EMBED == 账本
-    S6 跨仓升级  v1 语义：**只读体检**，不执行 apply（``--downstream``）
+    S6 证据账本  证据账本是链的下游派生物（输入＝账本 + 报告），必须在 S5 之后算；
+                 ``evidence cli check`` → 0；产物的 ``built_from.source_digest`` == 报告
+                 source_digest；产物能力数 == registry 声明数。校验红 → **failed**
+                 （fail-closed，不当 needs_run 放过）
+    S7 跨仓升级  v1 语义：**只读体检**，不执行 apply（``--downstream``）
 
 退出码
 ------
@@ -129,7 +133,7 @@ RECORD_SUFFIX = "_TEST_RECORD.md"
 REPORT_TMP_PREFIX = ".rebuild_all_test_report."
 SNAPSHOT_EXCLUDE_PREFIXES = (REPORT_TMP_PREFIX,)
 
-STAGE_IDS = ("S0", "S1", "S2", "S3", "S4", "S5", "S6")
+STAGE_IDS = ("S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7")
 
 EXIT_OK = 0
 EXIT_USAGE = 1
@@ -139,7 +143,8 @@ EXIT_LOCK = 4
 
 # 各階段預計耗時（秒）——用於 --dry-run 的計劃輸出與「省下多少分鐘」的估算。
 STAGE_ESTIMATE_S = {
-    "S0": 1.0, "S1": 2.0, "S2": 3.0, "S3": 1500.0, "S4": 5.0, "S5": 8.0, "S6": 3.0,
+    "S0": 1.0, "S1": 2.0, "S2": 3.0, "S3": 1500.0, "S4": 5.0, "S5": 8.0,
+    "S6": 3.0, "S7": 3.0,
 }
 
 # 工具在目標倉裡的相對路徑（優先用目標倉自己的；缺則該階段 n/a）。
@@ -150,6 +155,11 @@ TOOL_GEN_RECORDS = "scripts/gen_test_records.py"
 TOOL_WORK_PANEL = "scripts/work_panel.py"
 TOOL_BUILD_MODEL = "governance/build_capability_model.py"
 TOOL_VERIFY_LEDGER = "governance/verify_ledger.py"
+# 證據賬本是一個**包**（相對導入），不是單文件腳本 → 只能按模塊跑。
+TOOL_EVIDENCE = "evidence/cli.py"
+# 證據賬本快照的落盤位置。刻意**不**放 docs/ 或 templates/：
+# templates/ 是 installable 資產組，放產物會放大下游變更面。
+EVIDENCE_LEDGER_REL = "evidence/EVIDENCE_LEDGER.json"
 
 
 # --------------------------------------------------------------------------
@@ -1445,13 +1455,142 @@ class S5Verify(Stage):
 
 
 # --------------------------------------------------------------------------
-# S6 跨倉升級（v1：只讀體檢，不執行 apply）
+# S6 證據賬本（鏈的下游派生物：帳本 + 報告 → 證據賬本快照）
 # --------------------------------------------------------------------------
 
-class S6Downstream(Stage):
+class S6EvidenceLedger(Stage):
+    """把證據賬本納入全鏈：它是鏈的產物，卻從沒人重算。
+
+    為什麼必須在 S5 之後：證據賬本的兩個輸入（帳本 + 測試報告）都是鏈的
+    產物——帳本在 S5 重算、報告在 S3 產證。排在它們之前算，記錄的是上一代
+    事實（實測：鏈裡的證據賬本快照比報告摘要舊了一整個產證週期）。
+
+    跳過判據是**內容相等**，不認 mtime：
+      ① 產物的 ``built_from.source_digest`` == 當前報告的 source_digest；
+      ② 產物的能力數 == registry 聲明的能力數；
+      ③ ``evidence cli check`` 退出 0。
+    三條同時成立才算「已同代」→ 跳過；否則重算。
+
+    **失敗 fail-closed**：``evidence cli check`` 紅 → 階段判 **failed**，
+    不是 needs_run。磁盤上的產物與事實不符是硬事實，必須報出來讓人處理，
+    不能被「重算一次就會好」悄悄蓋過去。
+    """
+
     id = "S6"
-    name = "跨仓升级"
+    name = "证据账本"
     estimate_s = STAGE_ESTIMATE_S["S6"]
+
+    @staticmethod
+    def _cmd(*args: str) -> list[str]:
+        """證據賬本是**包**（``from .ledger import ...`` 相對導入），
+        按腳本跑會直接報 "attempted relative import" → 必須按模塊跑。
+        """
+        return [sys.executable, "-m", "evidence.cli", *args]
+
+    def planned_commands(self, ctx: Context) -> list[list[str]]:
+        return [
+            self._cmd("build", "--ledger", LEDGER_REL, "--report", REPORT_REL,
+                      "--root", ".", "--out", EVIDENCE_LEDGER_REL),
+            self._cmd("check", "--graph", EVIDENCE_LEDGER_REL),
+        ]
+
+    def planned_writes(self, ctx: Context) -> list[str]:
+        return [EVIDENCE_LEDGER_REL]
+
+    def evaluate(self, ctx: Context) -> dict:
+        if not ctx.tool(TOOL_EVIDENCE):
+            return _result("n/a",
+                           "目标仓无 evidence/ 包（证据账本只对方法论仓有效）",
+                           {"tool": TOOL_EVIDENCE}, criteria_ok=True)
+
+        report_digest = ((ctx.report or {}).get("evidence_binding") or {}).get(
+            "source_digest")
+        ledger_path = ctx.target / EVIDENCE_LEDGER_REL
+        evidence: dict = {
+            "artifact": EVIDENCE_LEDGER_REL,
+            "report_digest": report_digest,
+            "artifact_exists": ledger_path.is_file(),
+        }
+
+        # ① 產物還沒生成 → 需要重算（不是 failed：沒有東西可壞）。
+        if not ledger_path.is_file():
+            evidence["checks"] = {"artifact_exists": False}
+            return _result("needs_run", "证据账本尚未生成", evidence,
+                           criteria_ok=False)
+
+        # ② 校驗必須過——不過就是磁盤上的產物與事實不符（fail-closed）。
+        check_cmd = self._cmd("check", "--graph", EVIDENCE_LEDGER_REL)
+        res = ctx.runner.run(check_cmd, cwd=ctx.target)
+        if res.timed_out:
+            return _result("failed", "evidence cli check 超时",
+                           {"tail": res.tail()}, criteria_ok=False)
+        check_ok = res.rc == 0
+        evidence["check_rc"] = res.rc
+        evidence["check_output"] = (res.stdout or res.stderr or "").strip()[:400]
+        if not check_ok:
+            evidence["checks"] = {"evidence_check_exit_0": False}
+            return _result("failed",
+                           "证据账本校验不通过（磁盘上的产物与事实不符，需人工处理）",
+                           evidence, criteria_ok=False)
+
+        # ③ 摘要同代（內容相等，不認 mtime）
+        built = load_json(ledger_path) or {}
+        built_digest = ((built.get("built_from") or {}).get("source_digest"))
+        digest_ok = bool(built_digest) and built_digest == report_digest
+
+        # ④ 能力數 == registry 聲明數
+        ledger_caps = (built.get("summary") or {}).get("capabilities")
+        registry_caps = S5Verify._registry_cap_count(ctx.registry)
+        caps_ok = (ledger_caps is not None and registry_caps is not None
+                   and ledger_caps == registry_caps)
+
+        checks = {
+            "source_digest_match": digest_ok,
+            "capability_count_matches": caps_ok,
+            "evidence_check_exit_0": check_ok,
+        }
+        evidence.update({
+            "artifact_digest": built_digest,
+            "artifact_capabilities": ledger_caps,
+            "registry_capabilities": registry_caps,
+            "checks": checks,
+        })
+        if all(checks.values()):
+            return _result("skipped",
+                            f"证据账本与报告同代（{ledger_caps} 个能力 · "
+                            f"摘要 {report_digest}）",
+                            evidence, criteria_ok=True)
+        failed = [k for k, v in checks.items() if not v]
+        return _result("needs_run", f"完成判据不成立：{', '.join(failed)}",
+                        evidence, criteria_ok=False)
+
+    def execute(self, ctx: Context) -> dict:
+        cmd = self._cmd("build", "--ledger", LEDGER_REL, "--report", REPORT_REL,
+                        "--root", ".", "--out", EVIDENCE_LEDGER_REL)
+        res = ctx.runner.run(cmd, cwd=ctx.target)
+        if res.timed_out:
+            return _result("failed", "evidence cli build 超时",
+                           {"rc": res.rc, "tail": res.tail()},
+                           criteria_ok=False, commands=[cmd])
+        if res.rc != 0:
+            return _result("failed", f"evidence cli build 失败（rc={res.rc}）",
+                           {"rc": res.rc, "tail": res.tail()},
+                           criteria_ok=False, commands=[cmd])
+        after = self.reassess(ctx)
+        after["commands"] = [cmd]
+        after["writes"] = self.planned_writes(ctx)
+        after["status"] = "ran"
+        return after
+
+
+# --------------------------------------------------------------------------
+# S7 跨倉升級（v1：只讀體檢，不執行 apply）
+# --------------------------------------------------------------------------
+
+class S7Downstream(Stage):
+    id = "S7"
+    name = "跨仓升级"
+    estimate_s = STAGE_ESTIMATE_S["S7"]
 
     def planned_commands(self, ctx: Context) -> list[list[str]]:
         return [ctx.py(TOOL_UPGRADE) + ["--target", "<downstream>", "plan", "--json"]]
@@ -1535,7 +1674,7 @@ def _downstream_targets(options: argparse.Namespace) -> list[Path]:
 
 def build_stages() -> list[Stage]:
     return [S0Precheck(), S1Ontology(), S2Upgrade(), S3Evidence(),
-            S4Projection(), S5Verify(), S6Downstream()]
+            S4Projection(), S5Verify(), S6EvidenceLedger(), S7Downstream()]
 
 
 # --------------------------------------------------------------------------
@@ -1654,7 +1793,8 @@ class RebuildAll:
 
         # 不可逆動作需要人工批准：缺 --approved-by 即拒絕（只讀模式不需要）。
         read_only = self.options.check or self.options.dry_run
-        needs_writes = any(s.id in ("S1", "S2", "S3", "S4", "S5") for s in stages)
+        needs_writes = any(s.id in ("S1", "S2", "S3", "S4", "S5", "S6")
+                           for s in stages)
         if not read_only and needs_writes and not self.approved_by:
             print("[FAIL] 本次需要执行不可逆动作，缺 --approved-by <人>（不擅自代批）",
                   file=sys.stderr)
@@ -1931,7 +2071,10 @@ class RebuildAll:
             "S4": "先刷新证据投影：python3 scripts/gen_test_records.py --update-registry",
             "S5": "先重算账本：python3 governance/build_capability_model.py --root . "
                   "--test-report governance/test_report.json --strict-evidence",
-            "S6": "先人工确认下游是否需要升级（本入口 v1 不代跑 apply）",
+            "S6": "先重算证据账本：python3 -m evidence.cli build --ledger "
+                  "governance/DECISION_LEDGER.json --report governance/test_report.json "
+                  "--root . --out evidence/EVIDENCE_LEDGER.json",
+            "S7": "先人工确认下游是否需要升级（本入口 v1 不代跑 apply）",
         }.get(sid, "先看上面的失败原因")
         return {
             "stage": sid,
@@ -2081,6 +2224,11 @@ class RebuildAll:
                     f"看板 EMBED {'一致' if (ev.get('board') or {}).get('ok') else '不一致'} · "
                     f"能力数 {ev.get('ledger_capabilities')}")
         if sid == "S6":
+            return (f"能力 {ev.get('artifact_capabilities')} · 摘要 "
+                    f"{short(ev.get('artifact_digest'))} vs 报告 "
+                    f"{short(ev.get('report_digest'))} · 校验 rc="
+                    f"{ev.get('check_rc')}")
+        if sid == "S7":
             rows = ev.get("downstream") or []
             if not rows:
                 return "v1 默认不纳入"
