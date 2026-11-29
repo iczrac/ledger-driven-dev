@@ -57,10 +57,10 @@
       "question": "下一步做什么 / 按什么顺序 / 为什么（待办已落成账本工作项）"
     }
   ],
-  "confirmation": {
+  "confirmation":   {
     "approved_by": "iczrac",
-    "at": "2026-11-29T01:41:15Z",
+    "at": "2026-11-29T11:47:07Z",
     "restatement_sha256": "260cd05ced78503b335fce5ec9e4990897e79df94c4fcaa920ed56bcdb923efe",
-    "goal_sha256": "833b18e878378ae337434b40059897b05c37f15e50044182171ef3d8f2f89822"
+    "goal_sha256": "e6d06a39793db2400b0edef01f5607009bab5a6ddf03f689dd9995449cd0dcf0"
   }
 }
