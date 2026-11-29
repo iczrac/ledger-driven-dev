@@ -72,19 +72,37 @@
   足跡是草稿不是事实源，过期即弃，另写本份。
 
 ## 开放问题与阻塞
-- **判据 c1 需用户重新点头**：本轮修了 c1（`METHOD.GOV.ONTO.22` → `METHOD.GOV.GATE.22`）。
+- **判据 c1 已重新点头**：本轮修了 c1（`METHOD.GOV.ONTO.22` → `METHOD.GOV.GATE.22`）。
   原因：`ONTO.22`（本体对账探针）**并不存在**——那是留给本体对账探针的编号，
-  探针至今未实现（工程师两轮 socket 断连）。指向空能力码的判据永远算出 `level=None`，
-  属「目标写了但指向空」的误导。改成已真实登记的 `GATE.22` 后判据可复算：
-  修正前 `level=None`（算不出真值）→ 修正后 `level=3 delta=3`（met=true）。
-  **代价**：改判据使 goal_sha256 变化 → 原确认失锁 → 需用户重新点头（`intent_confirm.py`）。
-  目标描述与 c2/c3 一字未动，只换了 c1 的指向。
-- **三件工程未完成**（本体对账探针 / 模块图样板行 / 待办落工作项）：均因框架
-  socket `ECONNREFUSED` 两轮失败，非代码问题。主理人已接手串行执行。
-- **本地领先远端 37 个 commit**，SSH 推送被系统硬拒，需人在自己终端执行。
+  探针至今未实现。指向空能力码的判据永远算出 `level=None`，属「目标写了但指向空」的误导。
+  改成已真实登记的 `GATE.22` 后判据可复算：修正前 `level=None` → 修正后 `level=3 delta=3`（met=true）。
+  改判据使 goal_sha256 变化 → 原确认按设计失锁 → **用户已批准执行并重新点头**
+  （commit `518719b`，复述摘要 `260cd05c…` 一字未变，目标摘要更新为 `e6d06a39…`）。
+- **三件工程未完成**（本体对账探针 / 模块图样板行 / 待办落工作项）：并行派工中，
+  路径互不重叠（探针改 check.sh + registry；样板改 blueprint/；工作项改 agent_gateway）。
+- **本地领先远端 39 个 commit**，SSH 推送被系统硬拒，需人在自己终端执行。
+
+## 大厦层（跨项目组合）的现状勘察
+
+用户最初的比喻是「厨房 → 房间 → 房子 → 大厦」。前三层已做，**大厦层至今为空**。
+本轮实测（2026-11-29）：
+
+- 两个仓各自是**独立项目**，互不引用：
+  - `ledger-driven-dev` → `capability_model.projects = ["METHOD"]`
+  - `julia-dev-squad` → `capability_model.projects = ["JULIA"]`（31 能力点，**全部 L3**）
+- `ledger-driven-dev` 账本的 `architecture.projects` 只有一条（METHOD 自己），
+  其 `modules` / `data_flow` / `controls` **全是空数组**
+- 系统看板 `governance/ledger-driven-dev.html` 里 `METHOD` 出现 2152 次、
+  `JULIA` 只出现 **2 次** —— 大厦层基本不存在
+
+**但大厦层不是从零开始**：`scripts/build_system_board.py` 已有跨仓聚合机制
+（`load_ledgers(system_root)` 扫系统根目录下所有子仓账本、`compat_projection`
+做版本兼容投影、`project_roles` 读各仓角色）。**聚合的「料」已备好，缺的是把它画成图**，
+以及跨仓的依赖/影响关系建模。这一条列为大厦层的起点，不是重做。
 
 ## 恢复点与下一步
-1. 用户重新点头（`intent_confirm.py --approved-by iczrac`），锁住修正后的判据
-2. 串行完成三件工程；`governance/registry.json` 的 `METHOD.GOV.ONTO.22`（本体对账探针）
-   与 `METHOD.GOV.WORKITEM.23`（待办落工作项）在各自实现落地时登记
-3. 跑全量门禁（唯一提交依据），再交人推送
+1. 三件工程完成后统一收口 `governance/registry.json`（`ONTO.22` / `WORKITEM.23`）
+   与 `tests/MODULES.json`，跑全量门禁（唯一提交依据）
+2. 下一轮排「大厦层」：基于 `build_system_board.py` 已有的跨仓聚合，
+   补跨仓依赖关系与大厦图（对应 7 行里的哪一行待定）
+3. 交人推送
