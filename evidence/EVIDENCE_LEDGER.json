@@ -4,7 +4,7 @@
   "built_from": {
     "ledger": "governance/DECISION_LEDGER.json",
     "report": "governance/test_report.json",
-    "source_digest": "bfae5399be23c624"
+    "source_digest": "bdf9b2439e33c258"
   },
   "sources": {
     "scripts/ledger_feedback.py": {
@@ -22,21 +22,21 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md": {
-      "sha256": "c0741b17ffd1b06bcef72004e1a32c42be298e4646da661886c31a240c0e6c14",
+      "sha256": "141e9b599c3e9e8674fc0306d1fa41768f932b09d264497ad6ab793f4966f7a2",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "governance/DECISION_LEDGER.json": {
-      "sha256": "cc5fd35f32cecf4a376532f13e669753deddf83411f647536266bc95be8c2fa3",
+      "sha256": "8254bfb2a6f77ba152e25d97dc71b692e66f211517c6d52613694532b9cc64b3",
       "exists": true,
       "tracked": true,
       "report_bound": false,
       "record_source_digest": null
     },
     "governance/ledger-driven-dev.html": {
-      "sha256": "5d88b6faa4fbdefcf04dadd9129c41cd57d640ad44af2a722c656568b5272ba2",
+      "sha256": "bfc7a3546e8b6cc46a57b20f0ae9c562e927512dd90856b827cc42988d0722c6",
       "exists": true,
       "tracked": true,
       "report_bound": false,
@@ -57,11 +57,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md": {
-      "sha256": "bb96659b9dee5d7097522b40a94c611787403ba34159439cad1f4a62f771e5b9",
+      "sha256": "31b77543a182d08598f58111f7ad023af68a1f00fda537b42faa862c5baa5564",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/work_panel.py": {
       "sha256": "11477ea37d6c63f89aff299cba57319004f3be5c369714a4ccadf95e2cc1b407",
@@ -78,14 +78,14 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md": {
-      "sha256": "2c33314c92dce3ad1e080ff023cb6148441b1aef520e89ba6443973ee4f582f9",
+      "sha256": "3e0b8e931b5ed047d06b898b25f2f097df427f950da77832262f30ab2e5cde85",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/file_layout.py": {
-      "sha256": "ecb82e2fe4529301519817428547c173776267a928437fde31536099b8f4f154",
+      "sha256": "d6ce569585bec7b01568facbd8f616a45775b32cbe8f69ae5ca25ac1c1b2bde6",
       "exists": true,
       "tracked": true,
       "report_bound": false,
@@ -99,11 +99,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md": {
-      "sha256": "c1976a0cf0de86706e88ccaeb84e9295537aa76ad773b7cdf78940e553e40cfb",
+      "sha256": "5142c74e23e5145dedcf82dbeffad7f14fd4bf36bc0cad80a550410aaddc3f29",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/method_assets.py": {
       "sha256": "24d9216b79adf78d4b452b3fbdf132bff1c6db24c9b0b52db62df7e9badfd800",
@@ -120,11 +120,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md": {
-      "sha256": "a45a8361cd1487f5a1e71a24fb8048e1b0843104779dd764070f38edbad1a702",
+      "sha256": "1643a075af432a348050f4ad2d1f6b141a4ef7dd949d3420b03bf0d46b4464b1",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/test_modules.py": {
       "sha256": "219b8755418d04d1b5781df24491e2c80f59bcf764d1daf6a849d61cddbf2a87",
@@ -141,11 +141,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md": {
-      "sha256": "3a903baee94a5a4223655016ac168dc52d64e46180c62be561a21e2071a5dff1",
+      "sha256": "dfd376f23c971f839f2933a1e63ff7703378b8f42a12509a180a428895838252",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "templates/binding_advisory.py": {
       "sha256": "e5368433f594854857fff87002430ee692401ec4b7125168b7699cb00f1dde0b",
@@ -162,11 +162,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md": {
-      "sha256": "c885164c897b3ef1c0a124ac9103b545d532d3ccf46baa9e515dc6b31111d65e",
+      "sha256": "3eeb003656e5993930d2bb8dc13f81c62866f0a5874af467d19085a7ef9d575d",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/intent_restate.py": {
       "sha256": "09a0c847f112cb9c1de1309642ae5f32550cdcf7c0890ed6108cdfeed906809c",
@@ -183,11 +183,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md": {
-      "sha256": "3832ab5a1fd6f6b12d63307cac7c696693607de97acdc57e34254985a5633cb0",
+      "sha256": "c6fa66e4f6b3407c3fb82308fc73a2b60033fb7301768af85d53e8ded5684817",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/expert_run.py": {
       "sha256": "a6911681dfdfcc427e7076707b78a4b482d0c10108cadd41ac258036b9521062",
@@ -204,11 +204,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md": {
-      "sha256": "7ec0ec1839077bd5082eb1e55ef727755cb42ef6906347891e3f3d0aababd497",
+      "sha256": "c2bd71bb84d9c82399395a0d931fe2f07c32dfde393e46254cafdc1274a70204",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/provenance_view.py": {
       "sha256": "347458195670deada0b6c9ccb098ca093e950e0d248bdb1bb2849ad547a9799f",
@@ -225,11 +225,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md": {
-      "sha256": "cb8c8c256706c4f374571888ab7734a7fa7565115994a9b6524a6d6205351cc4",
+      "sha256": "581f82703b433ad8dd8cbdc98f768f8a16b52b88720f0a72b5c8bf45b816c5cf",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/board_contract.py": {
       "sha256": "51c44ccc41e150dc758dedf6fcb315ffad6e36bc618edcbae11ba3c68941ad9f",
@@ -253,25 +253,25 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md": {
-      "sha256": "26ccad0f45c550d9b1ad7f3da2dc4a694852de38c05878254c6f45e6cbeda407",
+      "sha256": "e3111e1183f7b77f6b427358871c254029706f4078e79b4bbb6d0ec4a39e8b3e",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md": {
-      "sha256": "0420a4366aa40d3b6ca1438ffeeb423612cf052480ec3e232fe844c5f8989bc4",
+      "sha256": "fe5dc63c63d6cc9f7ccc3ef18b39f4d95b97a100b0bd2967a3e26dd82aca1264",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md": {
-      "sha256": "eb5094c2a6e88ad6530ba8392cbae1687cb26f22c657bf5432d182d8334850c9",
+      "sha256": "3c2e43a466a1f6aceb86601983035a88cf5068033079ce6034e63ef79ec71541",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/ontology.py": {
       "sha256": "8c9a4579fb67318e126d0373be5091b2ee7290636da05e142b9d724e65d7efce",
@@ -295,11 +295,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md": {
-      "sha256": "d3b1c666238b5654d71968fe3521cfb4f7f8174c93a24d779aa99c81fb42589c",
+      "sha256": "57aa3a35d96399ed578d421f8bcb46ca1f477453526fcbcf5465eb83b1f9a65a",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "tests/core/test_verify.py": {
       "sha256": "4cd7bd533bce0dcb16f6bee5e13eb40a9d917dbf227cddce9b0c3425efcf64eb",
@@ -309,11 +309,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md": {
-      "sha256": "3dc33649ea7fcf97bf9587232b9faf8a92dbf7ac87edd5234d55e285816783c7",
+      "sha256": "9c274ac55b5fb000578d5f86e128cf9d46753bc65c23dc9f4c65483e0f6f1959",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/runtime_signals.py": {
       "sha256": "9cb078377d95b448a5e08406b300fa5dad472c2dd5a7f86c86797fd3a9c0ff3c",
@@ -330,14 +330,14 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md": {
-      "sha256": "63900239c79448e685ca871b853087dbe38885b30f1e2f438406052c808257c6",
+      "sha256": "81ed8fa56f7f4de67013268b347bc2aec9bcf1dd752af6c29ed76ac6f39a9255",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "planner/cli.py": {
-      "sha256": "bf60dc30c695a0cb3da9d50ad489e511a9eb13214367ddf82dca259d02eb41c6",
+      "sha256": "0c7886e13cdeea01c712b710df66a5e1d92ffba9efb539e0a5b969e793560fdf",
       "exists": true,
       "tracked": true,
       "report_bound": false,
@@ -365,14 +365,14 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md": {
-      "sha256": "0e1d610550fcd470d8069dc7a9d471c52fd3f0d5762790e1aa43fd9e5ccc2bba",
+      "sha256": "0324bd20e451301baba7e5fd8a8fee1ff37e6f2bb9b295dc1784d5c2443a8ccf",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "blueprint/cli.py": {
-      "sha256": "1c22a7e8608937eb78624e40b259072b406fddd4b2a40e6de625db11563da15b",
+      "sha256": "1c453bef2e90e533960055829c4c55faba7cf5a8521df741445148c6aeae2a0d",
       "exists": true,
       "tracked": true,
       "report_bound": false,
@@ -407,11 +407,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md": {
-      "sha256": "b230ad7b4fd5c3fcadd994a4fb4ef3072b255fa2895f498f3262ba4b59501ae5",
+      "sha256": "3e9c1e02960097462387da5ebba5e1e5b1d8a90909d541111a22058bb80621ee",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "evidence/cli.py": {
       "sha256": "042c86d05cb76a14ae012f5749d33335feba1251c1ac67baafac0a86fa02c827",
@@ -435,11 +435,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md": {
-      "sha256": "450340c1967cf30aadf5ec25d441283eb17f0a535476d0d38fa22d8afa4e855c",
+      "sha256": "31886d2aa3cbb9ec88b9fc26181a42b49133cd86394a9e2227061c945d17547d",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "scripts/rebuild_all.py": {
       "sha256": "37c320171142d6af3a0fbadedd63171a8891e48968b7df002bfc6427548ec458",
@@ -463,11 +463,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md": {
-      "sha256": "ed391e1428f297dd257941dabc56ca87fbada84ae02130009eafe99c89c2dd10",
+      "sha256": "7b265aabac71d2cfc27f1c419d4f2551fcc65fd05c202167f7c76da8ec92be20",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "bfae5399be23c624"
+      "record_source_digest": "bdf9b2439e33c258"
     },
     "blueprint/gate.py": {
       "sha256": "f892aade9ed879cf504f9414b9f45902cc91b7ad15a63c97ec0f312cd84be6a1",
@@ -496,13 +496,20 @@
       "tracked": true,
       "report_bound": true,
       "record_source_digest": null
+    },
+    "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md": {
+      "sha256": "bfcfaae489250354e4340cc54c953450beed1ecb52342f4955afae8139b4bb04",
+      "exists": true,
+      "tracked": true,
+      "report_bound": false,
+      "record_source_digest": "bdf9b2439e33c258"
     }
   },
   "capabilities": {
     "METHOD.GOV.FEEDBACK.01": {
       "name": "反向回流观察通道",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/ledger_feedback.py",
@@ -546,7 +553,7 @@
     "METHOD.GOV.UPGRADE.02": {
       "name": "升级与迁移引擎",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/upgrade.py",
@@ -590,7 +597,7 @@
     "METHOD.GOV.PANEL.03": {
       "name": "节点工作台",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/work_panel.py",
@@ -634,7 +641,7 @@
     "METHOD.GOV.LAYOUT.04": {
       "name": "文件布局契约",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/file_layout.py",
@@ -678,7 +685,7 @@
     "METHOD.GOV.ASSETS.05": {
       "name": "方法资产清单",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/method_assets.py",
@@ -722,7 +729,7 @@
     "METHOD.GOV.TESTMAP.06": {
       "name": "测试架构映射",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/test_modules.py",
@@ -810,7 +817,7 @@
     "METHOD.GOV.RESTATE.08": {
       "name": "复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/intent_restate.py",
@@ -854,7 +861,7 @@
     "METHOD.GOV.ORCH.09": {
       "name": "专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/expert_run.py",
@@ -898,7 +905,7 @@
     "METHOD.GOV.ANNOT.10": {
       "name": "来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/provenance_view.py",
@@ -942,7 +949,7 @@
     "METHOD.GOV.BOARD.11": {
       "name": "看板体验契约（v2.8.0）：语义结构 + 当前状态可见 + 搜索/跳转可达 + 响应式",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/board_contract.py",
@@ -993,7 +1000,7 @@
     "METHOD.GOV.VISUAL.12": {
       "name": "架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/board_contract.py",
@@ -1044,7 +1051,7 @@
     "METHOD.GOV.WORKBENCH.13": {
       "name": "工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/board_contract.py",
@@ -1153,7 +1160,7 @@
     "METHOD.GOV.D3.15": {
       "name": "本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/file_layout.py",
@@ -1239,7 +1246,7 @@
     "METHOD.GOV.RUNTIME.16": {
       "name": "运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/runtime_signals.py",
@@ -1298,7 +1305,7 @@
     "METHOD.GOV.PLAN.18": {
       "name": "规划入口（一句人话 → 执行清单）",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "planner/cli.py",
@@ -1356,7 +1363,7 @@
     "METHOD.GOV.BLUEPRINT.19": {
       "name": "架构图纸引擎（四层图 / 影响传导 / 解析模板）",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "blueprint/cli.py",
@@ -1421,7 +1428,7 @@
     "METHOD.GOV.EVIDENCE.20": {
       "name": "证据账本（原始依据层 / 过期检测）",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "evidence/cli.py",
@@ -1472,7 +1479,7 @@
     "METHOD.GOV.REBUILD.21": {
       "name": "全链重算入口（改动 → 一致产物）",
       "level": 5,
-      "tier": "declared",
+      "tier": "verified",
       "evidence": [
         {
           "path": "scripts/rebuild_all.py",
@@ -1522,8 +1529,8 @@
     },
     "METHOD.GOV.GATE.22": {
       "name": "确认门（画图纸前人必须点头）",
-      "level": 3,
-      "tier": "declared",
+      "level": 5,
+      "tier": "verified",
       "evidence": [
         {
           "path": "blueprint/cli.py",
@@ -1559,6 +1566,27 @@
           "kind": "unit_test",
           "fresh": true,
           "state": "bound_match"
+        },
+        {
+          "path": "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+          "sha256": null,
+          "kind": "test_record",
+          "fresh": true,
+          "state": "path_only"
+        },
+        {
+          "path": "governance/DECISION_LEDGER.json",
+          "sha256": null,
+          "kind": "doc",
+          "fresh": true,
+          "state": "path_only"
+        },
+        {
+          "path": "governance/ledger-driven-dev.html",
+          "sha256": null,
+          "kind": "doc",
+          "fresh": true,
+          "state": "path_only"
         }
       ],
       "evidence_fresh": true,
@@ -1567,7 +1595,7 @@
   },
   "summary": {
     "capabilities": 22,
-    "sources": 70,
+    "sources": 71,
     "stale": 0,
     "missing": 0
   }
