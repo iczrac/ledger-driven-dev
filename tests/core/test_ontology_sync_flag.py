@@ -48,7 +48,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ONTO_SCRIPT = ROOT / "scripts" / "ontology.py"
 
-# build() 的权威源：ontology.py 只读这 7 个文件来抽 TBox。
+# build() 的权威源：ontology.py 只读这 8 个文件来抽 TBox。
+# 必须与 scripts/ontology.py 的 SOURCE_FILES 保持同名单——
+# 但不 import 它（避免把整条 import 链拉起来）；漏一个 → build() ValueError。
 # 临时目录里必须原样复制，否则 build() 抽不出取值域（ValueError）。
 SOURCE_FILES = (
     "docs/STANDARD.md",
@@ -58,7 +60,35 @@ SOURCE_FILES = (
     "scripts/agent_gateway.py",
     "templates/build_capability_model.py",
     "templates/verify_ledger.py",
+    "blueprint/graph.py",
 )
+
+# 夹具自检：临时仓的来源名单必须与权威源 SOURCE_FILES 逐字一致。
+# 用 AST 抽而不 import——名单是纯文本事实（2026-11-29 收编 System/Component/
+# depends 时漏抄 blueprint/graph.py，6 例全红才暴露名单会被悄悄改）。
+import ast as _ast  # noqa: E402
+
+
+def _authority_source_files() -> tuple:
+    tree = _ast.parse(ONTO_SCRIPT.read_text(encoding="utf-8"))
+    for node in tree.body:
+        name = None
+        value = None
+        if isinstance(node, _ast.Assign) and len(node.targets) == 1 \
+                and isinstance(node.targets[0], _ast.Name):
+            name, value = node.targets[0].id, node.value
+        elif isinstance(node, _ast.AnnAssign) and isinstance(node.target, _ast.Name) \
+                and node.value is not None:
+            name, value = node.target.id, node.value
+        if name == "SOURCE_FILES" and value is not None:
+            pairs = _ast.literal_eval(value)
+            return tuple(rel for rel, _role in pairs)
+    raise AssertionError("scripts/ontology.py 里找不到 SOURCE_FILES 常量")
+
+
+assert SOURCE_FILES == _authority_source_files(), (
+    "夹具的 SOURCE_FILES 与 scripts/ontology.py 的权威名单不一致："
+    f"夹具={SOURCE_FILES} 权威={_authority_source_files()}")
 
 # 那条「恰好含子串 "ONTOLOGY." 但与派生毫无关系」的真实错误原文。
 # 它是本缺陷的**证物**：只要判据还在用子串匹配，它就会把 generated_synced

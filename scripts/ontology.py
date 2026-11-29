@@ -71,6 +71,7 @@ SOURCE_FILES = (
     ("scripts/agent_gateway.py", "value_domains"),
     ("templates/build_capability_model.py", "value_domains"),
     ("templates/verify_ledger.py", "axioms"),
+    ("blueprint/graph.py", "entity_types"),
 )
 
 BOUNDED_CONTEXTS = (
@@ -110,6 +111,10 @@ ENTITY_TYPES = (
     {"id": "Project", "bc": "BC-DOMAIN", "source": "capability_model.projects[]"},
     {"id": "Module", "bc": "BC-DOMAIN", "source": "capability_model.projects[].modules[]"},
     {"id": "Capability", "bc": "BC-DOMAIN", "source": "registry.modules[].caps[]"},
+    {"id": "System", "bc": "BC-DOMAIN",
+     "source": "blueprint graph 根节点（blueprint/graph.py build_from_source 的 _SYSTEM_ID，整个被治理仓库）"},
+    {"id": "Component", "bc": "BC-DOMAIN",
+     "source": "blueprint graph nodes[type=component]（源文件扫描产物，blueprint/graph.py NODE_TYPES）"},
     {"id": "Decision", "bc": "BC-FACT", "source": "entries[]"},
     {"id": "Rationale", "bc": "BC-FACT", "source": "entries[].rationale"},
     {"id": "Evidence", "bc": "BC-VERIFY", "source": "entries[].evidence[] / test_results"},
@@ -137,6 +142,9 @@ LEDGER_TOP_FIELDS = (
 RELATIONS = (
     {"id": "contains", "domain": "Project", "range": "Module", "cardinality": "1..N",
      "derivation": "capability_model.projects[].modules[]", "source_ref": "templates/build_capability_model.py"},
+    {"id": "depends", "domain": "Component", "range": "Component", "cardinality": "0..N",
+     "derivation": "blueprint graph edges[kind=depends]（ast_import / regex 依赖抽取，blueprint/graph.py EDGE_KINDS）",
+     "source_ref": "blueprint/graph.py"},
     {"id": "supersedes", "domain": "Decision", "range": "Decision", "cardinality": "0..1",
      "derivation": "entries[].supersedes", "source_ref": "templates/verify_ledger.py#supersede_chain_consistent"},
     {"id": "verifiedBy", "domain": "Capability", "range": "Evidence", "cardinality": "0..N",

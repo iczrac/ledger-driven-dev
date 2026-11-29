@@ -37,6 +37,11 @@
       "path": "templates/verify_ledger.py",
       "role": "axioms",
       "sha256": "4a835da531f96df06ba42bb33c98e07a3dc3db9ba2eaab0d5f3b5b71d5d0f1be"
+    },
+    {
+      "path": "blueprint/graph.py",
+      "role": "entity_types",
+      "sha256": "cf351f2c91664bc45b501b5add6dc5e6816cc0a038e5bd9d212e55c3d7f86e23"
     }
   ],
   "bounded_contexts": [
@@ -92,6 +97,16 @@
       "id": "Capability",
       "bc": "BC-DOMAIN",
       "source": "registry.modules[].caps[]"
+    },
+    {
+      "id": "System",
+      "bc": "BC-DOMAIN",
+      "source": "blueprint graph 根节点（blueprint/graph.py build_from_source 的 _SYSTEM_ID，整个被治理仓库）"
+    },
+    {
+      "id": "Component",
+      "bc": "BC-DOMAIN",
+      "source": "blueprint graph nodes[type=component]（源文件扫描产物，blueprint/graph.py NODE_TYPES）"
     },
     {
       "id": "Decision",
@@ -657,6 +672,14 @@
       "source_ref": "templates/build_capability_model.py"
     },
     {
+      "id": "depends",
+      "domain": "Component",
+      "range": "Component",
+      "cardinality": "0..N",
+      "derivation": "blueprint graph edges[kind=depends]（ast_import / regex 依赖抽取，blueprint/graph.py EDGE_KINDS）",
+      "source_ref": "blueprint/graph.py"
+    },
+    {
       "id": "supersedes",
       "domain": "Decision",
       "range": "Decision",
@@ -779,13 +802,13 @@
   "drift": [],
   "summary": {
     "bounded_contexts": 6,
-    "entity_types": 16,
+    "entity_types": 18,
     "value_domains": 18,
-    "relations": 7,
+    "relations": 8,
     "axioms": 39,
-    "source_files": 7,
+    "source_files": 8,
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "2be66f74da179b95bf501959c1abdb306342124c407df4dd278ea19ebb6b5f65"
+  "ontology_digest": "8b23de79b1f55589cb8835caa86ad4bb245529e913261550766f04f6c8a9feda"
 }

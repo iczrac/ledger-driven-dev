@@ -454,6 +454,29 @@ def apply(target: Path, approved_by: str, *,
     if p["blocks"]:
         raise ValueError("升级被前置条件阻止：" + "；".join(b["id"] for b in p["blocks"]))
     if p["noop"]:
+        # 本体摘要重绑定：账本 governance_meta.ontology_digest 由本函数（M5 路径）
+        # 写入，但 plan.noop=true 时（只改本体权威源、无需迁移）结构上永远走不到
+        # 写盘分支——rebuild_all S1 的 ledger_digest_match 判据随之**永久判红**
+        # （假漂移，与 S2 注释里 full_digest 同类）。修法：noop 时若摘要漂移，
+        # 仍做一次最小重绑定（先备份 + append-only 日志），只碰这一个字段。
+        gov = target / "governance"
+        ledger = load_ledger(gov)
+        meta = ledger.get("governance_meta")
+        want = expected_digest(source_root)
+        if isinstance(meta, dict) and meta and meta.get("ontology_digest") != want:
+            raw = (gov / "DECISION_LEDGER.json").read_bytes()
+            bid = _snapshot(target, raw, p)
+            meta["ontology_digest"] = want
+            log = meta.setdefault("upgrade_log", [])
+            log.append({"seq": len(log) + 1, "at": _now(),
+                        "action": "rebind-ontology",
+                        "approved_by": approved_by, "backup": bid,
+                        "ontology_digest": want[:16],
+                        "note": "noop 重绑定：本体权威源已变、无需迁移，只碰 ontology_digest"})
+            write_ledger(gov, ledger)
+            return {"schema": SCHEMA_APPLY, "noop": True, "backup": bid,
+                    "ontology_rebound": True, "approved_by": approved_by,
+                    "message": "本体摘要已重绑定（无需迁移）；继续 post_upgrade 复验"}
         return {"schema": SCHEMA_APPLY, "noop": True,
                 "message": f"已是 v{METHOD_VERSION} 且工具/资产/骨架一致，无需写入"}
 

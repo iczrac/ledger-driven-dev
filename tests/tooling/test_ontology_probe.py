@@ -193,9 +193,9 @@ class CliTest(unittest.TestCase):
 
 
 class RealRepoSmokeTest(unittest.TestCase):
-    """真实仓对账：探针必须如实暴露已知缺口（system / component / depends）。"""
+    """真实仓对账：收编后图纸词汇应全部被本体承认（2026-11-29 人拍板收编）。"""
 
-    def test_real_repo_gap_is_reported(self):
+    def test_real_repo_vocabulary_all_declared(self):
         g = _ROOT / "docs" / "generated" / "ONTOLOGY.json"
         if not g.is_file():          # 派生文件不在就跳过（CI 环境兜底）
             self.skipTest("docs/generated/ONTOLOGY.json 不存在")
@@ -210,13 +210,12 @@ class RealRepoSmokeTest(unittest.TestCase):
                 capture_output=True, text=True, cwd=str(_ROOT))
             self.assertEqual(r.returncode, 0, r.stderr)
             data = json.loads(r.stdout)
-            self.assertFalse(data["ok"])   # 现状就是红：图纸词汇本体没全定义
-            self.assertEqual(set(data["undeclared_node_types"]),
-                             {"system", "component"})
-            self.assertEqual(data["undeclared_relations"], ["depends"])
-            # 16 个实体里只有 3 个画得出来——用户的原始发现必须被数字证实
-            self.assertEqual(data["counts"]["ontology_entity_types"], 16)
-            self.assertEqual(data["summary"]["drawable_entities"], 2)
+            self.assertTrue(data["ok"])     # 三个黑户已收编：system/component/depends
+            self.assertEqual(data["undeclared_node_types"], [])
+            self.assertEqual(data["undeclared_relations"], [])
+            self.assertEqual(data["counts"]["ontology_entity_types"], 18)
+            self.assertEqual(data["counts"]["ontology_relations"], 8)
+            self.assertEqual(data["summary"]["drawable_entities"], 4)
         finally:
             graph_p.unlink(missing_ok=True)
 

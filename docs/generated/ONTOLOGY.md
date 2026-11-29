@@ -1,6 +1,6 @@
 # 本体投影（generated，只读）
 
-schema `ledger-ontology/1` · digest `2be66f74da179b95bf501959c1abdb306342124c407df4dd278ea19ebb6b5f65`
+schema `ledger-ontology/1` · digest `8b23de79b1f55589cb8835caa86ad4bb245529e913261550766f04f6c8a9feda`
 
 由 `python3 scripts/ontology.py build --apply --approved-by <人>` 从事实源渲染。
 **不是人工文档，也不是第二事实源**：删掉本文件后 build 可逐字节复原。
@@ -62,6 +62,8 @@ schema `ledger-ontology/1` · digest `2be66f74da179b95bf501959c1abdb306342124c40
 | Project | BC-DOMAIN | `capability_model.projects[]` |
 | Module | BC-DOMAIN | `capability_model.projects[].modules[]` |
 | Capability | BC-DOMAIN | `registry.modules[].caps[]` |
+| System | BC-DOMAIN | `blueprint graph 根节点（blueprint/graph.py build_from_source 的 _SYSTEM_ID，整个被治理仓库）` |
+| Component | BC-DOMAIN | `blueprint graph nodes[type=component]（源文件扫描产物，blueprint/graph.py NODE_TYPES）` |
 | Decision | BC-FACT | `entries[]` |
 | Rationale | BC-FACT | `entries[].rationale` |
 | Evidence | BC-VERIFY | `entries[].evidence[] / test_results` |
@@ -81,6 +83,7 @@ schema `ledger-ontology/1` · digest `2be66f74da179b95bf501959c1abdb306342124c40
 | 谓词 | domain → range | 基数 | 派生 |
 |---|---|---|---|
 | `contains` | Project → Module | 1..N | `capability_model.projects[].modules[]` |
+| `depends` | Component → Component | 0..N | `blueprint graph edges[kind=depends]（ast_import / regex 依赖抽取，blueprint/graph.py EDGE_KINDS）` |
 | `supersedes` | Decision → Decision | 0..1 | `entries[].supersedes` |
 | `verifiedBy` | Capability → Evidence | 0..N | `test_results / evidence_binding` |
 | `decides` | Decision → Capability | 0..N | `capability_model decision refs` |
@@ -115,5 +118,6 @@ schema `ledger-ontology/1` · digest `2be66f74da179b95bf501959c1abdb306342124c40
 | `scripts/agent_gateway.py` | value_domains | `c8239850e54bdef8…` |
 | `templates/build_capability_model.py` | value_domains | `203d081119a0193a…` |
 | `templates/verify_ledger.py` | axioms | `4a835da531f96df0…` |
+| `blueprint/graph.py` | entity_types | `cf351f2c91664bc4…` |
 
 漂移条目：0
