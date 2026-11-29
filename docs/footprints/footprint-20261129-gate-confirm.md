@@ -80,8 +80,12 @@
   （commit `518719b`，复述摘要 `260cd05c…` 一字未变，目标摘要更新为 `e6d06a39…`）。
 - **三件工程未完成**（本体对账探针 / 模块图样板行 / 待办落工作项）：并行派工中，
   路径互不重叠（探针改 check.sh + registry；样板改 blueprint/；工作项改 agent_gateway）。
-- **推送已解决**：此前 SSH 被沙箱硬拒；本轮放行后 `git push origin main` 直接成功，
-  41 个 commit 已上远端（`4a17a99..eb60637`），本地与 origin/main 已完全同步。
+- **推送部分成功，剩余需人处理**：本轮首次 `git push origin main` 成功推上 41 个 commit
+  （`4a17a99..eb60637`），本地与 origin/main 一度完全同步。但**随后的第二次推送被拒**——
+  原因是 SSH 主机密钥 `github.com (20.6.7.17)` 未登记在本机 known_hosts，
+  需交互确认；而读 `~/.ssh/` 下的密钥与 known_hosts 被权限策略拒绝。
+  → 后续推送需人在自己终端跑一次（确认主机密钥后即恢复）：
+  `ssh -T git@github.com` 然后 `git push origin main`
 
 ## 大厦层（跨项目组合）的现状勘察
 
@@ -106,4 +110,4 @@
    与 `tests/MODULES.json`，跑全量门禁（唯一提交依据）
 2. 下一轮排「大厦层」：基于 `build_system_board.py` 已有的跨仓聚合，
    补跨仓依赖关系与大厦图（对应 7 行里的哪一行待定）
-3. 后续 commit 照常推送（推送通道已恢复）
+3. 后续 commit 照常推送（首次推送已成功；后续推送需人在自己终端确认一次 SSH 主机密钥）
