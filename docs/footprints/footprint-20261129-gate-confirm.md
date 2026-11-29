@@ -71,6 +71,22 @@
   门禁全绿——留着会让人以为还有活没干；final-qa 那份恢复点写 `HEAD=f98463d`，实际已过 4 个 commit。
   足跡是草稿不是事实源，过期即弃，另写本份。
 
+## 确认门的边界验证（实证，不只是设计意图）
+
+怕确认门误伤自动流程，实测确认：**不会**。
+
+- `scripts/rebuild_docs.py` 的 `_import_blueprint()`（第 256 行）**在进程内直接 import
+  `blueprint.graph.build_from_source` / `blueprint.render.render_map` / `blueprint.template.template_for`**，
+  **不经过 CLI 子命令** → 确认门挂在 CLI 上，管不到它 → 自动产证与派生链不受影响
+- 反过来，**人手动出图走 CLI**（`render` / `map` / `focus` / `diff`）→ 必须先过门
+- 换句话说：门管的是「人决定的出图动作」，不是「机器的派生重算」。这正是设计意图，现已有实证
+
+**影响传导能力实测**（直接支撑用户「避免改错」的目标）：
+- 图规模：187 节点 / 414 边（162 组件 + 24 模块 + 1 系统；228 depends + 186 contains）
+- `component:tests/_base.py` 被 **58 个**依赖 → 改测试基类是最高风险点
+- 跑 `blueprint.cli impact --node component:tests/_base.py` → 精确列出全部受影响测试文件，
+  每条带传导路径（如 `_base.py →[被依赖] test_bootstrap.py`），schema `blueprint-impact/1`
+
 ## 开放问题与阻塞
 - **判据 c1 已重新点头**：本轮修了 c1（`METHOD.GOV.ONTO.22` → `METHOD.GOV.GATE.22`）。
   原因：`ONTO.22`（本体对账探针）**并不存在**——那是留给本体对账探针的编号，
