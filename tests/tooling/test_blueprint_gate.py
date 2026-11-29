@@ -241,6 +241,54 @@ class GateCliTest(unittest.TestCase):
             self.assertEqual(proc.returncode, EXIT_BLOCKED, proc.stderr)
 
 
+class GateSecurityBoundaryTest(unittest.TestCase):
+    """安全边界的诚实记录：确认门是什么，不是什么。
+
+    本项目的纪律是「不许撒谎」。确认门若被误以为是防篡改机制，那就是
+    一种撒谎。所以这里把「挡得住」与「挡不住」都写成断言——挡不住的那条
+    将来若改成真签名机制，本测试会失败并提醒更新文档。
+    """
+
+    def test_cannot_detect_self_signed_forgery(self):
+        """**已知边界**：能写 intent.json 的人可自造「已确认」并重算摘要。
+
+        本门挡的是意外漂移与流程未走完，不是恶意篡改。问责载体是 git 历史。
+        若将来引入真签名机制，此测试应失败——那正是我们要的信号。
+        """
+        from blueprint.render_intent import goal_sha256, restatement_sha256
+
+        intent = _confirmed_intent()
+        intent["restatement"] = "偷偷改掉的目标"
+        intent["confirmation"] = {
+            "approved_by": "not-really-a-human",
+            "at": "2026-01-01T00:00:00Z",
+            "restatement_sha256": restatement_sha256(intent),
+            "goal_sha256": goal_sha256(intent),
+        }
+        result = evaluate(intent)
+        # 现状：挡不住，如实记录。
+        self.assertFalse(result["blocked"])
+        self.assertEqual(result["state"], STATE_CONFIRMED)
+
+    def test_blocks_accidental_drift(self):
+        """对照项：意外漂移确实被挡住——这才是本门的实际职责。"""
+        intent = _confirmed_intent()
+        intent["restatement"] = "不小心改了个字"
+        self.assertTrue(evaluate(intent)["blocked"])
+
+    def test_blocks_missing_approver(self):
+        """对照项：批准人缺失时即便摘要正确也挡住。"""
+        intent = _confirmed_intent()
+        intent["confirmation"].pop("approved_by")
+        self.assertTrue(evaluate(intent)["blocked"])
+
+    def test_blocks_tampered_digest(self):
+        """对照项：摘要被篡改（伪造但没重算）时挡住。"""
+        intent = _confirmed_intent()
+        intent["confirmation"]["restatement_sha256"] = "0" * 64
+        self.assertTrue(evaluate(intent)["blocked"])
+
+
 class GateNoRegressionTest(unittest.TestCase):
     """既有行为不许被门禁改坏。"""
 
