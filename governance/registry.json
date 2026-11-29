@@ -177,6 +177,14 @@
           "impl": ["scripts/rebuild_all.py"],
           "tests": ["tests/core/test_rebuild_all_binding.py", "tests/core/test_rebuild_all_stages.py"],
           "test_records": ["docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md"]
+        },
+        {
+          "code": "METHOD.GOV.GATE.22",
+          "name": "确认门（画图纸前人必须点头）",
+          "domain": "GATE",
+          "impl": ["blueprint/gate.py", "blueprint/cli.py", "blueprint/render_intent.py", "scripts/intent_confirm.py"],
+          "tests": ["tests/tooling/test_blueprint_gate.py"],
+          "test_records": ["docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md"]
         }
       ]
     }

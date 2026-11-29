@@ -1,0 +1,87 @@
+# footprint · 2026-11-29 · 确认门接入出图命令 + 本轮意图锁定
+
+## 时间与会话
+2026-11-29 HKT，主理人 Julia 会话（用户在 09:35 说「确认 开工」）。
+任务类型：功能增���（Workflow D）+ 缺陷修复（Workflow E）。
+操作人模式：标准模式。批准人 `iczrac`。
+
+## 目标与契约指针
+- 契约入口：`intent.json`（唯一契约；复述门 verdict=allow）
+- 目标判据（三条，机读）：
+  - c1 `level_progress` → `METHOD.GOV.GATE.22`，baseline 0，value 1，op gte
+  - c2 `method_version` ≥ `2.30.0`
+  - c3 `invariant_all` == true
+- 四张图方向：目标图 / 架构地图 / 证据图 / 工作图（见 intent.json 的 blueprints）
+
+## 现场状态
+- 分支：main。落地 commit（按序）：
+  - `9812c22` feat(gate): 确认门接进出图命令——没点头不许画图
+  - `9b6f184` feat(intent): 记录本轮复述与目标，锁定人点头（intent.json 首次入库）
+  - `e05dcc3` chore(docs): 重生成派生测试模块清单
+  - `626cd87` docs(gate): 写明确认门的安全边界
+- 本文件撰写时 HEAD 尚未包含「GATE.22 登记」与「清理过时产物」两个提交
+- 工作树：无并行工程师的半成品（三位工程师两轮均因框架 socket 断连失败，零落盘）
+
+## 已完成
+
+### ① 锁 A：把用户点头落成机器可查的记录
+- `intent.json` 补 `goal`（3 条机读判据）与 `blueprints`（四张图）
+- `scripts/intent_confirm.py --approved-by iczrac` 写入 confirmation
+  （复述摘要 `260cd05c…`、目标摘要 `833b18e8…`）
+- `intent.json` **入版本库**（此前从未跟踪）——点头留痕只有进 git 才算留痕
+
+### ② 确认门接进出图命令
+- 新增 `blueprint/gate.py`：三态判定（confirmed / stale / unconfirmed），纯只读，
+  复用 `render_intent.confirmation_summary` 作唯一口径
+- `blueprint/cli.py`：render / map / focus / diff 四个出图命令加 `--intent-file`，
+  先过门；阻断退出 2 且**不产出任何文件**；另加 `gate` 子命令
+- 新增 `tests/tooling/test_blueprint_gate.py`：24 例（含 6 条负向探针 + 4 条边界对照）
+
+### ③ 能力点登记
+- `METHOD.GOV.GATE.22`「确认门（画图纸前人必须点头）」登记进 `governance/registry.json`，
+  impl = blueprint/gate.py + blueprint/cli.py + blueprint/render_intent.py + scripts/intent_confirm.py，
+  tests = tests/tooling/test_blueprint_gate.py
+- **为何独立成点而非并入 BLUEPRINT.19**：BLUEPRINT.19 的 impl 只列图纸引擎的 4 个文件，
+  不含 gate.py；tests 只列 test_blueprint_graph.py，不含确认门测试。
+  把 gate.py 挂到 BLUEPRINT.19 会让「图纸引擎 L5·verified」覆盖一个它没测过的文件——
+  那正是证据强度诊断报出的「名不副实」同款问题。
+
+## 验证结论
+- **全量门禁 20/20 全绿**（`bash scripts/check.sh`，5m09s）；快检 19/19 全绿（exit 0）
+- **锁 A 的实际约束力实测**：改 `intent.json` 一个词「闭最小环→闭大环」→
+  复述门退 2、确认门退 2、map 出图被拦且文件未产出；还原后立刻恢复放行
+- **8 条绕过路径全 fail-closed**：损坏 JSON / 根是数组 / 空 intent / 文件不存在 /
+  缺批准人 / 摘要被篡改 / `--check` 不绕过 / 阻断不覆盖既有文件
+
+## 已做决策（一句理由）
+- **确认门用「不提供 intent 则不阻断」**：批量流程（rebuild_docs / rebuild_all）
+  不该被门禁卡住；不提供时 stderr 明确提示「未走确认门」，不静默假装过了。
+- **安全边界写进代码与测试，不当口头约定**：确认凭据是自证哈希、不是密码学签名，
+  有写权限者可自造「已确认」并重算摘要。这是无密钥自证哈希的固有性质，
+  加密签名也不解决（密钥同样在本地）。**它是流程门，不是安全机制**；问责载体是 git 历史。
+  写进 `blueprint/gate.py` 模块文档 + `GateSecurityBoundaryTest`
+  （`test_cannot_detect_self_signed_forgery` 显式断言此边界，将来引入真签名时该测试
+  会失败并提醒更新文档）。
+- **删除根目录的过时图纸副本**：根目录 `architecture-map.html` 显示 23 节点/140 组件/17 能力，
+  权威版 `docs/generated/ARCHITECTURE_MAP.html` 是 25 节点/156 组件/21 能力。
+  同名两份、数字不同，根目录那份比没有更糟。已删，并用 `.gitignore` 规则 + 注释固化
+  「手工出图必须显式指定输出路径」。
+- **删除两份过时足迹**：board-rename 那份写「步骤 6/7 人批准点未执行」，实际早已执行完、
+  门禁全绿——留着会让人以为还有活没干；final-qa 那份恢复点写 `HEAD=f98463d`，实际已过 4 个 commit。
+  足跡是草稿不是事实源，过期即弃，另写本份。
+
+## 开放问题与阻塞
+- **判据 c1 需用户重新点头**：本轮修了 c1（`METHOD.GOV.ONTO.22` → `METHOD.GOV.GATE.22`）。
+  原因：`ONTO.22`（本体对账探针）**并不存在**——那是留给本体对账探针的编号，
+  探针至今未实现（工程师两轮 socket 断连）。指向空能力码的判据永远算出 `level=None`，
+  属「目标写了但指向空」的误导。改成已真实登记的 `GATE.22` 后判据可复算。
+  **代价**：改判据使 goal_sha256 变化 → 原确认失锁 → 需用户重新点头（`intent_confirm.py`）。
+- **三件工程未完成**（本体对账探针 / 模块图样板行 / 待办落工作项）：均因框架
+  socket `ECONNREFUSED` 两轮失败，非代码问题。主理人已接手串行执行。
+- **本地领先远端 37 个 commit**，SSH 推送被系统硬拒，需人在自己终端执行。
+
+## 恢复点与下一步
+1. 用户重新点头（`intent_confirm.py --approved-by iczrac`），锁住修正后的判据
+2. 串行完成三件工程；`governance/registry.json` 的 `METHOD.GOV.ONTO.22`（本体对账探针）
+   与 `METHOD.GOV.WORKITEM.23`（待办落工作项）在各自实现落地时登记
+3. 跑全量门禁（唯一提交依据），再交人推送

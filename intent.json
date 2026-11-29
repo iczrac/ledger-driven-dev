@@ -12,7 +12,7 @@
       {
         "id": "c1",
         "metric": "level_progress",
-        "target": "METHOD.GOV.ONTO.22",
+        "target": "METHOD.GOV.GATE.22",
         "baseline": 0,
         "value": 1,
         "op": "gte"

@@ -20,3 +20,17 @@ venv/
 .workbuddy/
 .ledger-upgrade/
 governance/ASSET_MANIFEST.json
+
+# 手工跑图纸命令落在仓库根目录的临时输出。
+# 这些都是权威产物的副本或可随时重生的中间物，留在根目录会与权威源不一致
+# ——例如根目录的 architecture-map.html 会显示旧的节点/能力计数，而权威版在
+# docs/generated/ARCHITECTURE_MAP.html。数字对不上的同名文件比没有更糟。
+# 需要出图时请显式指定输出路径：
+#   python3 -m blueprint.cli map   --graph <g.json> --out docs/generated/<name>.html
+#   python3 -m blueprint.cli render --graph <g.json> --out docs/generated/<name>.svg
+#   python3 -m blueprint.cli confirm --intent-file intent.json --out <path>.svg
+/architecture-*.svg
+/architecture-*.html
+/architecture-map.html
+/confirmation-*.svg
+

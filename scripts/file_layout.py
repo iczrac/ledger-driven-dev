@@ -94,6 +94,17 @@ ENTRIES: list[dict] = [
          owner="开发者", producer="", write="manual", commit="yes", guard="HINT 文件名匹配",
          purpose="规划文档 <HINT>_PLAN.md / *_ROADMAP.md，是 L1 契约证据之一。",
          note="HINT 必须与 registry 的能力 hints 一致，否则生成器识别不到。", expect=""),
+    # 足跡 = 当前工作现场的草稿（一个任务一份，持续更新，不另开新檔）。
+    # 它不是事实源：可信事实进 ledger，长期知识进 OKF；足跡只引用两者不复制内容。
+    # 登记在案是因为它此前「存在但没规矩」——目录建了、文件写了，却从未入库，
+    # 于是过期足跡会静静躺在工作树里误导人（「步骤 6/7 未执行」实际早已做完）。
+    # 入库 + 一任务一份 + 过期即弃，三条一起才成立。
+    dict(path="docs/footprints/", kind="dir", layer="业务层", origin="new", presence="on-demand",
+         owner="主理人 / 工程师 / QA", producer="", write="manual", commit="yes",
+         guard="文件名含日期与主题；描述的 HEAD 须与当前一致否则即视为过期",
+         purpose="工作现场草稿：时间与会话 / 契约指针 / 现场状态 / 已完成 / 已做决策 / 开放问题 / 恢复点。",
+         note="足跡是草稿不是事实源。过期足跡（描述的 HEAD 已不是当前 HEAD）必须删除或改写，"
+              "不得留着让人误以为还有活没干。可信事实进 ledger，长期知识进 OKF。", expect=""),
     # v2.30.0：测试记录由生成器从测试报告派生，不再是人手写的三行摘要。
     # 手写记录没有任何新鲜度检查——日期硬编码、用例名编造，空壳也能永久撑住
     # 一个 L4。改为派生后，写法变成「事实源（测试报告 + registry 声明）→ 记录」，

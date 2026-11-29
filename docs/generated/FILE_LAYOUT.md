@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 40 · 引入后新增 35 项 · 账本内字段 12 项。
+> schema `file-layout/1` · 条目 41 · 引入后新增 36 项 · 账本内字段 12 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -26,6 +26,7 @@
 | `tests/` | 业务层 | 引入前可能已有 | 原有资产，不强制 | 开发者 | `manual` | 可 | 建议提交 git | 单元测试。文件名与 unit_test 声明匹配，测试报告绑定其内容摘要。　保护：evidence_binding 源码摘要。　注：测试源码改动后 verified 会自动回落 declared，需重跑测试报告。 |
 | `docs/` | 业务层 | 引入前可能已有 | 原有资产，不强制 | 开发者 | `manual` | 可 | 建议提交 git | 文档根目录；其下再分 plans（人工）/ test_records（由测试报告派生）/ generated（机器渲染）。　保护：doc_index 路径校验。 |
 | `docs/plans/` | 业务层 | 引入前可能已有 | 原有资产，不强制 | 开发者 | `manual` | 可 | 建议提交 git | 规划文档 <HINT>_PLAN.md / *_ROADMAP.md，是 L1 契约证据之一。　保护：HINT 文件名匹配。　注：HINT 必须与 registry 的能力 hints 一致，否则生成器识别不到。 |
+| `docs/footprints/` | 业务层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 主理人 / 工程师 / QA | `manual` | 可 | 建议提交 git | 工作现场草稿：时间与会话 / 契约指针 / 现场状态 / 已完成 / 已做决策 / 开放问题 / 恢复点。　保护：文件名含日期与主题；描述的 HEAD 须与当前一致否则即视为过期。　注：足跡是草稿不是事实源。过期足跡（描述的 HEAD 已不是当前 HEAD）必须删除或改写，不得留着让人误以为还有活没干。可信事实进 ledger，长期知识进 OKF。 |
 | `docs/test_records/` | 派生层 | 引入前可能已有 | 跑对应命令后才出现（不出现属正常） | gen_test_records.py | `rewrite` | 禁 | 建议提交 git | 测试记录 <CAP_CODE>_TEST_RECORD.md，是 L4 运行验证证据；由生成器从 governance/test_report.json 派生。　保护：registry test_records 声明 / source_sha256 对账 / 用例真实性 / 时间序。　注：禁止手改：重跑 scripts/gen_test_records.py 即可复算；文件名用能力码一一对应，不靠 hints 匹配（registry 声明优先）。存量项目里的手写旧记录缺机器字段，按 na 处理而非 fail。 |
 | `governance/` | 事实源层 | 引入方案后新增 | 治理骨架必需 | init_project.py | `bootstrap` | 禁 | 建议提交 git | 治理目录：事实源、派生报告与工具副本都收敛在此，不另建管理项目。　保护：scenario_guard 越界文件检查。　注：此目录出现清单外的自制报告 / 第二份账本会被 --diff 报为越界。 |
 | `governance/registry.json` | 事实源层 | 引入方案后新增 | 治理骨架必需 | 人（唯一手写清单） | `manual` | 可 | 建议提交 git | 能力注册表：项目信息、模块清单、impls / hints / unit_test 声明。全项目唯一需手填的清单。　保护：registry_impls_exist / component_paths_exist。　注：新建为空清单；存量接入来自人工确认后的 registry.draft.json。多人同改仍需 git 合并。 |
