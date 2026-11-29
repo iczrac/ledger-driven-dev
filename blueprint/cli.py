@@ -10,6 +10,7 @@
     python3 -m blueprint.cli check --graph <g.json>
     python3 -m blueprint.cli --check --graph <g.json>
     python3 -m blueprint.cli confirm --intent-file <intent.json> [--out <confirm.svg>] [--json]
+    python3 -m blueprint.cli gate --intent-file <intent.json> [--json]
 
     render：清单式——单文件 SVG，一屏看全，给不能开浏览器的人看，或放进文档/邮件、离线查看。
     map   ：地图式——系统 + 模块一屏看完，点模块卡片展开组件，--focus 高亮某节点。
@@ -21,8 +22,12 @@
     confirm：画图纸前的复述确认图（六段：原话 / 复述 / 目标 / 方法方向 /
             传导链 / 对账口径）。数据取自 intent.json，缺字段显示「待填」，
             失锁时图上标红；--json 输出摘要（三段摘要值 / 已确认 / 是否失锁）。
+    gate   ：确认门只读判定。render / map / focus / diff 四个出图命令支持
+            --intent-file：提供时先过门——人没点头（unconfirmed）或原确认已被
+            改动（stale）则**阻断出图**并退出 2。不提供则不阻断（保持批量流程
+            可用），但会提示「本次出图未走确认门」。
 
-退出码：0 成功 / 1 参数错误（含文件不存在、JSON 解析失败）/ 2 校验失败。
+退出码：0 成功 / 1 参数错误（含文件不存在、JSON 解析失败）/ 2 校验失败或确认门阻断。
 """
 from __future__ import annotations
 
@@ -31,6 +36,7 @@ import json
 import sys
 from pathlib import Path
 
+from .gate import EXIT_BLOCKED, gate_note, require_confirmation
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
 from .render import render_diff, render_focus, render_map, render_svg
 from .render_intent import confirmation_summary, render_confirmation
@@ -85,6 +91,7 @@ def _build_parser() -> argparse.ArgumentParser:
     render.add_argument("--overrides", help="人确认修正 JSON（叠加且修正优先）")
     render.add_argument("--out", help="输出 SVG 路径；省略则 stdout")
     render.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
+    render.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
 
     impact = sub.add_parser("impact", help="沿 contains 边向上列出受影响节点与路径")
     impact.add_argument("--graph", required=True, help="graph JSON 路径")
@@ -105,18 +112,21 @@ def _build_parser() -> argparse.ArgumentParser:
     map_view.add_argument("--focus", help="可选，要高亮并默认展开的节点 id")
     map_view.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
     map_view.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
+    map_view.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
 
     focus = sub.add_parser("focus", help="聚焦式 SVG：以被改节点为中心，红=被依赖 / 蓝=包含")
     focus.add_argument("--graph", required=True, help="graph JSON 路径")
     focus.add_argument("--node", action="append", required=True, help="被改的节点 id，可重复")
     focus.add_argument("--out", help="输出 SVG 路径；省略则 stdout")
     focus.add_argument("--check", action="store_true", help="计算前校验，不合法则退出 2")
+    focus.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
 
     diff = sub.add_parser("diff", help="现状图 vs 规划图 SVG（绿新增/红删除/黄修改）")
     diff.add_argument("--before", required=True, help="现状图 graph JSON")
     diff.add_argument("--after", required=True, help="规划图 graph JSON（人确认修正后）")
     diff.add_argument("--out", help="输出 diff SVG 路径；省略则 stdout")
     diff.add_argument("--check", action="store_true", help="渲染前校验两图，不合法则退出 2")
+    diff.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
 
     check = sub.add_parser("check", help="校验 graph JSON：id 唯一 / 边端点存在 / 无环")
     check.add_argument("--graph", required=True, help="graph JSON 路径")
@@ -133,6 +143,17 @@ def _build_parser() -> argparse.ArgumentParser:
     confirm.add_argument("--intent-file", required=True, help="intent.json 路径")
     confirm.add_argument("--out", help="输出 SVG 路径；省略则 stdout")
     confirm.add_argument("--json", action="store_true", help="stdout 输出结构化摘要 JSON")
+
+    gate = sub.add_parser(
+        "gate",
+        help="确认门只读判定：人点头了吗 / 确认还作数吗",
+        description=(
+            "读 intent.json 判定确认门三态：confirmed（已点头且未失锁）/ "
+            "stale（复述或目标被改动，原确认失效）/ unconfirmed（没点头）。"
+            "--json 输出结构化判定。退出码：0=已确认，2=未确认或失锁（阻断），"
+            "1=参数错误。"))
+    gate.add_argument("--intent-file", required=True, help="intent.json 路径")
+    gate.add_argument("--json", action="store_true", help="stdout 输出结构化判定 JSON")
     return parser
 
 
@@ -166,6 +187,29 @@ def _do_check(graph: object) -> tuple[int, dict]:
         "errors": errors,
     }
     return (0 if not errors else 2), result
+
+
+# 出图命令：画图纸之前必须有人点头。列出这些命令是为了让「哪些命令受门禁
+# 管辖」只有一个事实源——新增出图命令时必须同步登记，否则门禁会漏。
+GATED_COMMANDS = ("render", "map", "focus", "diff")
+
+
+def _gate(intent_file: str | None) -> int:
+    """确认门：返回 0 放行，非 0 阻断。
+
+    未指定 intent 文件时**不阻断**（保持既有脚本与批量流程可用），但会明确
+    提示「本次出图未走确认门」——不静默假装过了门。
+    """
+    if not intent_file:
+        print("[GATE] 未指定 intent 文件：本次出图未走确认门（仅建议，非阻断）",
+              file=sys.stderr)
+        return 0
+    result = require_confirmation(intent_file)
+    if result["blocked"]:
+        print(gate_note(result), file=sys.stderr)
+        return EXIT_BLOCKED
+    print(gate_note(result), file=sys.stderr)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -204,6 +248,9 @@ def main(argv: list[str] | None = None) -> int:
             return _emit(_json(summary), args.out)
 
         if args.cmd == "render":
+            gated = _gate(getattr(args, "intent_file", None))
+            if gated != 0:
+                return gated
             graph = _load(args.graph)
             if args.overrides:
                 graph = apply_overrides(graph, Path(args.overrides))
@@ -222,6 +269,9 @@ def main(argv: list[str] | None = None) -> int:
             return _emit(_json(impact_up(graph, args.node)), args.out)
 
         if args.cmd == "map":
+            gated = _gate(getattr(args, "intent_file", None))
+            if gated != 0:
+                return gated
             graph = _load(args.graph)
             code, result = _do_check(graph)
             if args.check and code != 0:
@@ -230,6 +280,9 @@ def main(argv: list[str] | None = None) -> int:
             return _emit(render_map(graph, args.focus), args.out)
 
         if args.cmd == "focus":
+            gated = _gate(getattr(args, "intent_file", None))
+            if gated != 0:
+                return gated
             graph = _load(args.graph)
             code, result = _do_check(graph)
             if args.check and code != 0:
@@ -238,6 +291,9 @@ def main(argv: list[str] | None = None) -> int:
             return _emit(render_focus(impact_up(graph, args.node), graph), args.out)
 
         if args.cmd == "diff":
+            gated = _gate(getattr(args, "intent_file", None))
+            if gated != 0:
+                return gated
             before, after = _load(args.before), _load(args.after)
             if args.check:
                 for g in (before, after):
@@ -262,6 +318,14 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stdout.write(_json(confirmation_summary(intent)))
                 return 0
             return _emit(svg, args.out)
+
+        if args.cmd == "gate":
+            result = require_confirmation(args.intent_file)
+            if args.json:
+                sys.stdout.write(_json(result))
+            else:
+                print(gate_note(result))
+            return EXIT_BLOCKED if result["blocked"] else 0
 
         parser.print_help()
         return 0

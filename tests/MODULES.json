@@ -164,6 +164,7 @@
         "blueprint/graph.py",
         "blueprint/render.py",
         "blueprint/template.py",
+        "blueprint/gate.py",
         "evidence/ledger.py",
         "evidence/cli.py",
         "planner/match.py",
@@ -172,6 +173,7 @@
       ],
       "files": [
         "tests/tooling/test_blueprint_graph.py",
+        "tests/tooling/test_blueprint_gate.py",
         "tests/tooling/test_evidence_ledger.py",
         "tests/tooling/test_planner_plan.py"
       ]
