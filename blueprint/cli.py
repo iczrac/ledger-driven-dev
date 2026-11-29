@@ -11,6 +11,8 @@
     python3 -m blueprint.cli --check --graph <g.json>
     python3 -m blueprint.cli confirm --intent-file <intent.json> [--out <confirm.svg>] [--json]
     python3 -m blueprint.cli gate --intent-file <intent.json> [--json]
+    python3 -m blueprint.cli module-row --graph <g.json> --ledger <ledger.json> [--registry <r.json>]
+                                      [--evidence <e.json>] [--out <module_row.html>] [--check] [--json]
 
     render：清单式——单文件 SVG，一屏看全，给不能开浏览器的人看，或放进文档/邮件、离线查看。
     map   ：地图式——系统 + 模块一屏看完，点模块卡片展开组件，--focus 高亮某节点。
@@ -26,6 +28,9 @@
             --intent-file：提供时先过门——人没点头（unconfirmed）或原确认已被
             改动（stale）则**阻断出图**并退出 2。不提供则不阻断（保持批量流程
             可用），但会提示「本次出图未走确认门」。
+    module-row：「模块」这一行图纸的样板行——模块树 × 目标/现状/规划/影响
+            四状态并排，同一模块在四列里落在同一行；三种比对模式（并排 /
+            叠加 / 差异）可切。四份事实源互相矛盾时直接报错、不出图。
 
 退出码：0 成功 / 1 参数错误（含文件不存在、JSON 解析失败）/ 2 校验失败或确认门阻断。
 """
@@ -38,8 +43,10 @@ from pathlib import Path
 
 from .gate import EXIT_BLOCKED, gate_note, require_confirmation
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
+from .module_row import ModuleRowError, build_module_row, check_module_row, file_digest
 from .render import render_diff, render_focus, render_map, render_svg
 from .render_intent import confirmation_summary, render_confirmation
+from .render_module_row import render_module_row, render_module_row_json
 from .template import list_templates, load_template, template_for
 
 
@@ -131,6 +138,24 @@ def _build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="校验 graph JSON：id 唯一 / 边端点存在 / 无环")
     check.add_argument("--graph", required=True, help="graph JSON 路径")
 
+    module_row = sub.add_parser(
+        "module-row",
+        help="模块图样板行 HTML：目标/现状/规划/影响 四状态并排可比",
+        description=(
+            "渲染「模块」这一行图纸：模块树 × 四个状态列（目标 / 现状 / 规划 / 影响），"
+            "同一个模块在四列里落在同一行，可横向对读。"
+            "三种比对模式可切：并排（默认）/ 叠加 / 差异。"
+            "数据全部来自账本与图纸，四份事实源互相矛盾时直接报错、不出图。"
+            "--json 输出结构化模型（module-row/1）供编排层消费。"))
+    module_row.add_argument("--graph", required=True, help="图纸 graph JSON 路径")
+    module_row.add_argument("--ledger", required=True, help="主账本 DECISION_LEDGER.json 路径")
+    module_row.add_argument("--registry", help="registry.json 路径；省略则按账本同级目录推断")
+    module_row.add_argument("--evidence", help="证据账本 EVIDENCE_LEDGER.json 路径；省略则按账本同级目录推断")
+    module_row.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
+    module_row.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
+    module_row.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
+    module_row.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+
     confirm = sub.add_parser(
         "confirm",
         help="画图纸前的复述确认图（六段对齐 / 失锁标红）",
@@ -164,6 +189,14 @@ def _load(path: str | Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def _relative(path: Path, root: Path) -> str:
+    """把输入文件写成 root 相对路径——页脚不泄露机器绝对路径。"""
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except (ValueError, OSError):
+        return path.name
+
+
 def _emit(text: str, out: str | None) -> int:
     if out:
         Path(out).write_text(text, encoding="utf-8")
@@ -191,7 +224,7 @@ def _do_check(graph: object) -> tuple[int, dict]:
 
 # 出图命令：画图纸之前必须有人点头。列出这些命令是为了让「哪些命令受门禁
 # 管辖」只有一个事实源——新增出图命令时必须同步登记，否则门禁会漏。
-GATED_COMMANDS = ("render", "map", "focus", "diff")
+GATED_COMMANDS = ("render", "map", "focus", "diff", "module-row")
 
 
 def _gate(intent_file: str | None) -> int:
@@ -307,6 +340,60 @@ def main(argv: list[str] | None = None) -> int:
             code, result = _do_check(_load(args.graph))
             sys.stdout.write(_json(result))
             return code
+
+        if args.cmd == "module-row":
+            gated = _gate(getattr(args, "intent_file", None))
+            if gated != 0:
+                return gated
+            # registry / evidence 省略时按账本同级目录推断（governance/registry.json
+            # 与 evidence/EVIDENCE_LEDGER.json 是本仓的既有布局）。
+            ledger_path = Path(args.ledger)
+            root = ledger_path.resolve().parent.parent
+            registry_path = (Path(args.registry) if args.registry
+                             else ledger_path.resolve().parent / "registry.json")
+            evidence_path = (Path(args.evidence) if args.evidence
+                             else root / "evidence" / "EVIDENCE_LEDGER.json")
+            graph = _load(args.graph)
+            code, result = _do_check(graph)
+            if args.check and code != 0:
+                sys.stderr.write(_json(result))
+                return 2
+            sources = {}
+            for label, path in (("图纸", Path(args.graph)),
+                                ("账本", ledger_path),
+                                ("registry", registry_path),
+                                ("证据账本", evidence_path)):
+                if path.is_file():
+                    try:
+                        sources[_relative(path, root)] = file_digest(path)
+                    except OSError:
+                        pass
+            try:
+                model = build_module_row(
+                    graph=graph,
+                    ledger=_load(ledger_path),
+                    registry=_load(registry_path),
+                    evidence=_load(evidence_path),
+                    sources=sources,
+                )
+            except ModuleRowError as exc:
+                # 四份事实源互相矛盾 = **校验失败**（退出 2），不是参数错（退出 1）。
+                # fail-closed：数据不自洽就不出图，绝不照画一张看着自洽的假图。
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in exc.problems) + "\n")
+                return 2
+            problems = check_module_row(model)
+            if problems:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in problems) + "\n")
+                return 2
+            html = render_module_row(model)
+            if args.json:
+                sys.stdout.write(render_module_row_json(model))
+            if args.out:
+                Path(args.out).write_text(html, encoding="utf-8")
+                print(f"已写入 {args.out}", file=sys.stderr)
+            elif not args.json:
+                sys.stdout.write(html)
+            return 0
 
         if args.cmd == "confirm":
             intent = _load(args.intent_file)
