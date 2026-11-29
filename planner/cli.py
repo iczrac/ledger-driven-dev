@@ -39,6 +39,11 @@ from blueprint.graph import check_graph   # noqa: E402  （只 import，不改 b
 
 from .plan import SCHEMA, build_plan, render_explain   # noqa: E402
 
+from scripts.work_item import (      # noqa: E402  （落账规则只在 work_item.py 一处）
+    plan_work_items,
+    sync_work_items,
+)
+
 EXIT_OK = 0
 EXIT_USAGE = 1
 EXIT_CHECK = 2
@@ -264,6 +269,95 @@ def _cmd_plan(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_work_items(args: argparse.Namespace) -> int:
+    """规划清单 → 账本 work_items：默认预演（不写盘），--apply 才落账。
+
+    纪律与 scripts/ledger_feedback.py 一致：写盘需要 ``--apply --approved-by``
+    双开关，缺一就是 dry-run。落账规则（幂等判据 / 关闭条件 / fail-closed）
+    只在 scripts/work_item.py 一处，这里只编排、不复刻。
+    """
+    if args.apply and not args.approved_by:
+        print("参数错误：--apply 需要 --approved-by <人>（不擅自代批）",
+              file=sys.stderr)
+        return EXIT_USAGE
+
+    try:
+        plan = _load(args.plan, "规划清单")
+    except (OSError, ValueError) as exc:
+        print(f"参数错误：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if plan.get("schema") != SCHEMA:
+        print(f"校验失败：规划清单 schema 应为 {SCHEMA}，实际 {plan.get('schema')!r}",
+              file=sys.stderr)
+        return EXIT_CHECK
+
+    ledger_path = Path(args.ledger)
+    try:
+        ledger = _load(str(ledger_path), "账本")
+    except (OSError, ValueError) as exc:
+        print(f"参数错误：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+    confirmation = None
+    if args.apply:
+        from datetime import datetime, timezone
+        confirmation = {
+            "approved_by": args.approved_by,
+            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+
+    if not args.apply:
+        report = plan_work_items(ledger, plan)
+        report["mode"] = "dry-run"
+        if not (args.json or args.out):
+            print("预演模式：未写盘。落账需要 --apply --approved-by <人>",
+                  file=sys.stderr)
+        return _emit_work_items(report, args)
+
+    report = plan_work_items(ledger, plan)
+    if report["rejected_count"]:
+        print(f"落账拒绝：{report['rejected_count']} 条待办的能力码不在账本能力清单里"
+              f"（fail-closed，一条都不落）", file=sys.stderr)
+        for r in report["rejected"]:
+            print(f"  [REJ] {r['id']}：{r['reason']}", file=sys.stderr)
+        report["mode"] = "rejected"
+        return _emit_work_items(report, args, exit_code=EXIT_CHECK)
+
+    new_ledger, report = sync_work_items(ledger, plan, confirmation=confirmation)
+    report["mode"] = "apply"
+    report["approved_by"] = args.approved_by
+    report["ledger"] = str(ledger_path.resolve())
+    if report["created_count"]:
+        # 原子落盘：同目录临时文件 + os.replace（与 rebuild_all 同一纪律）。
+        tmp = ledger_path.with_suffix(ledger_path.suffix + ".tmp-workitems")
+        tmp.write_text(json.dumps(new_ledger, ensure_ascii=False, indent=2) + "\n",
+                       encoding="utf-8")
+        import os
+        os.replace(tmp, ledger_path)
+        print(f"已落账 {report['created_count']} 条 work_items → {ledger_path}"
+              f"（批准人 {args.approved_by}）", file=sys.stderr)
+    else:
+        print("没有要落账的新待办（全部已存在）——幂等，未写盘", file=sys.stderr)
+    return _emit_work_items(report, args)
+
+
+def _emit_work_items(report: dict, args: argparse.Namespace,
+                     exit_code: int = EXIT_OK) -> int:
+    """报告输出：--json / --out 给机器，默认给人看的一行小结 + JSON。"""
+    if args.out:
+        Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                                  encoding="utf-8")
+        print(f"已写入 {args.out}", file=sys.stderr)
+    if args.json or args.out:
+        sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    else:
+        sys.stdout.write(
+            f"planned={report['planned']} created={report['created_count']} "
+            f"skipped={report['skipped_count']} stale={report['stale_count']} "
+            f"rejected={report['rejected_count']} mode={report['mode']}\n")
+    return exit_code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _Parser(prog="python3 -m planner.cli",
                      description="规划清单：一句人话 → 要改哪些、缺什么、按什么顺序")
@@ -281,6 +375,18 @@ def main(argv: list[str] | None = None) -> int:
     p_plan.add_argument("--out", help="把规划清单写到该路径；省略则打到标准输出")
     p_plan.add_argument("--explain", action="store_true", help="输出人话版说明")
     p_plan.set_defaults(func=_cmd_plan)
+
+    p_wi = sub.add_parser("work-items",
+                          help="把规划清单落成账本 work_items（默认预演，不写盘）")
+    p_wi.add_argument("--plan", required=True,
+                      help="规划清单 JSON（planner-plan/1），来自 plan --out")
+    p_wi.add_argument("--ledger", required=True, help="主账本 DECISION_LEDGER.json 路径")
+    p_wi.add_argument("--apply", action="store_true",
+                      help="落账写盘；缺省为预演（只出报告，不动账本）")
+    p_wi.add_argument("--approved-by", help="落账批准人（--apply 时必填，不擅自代批）")
+    p_wi.add_argument("--json", action="store_true", help="stdout 输出结构化报告 JSON")
+    p_wi.add_argument("--out", help="报告输出路径")
+    p_wi.set_defaults(func=_cmd_work_items)
 
     args = parser.parse_args(argv)
     return args.func(args)

@@ -171,14 +171,18 @@
         "evidence/ledger.py",
         "planner/cli.py",
         "planner/match.py",
-        "planner/plan.py"
+        "planner/plan.py",
+        "scripts/ontology_probe.py",
+        "scripts/work_item.py"
       ],
       "files": [
         "tests/tooling/test_blueprint_gate.py",
         "tests/tooling/test_blueprint_graph.py",
         "tests/tooling/test_blueprint_module_row.py",
         "tests/tooling/test_evidence_ledger.py",
-        "tests/tooling/test_planner_plan.py"
+        "tests/tooling/test_ontology_probe.py",
+        "tests/tooling/test_planner_plan.py",
+        "tests/tooling/test_work_items.py"
       ]
     }
   ]
