@@ -25,12 +25,19 @@ governance/ASSET_MANIFEST.json
 # 这些都是权威产物的副本或可随时重生的中间物，留在根目录会与权威源不一致
 # ——例如根目录的 architecture-map.html 会显示旧的节点/能力计数，而权威版在
 # docs/generated/ARCHITECTURE_MAP.html。数字对不上的同名文件比没有更糟。
-# 需要出图时请显式指定输出路径：
+#
+# 根目录不是出图位置：blueprint.cli 只在 --out 指定处落盘，出图请显式指定输出路径：
 #   python3 -m blueprint.cli map   --graph <g.json> --out docs/generated/<name>.html
 #   python3 -m blueprint.cli render --graph <g.json> --out docs/generated/<name>.svg
 #   python3 -m blueprint.cli confirm --intent-file intent.json --out <path>.svg
-/architecture-*.svg
-/architecture-*.html
-/architecture-map.html
-/confirmation-*.svg
+#
+# 确认图是 intent.json 的派生物：intent.json 已入库，随时可重算，不必留副本。
+#
+# 前导 / 只锚定仓库根目录：docs/generated/ 下的正當產物不受影响；
+# 已跟踪文件（intent.json / spec_check.json）也不受影响。
+/*.svg
+/*.html
+/graph.json
+/templates.json
+/impact.json
 
