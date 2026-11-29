@@ -1,0 +1,66 @@
+{
+  "schema": "intent-restate/0",
+  "raw_intent": "确认开工：把目标-现状-规划-影响图系落地，先做模块图这一行做样板与本体对账探针；确认门要有视觉化确认图，人点头才画图；目标要能对齐与对账。",
+  "restatement": "本轮不开新工具，先闭最小环：① 写一条只读探针，检查现有图纸节点与关系是否都在本体的 16 实体 / 7 关系里有定义，未定义即报红，并统计 16 个实体里哪些真的被图用到（本体覆盖率），不画新图、不造新数据；② 用现成的 235 条 contains 边做「模块图」这一行样板，验证 7 行对象维度 × 4 列状态维度的布局统一与四状态可比（目标/现状/规划/影响），并提供叠加 / 并排 / 差异三种比对模式；③ 把 planner 算出的待办真正落成账本 work_items，不再停在纸面；④ 门禁消费确认门——人没点头的意图不得出图。终局是让意图、图纸、证据、待办四者始终同代对齐，任何偏差由工具自己暴露，不靠人盯。",
+  "intents": ["code"],
+  "capabilities": ["METHOD.GOV.BLUEPRINT.19", "METHOD.GOV.REBUILD.21", "METHOD.GOV.EVIDENCE.20"],
+  "write_scope": ["src/**", "tests/**", "governance/registry.json", "docs/test_records/**", "governance_meta"],
+  "open_questions": [],
+  "goal": {
+    "description": "闭最小环：本体对账探针（零成本查缺）→ 模块图样板行（验证统一布局与四状态可比）→ 待办落工作项 → 门禁消费确认门。让意图、图纸、证据、待办同代对齐。",
+    "success_criteria": [
+      {
+        "id": "c1",
+        "metric": "level_progress",
+        "target": "METHOD.GOV.ONTO.22",
+        "baseline": 0,
+        "value": 1,
+        "op": "gte"
+      },
+      {
+        "id": "c2",
+        "metric": "method_version",
+        "target": "2.30.0",
+        "op": "gte"
+      },
+      {
+        "id": "c3",
+        "metric": "invariant_all",
+        "target": true,
+        "op": "eq"
+      }
+    ]
+  },
+  "blueprints": [
+    {
+      "id": "goal",
+      "name": "目标图",
+      "audience": "你",
+      "question": "要达成什么 / 怎么算达成（判据全机读，可复算）"
+    },
+    {
+      "id": "map",
+      "name": "架构地图",
+      "audience": "开发者 / AI",
+      "question": "系统长什么样 / 改这里波及谁（7 行对象维度 × C4 四级缩放）"
+    },
+    {
+      "id": "evidence",
+      "name": "证据图",
+      "audience": "审计 / 你",
+      "question": "哪个绿灯名不副实 / 靠什么撑着（图↔本体对账 + 16 实体覆盖率）"
+    },
+    {
+      "id": "work",
+      "name": "工作图",
+      "audience": "AI 执行者",
+      "question": "下一步做什么 / 按什么顺序 / 为什么（待办已落成账本工作项）"
+    }
+  ],
+  "confirmation": {
+    "approved_by": "iczrac",
+    "at": "2026-11-29T01:41:15Z",
+    "restatement_sha256": "260cd05ced78503b335fce5ec9e4990897e79df94c4fcaa920ed56bcdb923efe",
+    "goal_sha256": "833b18e878378ae337434b40059897b05c37f15e50044182171ef3d8f2f89822"
+  }
+}
