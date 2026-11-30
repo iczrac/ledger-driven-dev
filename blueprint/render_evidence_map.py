@@ -199,11 +199,39 @@ def render_evidence_map(model: dict) -> str:
     parts.append('</div>')
 
     unplanned = summary.get("unplanned_codes") or []
-    if unplanned:
-        parts.append('<div class="note"><b>迭代入口</b>：以下红灯<u>没有任何工作项或队列对应</u>，'
-                     '治理链路看不见它们，所以永远不会被排进下一轮：'
-                     + "、".join(f"<code>{_esc(c)}</code>" for c in unplanned)
-                     + '。图只指出问题；建立工作项须由人批准，不自动落盘。</div>')
+    failures = [r for r in (model.get("rows") or []) if r.get("verdict") == "fail"]
+    if failures:
+        # 红灯清单**始终显示**——「名不副实的绿灯」本身就是要看的事实，
+        # 不能因为进了待办就消失（否则页面从"有 3 个问题"变成"没问题"）。
+        if unplanned:
+            parts.append('<div class="note"><b>迭代入口</b>：以下红灯<u>没有任何工作项或队列对应</u>，'
+                         '治理链路看不见它们，所以永远不会被排进下一轮：'
+                         + "、".join(f"<code>{_esc(c)}</code>" for c in unplanned)
+                         + '。图只指出问题；建立工作项须由人批准，不自动落盘。</div>')
+        else:
+            parts.append('<div class="note"><b>红灯已被跟踪</b>：以下绿灯名不副实，'
+                         '但每条都已有工作项/队列对应（治理链路看得见了）——'
+                         '关闭条件是「人确认归属」，不是「跑过测试」。</div>')
+        parts.append('<table><thead><tr><th style="width:190px">名不副实的绿灯</th>'
+                     '<th style="width:110px">等级</th><th style="width:130px">跟踪状态</th>'
+                     '<th>靠什么撑着（竞争者 / 载体问题）</th></tr></thead><tbody>')
+        for r in failures:
+            tracked = []
+            for w in r.get("work_items") or []:
+                tracked.append(f'{w.get("id")}（{w.get("status")}·{w.get("severity")}）')
+            q = r.get("queue")
+            if q:
+                tracked.append(f'队列：{q.get("action")}')
+            weak = [c for c in (r.get("checks") or []) if c.get("status") == "fail"]
+            parts.append(
+                f'<tr><td><b>{_esc(r.get("code"))}</b><div class="code">'
+                f'{_esc(r.get("name"))}</div></td>'
+                f'<td>{_esc(r.get("level"))}</td>'
+                f'<td>{"；".join(tracked) or "无（未进待办）"}</td>'
+                f'<td class="code">'
+                + "；".join(f'{c.get("title")}：{c.get("detail")}' for c in weak)
+                + '</td></tr>')
+        parts.append('</tbody></table>')
 
     parts.append('<div class="hgrid">')
     for i, row in enumerate(rows):

@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.VISUAL.12
 - cap_name: 架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航
 - source_report: governance/test_report.json
-- source_digest: a20dcc6f9a6afcdd
-- source_sha256: 5b78a8cb53576712fb78211f00dd9c60f48abbb2ee0f21793324b507bf8182ef
-- report_generated_at: 2026-11-30 22:34 HKT
-- generated_at: 2026-11-30T22:34:00+08:00
+- source_digest: 93ee6b27f2fe90b2
+- source_sha256: dda4596e98c49ee5b6534bcec4c0e11430972735a650537136c5c9be84e4c0fd
+- report_generated_at: 2026-12-01 00:41 HKT
+- generated_at: 2026-12-01T00:41:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_board_views.py"]
 - 声明未覆盖: []
 - 结果: 8 passed
-- cases: ["_lld_test_board_views_32879.BoardViewsTest.test_board_analytics_contract", "_lld_test_board_views_32879.BoardViewsTest.test_board_contract_and_budget_include_new_views", "_lld_test_board_views_32879.BoardViewsTest.test_board_ux_contract", "_lld_test_board_views_32879.BoardViewsTest.test_board_visual_contract", "_lld_test_board_views_32879.BoardViewsTest.test_board_workbench_contract", "_lld_test_board_views_32879.BoardViewsTest.test_local_d3_contract", "_lld_test_board_views_32879.BoardViewsTest.test_template_has_all_work_views_and_anchors", "_lld_test_board_views_32879.BoardViewsTest.test_work_views_degrade_without_data"]
+- cases: ["_lld_test_board_views_61672.BoardViewsTest.test_board_analytics_contract", "_lld_test_board_views_61672.BoardViewsTest.test_board_contract_and_budget_include_new_views", "_lld_test_board_views_61672.BoardViewsTest.test_board_ux_contract", "_lld_test_board_views_61672.BoardViewsTest.test_board_visual_contract", "_lld_test_board_views_61672.BoardViewsTest.test_board_workbench_contract", "_lld_test_board_views_61672.BoardViewsTest.test_local_d3_contract", "_lld_test_board_views_61672.BoardViewsTest.test_template_has_all_work_views_and_anchors", "_lld_test_board_views_61672.BoardViewsTest.test_work_views_degrade_without_data"]
 
 ## 覆盖明细
 

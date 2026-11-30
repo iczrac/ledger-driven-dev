@@ -142,7 +142,9 @@ class BuildWorkItemsTest(unittest.TestCase):
         self.assertEqual(build_work_items(_plan(kind=TODO_ADD_FILE))[0]["severity"], "high")
         self.assertEqual(build_work_items(_plan(kind=TODO_RETAKE))[0]["severity"], "high")
         self.assertEqual(build_work_items(_plan(kind=TODO_BIND_DIGEST))[0]["severity"], "med")
-        self.assertEqual(build_work_items(_plan(kind=TODO_CONFIRM_OWNER))[0]["severity"], "low")
+        # 「归属不清」与缺文件/重取证据同级：证据被冒领时，L5 绿灯是假的
+        # （实测 BOARD.11 / VISUAL.12 / WORKBENCH.13 三个共用同一份证据）。
+        self.assertEqual(build_work_items(_plan(kind=TODO_CONFIRM_OWNER))[0]["severity"], "high")
 
     def test_duplicate_todo_in_plan_deduped(self):
         plan = _plan()

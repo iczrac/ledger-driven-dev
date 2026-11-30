@@ -97,7 +97,10 @@ SEVERITY = {
     TODO_ADD_FILE: "high",
     TODO_RETAKE: "high",
     TODO_BIND_DIGEST: "med",
-    TODO_CONFIRM_OWNER: "low",
+    # 「归属不清」不是小事：证据强度实测里三个 L5 能力点（BOARD.11 /
+    # VISUAL.12 / WORKBENCH.13）共用同一份证据，正是归属被冒领——它们的
+    # 绿灯是假的。落点不明就动手 = 改错地方，所以与缺文件/重取证据同级。
+    TODO_CONFIRM_OWNER: "high",
 }
 
 # 关闭条件：kind 只用账本工作台认识的三种（manual / capability_verified /
