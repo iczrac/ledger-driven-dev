@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>图系总览 · 从哪看起、还缺什么</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 22px 32px;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#1b2430;background:#f7fafd}
+.hero{background:#123a5e;color:#fff;border-radius:10px;padding:14px 18px}
+.hero h1{margin:0 0 4px;font-size:21px}
+.hero .sub{margin:0;font-size:12px;color:#bcd6ef}
+h2{font-size:15px;color:#123a5e;margin:18px 0 8px;font-weight:500}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:10px}
+.slot{background:#fff;border:1px solid #d7e3ef;border-left:4px solid #185fa5;border-radius:9px;padding:11px 12px}
+.slot a{color:#123a5e;text-decoration:none;font-weight:500;font-size:14px}
+.slot a:hover{text-decoration:underline}
+.slot .q{font-size:11px;color:#5c6b7a;line-height:1.6;margin-top:4px}
+.slot .tag{font-size:10px;border-radius:8px;padding:1px 7px;margin-top:6px;display:inline-block}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #d7e3ef;border-radius:10px;overflow:hidden;font-size:12px}
+th{background:#eaf2fc;color:#123a5e;padding:9px 10px;text-align:left;font-weight:500}
+td{padding:8px 10px;border-top:1px solid #eef3f8;vertical-align:top;line-height:1.6}
+td.rowname{font-weight:500;white-space:nowrap}
+.yes{background:#e8f5e9;color:#2e7d32;border-radius:6px;padding:2px 7px;display:inline-block;margin:1px}
+.no{color:#b4b2a9}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.card{background:#fff;border:1px solid #d7e3ef;border-radius:9px;padding:11px 12px}
+.card h3{margin:0 0 3px;font-size:13px}
+.card h3 a{color:#123a5e;text-decoration:none}
+.card h3 a:hover{text-decoration:underline}
+.q{font-size:11px;color:#5c6b7a;line-height:1.6}
+.kv{font-size:11px;color:#5c6b7a;line-height:1.8;margin-top:6px}
+.kv b{color:#1b2430}
+.st{font-size:10px;border-radius:8px;padding:1px 7px;display:inline-block}
+code{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#5c6b7a}
+.note{font-size:12px;color:#5c6b7a;line-height:1.8;margin:10px 0}
+.note b{color:#123a5e}
+.foot{margin-top:14px;font-size:11px;color:#5c6b7a;line-height:1.9}
+</style>
+</head>
+<body>
+<header class="hero"><h1>图系总览 · 从哪看起、还缺什么</h1><p class="sub">已生成 7 / 7 张图；所有计数取自各图自己的模型，不手写。</p></header>
+<h2>四张图位（你定的方法方向）</h2><div class="slots">
+<div class="slot"><a href="GOAL_SNAPSHOT.html">目标图</a><div class="q">要达成什么 / 怎么算达成</div><span class="tag" style="background:#e8f5e9;color:#2e7d32">已生成</span></div>
+<div class="slot"><a href="ARCHITECTURE_MAP.html">架构地图</a><div class="q">系统长什么样 / 改这里波及谁</div><span class="tag" style="background:#e8f5e9;color:#2e7d32">已生成</span></div>
+<div class="slot"><a href="EVIDENCE_MAP.html">证据图</a><div class="q">哪个绿灯名不副实 / 靠什么撑着</div><span class="tag" style="background:#e8f5e9;color:#2e7d32">已生成</span></div>
+<div class="slot"><a href="../../governance/ledger-driven-dev.html">工作图（看板）</a><div class="q">下一步做什么 / 按什么顺序 / 为什么</div><span class="tag" style="background:#e8f5e9;color:#2e7d32">已生成</span></div>
+</div>
+<h2>7 行对象维度 × 4 状态列 · 覆盖矩阵</h2>
+<table><thead><tr><th style="width:120px">对象维度</th>
+<th>目标</th>
+<th>现状</th>
+<th>规划</th>
+<th>影响</th>
+</tr></thead><tbody>
+<tr><td class="rowname">架构</td>
+<td><span class="no">— 缺</span></td>
+<td><span class="yes">架构地图</span></td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+</tr>
+<tr><td class="rowname">模块</td>
+<td><span class="yes">模块行</span></td>
+<td><span class="yes">模块行</span></td>
+<td><span class="yes">模块行</span></td>
+<td><span class="yes">模块行</span></td>
+</tr>
+<tr><td class="rowname">数据流</td>
+<td><span class="yes">数据流行</span></td>
+<td><span class="yes">数据流行</span></td>
+<td><span class="yes">数据流行</span></td>
+<td><span class="yes">数据流行</span></td>
+</tr>
+<tr><td class="rowname">接口契约</td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+</tr>
+<tr><td class="rowname">行为时序</td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+</tr>
+<tr><td class="rowname">规则决策</td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+<td><span class="no">— 缺</span></td>
+</tr>
+<tr><td class="rowname">本体</td>
+<td><span class="no">— 缺</span></td>
+<td><span class="yes">本体行</span></td>
+<td><span class="no">— 缺</span></td>
+<td><span class="yes">本体行</span></td>
+</tr>
+</tbody></table>
+<div class="note"><b>诚实边界</b>：以下对象维度还没有任何图覆盖，不是「已做但隐藏」，是<u>真的没做</u>：<b>接口契约</b>、<b>行为时序</b>、<b>规则决策</b>。缺数据或缺事实源的行没有硬凑，避免造一张空图。</div>
+<h2>各图讲什么、当前数字是多少</h2><div class="cards">
+<div class="card"><h3><a href="GOAL_SNAPSHOT.html">目标图</a></h3>
+<div class="q">整体目标达成了没？判据逐条实算</div>
+<div class="q">给谁看：你</div>
+<span class="st" style="background:#e8f5e9;color:#2e7d32">已生成</span>
+<div class="kv">判据达成 <b>2/3</b> · 整体完成度 <b>0.95</b> · 目标登记 <b>已入账本</b></div>
+<div class="kv"><code>GOAL_SNAPSHOT.html</code></div></div>
+<div class="card"><h3><a href="ARCHITECTURE_MAP.html">架构地图</a></h3>
+<div class="q">系统长什么样、改这里波及谁</div>
+<div class="q">给谁看：开发者 / AI</div>
+<span class="st" style="background:#e8f5e9;color:#2e7d32">已生成</span>
+<div class="kv">计数未提供（该图未建模）</div>
+<div class="kv"><code>ARCHITECTURE_MAP.html</code></div></div>
+<div class="card"><h3><a href="EVIDENCE_MAP.html">证据图</a></h3>
+<div class="q">哪个绿灯名不副实、靠什么撑着</div>
+<div class="q">给谁看：审计 / 你</div>
+<span class="st" style="background:#e8f5e9;color:#2e7d32">已生成</span>
+<div class="kv">能力点 <b>22</b> · 名不副实 <b>3</b> · 未进待办 <b>3</b></div>
+<div class="kv"><code>EVIDENCE_MAP.html</code></div></div>
+<div class="card"><h3><a href="../../governance/ledger-driven-dev.html">工作图（看板）</a></h3>
+<div class="q">下一步做什么、今日焦点与队列</div>
+<div class="q">给谁看：AI 执行者 / 你</div>
+<span class="st" style="background:#e8f5e9;color:#2e7d32">已生成</span>
+<div class="kv">计数未提供（该图未建模）</div>
+<div class="kv"><code>../../governance/ledger-driven-dev.html</code></div></div>
+<div class="card"><h3><a href="MODULE_ROW.html">模块行</a></h3>
+<div class="q">每个模块健康吗、四状态怎么比</div>
+<div class="q">给谁看：你 / 开发者</div>
+<span class="st" style="background:#e8f5e9;color:#2e7d32">已生成</span>
+<div class="kv">模块 <b>24</b> · 能力点 <b>22</b> · 需处理 <b>1</b></div>
+<div class="kv"><code>MODULE_ROW.html</code></div></div>
+<div class="card"><h3><a href="DATA_FLOW.html">数据流行</a></h3>
+<div class="q">哪个组件改了波及最广</div>
+<div class="q">给谁看：你 / 开发者</div>
+<span class="st" style="background:#e8f5e9;color:#2e7d32">已生成</span>
+<div class="kv">组件 <b>185</b> · 依赖边 <b>277</b> · 热点 <b>12</b></div>
+<div class="kv"><code>DATA_FLOW.html</code></div></div>
+<div class="card"><h3><a href="ONTOLOGY_MAP.html">本体行</a></h3>
+<div class="q">本体声明的语义，图纸画得出多少</div>
+<div class="q">给谁看：你 / 架构师</div>
+<span class="st" style="background:#e8f5e9;color:#2e7d32">已生成</span>
+<div class="kv">实体覆盖 <b>4/18</b> · 关系覆盖 <b>2/8</b> · 失明维度 <b>6</b></div>
+<div class="kv"><code>ONTOLOGY_MAP.html</code></div></div>
+</div>
+<footer class="foot"><div><b>怎么读</b>：先看四图位知道自己要哪张；再看覆盖矩阵知道哪行哪列已有、哪行还缺；点图名直接打开。</div><div><b>模型摘要（sha256）</b>：<code>71556589847b34d9acff1d4293800d727eccd3dba426f307b700eeada0825ef5</code>　——同输入必得同摘要。</div></footer>
+</body>
+</html>

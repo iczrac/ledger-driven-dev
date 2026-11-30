@@ -164,6 +164,7 @@
       "scope": "blueprint 图纸引擎 / evidence 证据账本 / planner 规划入口",
       "owner_scripts": [
         "blueprint/data_flow.py",
+        "blueprint/blueprint_index.py",
         "blueprint/evidence_map.py",
         "blueprint/gate.py",
         "blueprint/goal_snapshot.py",
@@ -171,6 +172,7 @@
         "blueprint/module_row.py",
         "blueprint/ontology_map.py",
         "blueprint/render_data_flow.py",
+        "blueprint/render_blueprint_index.py",
         "blueprint/render_evidence_map.py",
         "blueprint/render.py",
         "blueprint/render_goal_snapshot.py",
@@ -186,6 +188,7 @@
         "scripts/work_item.py"
       ],
       "files": [
+        "tests/tooling/test_blueprint_index.py",
         "tests/tooling/test_blueprint_gate.py",
         "tests/tooling/test_blueprint_graph.py",
         "tests/tooling/test_blueprint_module_row.py",

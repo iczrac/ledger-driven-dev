@@ -41,6 +41,9 @@ import json
 import sys
 from pathlib import Path
 
+from .blueprint_index import (BLUEPRINTS, build_index, check_index,
+                              file_digest as index_digest)
+
 from .data_flow import (DataFlowError, build_data_flow, check_data_flow,
                         file_digest as flow_file_digest)
 from .evidence_map import (EvidenceMapError, build_evidence_map,
@@ -54,6 +57,8 @@ from .module_row import ModuleRowError, build_module_row, check_module_row, file
 from .ontology_map import (OntologyMapError, build_ontology_map,
                            check_ontology_map, file_digest as onto_map_digest)
 from .render import render_diff, render_focus, render_map, render_svg
+from .render_blueprint_index import (render_blueprint_index,
+                                     render_blueprint_index_json)
 from .render_data_flow import render_data_flow, render_data_flow_json
 from .render_evidence_map import render_evidence_map, render_evidence_map_json
 from .render_goal_snapshot import (render_goal_snapshot,
@@ -185,6 +190,24 @@ def _build_parser() -> argparse.ArgumentParser:
     goal_snap.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
     goal_snap.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
     goal_snap.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
+
+    index = sub.add_parser(
+        "index",
+        help="图系总览 HTML：四图位导航 + 7行×4列覆盖矩阵 + 各图真实计数",
+        description=(
+            "把已生成的图纸串成一张入口页。每张图的计数从该图自己的模型里取，"
+            "取不到写「未提供」；没有图的格子如实标缺，不造空图。"
+            "--json 输出结构化模型（blueprint-index/1）。"))
+    index.add_argument("--root", default=".", help="仓库根")
+    index.add_argument("--ledger", help="主账本；缺省按 root 推断")
+    index.add_argument("--registry", help="registry.json；缺省按 root 推断")
+    index.add_argument("--evidence", help="证据账本；缺省按 root 推断")
+    index.add_argument("--graph", help="图纸 graph JSON；缺省则实时 scan")
+    index.add_argument("--onto", help="本体投影；缺省按 root 推断")
+    index.add_argument("--intent-file", help="intent.json；缺省按 root 推断")
+    index.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
+    index.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
+    index.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
 
     ontology_map = sub.add_parser(
         "ontology-map",
@@ -421,6 +444,93 @@ def main(argv: list[str] | None = None) -> int:
             code, result = _do_check(_load(args.graph))
             sys.stdout.write(_json(result))
             return code
+
+        if args.cmd == "index":
+            root = Path(args.root).resolve()
+            gov = root / "governance"
+            ledger_path = Path(args.ledger) if args.ledger else gov / "DECISION_LEDGER.json"
+            registry_path = Path(args.registry) if args.registry else gov / "registry.json"
+            evidence_path = Path(args.evidence) if args.evidence else root / "evidence" / "EVIDENCE_LEDGER.json"
+            onto_path = Path(args.onto) if args.onto else root / "docs" / "generated" / "ONTOLOGY.json"
+            intent_path = Path(args.intent_file) if args.intent_file else root / "intent.json"
+            generated = root / "docs" / "generated"
+
+            # 图纸：显式给就用；否则实时 scan（只读推导，不写盘）。
+            graph = None
+            if args.graph:
+                graph = _load(args.graph)
+            else:
+                try:
+                    graph = build_from_source(root, registry_path)
+                except Exception as exc:
+                    sys.stderr.write(f"[WARN] 图纸扫描失败，相关图计数将标未提供：{exc}\n")
+
+            ledger = _load(ledger_path)
+            registry = _load(registry_path)
+            evidence = _load(evidence_path) if evidence_path.is_file() else None
+            onto = _load(onto_path) if onto_path.is_file() else None
+            intent = _load(intent_path) if intent_path.is_file() else None
+
+            models: dict[str, dict] = {}
+            errors: dict[str, str] = {}
+            def try_build(key: str, fn):
+                try:
+                    models[key] = fn()
+                except Exception as exc:
+                    errors[key] = f"{type(exc).__name__}: {exc}"
+
+            if graph is not None:
+                try_build("module_row", lambda: build_module_row(
+                    graph=graph, ledger=ledger, registry=registry,
+                    evidence=evidence or {}))
+                try_build("data_flow", lambda: build_data_flow(
+                    graph=graph, ledger=ledger, registry=registry, evidence=evidence))
+                if onto is not None:
+                    try_build("ontology_map", lambda: build_ontology_map(graph=graph, onto=onto))
+            if evidence is not None:
+                try_build("evidence_map", lambda: build_evidence_map(
+                    root=root, registry=registry, ledger=ledger))
+            if intent is not None:
+                checks = None
+                try:
+                    sys.path.insert(0, str(root))
+                    sys.path.insert(0, str(gov))
+                    from verify_ledger import board_resolve as _br, verify as _vf
+                    checks = _vf(root, ledger, registry, _br(root), gov)
+                except Exception:
+                    pass
+                try_build("goal_snapshot", lambda: build_goal_snapshot(
+                    intent=intent, ledger=ledger, verify_checks=checks))
+
+            # 文件存在性：相对 generated 目录的链接是否真能打开。
+            files: dict[str, bool] = {}
+            for bp in BLUEPRINTS:
+                p = generated / bp["file"]
+                files[bp["id"]] = p.is_file()
+
+            sources = {}
+            for label, path in (("账本", ledger_path), ("registry", registry_path),
+                                ("本体", onto_path), ("意图", intent_path)):
+                if path.is_file():
+                    try:
+                        sources[_relative(path, root)] = index_digest(path)
+                    except OSError:
+                        pass
+
+            idx = build_index(models=models, files=files, errors=errors, sources=sources)
+            problems = check_index(idx)
+            if problems:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in problems) + "\n")
+                return 2
+            html = render_blueprint_index(idx)
+            if args.json:
+                sys.stdout.write(render_blueprint_index_json(idx))
+            if args.out:
+                Path(args.out).write_text(html, encoding="utf-8")
+                print(f"已写入 {args.out}", file=sys.stderr)
+            elif not args.json:
+                sys.stdout.write(html)
+            return 0
 
         if args.cmd == "ontology-map":
             gated = _gate(getattr(args, "intent_file", None))
