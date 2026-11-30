@@ -351,9 +351,12 @@ def dispatch(ledger: dict, req: dict) -> tuple[dict, str]:
         e = ledger_decide.decide_release(
             ledger, req.get("title", ""), req.get("rationale", ""),
             list(req.get("evidence") or []),
-            category=req.get("category", "发版"),
+            # **空串要回落默认值**：CLI 的 --category/--confidence 默认就是空串，
+            # 直接 get() 会拿到 "" 并覆盖掉函数的默认值 → 账本里出现
+            # category="" 的决策条目（2026-12-01 实测踩到）。
+            category=req.get("category") or "发版",
             scope=req.get("scope") or "METHOD",
-            confidence=req.get("confidence", "high"),
+            confidence=req.get("confidence") or "high",
             supersedes=req.get("supersedes") or None)
         return ledger, f"写入 {e['id']} done（发版型）"
     if a == "lesson-confirm":

@@ -2774,6 +2774,11 @@
     },
     {
       "from": "component:tests/meta/test_agent_gateway.py",
+      "to": "component:scripts/ledger_decide.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_agent_gateway.py",
       "to": "component:scripts/ledger_io.py",
       "kind": "depends"
     },

@@ -39,7 +39,7 @@ class DocArchitectureTest(unittest.TestCase):
         nums = sorted(int(m.group(1)) for p in (ROOT / "docs").glob("[0-9][0-9]-*.md")
                       if (m := re.match(r"(\d+)-", p.name)))
         self.assertEqual(nums, list(range(1, max(nums) + 1)))
-        self.assertEqual(len(nums), 36)
+        self.assertEqual(len(nums), 37)
 
     def test_readme_index_covers_all_numbered_docs(self):
         """README 人工索引须覆盖全部编号方法论文档，避免索引与权威源脱节。"""

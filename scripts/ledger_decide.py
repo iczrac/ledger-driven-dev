@@ -91,6 +91,10 @@ def decide_release(ledger: dict, title: str, rationale: str,
         raise ValueError("title 与 rationale 不得为空")
     if not evidence:
         raise ValueError("发版决策必须给出 evidence（交付卡 / 判据文档 / 实现与测试路径）")
+    # 空串回落默认值——调用方（网关 CLI）传空串时不该产生 category="" 的条目。
+    category = category or "发版"
+    scope = scope or "METHOD"
+    confidence = confidence or "high"
 
     entries = ledger.setdefault("entries", [])
     if supersedes:

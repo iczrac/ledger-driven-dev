@@ -26,7 +26,7 @@
     {
       "path": "scripts/agent_gateway.py",
       "role": "value_domains",
-      "sha256": "d1b5589bacb7c1922a91cda1263c2519aeaabfcf13306b5d77e5ed6ae69c5abb"
+      "sha256": "5c9c272736fc511b3b46972e90a936927738069c25afe6b423b6925ed8d2b254"
     },
     {
       "path": "templates/build_capability_model.py",
@@ -811,5 +811,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "beb414e00250d286ad5e9c99eaf8fe33780689c76295aa7306bb01f8c7829d84"
+  "ontology_digest": "3ada605ec1a74199dcb3dedde895e4094e419dfcf0f77dd439231c8e102a5725"
 }

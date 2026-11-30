@@ -45,12 +45,22 @@ class SpecGateTest(unittest.TestCase):
             target = Path(td) / "repo"
             (target / "scripts").mkdir(parents=True, exist_ok=True)
             src = (ROOT / "scripts" / "upgrade.py").read_text(encoding="utf-8")
-            (target / "scripts" / "upgrade.py").write_text(
-                src.replace('METHOD_VERSION = "2.29.0"', 'METHOD_VERSION = "2.28.0"'),
-                encoding="utf-8")
+            # **不要写死版本号字面量**：升版后 replace 落空 → 注入失效 →
+            # 这条负向证明会**静默地不再测它以为的东西**（v2.30.0 实测踩到：
+            # upgrade.py 从 2.29.0 升到 2.30.0 后，这里 replace 不中，
+            # 夹具仍是「正确版本」→ hits=0 → 用例红了却看不出真正原因）。
+            # 用正则替换**当前**版本号，升级后依然有效。
+            import re as _re
+            cur = _re.search(r'METHOD_VERSION\s*=\s*"([0-9][\w.]*)"', src)
+            self.assertIsNotNone(cur, "upgrade.py 里找不到 METHOD_VERSION")
+            drift = "0.0.1"
+            patched = _re.sub(r'(METHOD_VERSION\s*=\s*")([0-9][\w.]*)(")',
+                             lambda m: m.group(1) + drift + m.group(3), src, count=1)
+            self.assertNotEqual(patched, src, "版本注入必须真的改了源码")
+            (target / "scripts" / "upgrade.py").write_text(patched, encoding="utf-8")
             m = sc.check_version(target, _cfg())
             self.assertEqual(m["hits"], 1)
-            self.assertEqual(m["detail"][0]["found"], "2.28.0")
+            self.assertEqual(m["detail"][0]["found"], drift)
 
     def test_bad_schema_ref_hits(self):
         with tempfile.TemporaryDirectory() as td:

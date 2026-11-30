@@ -400,6 +400,21 @@ class ReleaseDecisionTest(unittest.TestCase):
         entry = decide_release(ledger, "发版 v2.30.0", "r", ["a.md"])
         self.assertEqual(entry["status"], "done")
 
+    def test_empty_strings_fall_back_to_defaults(self):
+        """空串必须回落默认值——不能产出 category="" 的决策条目。
+
+        2026-12-01 实测踩到：网关 CLI 的 --category/--confidence 默认就是空串，
+        ``req.get("category", "发版")`` 拿到 "" 而**覆盖**掉函数默认值 →
+        账本里出现一条 category="" / confidence="" 的发版决策。
+        """
+        from ledger_decide import decide_release
+        ledger = {"entries": []}
+        entry = decide_release(ledger, "发版 v2.30.0", "r", ["a.md"],
+                               category="", scope="", confidence="")
+        self.assertEqual(entry["category"], "发版")
+        self.assertEqual(entry["scope"], "METHOD")
+        self.assertEqual(entry["confidence"], "high")
+
     def test_gateway_denies_release_decision_without_identity(self):
         """没登记身份 → 拒绝（与其它动作同纪律）。"""
         with governed_copy() as (tmp, target):
@@ -441,6 +456,8 @@ class ReleaseDecisionTest(unittest.TestCase):
             self.assertTrue(entries, "决策应已写进账本")
             self.assertEqual(entries[-1]["status"], "done")
             self.assertEqual(entries[-1]["scope"], "METHOD")
+            self.assertEqual(entries[-1]["category"], "发版")
+            self.assertEqual(entries[-1]["confidence"], "high")
             self.assertTrue(board_synced(gov, after),
                             "看板 EMBED 必须与账本同步")
 
