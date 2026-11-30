@@ -31,6 +31,101 @@ S8 = rebuild_all.S8Blueprints
 OUTS = rebuild_all.BLUEPRINT_OUTPUTS
 
 
+class UntrackedTestFileGuardTest(unittest.TestCase):
+    """未入庫的測試文件必須先入庫——否則證據分層會悄悄降級。
+
+    2026-12-01 實測：新寫的測試文件產證後 39 秒才提交 → 全鏈跑完 tier
+    全是 declared，賬本與「重算」看著一致（重算同樣降級）→ 入口判綠，
+    而證據分層已經變差。這是**正確的保守行為**（報告綁定了別人拿不到的
+    文件就不該采信），但必須提前說清，否則人只會看到「跑完 tier 全降了」。
+    """
+
+    def _ctx_with_untracked(self, tmp: Path):
+        """假倉：有一個未跟蹤的測試文件。"""
+        (tmp / "tests").mkdir(parents=True, exist_ok=True)
+        (tmp / "tests" / "test_new.py").write_text("x = 1\n", encoding="utf-8")
+
+        class Runner:
+            def __init__(self):
+                self.calls = []
+
+            def run(self, argv, cwd=None, timeout=None):
+                argv = [str(a) for a in argv]
+                self.calls.append(argv)
+                joined = " ".join(argv)
+                if "ls-files" in joined and "--others" in joined:
+                    return rebuild_all.CommandResult(argv, 0, "tests/test_new.py\n")
+                return rebuild_all.CommandResult(argv, 0, "{}")
+
+        class Ctx:
+            target = tmp
+            runner = Runner()
+            report = None
+            options = type("O", (), {"check": True})()
+
+        return Ctx()
+
+    def test_untracked_test_file_blocks_with_actionable_message(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            ctx = self._ctx_with_untracked(Path(td))
+            result = rebuild_all.S3Evidence().evaluate(ctx)
+            self.assertEqual(result["status"], "needs_run")
+            self.assertFalse(result["criteria_ok"])
+            self.assertIn("tests/test_new.py", result["reason"])
+            self.assertIn("先提交", result["reason"])
+            self.assertIn("git add", result["evidence"]["fix"])
+
+    def test_tracked_repo_is_not_blocked(self):
+        """没有未跟蹤文件时不拦（正常路径不受影响）。"""
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+
+            class Runner:
+                def run(self, argv, cwd=None, timeout=None):
+                    argv = [str(a) for a in argv]
+                    joined = " ".join(argv)
+                    if "ls-files" in joined and "--others" in joined:
+                        return rebuild_all.CommandResult(argv, 0, "")
+                    return rebuild_all.CommandResult(argv, 0, "{}")
+
+            class Ctx:
+                target = tmp
+                runner = Runner()
+                report = None
+                options = type("O", (), {"check": True})()
+
+            result = rebuild_all.S3Evidence().evaluate(Ctx())
+            # 不是「未入库文件」这条理由（报告缺失是另一回事）
+            self.assertNotIn("尚未入库", result.get("reason", ""))
+
+    def test_guard_ignores_non_test_untracked_files(self):
+        """非測試文件的未跟蹤產物不攔（文檔/圖等隨時會有）。"""
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            (tmp / "docs").mkdir(parents=True, exist_ok=True)
+            (tmp / "docs" / "note.md").write_text("x", encoding="utf-8")
+
+            class Runner:
+                def run(self, argv, cwd=None, timeout=None):
+                    argv = [str(a) for a in argv]
+                    joined = " ".join(argv)
+                    if "ls-files" in joined and "--others" in joined:
+                        return rebuild_all.CommandResult(argv, 0, "docs/note.md\n")
+                    return rebuild_all.CommandResult(argv, 0, "{}")
+
+            class Ctx:
+                target = tmp
+                runner = Runner()
+                report = None
+                options = type("O", (), {"check": True})()
+
+            result = rebuild_all.S3Evidence().evaluate(Ctx())
+            self.assertNotIn("尚未入库", result.get("reason", ""))
+
+
 class BlueprintStageContractTest(unittest.TestCase):
     def test_stage_registered_in_right_order(self):
         ids = rebuild_all.STAGE_IDS

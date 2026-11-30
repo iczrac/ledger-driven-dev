@@ -1014,8 +1014,52 @@ class S3Evidence(Stage):
     def planned_writes(self, ctx: Context) -> list[str]:
         return [REPORT_REL, ".ledger-upgrade/backups/rebuild_all-*/test_report.json"]
 
+    @staticmethod
+    def _untracked_test_files(ctx: Context) -> list[str]:
+        """工作区里存在、但不在 git index 里的测试文件（按相对路径排）。
+
+        判据用 ``git ls-files --others --exclude-standard``（只列未跟踪、
+        尊重 .gitignore），再筛出测试文件。拿不到 git（非仓环境）就返回
+        空列表——不因缺 git 而拦住流程。
+        """
+        res = ctx.runner.run(
+            ["git", "-C", str(ctx.target), "ls-files", "--others",
+             "--exclude-standard"], cwd=ctx.target)
+        if res.rc != 0:
+            return []
+        out = []
+        for line in (res.stdout or "").splitlines():
+            rel = line.strip()
+            if not rel:
+                continue
+            if rel.startswith(TEST_DIR_REL + "/") and rel.endswith(".py"):
+                out.append(rel)
+        return sorted(out)
+
     # ---- 只讀判定 ----
     def evaluate(self, ctx: Context) -> dict:
+        # **未入庫的測試文件必須先入庫**：產證會把它綁進報告 inputs，但生成器
+        # 用 ``git ls-files`` 判定路徑全集——不在 index 裡的文件「看不見」，
+        # 於是報告被判「不可復現」→ **全部 tier 保守降級為 declared**。
+        #
+        # 2026-12-01 實測踩到：新寫的 ``tests/tooling/test_board_embed.py``
+        # 產證後 39 秒才提交 → 全鏈跑完 tier 全是 declared，賬本與「重算」
+        # 看著一致（因為重算同樣降級）→ 入口判綠，而證據分層已經悄悄變差。
+        #
+        # 這不是缺陷（報告綁定了別人拿不到的文件，本就不該采信），但必須
+        # **提前說清**，否則人只會看到「跑完 tier 全降了」而不知���怎麼辦。
+        untracked = self._untracked_test_files(ctx)
+        if untracked:
+            return _result(
+                "needs_run",
+                f"{len(untracked)} 个测试文件尚未入库（如 {name_list(untracked[:3])}）："
+                "产证会把它们绑进报告，但生成器按 git index 判定路径全集——"
+                "不在 index 里的文件不可复现，证据分层会全部降级为 declared。"
+                "**先提交这些文件再跑本入口。**",
+                {"untracked_test_files": untracked,
+                 "fix": "git add <这些文件> && git commit"},
+                criteria_ok=False)
+
         report = ctx.report
         if report is None:
             return _result("needs_run", f"报告缺失或不可解析：{REPORT_REL}",
