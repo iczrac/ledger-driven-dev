@@ -41,3 +41,6 @@ governance/ASSET_MANIFEST.json
 /templates.json
 /impact.json
 
+
+# 瞬态互斥锁（网关写入时的互斥文件，不是项目状态）
+.ledger-write.lock
