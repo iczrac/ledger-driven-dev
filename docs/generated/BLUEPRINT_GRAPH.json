@@ -1,0 +1,4502 @@
+{
+  "schema": "blueprint-graph/1",
+  "root": ".",
+  "nodes": [
+    {
+      "id": "capability:METHOD.GOV.ANALYTICS.14",
+      "type": "capability",
+      "label": "可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.ANALYTICS.14",
+        "domain": "ANALYTICS",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.ANNOT.10",
+      "type": "capability",
+      "label": "来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.ANNOT.10",
+        "domain": "ANNOT",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.ASSETS.05",
+      "type": "capability",
+      "label": "方法资产清单",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.ASSETS.05",
+        "domain": "ASSETS",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.BINDING.07",
+      "type": "capability",
+      "label": "符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到）",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.BINDING.07",
+        "domain": "BINDING",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.BLUEPRINT.19",
+      "type": "capability",
+      "label": "架构图纸引擎（四层图 / 影响传导 / 解析模板）",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.BLUEPRINT.19",
+        "domain": "BLUEPRINT",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.BOARD.11",
+      "type": "capability",
+      "label": "看板体验契约（v2.8.0）：语义结构 + 当前状态可见 + 搜索/跳转可达 + 响应式",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.BOARD.11",
+        "domain": "BOARD",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.D3.15",
+      "type": "capability",
+      "label": "本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.D3.15",
+        "domain": "D3",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.DOCLIFE.17",
+      "type": "capability",
+      "label": "文档信任硬门（已声明、待人工批准升硬门；尚无证据，不计入完成度）",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.DOCLIFE.17",
+        "domain": "DOCLIFE",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.EVIDENCE.20",
+      "type": "capability",
+      "label": "证据账本（原始依据层 / 过期检测）",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.EVIDENCE.20",
+        "domain": "EVIDENCE",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.FEEDBACK.01",
+      "type": "capability",
+      "label": "反向回流观察通道",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.FEEDBACK.01",
+        "domain": "FEEDBACK",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.GATE.22",
+      "type": "capability",
+      "label": "确认门（画图纸前人必须点头）",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.GATE.22",
+        "domain": "GATE",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.LAYOUT.04",
+      "type": "capability",
+      "label": "文件布局契约",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.LAYOUT.04",
+        "domain": "LAYOUT",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.ORCH.09",
+      "type": "capability",
+      "label": "专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.ORCH.09",
+        "domain": "ORCH",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.PANEL.03",
+      "type": "capability",
+      "label": "节点工作台",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.PANEL.03",
+        "domain": "PANEL",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.PLAN.18",
+      "type": "capability",
+      "label": "规划入口（一句人话 → 执行清单）",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.PLAN.18",
+        "domain": "PLAN",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.REBUILD.21",
+      "type": "capability",
+      "label": "全链重算入口（改动 → 一致产物）",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.REBUILD.21",
+        "domain": "REBUILD",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.RESTATE.08",
+      "type": "capability",
+      "label": "复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.RESTATE.08",
+        "domain": "RESTATE",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.RUNTIME.16",
+      "type": "capability",
+      "label": "运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.RUNTIME.16",
+        "domain": "RUNTIME",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.TESTMAP.06",
+      "type": "capability",
+      "label": "测试架构映射",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.TESTMAP.06",
+        "domain": "TESTMAP",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.UPGRADE.02",
+      "type": "capability",
+      "label": "升级与迁移引擎",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.UPGRADE.02",
+        "domain": "UPGRADE",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.VISUAL.12",
+      "type": "capability",
+      "label": "架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.VISUAL.12",
+        "domain": "VISUAL",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.WORKBENCH.13",
+      "type": "capability",
+      "label": "工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.WORKBENCH.13",
+        "domain": "WORKBENCH",
+        "module": "治理主链工具"
+      }
+    },
+    {
+      "id": "component:blueprint/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "blueprint/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/blueprint_index.py",
+      "type": "component",
+      "label": "blueprint_index.py",
+      "path": "blueprint/blueprint_index.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/cli.py",
+      "type": "component",
+      "label": "cli.py",
+      "path": "blueprint/cli.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/data_flow.py",
+      "type": "component",
+      "label": "data_flow.py",
+      "path": "blueprint/data_flow.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/evidence_map.py",
+      "type": "component",
+      "label": "evidence_map.py",
+      "path": "blueprint/evidence_map.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/gate.py",
+      "type": "component",
+      "label": "gate.py",
+      "path": "blueprint/gate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/goal_snapshot.py",
+      "type": "component",
+      "label": "goal_snapshot.py",
+      "path": "blueprint/goal_snapshot.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/graph.py",
+      "type": "component",
+      "label": "graph.py",
+      "path": "blueprint/graph.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/module_row.py",
+      "type": "component",
+      "label": "module_row.py",
+      "path": "blueprint/module_row.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/ontology_map.py",
+      "type": "component",
+      "label": "ontology_map.py",
+      "path": "blueprint/ontology_map.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/render.py",
+      "type": "component",
+      "label": "render.py",
+      "path": "blueprint/render.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/render_blueprint_index.py",
+      "type": "component",
+      "label": "render_blueprint_index.py",
+      "path": "blueprint/render_blueprint_index.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/render_data_flow.py",
+      "type": "component",
+      "label": "render_data_flow.py",
+      "path": "blueprint/render_data_flow.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/render_evidence_map.py",
+      "type": "component",
+      "label": "render_evidence_map.py",
+      "path": "blueprint/render_evidence_map.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/render_goal_snapshot.py",
+      "type": "component",
+      "label": "render_goal_snapshot.py",
+      "path": "blueprint/render_goal_snapshot.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/render_intent.py",
+      "type": "component",
+      "label": "render_intent.py",
+      "path": "blueprint/render_intent.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/render_module_row.py",
+      "type": "component",
+      "label": "render_module_row.py",
+      "path": "blueprint/render_module_row.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/render_ontology_map.py",
+      "type": "component",
+      "label": "render_ontology_map.py",
+      "path": "blueprint/render_ontology_map.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/template.py",
+      "type": "component",
+      "label": "template.py",
+      "path": "blueprint/template.py",
+      "meta": {}
+    },
+    {
+      "id": "component:evidence/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "evidence/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:evidence/cli.py",
+      "type": "component",
+      "label": "cli.py",
+      "path": "evidence/cli.py",
+      "meta": {}
+    },
+    {
+      "id": "component:evidence/ledger.py",
+      "type": "component",
+      "label": "ledger.py",
+      "path": "evidence/ledger.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/governance/binding_advisory.py",
+      "type": "component",
+      "label": "binding_advisory.py",
+      "path": "examples/demo-shop/governance/binding_advisory.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/governance/board_path.py",
+      "type": "component",
+      "label": "board_path.py",
+      "path": "examples/demo-shop/governance/board_path.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/governance/build_capability_model.py",
+      "type": "component",
+      "label": "build_capability_model.py",
+      "path": "examples/demo-shop/governance/build_capability_model.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/governance/derived_issues.py",
+      "type": "component",
+      "label": "derived_issues.py",
+      "path": "examples/demo-shop/governance/derived_issues.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/governance/registry_codec.py",
+      "type": "component",
+      "label": "registry_codec.py",
+      "path": "examples/demo-shop/governance/registry_codec.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/governance/run_tests.py",
+      "type": "component",
+      "label": "run_tests.py",
+      "path": "examples/demo-shop/governance/run_tests.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/governance/verify_ledger.py",
+      "type": "component",
+      "label": "verify_ledger.py",
+      "path": "examples/demo-shop/governance/verify_ledger.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/src/api/order_api.py",
+      "type": "component",
+      "label": "order_api.py",
+      "path": "examples/demo-shop/src/api/order_api.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/src/contracts/data_ready.py",
+      "type": "component",
+      "label": "data_ready.py",
+      "path": "examples/demo-shop/src/contracts/data_ready.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/src/contracts/order_schema.py",
+      "type": "component",
+      "label": "order_schema.py",
+      "path": "examples/demo-shop/src/contracts/order_schema.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/src/domain/order.py",
+      "type": "component",
+      "label": "order.py",
+      "path": "examples/demo-shop/src/domain/order.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/src/domain/pricing.py",
+      "type": "component",
+      "label": "pricing.py",
+      "path": "examples/demo-shop/src/domain/pricing.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/tests/unit/test_data_ready.py",
+      "type": "component",
+      "label": "test_data_ready.py",
+      "path": "examples/demo-shop/tests/unit/test_data_ready.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/tests/unit/test_order.py",
+      "type": "component",
+      "label": "test_order.py",
+      "path": "examples/demo-shop/tests/unit/test_order.py",
+      "meta": {}
+    },
+    {
+      "id": "component:examples/demo-shop/tests/unit/test_pricing.py",
+      "type": "component",
+      "label": "test_pricing.py",
+      "path": "examples/demo-shop/tests/unit/test_pricing.py",
+      "meta": {}
+    },
+    {
+      "id": "component:governance/binding_advisory.py",
+      "type": "component",
+      "label": "binding_advisory.py",
+      "path": "governance/binding_advisory.py",
+      "meta": {}
+    },
+    {
+      "id": "component:governance/board_path.py",
+      "type": "component",
+      "label": "board_path.py",
+      "path": "governance/board_path.py",
+      "meta": {}
+    },
+    {
+      "id": "component:governance/build_capability_model.py",
+      "type": "component",
+      "label": "build_capability_model.py",
+      "path": "governance/build_capability_model.py",
+      "meta": {}
+    },
+    {
+      "id": "component:governance/derived_issues.py",
+      "type": "component",
+      "label": "derived_issues.py",
+      "path": "governance/derived_issues.py",
+      "meta": {}
+    },
+    {
+      "id": "component:governance/registry_codec.py",
+      "type": "component",
+      "label": "registry_codec.py",
+      "path": "governance/registry_codec.py",
+      "meta": {}
+    },
+    {
+      "id": "component:governance/run_tests.py",
+      "type": "component",
+      "label": "run_tests.py",
+      "path": "governance/run_tests.py",
+      "meta": {}
+    },
+    {
+      "id": "component:governance/verify_ledger.py",
+      "type": "component",
+      "label": "verify_ledger.py",
+      "path": "governance/verify_ledger.py",
+      "meta": {}
+    },
+    {
+      "id": "component:planner/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "planner/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:planner/cli.py",
+      "type": "component",
+      "label": "cli.py",
+      "path": "planner/cli.py",
+      "meta": {}
+    },
+    {
+      "id": "component:planner/match.py",
+      "type": "component",
+      "label": "match.py",
+      "path": "planner/match.py",
+      "meta": {}
+    },
+    {
+      "id": "component:planner/plan.py",
+      "type": "component",
+      "label": "plan.py",
+      "path": "planner/plan.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/acceptance.py",
+      "type": "component",
+      "label": "acceptance.py",
+      "path": "scripts/acceptance.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/agent_gateway.py",
+      "type": "component",
+      "label": "agent_gateway.py",
+      "path": "scripts/agent_gateway.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/architect_from_docs.py",
+      "type": "component",
+      "label": "architect_from_docs.py",
+      "path": "scripts/architect_from_docs.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/asset_bundle.py",
+      "type": "component",
+      "label": "asset_bundle.py",
+      "path": "scripts/asset_bundle.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/board_contract.py",
+      "type": "component",
+      "label": "board_contract.py",
+      "path": "scripts/board_contract.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/board_path.py",
+      "type": "component",
+      "label": "board_path.py",
+      "path": "scripts/board_path.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/build_system_board.py",
+      "type": "component",
+      "label": "build_system_board.py",
+      "path": "scripts/build_system_board.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/code_index.py",
+      "type": "component",
+      "label": "code_index.py",
+      "path": "scripts/code_index.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/compare_graphs.py",
+      "type": "component",
+      "label": "compare_graphs.py",
+      "path": "scripts/compare_graphs.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/discover_project.py",
+      "type": "component",
+      "label": "discover_project.py",
+      "path": "scripts/discover_project.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/doc_lifecycle.py",
+      "type": "component",
+      "label": "doc_lifecycle.py",
+      "path": "scripts/doc_lifecycle.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/evidence_strength.py",
+      "type": "component",
+      "label": "evidence_strength.py",
+      "path": "scripts/evidence_strength.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/expert_run.py",
+      "type": "component",
+      "label": "expert_run.py",
+      "path": "scripts/expert_run.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/file_layout.py",
+      "type": "component",
+      "label": "file_layout.py",
+      "path": "scripts/file_layout.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/gen_test_records.py",
+      "type": "component",
+      "label": "gen_test_records.py",
+      "path": "scripts/gen_test_records.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/goal_ledger.py",
+      "type": "component",
+      "label": "goal_ledger.py",
+      "path": "scripts/goal_ledger.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/goal_loop.py",
+      "type": "component",
+      "label": "goal_loop.py",
+      "path": "scripts/goal_loop.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/init_project.py",
+      "type": "component",
+      "label": "init_project.py",
+      "path": "scripts/init_project.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/intent_confirm.py",
+      "type": "component",
+      "label": "intent_confirm.py",
+      "path": "scripts/intent_confirm.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/intent_restate.py",
+      "type": "component",
+      "label": "intent_restate.py",
+      "path": "scripts/intent_restate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/ledger_decide.py",
+      "type": "component",
+      "label": "ledger_decide.py",
+      "path": "scripts/ledger_decide.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/ledger_feedback.py",
+      "type": "component",
+      "label": "ledger_feedback.py",
+      "path": "scripts/ledger_feedback.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/ledger_io.py",
+      "type": "component",
+      "label": "ledger_io.py",
+      "path": "scripts/ledger_io.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/ledger_lesson.py",
+      "type": "component",
+      "label": "ledger_lesson.py",
+      "path": "scripts/ledger_lesson.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/lifecycle.py",
+      "type": "component",
+      "label": "lifecycle.py",
+      "path": "scripts/lifecycle.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/method_assets.py",
+      "type": "component",
+      "label": "method_assets.py",
+      "path": "scripts/method_assets.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/ontology.py",
+      "type": "component",
+      "label": "ontology.py",
+      "path": "scripts/ontology.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/ontology_probe.py",
+      "type": "component",
+      "label": "ontology_probe.py",
+      "path": "scripts/ontology_probe.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/provenance_view.py",
+      "type": "component",
+      "label": "provenance_view.py",
+      "path": "scripts/provenance_view.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/rebuild_all.py",
+      "type": "component",
+      "label": "rebuild_all.py",
+      "path": "scripts/rebuild_all.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/rebuild_docs.py",
+      "type": "component",
+      "label": "rebuild_docs.py",
+      "path": "scripts/rebuild_docs.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/route_expert.py",
+      "type": "component",
+      "label": "route_expert.py",
+      "path": "scripts/route_expert.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/run_tests.py",
+      "type": "component",
+      "label": "run_tests.py",
+      "path": "scripts/run_tests.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/runtime_signals.py",
+      "type": "component",
+      "label": "runtime_signals.py",
+      "path": "scripts/runtime_signals.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/scale_budget.py",
+      "type": "component",
+      "label": "scale_budget.py",
+      "path": "scripts/scale_budget.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/scale_probe.py",
+      "type": "component",
+      "label": "scale_probe.py",
+      "path": "scripts/scale_probe.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/scenario_guard.py",
+      "type": "component",
+      "label": "scenario_guard.py",
+      "path": "scripts/scenario_guard.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/scenario_matrix.py",
+      "type": "component",
+      "label": "scenario_matrix.py",
+      "path": "scripts/scenario_matrix.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/spec_check.py",
+      "type": "component",
+      "label": "spec_check.py",
+      "path": "scripts/spec_check.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/test_modules.py",
+      "type": "component",
+      "label": "test_modules.py",
+      "path": "scripts/test_modules.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/trace_common.py",
+      "type": "component",
+      "label": "trace_common.py",
+      "path": "scripts/trace_common.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/trace_git.py",
+      "type": "component",
+      "label": "trace_git.py",
+      "path": "scripts/trace_git.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/upgrade.py",
+      "type": "component",
+      "label": "upgrade.py",
+      "path": "scripts/upgrade.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/work_item.py",
+      "type": "component",
+      "label": "work_item.py",
+      "path": "scripts/work_item.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/work_panel.py",
+      "type": "component",
+      "label": "work_panel.py",
+      "path": "scripts/work_panel.py",
+      "meta": {}
+    },
+    {
+      "id": "component:templates/binding_advisory.py",
+      "type": "component",
+      "label": "binding_advisory.py",
+      "path": "templates/binding_advisory.py",
+      "meta": {}
+    },
+    {
+      "id": "component:templates/board_path.py",
+      "type": "component",
+      "label": "board_path.py",
+      "path": "templates/board_path.py",
+      "meta": {}
+    },
+    {
+      "id": "component:templates/build_capability_model.py",
+      "type": "component",
+      "label": "build_capability_model.py",
+      "path": "templates/build_capability_model.py",
+      "meta": {}
+    },
+    {
+      "id": "component:templates/derived_issues.py",
+      "type": "component",
+      "label": "derived_issues.py",
+      "path": "templates/derived_issues.py",
+      "meta": {}
+    },
+    {
+      "id": "component:templates/registry_codec.py",
+      "type": "component",
+      "label": "registry_codec.py",
+      "path": "templates/registry_codec.py",
+      "meta": {}
+    },
+    {
+      "id": "component:templates/verify_ledger.py",
+      "type": "component",
+      "label": "verify_ledger.py",
+      "path": "templates/verify_ledger.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/_base.py",
+      "type": "component",
+      "label": "_base.py",
+      "path": "tests/_base.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/adoption/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "tests/adoption/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/adoption/test_bootstrap.py",
+      "type": "component",
+      "label": "test_bootstrap.py",
+      "path": "tests/adoption/test_bootstrap.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/adoption/test_discovery.py",
+      "type": "component",
+      "label": "test_discovery.py",
+      "path": "tests/adoption/test_discovery.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "tests/core/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_binding_advisory.py",
+      "type": "component",
+      "label": "test_binding_advisory.py",
+      "path": "tests/core/test_binding_advisory.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_board_tristate.py",
+      "type": "component",
+      "label": "test_board_tristate.py",
+      "path": "tests/core/test_board_tristate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_declared_evidence.py",
+      "type": "component",
+      "label": "test_declared_evidence.py",
+      "path": "tests/core/test_declared_evidence.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_derived_issues.py",
+      "type": "component",
+      "label": "test_derived_issues.py",
+      "path": "tests/core/test_derived_issues.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_evidence_adapter.py",
+      "type": "component",
+      "label": "test_evidence_adapter.py",
+      "path": "tests/core/test_evidence_adapter.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_evidence_strength.py",
+      "type": "component",
+      "label": "test_evidence_strength.py",
+      "path": "tests/core/test_evidence_strength.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_evidence_tier.py",
+      "type": "component",
+      "label": "test_evidence_tier.py",
+      "path": "tests/core/test_evidence_tier.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_gen_test_records.py",
+      "type": "component",
+      "label": "test_gen_test_records.py",
+      "path": "tests/core/test_gen_test_records.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_generation.py",
+      "type": "component",
+      "label": "test_generation.py",
+      "path": "tests/core/test_generation.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_history.py",
+      "type": "component",
+      "label": "test_history.py",
+      "path": "tests/core/test_history.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_lesson_handoff.py",
+      "type": "component",
+      "label": "test_lesson_handoff.py",
+      "path": "tests/core/test_lesson_handoff.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_maturity_analytics.py",
+      "type": "component",
+      "label": "test_maturity_analytics.py",
+      "path": "tests/core/test_maturity_analytics.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_ontology_sync_flag.py",
+      "type": "component",
+      "label": "test_ontology_sync_flag.py",
+      "path": "tests/core/test_ontology_sync_flag.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_path_scope.py",
+      "type": "component",
+      "label": "test_path_scope.py",
+      "path": "tests/core/test_path_scope.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_rebuild_all_binding.py",
+      "type": "component",
+      "label": "test_rebuild_all_binding.py",
+      "path": "tests/core/test_rebuild_all_binding.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_rebuild_all_blueprints.py",
+      "type": "component",
+      "label": "test_rebuild_all_blueprints.py",
+      "path": "tests/core/test_rebuild_all_blueprints.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_rebuild_all_stages.py",
+      "type": "component",
+      "label": "test_rebuild_all_stages.py",
+      "path": "tests/core/test_rebuild_all_stages.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_registry2.py",
+      "type": "component",
+      "label": "test_registry2.py",
+      "path": "tests/core/test_registry2.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_registry_schema.py",
+      "type": "component",
+      "label": "test_registry_schema.py",
+      "path": "tests/core/test_registry_schema.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_runtime_signals.py",
+      "type": "component",
+      "label": "test_runtime_signals.py",
+      "path": "tests/core/test_runtime_signals.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_test_record_evidence.py",
+      "type": "component",
+      "label": "test_test_record_evidence.py",
+      "path": "tests/core/test_test_record_evidence.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_upgrade_noop_rebind.py",
+      "type": "component",
+      "label": "test_upgrade_noop_rebind.py",
+      "path": "tests/core/test_upgrade_noop_rebind.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_upgrade_post_order.py",
+      "type": "component",
+      "label": "test_upgrade_post_order.py",
+      "path": "tests/core/test_upgrade_post_order.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/core/test_verify.py",
+      "type": "component",
+      "label": "test_verify.py",
+      "path": "tests/core/test_verify.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "tests/meta/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_acceptance.py",
+      "type": "component",
+      "label": "test_acceptance.py",
+      "path": "tests/meta/test_acceptance.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_acceptance_fraction.py",
+      "type": "component",
+      "label": "test_acceptance_fraction.py",
+      "path": "tests/meta/test_acceptance_fraction.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_agent_gateway.py",
+      "type": "component",
+      "label": "test_agent_gateway.py",
+      "path": "tests/meta/test_agent_gateway.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_check_gate.py",
+      "type": "component",
+      "label": "test_check_gate.py",
+      "path": "tests/meta/test_check_gate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_doc_architecture.py",
+      "type": "component",
+      "label": "test_doc_architecture.py",
+      "path": "tests/meta/test_doc_architecture.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_doc_execution_chain.py",
+      "type": "component",
+      "label": "test_doc_execution_chain.py",
+      "path": "tests/meta/test_doc_execution_chain.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_doc_gate_truthfulness.py",
+      "type": "component",
+      "label": "test_doc_gate_truthfulness.py",
+      "path": "tests/meta/test_doc_gate_truthfulness.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_dogfood.py",
+      "type": "component",
+      "label": "test_dogfood.py",
+      "path": "tests/meta/test_dogfood.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_feedback.py",
+      "type": "component",
+      "label": "test_feedback.py",
+      "path": "tests/meta/test_feedback.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_layout.py",
+      "type": "component",
+      "label": "test_layout.py",
+      "path": "tests/meta/test_layout.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_lifecycle.py",
+      "type": "component",
+      "label": "test_lifecycle.py",
+      "path": "tests/meta/test_lifecycle.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_ontology.py",
+      "type": "component",
+      "label": "test_ontology.py",
+      "path": "tests/meta/test_ontology.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_platform_contract.py",
+      "type": "component",
+      "label": "test_platform_contract.py",
+      "path": "tests/meta/test_platform_contract.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_schema_registry.py",
+      "type": "component",
+      "label": "test_schema_registry.py",
+      "path": "tests/meta/test_schema_registry.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_spec_check.py",
+      "type": "component",
+      "label": "test_spec_check.py",
+      "path": "tests/meta/test_spec_check.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_spec_gate.py",
+      "type": "component",
+      "label": "test_spec_gate.py",
+      "path": "tests/meta/test_spec_gate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_system_board.py",
+      "type": "component",
+      "label": "test_system_board.py",
+      "path": "tests/meta/test_system_board.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_upgrade.py",
+      "type": "component",
+      "label": "test_upgrade.py",
+      "path": "tests/meta/test_upgrade.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "tests/routing/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_doc_contracts.py",
+      "type": "component",
+      "label": "test_doc_contracts.py",
+      "path": "tests/routing/test_doc_contracts.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_doc_lifecycle_skill.py",
+      "type": "component",
+      "label": "test_doc_lifecycle_skill.py",
+      "path": "tests/routing/test_doc_lifecycle_skill.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_doc_routing.py",
+      "type": "component",
+      "label": "test_doc_routing.py",
+      "path": "tests/routing/test_doc_routing.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_expert_run.py",
+      "type": "component",
+      "label": "test_expert_run.py",
+      "path": "tests/routing/test_expert_run.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_goal_loop.py",
+      "type": "component",
+      "label": "test_goal_loop.py",
+      "path": "tests/routing/test_goal_loop.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_intent_restate.py",
+      "type": "component",
+      "label": "test_intent_restate.py",
+      "path": "tests/routing/test_intent_restate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_provenance_view.py",
+      "type": "component",
+      "label": "test_provenance_view.py",
+      "path": "tests/routing/test_provenance_view.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_routing.py",
+      "type": "component",
+      "label": "test_routing.py",
+      "path": "tests/routing/test_routing.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_scenarios.py",
+      "type": "component",
+      "label": "test_scenarios.py",
+      "path": "tests/routing/test_scenarios.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_skills.py",
+      "type": "component",
+      "label": "test_skills.py",
+      "path": "tests/routing/test_skills.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "tests/tooling/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_blueprint_gate.py",
+      "type": "component",
+      "label": "test_blueprint_gate.py",
+      "path": "tests/tooling/test_blueprint_gate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_blueprint_graph.py",
+      "type": "component",
+      "label": "test_blueprint_graph.py",
+      "path": "tests/tooling/test_blueprint_graph.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_blueprint_index.py",
+      "type": "component",
+      "label": "test_blueprint_index.py",
+      "path": "tests/tooling/test_blueprint_index.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_blueprint_module_row.py",
+      "type": "component",
+      "label": "test_blueprint_module_row.py",
+      "path": "tests/tooling/test_blueprint_module_row.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_data_flow.py",
+      "type": "component",
+      "label": "test_data_flow.py",
+      "path": "tests/tooling/test_data_flow.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_evidence_ledger.py",
+      "type": "component",
+      "label": "test_evidence_ledger.py",
+      "path": "tests/tooling/test_evidence_ledger.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_evidence_map.py",
+      "type": "component",
+      "label": "test_evidence_map.py",
+      "path": "tests/tooling/test_evidence_map.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_goal_snapshot.py",
+      "type": "component",
+      "label": "test_goal_snapshot.py",
+      "path": "tests/tooling/test_goal_snapshot.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_ontology_map.py",
+      "type": "component",
+      "label": "test_ontology_map.py",
+      "path": "tests/tooling/test_ontology_map.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_ontology_probe.py",
+      "type": "component",
+      "label": "test_ontology_probe.py",
+      "path": "tests/tooling/test_ontology_probe.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_planner_plan.py",
+      "type": "component",
+      "label": "test_planner_plan.py",
+      "path": "tests/tooling/test_planner_plan.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_work_items.py",
+      "type": "component",
+      "label": "test_work_items.py",
+      "path": "tests/tooling/test_work_items.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tools/compare_health_equivalence.py",
+      "type": "component",
+      "label": "compare_health_equivalence.py",
+      "path": "tests/tools/compare_health_equivalence.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tools/health_equivalence_py.py",
+      "type": "component",
+      "label": "health_equivalence_py.py",
+      "path": "tests/tools/health_equivalence_py.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/traceability/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "tests/traceability/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/traceability/test_alias_suspect.py",
+      "type": "component",
+      "label": "test_alias_suspect.py",
+      "path": "tests/traceability/test_alias_suspect.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/traceability/test_compare_graphs.py",
+      "type": "component",
+      "label": "test_compare_graphs.py",
+      "path": "tests/traceability/test_compare_graphs.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/traceability/test_dep_topology.py",
+      "type": "component",
+      "label": "test_dep_topology.py",
+      "path": "tests/traceability/test_dep_topology.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/traceability/test_plan_input_scope.py",
+      "type": "component",
+      "label": "test_plan_input_scope.py",
+      "path": "tests/traceability/test_plan_input_scope.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/traceability/test_plan_status.py",
+      "type": "component",
+      "label": "test_plan_status.py",
+      "path": "tests/traceability/test_plan_status.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/traceability/test_trace_arch_git.py",
+      "type": "component",
+      "label": "test_trace_arch_git.py",
+      "path": "tests/traceability/test_trace_arch_git.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/traceability/test_trace_docs.py",
+      "type": "component",
+      "label": "test_trace_docs.py",
+      "path": "tests/traceability/test_trace_docs.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/views/__init__.py",
+      "type": "component",
+      "label": "__init__.py",
+      "path": "tests/views/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/views/test_assets.py",
+      "type": "component",
+      "label": "test_assets.py",
+      "path": "tests/views/test_assets.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/views/test_board_views.py",
+      "type": "component",
+      "label": "test_board_views.py",
+      "path": "tests/views/test_board_views.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/views/test_test_modules.py",
+      "type": "component",
+      "label": "test_test_modules.py",
+      "path": "tests/views/test_test_modules.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/views/test_work_panel.py",
+      "type": "component",
+      "label": "test_work_panel.py",
+      "path": "tests/views/test_work_panel.py",
+      "meta": {}
+    },
+    {
+      "id": "module:blueprint",
+      "type": "module",
+      "label": "blueprint",
+      "path": "blueprint",
+      "meta": {
+        "dir": "blueprint"
+      }
+    },
+    {
+      "id": "module:evidence",
+      "type": "module",
+      "label": "evidence",
+      "path": "evidence",
+      "meta": {
+        "dir": "evidence"
+      }
+    },
+    {
+      "id": "module:examples",
+      "type": "module",
+      "label": "examples",
+      "path": "examples",
+      "meta": {
+        "dir": "examples"
+      }
+    },
+    {
+      "id": "module:examples/demo-shop",
+      "type": "module",
+      "label": "demo-shop",
+      "path": "examples/demo-shop",
+      "meta": {
+        "dir": "examples/demo-shop"
+      }
+    },
+    {
+      "id": "module:examples/demo-shop/governance",
+      "type": "module",
+      "label": "governance",
+      "path": "examples/demo-shop/governance",
+      "meta": {
+        "dir": "examples/demo-shop/governance"
+      }
+    },
+    {
+      "id": "module:examples/demo-shop/src",
+      "type": "module",
+      "label": "src",
+      "path": "examples/demo-shop/src",
+      "meta": {
+        "dir": "examples/demo-shop/src"
+      }
+    },
+    {
+      "id": "module:examples/demo-shop/src/api",
+      "type": "module",
+      "label": "api",
+      "path": "examples/demo-shop/src/api",
+      "meta": {
+        "dir": "examples/demo-shop/src/api"
+      }
+    },
+    {
+      "id": "module:examples/demo-shop/src/contracts",
+      "type": "module",
+      "label": "contracts",
+      "path": "examples/demo-shop/src/contracts",
+      "meta": {
+        "dir": "examples/demo-shop/src/contracts"
+      }
+    },
+    {
+      "id": "module:examples/demo-shop/src/domain",
+      "type": "module",
+      "label": "domain",
+      "path": "examples/demo-shop/src/domain",
+      "meta": {
+        "dir": "examples/demo-shop/src/domain"
+      }
+    },
+    {
+      "id": "module:examples/demo-shop/tests",
+      "type": "module",
+      "label": "tests",
+      "path": "examples/demo-shop/tests",
+      "meta": {
+        "dir": "examples/demo-shop/tests"
+      }
+    },
+    {
+      "id": "module:examples/demo-shop/tests/unit",
+      "type": "module",
+      "label": "unit",
+      "path": "examples/demo-shop/tests/unit",
+      "meta": {
+        "dir": "examples/demo-shop/tests/unit"
+      }
+    },
+    {
+      "id": "module:governance",
+      "type": "module",
+      "label": "governance",
+      "path": "governance",
+      "meta": {
+        "dir": "governance"
+      }
+    },
+    {
+      "id": "module:planner",
+      "type": "module",
+      "label": "planner",
+      "path": "planner",
+      "meta": {
+        "dir": "planner"
+      }
+    },
+    {
+      "id": "module:scripts",
+      "type": "module",
+      "label": "scripts",
+      "path": "scripts",
+      "meta": {
+        "dir": "scripts"
+      }
+    },
+    {
+      "id": "module:templates",
+      "type": "module",
+      "label": "templates",
+      "path": "templates",
+      "meta": {
+        "dir": "templates"
+      }
+    },
+    {
+      "id": "module:tests",
+      "type": "module",
+      "label": "tests",
+      "path": "tests",
+      "meta": {
+        "dir": "tests"
+      }
+    },
+    {
+      "id": "module:tests/adoption",
+      "type": "module",
+      "label": "adoption",
+      "path": "tests/adoption",
+      "meta": {
+        "dir": "tests/adoption"
+      }
+    },
+    {
+      "id": "module:tests/core",
+      "type": "module",
+      "label": "core",
+      "path": "tests/core",
+      "meta": {
+        "dir": "tests/core"
+      }
+    },
+    {
+      "id": "module:tests/meta",
+      "type": "module",
+      "label": "meta",
+      "path": "tests/meta",
+      "meta": {
+        "dir": "tests/meta"
+      }
+    },
+    {
+      "id": "module:tests/routing",
+      "type": "module",
+      "label": "routing",
+      "path": "tests/routing",
+      "meta": {
+        "dir": "tests/routing"
+      }
+    },
+    {
+      "id": "module:tests/tooling",
+      "type": "module",
+      "label": "tooling",
+      "path": "tests/tooling",
+      "meta": {
+        "dir": "tests/tooling"
+      }
+    },
+    {
+      "id": "module:tests/tools",
+      "type": "module",
+      "label": "tools",
+      "path": "tests/tools",
+      "meta": {
+        "dir": "tests/tools"
+      }
+    },
+    {
+      "id": "module:tests/traceability",
+      "type": "module",
+      "label": "traceability",
+      "path": "tests/traceability",
+      "meta": {
+        "dir": "tests/traceability"
+      }
+    },
+    {
+      "id": "module:tests/views",
+      "type": "module",
+      "label": "views",
+      "path": "tests/views",
+      "meta": {
+        "dir": "tests/views"
+      }
+    },
+    {
+      "id": "system:root",
+      "type": "system",
+      "label": "Ledger-Driven Dev 方法论仓库（自举）",
+      "path": null,
+      "meta": {
+        "root": "."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "capability:METHOD.GOV.ANALYTICS.14",
+      "to": "component:scripts/ontology.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.ANALYTICS.14",
+      "to": "component:templates/build_capability_model.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.ANNOT.10",
+      "to": "component:scripts/provenance_view.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.ASSETS.05",
+      "to": "component:scripts/method_assets.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.BINDING.07",
+      "to": "component:templates/binding_advisory.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.BLUEPRINT.19",
+      "to": "component:blueprint/cli.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.BLUEPRINT.19",
+      "to": "component:blueprint/graph.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.BLUEPRINT.19",
+      "to": "component:blueprint/render.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.BLUEPRINT.19",
+      "to": "component:blueprint/template.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.BOARD.11",
+      "to": "component:scripts/board_contract.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.D3.15",
+      "to": "component:scripts/file_layout.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.D3.15",
+      "to": "component:scripts/upgrade.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.D3.15",
+      "to": "component:templates/build_capability_model.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.EVIDENCE.20",
+      "to": "component:evidence/cli.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.EVIDENCE.20",
+      "to": "component:evidence/ledger.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.FEEDBACK.01",
+      "to": "component:scripts/ledger_feedback.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.GATE.22",
+      "to": "component:blueprint/cli.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.GATE.22",
+      "to": "component:blueprint/gate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.GATE.22",
+      "to": "component:blueprint/render_intent.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.GATE.22",
+      "to": "component:scripts/intent_confirm.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.LAYOUT.04",
+      "to": "component:scripts/file_layout.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.ORCH.09",
+      "to": "component:scripts/expert_run.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.PANEL.03",
+      "to": "component:scripts/work_panel.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.PLAN.18",
+      "to": "component:planner/cli.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.PLAN.18",
+      "to": "component:planner/match.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.PLAN.18",
+      "to": "component:planner/plan.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.REBUILD.21",
+      "to": "component:scripts/rebuild_all.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.RESTATE.08",
+      "to": "component:scripts/intent_restate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.RUNTIME.16",
+      "to": "component:scripts/runtime_signals.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.RUNTIME.16",
+      "to": "component:templates/build_capability_model.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.TESTMAP.06",
+      "to": "component:scripts/test_modules.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.UPGRADE.02",
+      "to": "component:scripts/upgrade.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.VISUAL.12",
+      "to": "component:scripts/board_contract.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.WORKBENCH.13",
+      "to": "component:scripts/board_contract.py",
+      "kind": "contains"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/blueprint_index.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/data_flow.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/evidence_map.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/gate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/goal_snapshot.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/graph.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/module_row.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/ontology_map.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/render.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/render_blueprint_index.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/render_data_flow.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/render_evidence_map.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/render_goal_snapshot.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/render_intent.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/render_module_row.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/render_ontology_map.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/template.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/data_flow.py",
+      "to": "component:blueprint/module_row.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/evidence_map.py",
+      "to": "component:planner/plan.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/evidence_map.py",
+      "to": "component:scripts/evidence_strength.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/gate.py",
+      "to": "component:blueprint/render_intent.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/goal_snapshot.py",
+      "to": "component:blueprint/gate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/goal_snapshot.py",
+      "to": "component:scripts/goal_ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/graph.py",
+      "to": "component:blueprint/template.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/module_row.py",
+      "to": "component:evidence/ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/ontology_map.py",
+      "to": "component:scripts/ontology_probe.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/render.py",
+      "to": "component:blueprint/graph.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/render_module_row.py",
+      "to": "component:blueprint/module_row.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:evidence/cli.py",
+      "to": "component:evidence/ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/binding_advisory.py",
+      "to": "component:examples/demo-shop/governance/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/build_capability_model.py",
+      "to": "component:examples/demo-shop/governance/binding_advisory.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/build_capability_model.py",
+      "to": "component:examples/demo-shop/governance/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/build_capability_model.py",
+      "to": "component:examples/demo-shop/governance/derived_issues.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/build_capability_model.py",
+      "to": "component:examples/demo-shop/governance/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/verify_ledger.py",
+      "to": "component:examples/demo-shop/governance/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/verify_ledger.py",
+      "to": "component:examples/demo-shop/governance/build_capability_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/verify_ledger.py",
+      "to": "component:examples/demo-shop/governance/derived_issues.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/verify_ledger.py",
+      "to": "component:examples/demo-shop/governance/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/src/api/order_api.py",
+      "to": "component:examples/demo-shop/src/domain/order.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/tests/unit/test_data_ready.py",
+      "to": "component:examples/demo-shop/src/contracts/data_ready.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/tests/unit/test_order.py",
+      "to": "component:examples/demo-shop/src/domain/order.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/tests/unit/test_pricing.py",
+      "to": "component:examples/demo-shop/src/domain/pricing.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/binding_advisory.py",
+      "to": "component:governance/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/build_capability_model.py",
+      "to": "component:governance/binding_advisory.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/build_capability_model.py",
+      "to": "component:governance/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/build_capability_model.py",
+      "to": "component:governance/derived_issues.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/build_capability_model.py",
+      "to": "component:governance/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/verify_ledger.py",
+      "to": "component:governance/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/verify_ledger.py",
+      "to": "component:governance/build_capability_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/verify_ledger.py",
+      "to": "component:governance/derived_issues.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/verify_ledger.py",
+      "to": "component:governance/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:planner/cli.py",
+      "to": "component:blueprint/graph.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:planner/cli.py",
+      "to": "component:planner/plan.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:planner/cli.py",
+      "to": "component:scripts/work_item.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:planner/plan.py",
+      "to": "component:blueprint/graph.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:planner/plan.py",
+      "to": "component:evidence/ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:planner/plan.py",
+      "to": "component:planner/match.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/acceptance.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/acceptance.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/agent_gateway.py",
+      "to": "component:scripts/goal_ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/agent_gateway.py",
+      "to": "component:scripts/ledger_decide.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/agent_gateway.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/agent_gateway.py",
+      "to": "component:scripts/ledger_lesson.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/agent_gateway.py",
+      "to": "component:scripts/lifecycle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/agent_gateway.py",
+      "to": "component:scripts/scenario_guard.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/architect_from_docs.py",
+      "to": "component:scripts/trace_common.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/asset_bundle.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/asset_bundle.py",
+      "to": "component:scripts/spec_check.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/board_contract.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/board_contract.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/build_system_board.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/build_system_board.py",
+      "to": "component:scripts/spec_check.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/code_index.py",
+      "to": "component:scripts/trace_common.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/compare_graphs.py",
+      "to": "component:scripts/route_expert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/compare_graphs.py",
+      "to": "component:scripts/trace_common.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/expert_run.py",
+      "to": "component:scripts/route_expert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/file_layout.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/goal_loop.py",
+      "to": "component:scripts/goal_ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/goal_loop.py",
+      "to": "component:scripts/route_expert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/init_project.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/init_project.py",
+      "to": "component:scripts/discover_project.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/intent_confirm.py",
+      "to": "component:blueprint/render_intent.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_feedback.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_io.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/lifecycle.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ontology.py",
+      "to": "component:scripts/ledger_feedback.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/rebuild_docs.py",
+      "to": "component:blueprint/graph.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/rebuild_docs.py",
+      "to": "component:blueprint/render.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/rebuild_docs.py",
+      "to": "component:blueprint/template.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/rebuild_docs.py",
+      "to": "component:scripts/doc_lifecycle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/rebuild_docs.py",
+      "to": "component:scripts/file_layout.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/rebuild_docs.py",
+      "to": "component:scripts/trace_common.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/route_expert.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/route_expert.py",
+      "to": "component:scripts/intent_restate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/scale_budget.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/scale_probe.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/scale_probe.py",
+      "to": "component:scripts/scale_budget.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/scenario_guard.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/trace_git.py",
+      "to": "component:scripts/trace_common.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/asset_bundle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/board_contract.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/method_assets.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/ontology.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/scenario_guard.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/test_modules.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/work_panel.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/work_item.py",
+      "to": "component:planner/plan.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/work_item.py",
+      "to": "component:scripts/work_panel.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/work_panel.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/binding_advisory.py",
+      "to": "component:templates/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/build_capability_model.py",
+      "to": "component:templates/binding_advisory.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/build_capability_model.py",
+      "to": "component:templates/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/build_capability_model.py",
+      "to": "component:templates/derived_issues.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/build_capability_model.py",
+      "to": "component:templates/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/verify_ledger.py",
+      "to": "component:templates/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/verify_ledger.py",
+      "to": "component:templates/build_capability_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/verify_ledger.py",
+      "to": "component:templates/derived_issues.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/verify_ledger.py",
+      "to": "component:templates/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_bootstrap.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_discovery.py",
+      "to": "component:scripts/discover_project.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_discovery.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_binding_advisory.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_board_tristate.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_declared_evidence.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_derived_issues.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_evidence_adapter.py",
+      "to": "component:scripts/work_panel.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_evidence_adapter.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_evidence_strength.py",
+      "to": "component:scripts/evidence_strength.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_evidence_tier.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_gen_test_records.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_generation.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_history.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_lesson_handoff.py",
+      "to": "component:scripts/expert_run.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_lesson_handoff.py",
+      "to": "component:scripts/goal_ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_lesson_handoff.py",
+      "to": "component:scripts/goal_loop.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_lesson_handoff.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_maturity_analytics.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_path_scope.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_rebuild_all_binding.py",
+      "to": "component:scripts/rebuild_all.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_rebuild_all_binding.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_rebuild_all_blueprints.py",
+      "to": "component:scripts/rebuild_all.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_rebuild_all_blueprints.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_rebuild_all_stages.py",
+      "to": "component:scripts/rebuild_all.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_rebuild_all_stages.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_registry2.py",
+      "to": "component:scripts/work_panel.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_registry2.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_registry_schema.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_runtime_signals.py",
+      "to": "component:scripts/runtime_signals.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_runtime_signals.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_test_record_evidence.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_upgrade_noop_rebind.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_upgrade_noop_rebind.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_verify.py",
+      "to": "component:scripts/asset_bundle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_verify.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_verify.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_acceptance.py",
+      "to": "component:scripts/acceptance.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_acceptance.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_acceptance_fraction.py",
+      "to": "component:scripts/acceptance.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_acceptance_fraction.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_agent_gateway.py",
+      "to": "component:scripts/agent_gateway.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_agent_gateway.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_agent_gateway.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_agent_gateway.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_check_gate.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_architecture.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_execution_chain.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_gate_truthfulness.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_dogfood.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_dogfood.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_feedback.py",
+      "to": "component:scripts/ledger_feedback.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_feedback.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_layout.py",
+      "to": "component:scripts/file_layout.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_layout.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_lifecycle.py",
+      "to": "component:scripts/lifecycle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_lifecycle.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_ontology.py",
+      "to": "component:scripts/ledger_feedback.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_ontology.py",
+      "to": "component:scripts/ontology.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_ontology.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:scripts/board_contract.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:scripts/method_assets.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:scripts/scale_budget.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:scripts/scale_probe.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_schema_registry.py",
+      "to": "component:scripts/spec_check.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_schema_registry.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_spec_check.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_spec_gate.py",
+      "to": "component:scripts/spec_check.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_spec_gate.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_system_board.py",
+      "to": "component:scripts/build_system_board.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_upgrade.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_upgrade.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_upgrade.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_doc_contracts.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_doc_lifecycle_skill.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_doc_routing.py",
+      "to": "component:scripts/route_expert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_expert_run.py",
+      "to": "component:scripts/expert_run.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_expert_run.py",
+      "to": "component:scripts/route_expert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_expert_run.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_goal_loop.py",
+      "to": "component:scripts/agent_gateway.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_goal_loop.py",
+      "to": "component:scripts/goal_ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_goal_loop.py",
+      "to": "component:scripts/goal_loop.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_goal_loop.py",
+      "to": "component:scripts/route_expert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_goal_loop.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_intent_restate.py",
+      "to": "component:scripts/intent_restate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_intent_restate.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_provenance_view.py",
+      "to": "component:scripts/provenance_view.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_provenance_view.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_routing.py",
+      "to": "component:scripts/route_expert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_routing.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_scenarios.py",
+      "to": "component:scripts/lifecycle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_scenarios.py",
+      "to": "component:scripts/scenario_guard.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_scenarios.py",
+      "to": "component:scripts/scenario_matrix.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_scenarios.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_skills.py",
+      "to": "component:scripts/ledger_decide.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_skills.py",
+      "to": "component:scripts/ledger_lesson.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_skills.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_gate.py",
+      "to": "component:blueprint/gate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_gate.py",
+      "to": "component:blueprint/render_intent.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_graph.py",
+      "to": "component:blueprint/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_graph.py",
+      "to": "component:blueprint/graph.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_graph.py",
+      "to": "component:blueprint/render.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_graph.py",
+      "to": "component:blueprint/render_intent.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_graph.py",
+      "to": "component:blueprint/template.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_graph.py",
+      "to": "component:scripts/file_layout.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_index.py",
+      "to": "component:blueprint/blueprint_index.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_index.py",
+      "to": "component:blueprint/render_blueprint_index.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_module_row.py",
+      "to": "component:blueprint/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_module_row.py",
+      "to": "component:blueprint/module_row.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_module_row.py",
+      "to": "component:blueprint/render_module_row.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_data_flow.py",
+      "to": "component:blueprint/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_data_flow.py",
+      "to": "component:blueprint/data_flow.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_data_flow.py",
+      "to": "component:blueprint/render_data_flow.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_evidence_ledger.py",
+      "to": "component:evidence/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_evidence_ledger.py",
+      "to": "component:evidence/ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_evidence_map.py",
+      "to": "component:blueprint/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_evidence_map.py",
+      "to": "component:blueprint/evidence_map.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_evidence_map.py",
+      "to": "component:blueprint/render_evidence_map.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_evidence_map.py",
+      "to": "component:planner/plan.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_evidence_map.py",
+      "to": "component:scripts/evidence_strength.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_evidence_map.py",
+      "to": "component:scripts/work_item.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_goal_snapshot.py",
+      "to": "component:blueprint/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_goal_snapshot.py",
+      "to": "component:blueprint/goal_snapshot.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_goal_snapshot.py",
+      "to": "component:blueprint/render_goal_snapshot.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_ontology_map.py",
+      "to": "component:blueprint/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_ontology_map.py",
+      "to": "component:blueprint/ontology_map.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_ontology_map.py",
+      "to": "component:blueprint/render_ontology_map.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_ontology_map.py",
+      "to": "component:scripts/ontology_probe.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_ontology_probe.py",
+      "to": "component:scripts/ontology_probe.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_planner_plan.py",
+      "to": "component:blueprint/graph.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_planner_plan.py",
+      "to": "component:evidence/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_planner_plan.py",
+      "to": "component:planner/cli.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_planner_plan.py",
+      "to": "component:planner/match.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_planner_plan.py",
+      "to": "component:planner/plan.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_work_items.py",
+      "to": "component:planner/plan.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_work_items.py",
+      "to": "component:scripts/work_item.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/traceability/test_alias_suspect.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/traceability/test_compare_graphs.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/traceability/test_dep_topology.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/traceability/test_plan_input_scope.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/traceability/test_plan_status.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/traceability/test_trace_arch_git.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/traceability/test_trace_docs.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_assets.py",
+      "to": "component:scripts/asset_bundle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_assets.py",
+      "to": "component:scripts/method_assets.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_assets.py",
+      "to": "component:scripts/route_expert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_assets.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_assets.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_board_views.py",
+      "to": "component:scripts/board_contract.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_board_views.py",
+      "to": "component:scripts/scale_budget.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_board_views.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_test_modules.py",
+      "to": "component:scripts/test_modules.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_test_modules.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_work_panel.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_work_panel.py",
+      "to": "component:scripts/work_panel.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_work_panel.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/blueprint_index.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/cli.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/data_flow.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/evidence_map.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/gate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/goal_snapshot.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/graph.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/module_row.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/ontology_map.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/render.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/render_blueprint_index.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/render_data_flow.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/render_evidence_map.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/render_goal_snapshot.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/render_intent.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/render_module_row.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/render_ontology_map.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/template.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:evidence",
+      "to": "component:evidence/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:evidence",
+      "to": "component:evidence/cli.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:evidence",
+      "to": "component:evidence/ledger.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples",
+      "to": "module:examples/demo-shop",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop",
+      "to": "module:examples/demo-shop/governance",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop",
+      "to": "module:examples/demo-shop/src",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop",
+      "to": "module:examples/demo-shop/tests",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/governance",
+      "to": "component:examples/demo-shop/governance/binding_advisory.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/governance",
+      "to": "component:examples/demo-shop/governance/board_path.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/governance",
+      "to": "component:examples/demo-shop/governance/build_capability_model.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/governance",
+      "to": "component:examples/demo-shop/governance/derived_issues.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/governance",
+      "to": "component:examples/demo-shop/governance/registry_codec.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/governance",
+      "to": "component:examples/demo-shop/governance/run_tests.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/governance",
+      "to": "component:examples/demo-shop/governance/verify_ledger.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/src",
+      "to": "module:examples/demo-shop/src/api",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/src",
+      "to": "module:examples/demo-shop/src/contracts",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/src",
+      "to": "module:examples/demo-shop/src/domain",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/src/api",
+      "to": "component:examples/demo-shop/src/api/order_api.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/src/contracts",
+      "to": "component:examples/demo-shop/src/contracts/data_ready.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/src/contracts",
+      "to": "component:examples/demo-shop/src/contracts/order_schema.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/src/domain",
+      "to": "component:examples/demo-shop/src/domain/order.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/src/domain",
+      "to": "component:examples/demo-shop/src/domain/pricing.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/tests",
+      "to": "module:examples/demo-shop/tests/unit",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/tests/unit",
+      "to": "component:examples/demo-shop/tests/unit/test_data_ready.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/tests/unit",
+      "to": "component:examples/demo-shop/tests/unit/test_order.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/tests/unit",
+      "to": "component:examples/demo-shop/tests/unit/test_pricing.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:governance",
+      "to": "component:governance/binding_advisory.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:governance",
+      "to": "component:governance/board_path.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:governance",
+      "to": "component:governance/build_capability_model.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:governance",
+      "to": "component:governance/derived_issues.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:governance",
+      "to": "component:governance/registry_codec.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:governance",
+      "to": "component:governance/run_tests.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:governance",
+      "to": "component:governance/verify_ledger.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:planner",
+      "to": "component:planner/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:planner",
+      "to": "component:planner/cli.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:planner",
+      "to": "component:planner/match.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:planner",
+      "to": "component:planner/plan.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/acceptance.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/agent_gateway.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/architect_from_docs.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/asset_bundle.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/board_contract.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/board_path.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/build_system_board.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/code_index.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/compare_graphs.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/discover_project.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/doc_lifecycle.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/evidence_strength.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/expert_run.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/file_layout.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/gen_test_records.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/goal_ledger.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/goal_loop.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/init_project.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/intent_confirm.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/intent_restate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/ledger_decide.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/ledger_feedback.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/ledger_lesson.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/lifecycle.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/method_assets.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/ontology.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/ontology_probe.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/provenance_view.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/rebuild_all.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/rebuild_docs.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/route_expert.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/run_tests.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/runtime_signals.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/scale_budget.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/scale_probe.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/scenario_guard.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/scenario_matrix.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/spec_check.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/test_modules.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/trace_common.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/trace_git.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/upgrade.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/work_item.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/work_panel.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:templates",
+      "to": "component:templates/binding_advisory.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:templates",
+      "to": "component:templates/board_path.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:templates",
+      "to": "component:templates/build_capability_model.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:templates",
+      "to": "component:templates/derived_issues.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:templates",
+      "to": "component:templates/registry_codec.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:templates",
+      "to": "component:templates/verify_ledger.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "component:tests/_base.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "module:tests/adoption",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "module:tests/core",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "module:tests/meta",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "module:tests/routing",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "module:tests/tooling",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "module:tests/tools",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "module:tests/traceability",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "module:tests/views",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_bootstrap.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_discovery.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_binding_advisory.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_board_tristate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_declared_evidence.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_derived_issues.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_evidence_adapter.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_evidence_strength.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_evidence_tier.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_gen_test_records.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_generation.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_history.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_lesson_handoff.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_maturity_analytics.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_ontology_sync_flag.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_path_scope.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_rebuild_all_binding.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_rebuild_all_blueprints.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_rebuild_all_stages.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_registry2.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_registry_schema.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_runtime_signals.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_test_record_evidence.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_upgrade_noop_rebind.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_upgrade_post_order.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_verify.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_acceptance.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_acceptance_fraction.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_agent_gateway.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_check_gate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_architecture.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_execution_chain.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_gate_truthfulness.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_dogfood.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_feedback.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_layout.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_lifecycle.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_ontology.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_platform_contract.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_schema_registry.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_spec_check.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_spec_gate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_system_board.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_upgrade.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_doc_contracts.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_doc_lifecycle_skill.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_doc_routing.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_expert_run.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_goal_loop.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_intent_restate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_provenance_view.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_routing.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_scenarios.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_skills.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_blueprint_gate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_blueprint_graph.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_blueprint_index.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_blueprint_module_row.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_data_flow.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_evidence_ledger.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_evidence_map.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_goal_snapshot.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_ontology_map.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_ontology_probe.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_planner_plan.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_work_items.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tools",
+      "to": "component:tests/tools/compare_health_equivalence.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tools",
+      "to": "component:tests/tools/health_equivalence_py.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/traceability",
+      "to": "component:tests/traceability/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/traceability",
+      "to": "component:tests/traceability/test_alias_suspect.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/traceability",
+      "to": "component:tests/traceability/test_compare_graphs.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/traceability",
+      "to": "component:tests/traceability/test_dep_topology.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/traceability",
+      "to": "component:tests/traceability/test_plan_input_scope.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/traceability",
+      "to": "component:tests/traceability/test_plan_status.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/traceability",
+      "to": "component:tests/traceability/test_trace_arch_git.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/traceability",
+      "to": "component:tests/traceability/test_trace_docs.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
+      "to": "component:tests/views/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
+      "to": "component:tests/views/test_assets.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
+      "to": "component:tests/views/test_board_views.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
+      "to": "component:tests/views/test_test_modules.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
+      "to": "component:tests/views/test_work_panel.py",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.ANALYTICS.14",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.ANNOT.10",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.ASSETS.05",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.BINDING.07",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.BLUEPRINT.19",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.BOARD.11",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.D3.15",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.DOCLIFE.17",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.EVIDENCE.20",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.FEEDBACK.01",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.GATE.22",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.LAYOUT.04",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.ORCH.09",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.PANEL.03",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.PLAN.18",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.REBUILD.21",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.RESTATE.08",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.RUNTIME.16",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.TESTMAP.06",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.UPGRADE.02",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.VISUAL.12",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.WORKBENCH.13",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:blueprint",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:evidence",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:examples",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:governance",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:planner",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:scripts",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:templates",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:tests",
+      "kind": "contains"
+    }
+  ]
+}

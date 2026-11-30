@@ -72,6 +72,10 @@ verified 如实回落 declared；若不落盘，线上报告永远停在旧版�
                  ``evidence cli check`` → 0；产物的 ``built_from.source_digest`` == 报告
                  source_digest；产物能力数 == registry 声明数。校验红 → **failed**
                  （fail-closed，不当 needs_run 放过）
+    S8 图纸派生  6 张单文件 HTML 也是派生物（输入＝账本 + 证据账本 + 本体 + 源码）：
+                 每张图的模型 digest 必须出现在对应 HTML 里（内容相等，不认 mtime）。
+                 2026-11-30 实测：账本回正后 6 张图里 5 张过期、--check 却全绿，
+                 用户看到旧数字——图不入链就是「看着自洽其实撒谎」。
     S7 跨仓升级  v1 语义：**只读体检**，不执行 apply（``--downstream``）
 
 退出码
@@ -133,7 +137,7 @@ RECORD_SUFFIX = "_TEST_RECORD.md"
 REPORT_TMP_PREFIX = ".rebuild_all_test_report."
 SNAPSHOT_EXCLUDE_PREFIXES = (REPORT_TMP_PREFIX,)
 
-STAGE_IDS = ("S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7")
+STAGE_IDS = ("S0", "S1", "S2", "S3", "S4", "S5", "S6", "S8", "S7")
 
 EXIT_OK = 0
 EXIT_USAGE = 1
@@ -144,8 +148,21 @@ EXIT_LOCK = 4
 # 各階段預計耗時（秒）——用於 --dry-run 的計劃輸出與「省下多少分鐘」的估算。
 STAGE_ESTIMATE_S = {
     "S0": 1.0, "S1": 2.0, "S2": 3.0, "S3": 1500.0, "S4": 5.0, "S5": 8.0,
-    "S6": 3.0, "S7": 3.0,
+    "S6": 3.0, "S8": 12.0, "S7": 3.0,
 }
+
+# 图纸派生：出图命令 + 对应 HTML + 模型所在 JSON 键。
+# 判据是「模型 digest 出现在 HTML 里」——内容相等，不认 mtime。
+# 这些图原先不在任何阶段里：事实源变了它们悄悄过期，而 --check 全绿，
+# 正是「看着自洽其实撒谎」。2026-11-30 实测 6 张图里 5 张过期。
+BLUEPRINT_OUTPUTS: tuple[tuple[str, str, str], ...] = (
+    ("module-row", "docs/generated/MODULE_ROW.html", "digest"),
+    ("goal-snapshot", "docs/generated/GOAL_SNAPSHOT.html", "digest"),
+    ("evidence-map", "docs/generated/EVIDENCE_MAP.html", "digest"),
+    ("data-flow", "docs/generated/DATA_FLOW.html", "digest"),
+    ("ontology-map", "docs/generated/ONTOLOGY_MAP.html", "digest"),
+    ("index", "docs/generated/BLUEPRINT_INDEX.html", "digest"),
+)
 
 # 工具在目標倉裡的相對路徑（優先用目標倉自己的；缺則該階段 n/a）。
 TOOL_ONTOLOGY = "scripts/ontology.py"
@@ -1584,6 +1601,140 @@ class S6EvidenceLedger(Stage):
 
 
 # --------------------------------------------------------------------------
+# S8 图纸派生（账本/证据账本的下游：出图命令 → 单文件 HTML）
+# --------------------------------------------------------------------------
+
+class S8Blueprints(Stage):
+    """把图纸纳入全链：事实源变了，图必须跟着重生成。
+
+    为什么需要独立阶段：这 6 张图原先**不在任何阶段里**。实测 2026-11-30
+    账本 tier 回正后，6 张图里 5 张的页脚 digest 与当前模型不符——用户打开
+    看到的是旧数字，而 ``--check`` 全绿。这正是「看着自洽其实撒谎」。
+
+    跳过判据是**内容相等**：对每个出图命令取 ``--json`` 模型，读它的 digest，
+    再看对应 HTML 是否含这个 digest。相等才算同代（不认 mtime）。
+    """
+
+    id = "S8"
+    name = "图纸派生"
+    estimate_s = STAGE_ESTIMATE_S["S8"]
+
+    @staticmethod
+    def _bp(*args: str) -> list[str]:
+        return [sys.executable, "-m", "blueprint.cli", *args]
+
+    @staticmethod
+    def _argv(cmd: str) -> list[str]:
+        """出图命令的完整参数——evaluate 与 execute 必须共用，否则
+        check 用的命令跟真跑的不一样，判据就成了另一套口径。"""
+        argv = S8Blueprints._bp(cmd)
+        if cmd in ("module-row", "data-flow", "ontology-map"):
+            argv += ["--graph", "docs/generated/BLUEPRINT_GRAPH.json"]
+        if cmd == "module-row":
+            argv += ["--ledger", LEDGER_REL, "--registry", REGISTRY_REL,
+                     "--evidence", EVIDENCE_LEDGER_REL]
+        if cmd == "data-flow":
+            argv += ["--ledger", LEDGER_REL, "--registry", REGISTRY_REL,
+                     "--evidence", EVIDENCE_LEDGER_REL]
+        if cmd == "ontology-map":
+            argv += ["--onto", "docs/generated/ONTOLOGY.json"]
+        if cmd in ("goal-snapshot", "evidence-map", "index"):
+            argv += ["--ledger", LEDGER_REL]
+        if cmd == "goal-snapshot":
+            argv += ["--intent-file", "intent.json"]
+        if cmd in ("evidence-map", "index"):
+            argv += ["--root", "."]
+        return argv
+
+    def planned_commands(self, ctx: Context) -> list[list[str]]:
+        return [self._argv(cmd) for cmd, _, _ in BLUEPRINT_OUTPUTS]
+
+    def planned_writes(self, ctx: Context) -> list[str]:
+        return [rel for _, rel, _ in BLUEPRINT_OUTPUTS]
+
+    def evaluate(self, ctx: Context) -> dict:
+        if not ctx.tool("blueprint/cli.py"):
+            return _result("n/a", "目标仓无 blueprint/ 包（图纸只对方法论仓有效）",
+                           {}, criteria_ok=True)
+
+        stale: list[dict] = []
+        evidence: dict = {"checked": [], "stale": stale}
+        for cmd, rel, digest_key in BLUEPRINT_OUTPUTS:
+            graph = ctx.target / "docs" / "generated" / "BLUEPRINT_GRAPH.json"
+            if not graph.is_file():
+                # 图纸扫描产物缺失：本阶段必须跑一次，不能用「命令报错」当判据。
+                entry = {"command": cmd, "artifact": rel, "fresh": False,
+                         "reason": "图纸扫描产物缺失"}
+                stale.append(entry)
+                evidence["checked"].append(entry)
+                continue
+            proc = ctx.runner.run(self._argv(cmd) + ["--json"], cwd=ctx.target, timeout=60)
+            entry: dict = {"command": cmd, "artifact": rel}
+            if proc.rc != 0:
+                entry["reason"] = f"出图命令失败（rc={proc.rc}）"
+                stale.append(entry)
+                evidence["checked"].append(entry)
+                continue
+            try:
+                model = json.loads(proc.stdout)
+                digest = str(model.get(digest_key) or "")
+            except (ValueError, AttributeError):
+                entry["reason"] = "模型不可解析或缺 digest"
+                stale.append(entry)
+                evidence["checked"].append(entry)
+                continue
+            html_path = ctx.target / rel
+            text = html_path.read_text(encoding="utf-8") if html_path.is_file() else ""
+            entry["digest"] = digest[:12]
+            entry["artifact_exists"] = html_path.is_file()
+            entry["fresh"] = bool(digest) and digest in text
+            evidence["checked"].append(entry)
+            if not entry["fresh"]:
+                stale.append(entry)
+
+        checks = {"all_blueprints_fresh": not stale}
+        evidence["checks"] = checks
+        if not stale:
+            return _result("skipped",
+                           f"图纸全部同代（{len(BLUEPRINT_OUTPUTS)} 张，摘要逐张核对）",
+                           evidence, criteria_ok=True)
+        return _result("needs_run",
+                       f"{len(stale)}/{len(BLUEPRINT_OUTPUTS)} 张图纸过期："
+                       + ", ".join(x["command"] for x in stale),
+                       evidence, criteria_ok=False)
+
+    def execute(self, ctx: Context) -> dict:
+        cmds: list[list[str]] = []
+        # 先 scan 出图纸——出图命令的输入，必须是本链当前版本的源码事实。
+        graph_rel = "docs/generated/BLUEPRINT_GRAPH.json"
+        graph_path = ctx.target / graph_rel
+        graph_path.parent.mkdir(parents=True, exist_ok=True)
+        scan = self._bp("scan", "--root", ".", "--registry", REGISTRY_REL,
+                        "--out", graph_rel)
+        res = ctx.runner.run(scan, cwd=ctx.target)
+        cmds.append(scan)
+        if res.rc != 0:
+            return _result("failed", f"图纸扫描失败（rc={res.rc}）",
+                           {"tail": res.tail()}, criteria_ok=False, commands=cmds)
+
+        for cmd, rel, _ in BLUEPRINT_OUTPUTS:
+            argv = self._argv(cmd)
+            argv += ["--out", rel]
+            cmds.append(argv)
+            out = ctx.runner.run(argv, cwd=ctx.target)
+            if out.rc != 0:
+                return _result("failed", f"出图失败（{cmd}, rc={out.rc}）",
+                               {"command": cmd, "tail": out.tail()},
+                               criteria_ok=False, commands=cmds)
+
+        after = self.reassess(ctx)
+        after["commands"] = cmds
+        after["writes"] = self.planned_writes(ctx) + [graph_rel]
+        after["status"] = "ran"
+        return after
+
+
+# --------------------------------------------------------------------------
 # S7 跨倉升級（v1：只讀體檢，不執行 apply）
 # --------------------------------------------------------------------------
 
@@ -1674,7 +1825,8 @@ def _downstream_targets(options: argparse.Namespace) -> list[Path]:
 
 def build_stages() -> list[Stage]:
     return [S0Precheck(), S1Ontology(), S2Upgrade(), S3Evidence(),
-            S4Projection(), S5Verify(), S6EvidenceLedger(), S7Downstream()]
+            S4Projection(), S5Verify(), S6EvidenceLedger(),
+            S8Blueprints(), S7Downstream()]
 
 
 # --------------------------------------------------------------------------
@@ -2074,6 +2226,8 @@ class RebuildAll:
             "S6": "先重算证据账本：python3 -m evidence.cli build --ledger "
                   "governance/DECISION_LEDGER.json --report governance/test_report.json "
                   "--root . --out evidence/EVIDENCE_LEDGER.json",
+            "S8": "先重算图纸：python3 scripts/rebuild_all.py --target . "
+                  "--stages S8 --approved-by <人>（图不在派生链里时会悄悄过期）",
             "S7": "先人工确认下游是否需要升级（本入口 v1 不代跑 apply）",
         }.get(sid, "先看上面的失败原因")
         return {

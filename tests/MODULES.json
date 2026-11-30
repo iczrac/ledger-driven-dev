@@ -31,6 +31,7 @@
         "tests/core/test_maturity_analytics.py",
         "tests/core/test_ontology_sync_flag.py",
         "tests/core/test_path_scope.py",
+        "tests/core/test_rebuild_all_blueprints.py",
         "tests/core/test_rebuild_all_binding.py",
         "tests/core/test_rebuild_all_stages.py",
         "tests/core/test_registry2.py",
