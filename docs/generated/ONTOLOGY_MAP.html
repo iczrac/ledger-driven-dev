@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>本体行 · 语义字典与图纸的对账</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 22px 32px;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#1b2430;background:#f7fafd}
+.hero{background:#123a5e;color:#fff;border-radius:10px;padding:14px 18px}
+.hero h1{margin:0 0 4px;font-size:21px}
+.hero .sub{margin:0;font-size:12px;color:#bcd6ef}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(280px,1fr));gap:12px;margin:14px 0}
+.card{background:#fff;border:1px solid #d7e3ef;border-radius:10px;padding:14px 16px}
+.card h2{margin:0 0 8px;font-size:14px;color:#123a5e}
+.cov{font-size:30px;font-weight:500;color:#123a5e;line-height:1.2}
+.cov small{font-size:14px;color:#5c6b7a;font-weight:400}
+.track{height:10px;border-radius:5px;overflow:hidden;background:#eef3f8;margin:10px 0 6px;display:flex}
+.track span{height:100%}
+.kv{font-size:12px;color:#5c6b7a;line-height:1.9}
+.kv b{color:#1b2430}
+.note{font-size:12px;color:#5c6b7a;line-height:1.8;margin:10px 0}
+.note b{color:#123a5e}
+.blind{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0}
+.bcard{background:#fff;border:1px solid #d7e3ef;border-left:4px solid #ef6c00;border-radius:8px;padding:10px 12px}
+.bcard h3{margin:0 0 5px;font-size:13px;color:#123a5e}
+.chip{display:inline-block;font-size:11px;border-radius:8px;padding:1px 8px;margin:0 4px 4px 0;background:#fff8e1;color:#854f0b}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d7e3ef;border-radius:10px;overflow:hidden;font-size:12px}
+th{background:#eaf2fc;color:#123a5e;text-align:left;padding:9px 11px;font-weight:500}
+td{padding:9px 11px;border-top:1px solid #eef3f8;vertical-align:top;line-height:1.7}
+.foot{margin-top:14px;font-size:11px;color:#5c6b7a;line-height:1.9}
+.foot code{font-family:ui-monospace,Menlo,monospace}
+.hidden{display:none}
+button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;background:#fff;color:#123a5e;border-radius:6px;cursor:pointer}
+</style>
+</head>
+<body>
+<header class="hero"><h1>本体行 · 本体声明的语义，图纸画得出多少</h1><p class="sub">本体 = 语义字典 + 对账基准。覆盖率由 ontology_probe 实测，判定不在本页重造。</p></header>
+<div class="note"><b>怎么读</b>：绿＝图纸真正在用的语义；黄＝本体声明了但图纸画不出来（能力边界，不是错误）；红＝图上用了、本体没定义（黑户词，必须为零——本页有就有问题）。</div>
+<div class="cards">
+<div class="card"><h2>实体类型覆盖</h2><div class="cov">4<small> / 18（22%）</small></div><div class="track"><span style="width:22.2%;background:#2e7d32"></span><span style="width:77.8%;background:#fff8e1"></span></div><div class="kv">画得出：<span class="chip" style="background:#e8f5e9;color:#2e7d32">Capability</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">Component</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">Module</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">System</span></div><div class="kv">画不出 <b>14</b> 种</div></div>
+<div class="card"><h2>关系类型覆盖</h2><div class="cov">2<small> / 8（25%）</small></div><div class="track"><span style="width:25.0%;background:#2e7d32"></span><span style="width:75.0%;background:#fff8e1"></span></div><div class="kv">画得出：<span class="chip" style="background:#e8f5e9;color:#2e7d32">contains</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">depends</span></div><div class="kv">画不出 <b>6</b> 种</div></div>
+</div>
+<div class="note"><b>失明点</b>：以下治理维度在本体里有语义，但图纸上画不出来——改图纸时这些维度不会被看见。</div>
+<div class="blind">
+<div class="bcard"><h3>BC-ADOPT</h3><span class="chip">Agent</span></div>
+<div class="bcard"><h3>BC-DOMAIN</h3><span class="chip">Project</span></div>
+<div class="bcard"><h3>BC-FACT</h3><span class="chip">Action</span><span class="chip">Decision</span><span class="chip">Lesson</span><span class="chip">Rationale</span></div>
+<div class="bcard"><h3>BC-FEEDBACK</h3><span class="chip">Observation</span><span class="chip">Risk</span></div>
+<div class="bcard"><h3>BC-METHOD</h3><span class="chip">Asset</span><span class="chip">Pattern</span></div>
+<div class="bcard"><h3>BC-VERIFY</h3><span class="chip">Claim</span><span class="chip">Evidence</span><span class="chip">Invariant</span><span class="chip">Outcome</span></div>
+</div>
+<table><thead><tr><th style="width:160px">画不出的语义</th><th style="width:150px">类型 / 限界</th><th>本体里的定义与来源</th></tr></thead><tbody>
+<tr><td><b>Action</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">work_items[] / upgrade_log</td></tr>
+<tr><td><b>Agent</b></td><td>实体 · BC-ADOPT<br><code>BC-ADOPT</code></td><td class="code">access.agents[]</td></tr>
+<tr><td><b>Asset</b></td><td>实体 · BC-METHOD<br><code>BC-METHOD</code></td><td class="code">governance_meta.method_assets</td></tr>
+<tr><td><b>Claim</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">entries[].decision</td></tr>
+<tr><td><b>Decision</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">entries[]</td></tr>
+<tr><td><b>Evidence</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">entries[].evidence[] / test_results</td></tr>
+<tr><td><b>Invariant</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">verify_ledger.py add() ids</td></tr>
+<tr><td><b>Lesson</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">lessons.items[]</td></tr>
+<tr><td><b>Observation</b></td><td>实体 · BC-FEEDBACK<br><code>BC-FEEDBACK</code></td><td class="code">feedback/observations.jsonl</td></tr>
+<tr><td><b>Outcome</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">test_results / verify 输出</td></tr>
+<tr><td><b>Pattern</b></td><td>实体 · BC-METHOD<br><code>BC-METHOD</code></td><td class="code">lessons / 回归用例</td></tr>
+<tr><td><b>Project</b></td><td>实体 · BC-DOMAIN<br><code>BC-DOMAIN</code></td><td class="code">capability_model.projects[]</td></tr>
+<tr><td><b>Rationale</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">entries[].rationale</td></tr>
+<tr><td><b>Risk</b></td><td>实体 · BC-FEEDBACK<br><code>BC-FEEDBACK</code></td><td class="code">work_items[kind=issue] / observations</td></tr>
+<tr><td><b>actsOn</b></td><td>关系 · —<br><code>Action → Capability（0..N）</code></td><td class="code">work_items[].scope</td></tr>
+<tr><td><b>decides</b></td><td>关系 · —<br><code>Decision → Capability（0..N）</code></td><td class="code">capability_model decision refs</td></tr>
+<tr><td><b>detects</b></td><td>关系 · —<br><code>Observation → Risk（0..N）</code></td><td class="code">feedback/observations.jsonl</td></tr>
+<tr><td><b>generalizesFrom</b></td><td>关系 · —<br><code>Lesson → Outcome（1..N）</code></td><td class="code">lessons.candidates[]</td></tr>
+<tr><td><b>supersedes</b></td><td>关系 · —<br><code>Decision → Decision（0..1）</code></td><td class="code">entries[].supersedes</td></tr>
+<tr><td><b>verifiedBy</b></td><td>关系 · —<br><code>Capability → Evidence（0..N）</code></td><td class="code">test_results / evidence_binding</td></tr>
+</tbody></table>
+<div class="note" style="margin-top:12px"><b>目标 / 规划</b>：目标未登记：本体没有目标字段（goals.items 属账本，非本体）；没有「要画哪些语义」的计划，不编造。不编造"要画哪些语义"的计划。</div>
+<footer class="foot">
+<div><b>数据来源</b>：<code>docs/generated/ONTOLOGY.json</code>、<code>graph_latest.json</code></div>
+<div><b>探针判定</b>：黑户词 0（schema ontology-probe/1）</div>
+<div><b>模型摘要（sha256）</b>：<code>66b5114bd20eb29e0c796811c15287d33299f0906afb64bb1642cb02aa33a1df</code></div>
+</footer></body>
+</html>

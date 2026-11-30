@@ -51,11 +51,14 @@ from .goal_snapshot import (GoalSnapshotError, build_goal_snapshot,
                             check_goal_snapshot, file_digest as goal_file_digest)
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
 from .module_row import ModuleRowError, build_module_row, check_module_row, file_digest
+from .ontology_map import (OntologyMapError, build_ontology_map,
+                           check_ontology_map, file_digest as onto_map_digest)
 from .render import render_diff, render_focus, render_map, render_svg
 from .render_data_flow import render_data_flow, render_data_flow_json
 from .render_evidence_map import render_evidence_map, render_evidence_map_json
 from .render_goal_snapshot import (render_goal_snapshot,
                                    render_goal_snapshot_json)
+from .render_ontology_map import render_ontology_map, render_ontology_map_json
 from .render_intent import confirmation_summary, render_confirmation
 from .render_module_row import render_module_row, render_module_row_json
 from .template import list_templates, load_template, template_for
@@ -183,6 +186,21 @@ def _build_parser() -> argparse.ArgumentParser:
     goal_snap.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
     goal_snap.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
 
+    ontology_map = sub.add_parser(
+        "ontology-map",
+        help="本体行：本体声明的语义，图纸画得出多少（ontology_probe 判定）",
+        description=(
+            "渲染「本体」这一行：直接消费 ontology_probe 的对账结果，"
+            "展示画得出的实体/关系、画不出的语义（按限界上下文归类）与黑户词。"
+            "--json 输出结构化模型（blueprint-ontology-map/1）。"))
+    ontology_map.add_argument("--graph", required=True, help="图纸 graph JSON 路径")
+    ontology_map.add_argument("--onto", help="本体投影 ONTOLOGY.json；省略则按仓库派生路径推断")
+    ontology_map.add_argument("--root", default=".", help="仓库根（用于推断本体路径）")
+    ontology_map.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
+    ontology_map.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
+    ontology_map.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
+    ontology_map.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门")
+
     data_flow = sub.add_parser(
         "data-flow",
         help="数据流行：哪个组件改了波及最广（图纸 depends 边）",
@@ -287,7 +305,7 @@ def _do_check(graph: object) -> tuple[int, dict]:
 # 出图命令：画图纸之前必须有人点头。列出这些命令是为了让「哪些命令受门禁
 # 管辖」只有一个事实源——新增出图命令时必须同步登记，否则门禁会漏。
 GATED_COMMANDS = ("render", "map", "focus", "diff", "module-row", "goal-snapshot",
-                  "evidence-map", "data-flow")
+                  "evidence-map", "data-flow", "ontology-map")
 
 
 def _gate(intent_file: str | None) -> int:
@@ -403,6 +421,40 @@ def main(argv: list[str] | None = None) -> int:
             code, result = _do_check(_load(args.graph))
             sys.stdout.write(_json(result))
             return code
+
+        if args.cmd == "ontology-map":
+            gated = _gate(getattr(args, "intent_file", None))
+            if gated != 0:
+                return gated
+            root = Path(args.root).resolve()
+            onto_path = (Path(args.onto) if args.onto
+                         else root / "docs" / "generated" / "ONTOLOGY.json")
+            sources = {}
+            for label, path in (("图纸", Path(args.graph)), ("本体", onto_path)):
+                if path.is_file():
+                    try:
+                        sources[_relative(path, root)] = onto_map_digest(path)
+                    except OSError:
+                        pass
+            try:
+                omap = build_ontology_map(graph=_load(args.graph), onto=_load(onto_path),
+                                          sources=sources)
+            except OntologyMapError as exc:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in exc.problems) + "\n")
+                return 2
+            problems = check_ontology_map(omap)
+            if problems:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in problems) + "\n")
+                return 2
+            html = render_ontology_map(omap)
+            if args.json:
+                sys.stdout.write(render_ontology_map_json(omap))
+            if args.out:
+                Path(args.out).write_text(html, encoding="utf-8")
+                print(f"已写入 {args.out}", file=sys.stderr)
+            elif not args.json:
+                sys.stdout.write(html)
+            return 0
 
         if args.cmd == "data-flow":
             gated = _gate(getattr(args, "intent_file", None))

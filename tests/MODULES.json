@@ -169,11 +169,13 @@
         "blueprint/goal_snapshot.py",
         "blueprint/graph.py",
         "blueprint/module_row.py",
+        "blueprint/ontology_map.py",
         "blueprint/render_data_flow.py",
         "blueprint/render_evidence_map.py",
         "blueprint/render.py",
         "blueprint/render_goal_snapshot.py",
         "blueprint/render_module_row.py",
+        "blueprint/render_ontology_map.py",
         "blueprint/template.py",
         "evidence/cli.py",
         "evidence/ledger.py",
@@ -192,6 +194,7 @@
         "tests/tooling/test_evidence_ledger.py",
         "tests/tooling/test_goal_snapshot.py",
         "tests/tooling/test_ontology_probe.py",
+        "tests/tooling/test_ontology_map.py",
         "tests/tooling/test_planner_plan.py",
         "tests/tooling/test_work_items.py"
       ]
