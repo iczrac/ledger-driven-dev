@@ -33081,7 +33081,7 @@
   },
   "access": {
     "schema": "access/1",
-    "revision": 4,
+    "revision": 5,
     "agents": [
       {
         "id": "goal-orchestrator",
@@ -33091,6 +33091,16 @@
           ""
         ],
         "registered_at": "2026-11-30T12:32:58Z",
+        "approved_by": "iczrac"
+      },
+      {
+        "id": "steward-30",
+        "role": "ledger-steward",
+        "enabled": true,
+        "scopes": [
+          "METHOD"
+        ],
+        "registered_at": "2026-11-30T23:25:18Z",
         "approved_by": "iczrac"
       }
     ],
@@ -33145,6 +33155,17 @@
         "fingerprint_before": "904755de02cd7799",
         "outcome": "applied",
         "fingerprint_after": "904755de02cd7799"
+      },
+      {
+        "seq": 5,
+        "at": "2026-11-30T23:25:18Z",
+        "agent": "human:iczrac",
+        "action": "register",
+        "code": "steward-30",
+        "outcome": "applied",
+        "reason": "人工批准登记",
+        "fingerprint_before": "13e99cb13e8bff54",
+        "fingerprint_after": "13e99cb13e8bff54"
       }
     ]
   },

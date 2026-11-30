@@ -330,5 +330,120 @@ class GatewayTest(unittest.TestCase):
             self.assertIn("agent_identity", p.stdout)
 
 
+class ReleaseDecisionTest(unittest.TestCase):
+    """发版型决策走上正规通道（v2.30.0 新增）。
+
+    为什么要有这条路径：既有 13 条发版决策历史上**全部是手工写进账本的**
+    （git diff 里就是 ``+ "id": "D-014"``），绕过了网关的单写者 + CAS +
+    人批准 + 审计链。这组用例锁死：发版决策也必须走网关，且语义与能力型
+    决策不同（scope=METHOD、不绑 next_queue 能力码、落地即 done）。
+    """
+
+    def test_release_decision_is_registered_action(self):
+        self.assertIn("decide-release", ACTIONS)
+        self.assertEqual(ACTIONS["decide-release"]["kind"], "ledger-write")
+        self.assertEqual(ACTIONS["decide-release"]["guard"], "decide")
+        self.assertFalse(ACTIONS["decide-release"]["code"],
+                         "发版决策不绑能力码")
+        self.assertIn("decide-release", ROLE_POLICIES["ledger-steward"])
+
+    def test_definitions_selfcheck_passes(self):
+        self.assertEqual(check_definitions(), [])
+
+    def test_release_decision_writes_done_and_scope_method(self):
+        from ledger_decide import decide_release
+        ledger = {"entries": []}
+        entry = decide_release(
+            ledger, "发版 v2.30.0：测试", "为什么",
+            ["feedback/DELIVERY-2.30.0.md", "docs/37-x.md"])
+        self.assertEqual(entry["status"], "done")
+        self.assertEqual(entry["scope"], "METHOD")
+        self.assertEqual(entry["category"], "发版")
+        self.assertEqual(entry["id"], "D-001")
+        self.assertEqual(len(ledger["entries"]), 1)
+
+    def test_release_decision_requires_evidence(self):
+        """没有依据的发版决策必须拒绝——护栏 decision_refs_valid 不许悬空。"""
+        from ledger_decide import decide_release
+        ledger = {"entries": []}
+        with self.assertRaises(ValueError):
+            decide_release(ledger, "发版 v2.30.0", "为什么", [])
+        self.assertEqual(ledger["entries"], [], "被拒时账本不变")
+
+    def test_release_decision_requires_title_and_rationale(self):
+        from ledger_decide import decide_release
+        ledger = {"entries": []}
+        for title, rationale in (("", "r"), ("t", "")):
+            with self.assertRaises(ValueError):
+                decide_release(ledger, title, rationale, ["a.md"])
+        self.assertEqual(ledger["entries"], [])
+
+    def test_release_decision_rejects_unknown_supersedes(self):
+        from ledger_decide import decide_release
+        ledger = {"entries": []}
+        with self.assertRaises(ValueError):
+            decide_release(ledger, "t", "r", ["a.md"], supersedes="D-999")
+
+    def test_release_decision_backfills_supersede_chain(self):
+        """supersede 链必须双向一致（护栏 supersede_chain_consistent）。"""
+        from ledger_decide import decide_release
+        ledger = {"entries": [{"id": "D-001", "title": "旧", "status": "done",
+                                "supersedes": None}]}
+        entry = decide_release(ledger, "t", "r", ["a.md"], supersedes="D-001")
+        self.assertEqual(entry["supersedes"], "D-001")
+        self.assertEqual(ledger["entries"][0]["superseded_by"], entry["id"])
+
+    def test_release_decision_needs_no_next_queue_capability(self):
+        """发版决策的对象是方法论版本，不是能力点——不要求它在 next_queue。"""
+        from ledger_decide import decide_release
+        ledger = {"capability_model": {"next_queue": []}, "entries": []}
+        entry = decide_release(ledger, "发版 v2.30.0", "r", ["a.md"])
+        self.assertEqual(entry["status"], "done")
+
+    def test_gateway_denies_release_decision_without_identity(self):
+        """没登记身份 → 拒绝（与其它动作同纪律）。"""
+        with governed_copy() as (tmp, target):
+            p = subprocess.run([sys.executable, str(GATEWAY), "--target", str(target),
+                                "request", "--agent", "rogue",
+                                "--action", "decide-release",
+                                "--title", "发版 v2.30.0", "--rationale", "r",
+                                "--evidence", "a.md", "--json"],
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, 1)
+            self.assertIn("agent_identity", p.stdout)
+
+    def test_gateway_release_decision_writes_with_cas(self):
+        """登记 + CAS + 批准 → 决策真的写进账本，且看板同步。"""
+        with governed_copy() as (tmp, target):
+            gov = target / "governance"
+            reg = subprocess.run([sys.executable, str(GATEWAY), "--target", str(target),
+                                  "register", "--agent", "steward", "--role",
+                                  "ledger-steward", "--approved-by", "张三",
+                                  "--scope", "METHOD", "--apply", "--json"],
+                                 capture_output=True, text=True)
+            self.assertEqual(reg.returncode, 0, reg.stderr)
+            ledger = load_ledger(gov)
+            fp = current_fingerprint(ledger)
+            p = subprocess.run([sys.executable, str(GATEWAY), "--target", str(target),
+                                "request", "--agent", "steward",
+                                "--action", "decide-release",
+                                "--expect-fingerprint", fp,
+                                "--title", "发版 v2.30.0：测试",
+                                "--rationale", "为什么",
+                                "--evidence", "feedback/DELIVERY-2.30.0.md",
+                                "--apply", "--json"],
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            out = json.loads(p.stdout)
+            self.assertEqual(out["decision"], "allow")
+            after = load_ledger(gov)
+            entries = after.get("entries") or []
+            self.assertTrue(entries, "决策应已写进账本")
+            self.assertEqual(entries[-1]["status"], "done")
+            self.assertEqual(entries[-1]["scope"], "METHOD")
+            self.assertTrue(board_synced(gov, after),
+                            "看板 EMBED 必须与账本同步")
+
+
 if __name__ == "__main__":
     unittest.main()

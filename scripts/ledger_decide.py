@@ -63,27 +63,102 @@ def decide(ledger: dict, code: str, title: str, rationale: str,
     return entry
 
 
+def decide_release(ledger: dict, title: str, rationale: str,
+                   evidence: list[str], *, category: str = "发版",
+                   scope: str = "METHOD", confidence: str = "high",
+                   supersedes: str | None = None) -> dict:
+    """写入一条**发版型**决策（scope=METHOD，落地即 done）。
+
+    为什么要有这条路径
+    ------------------
+    :func:`decide` 强绑定 ``next_queue`` 里的能力码——那是「某个能力还没达标，
+    先立个案」的语义。而**发版决策绑定的是方法论本身**，不绑定任何能力点
+    （账本里 D-002..D-014 十三条发版决策的 scope 全是 METHOD）。
+
+    2026-12-01 实测：既有发版决策**全部是手工写进账本的**（git diff 里就是
+    ``+ "id": "D-014"``）——绕过了网关的单写者 + CAS + 人批准 + 审计链。
+    本函数把这条路径补成正规通道，让发版决策也能走网关。
+
+    与 :func:`decide` 的三点不同
+    --------------------------
+    1. **不要求 code 在 next_queue**：发版决策的对象是方法论版本，不是能力点；
+    2. **落地即 done**：发版提交时东西已经落地了，写 proposed 是假的
+       （而且 ``proposed`` 无实效——关不掉风险信号）；
+    3. **evidence 必须给**：发版决策的依据是交付卡 + 判据文档 + 实现/测试
+       路径，护栏 ``decision_refs_valid`` 要求引用真实存在。
+    """
+    if not title or not rationale:
+        raise ValueError("title 与 rationale 不得为空")
+    if not evidence:
+        raise ValueError("发版决策必须给出 evidence（交付卡 / 判据文档 / 实现与测试路径）")
+
+    entries = ledger.setdefault("entries", [])
+    if supersedes:
+        if not any(e.get("id") == supersedes for e in entries):
+            raise ValueError(f"被取代的决策 {supersedes} 不存在")
+
+    entry = {
+        "id": next_id(entries),
+        "date": date.today().isoformat(),
+        "title": title,
+        "category": category,
+        "scope": scope,
+        "status": "done",
+        "supersedes": supersedes,
+        "decision": title,
+        "rationale": rationale,
+        "evidence": list(evidence),
+        "confidence": confidence,
+    }
+    entries.append(entry)
+    if supersedes:
+        # supersede 链必须双向一致（护栏 supersede_chain_consistent）。
+        for prev in entries:
+            if prev.get("id") == supersedes:
+                prev["superseded_by"] = entry["id"]
+    return entry
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--ledger", required=True, help="DECISION_LEDGER.json 路径")
-    ap.add_argument("--code", required=True, help="next_queue 中的能力编码")
+    ap.add_argument("--code", help="next_queue 中的能力编码（能力型决策必填）")
     ap.add_argument("--title", required=True, help="决策标题")
     ap.add_argument("--rationale", required=True, help="为什么现在做，引用证据")
     ap.add_argument("--category", default="能力建设")
     ap.add_argument("--scope", help="项目代码；默认取任务卡的 project")
     ap.add_argument("--confidence", default="medium", choices=["high", "medium", "low"])
+    ap.add_argument("--release", action="store_true",
+                    help="发版型决策：scope 默认 METHOD，落地即 done，"
+                         "evidence 用 --evidence 逐条给出")
+    ap.add_argument("--evidence", action="append", default=[],
+                    help="发版型决策的依据路径（可多次）")
+    ap.add_argument("--supersedes", help="被本决策取代的决策 id")
     args = ap.parse_args()
 
     path = Path(args.ledger)
     ledger = json.loads(path.read_text())
     try:
-        entry = decide(ledger, args.code, args.title, args.rationale,
-                       args.category, args.scope, args.confidence)
+        if args.release:
+            entry = decide_release(
+                ledger, args.title, args.rationale, args.evidence,
+                category=args.category,
+                scope=args.scope or "METHOD",
+                confidence=args.confidence,
+                supersedes=args.supersedes)
+        else:
+            if not args.code:
+                raise SystemExit("拒绝写入：能力型决策需要 --code")
+            entry = decide(ledger, args.code, args.title, args.rationale,
+                           args.category, args.scope, args.confidence)
     except ValueError as exc:
         raise SystemExit(f"拒绝写入：{exc}")
     path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2))
-    print(f"已写入 {entry['id']} proposed → {args.code}")
-    print("下一步：执行证据补齐后重跑生成器，达标再把状态流转为 done。")
+    if args.release:
+        print(f"已写入 {entry['id']} done（发版型，scope={entry['scope']}）")
+    else:
+        print(f"已写入 {entry['id']} proposed → {args.code}")
+        print("下一步：执行证据补齐后重跑生成器，达标再把状态流转为 done。")
 
 
 if __name__ == "__main__":

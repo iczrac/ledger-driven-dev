@@ -2,9 +2,22 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
-## [Unreleased] - 2026-11-25
+## [2.30.0] - 2026-12-01
 
-C6 假绿修正 + 判据补洞 + ledger-guard 失步修正（`METHOD_VERSION` 仍 2.29.0，未 push / 未 tag / 未升版）：
+派生物同代纪律（图系 + 确认门 + 全链重算入口 + 证据强度）：
+
+- **根因**：`blueprint/` / `evidence/` / `planner/` 三个新工具包在 `scripts/`、`templates/`、`governance/` 里的 `import` 引用数**全是 0**——质量很高（都已入账 L5·verified），但不在任何默认工作流里；6 张图**从来不在任何重算阶段里**，事实源变了它们悄悄过期，而 `rebuild_all --check` 全绿。这是本方法论最怕的一类事故：**看着自洽，其实撒谎**。
+- **判据**：新增 `docs/37-派生物同代与图系判据.md`——五条判据（派生物同代一律内容相等不认 mtime；派生物必须被重算链覆盖；账本写入即同步看板；未入库的测试文件会静默降级证据分层须先提交再跑全链；图系的四图位与七行 + 三条诚实边界）。
+- **S8 图纸派生阶段**（S6 之后、S7 之前）：判据 = 每张图的模型 digest 必须出现在对应 HTML 里。实测：账本 tier 回正后 6 张图里 **5 张**过期而 `--check` 全绿；现在改账本后 `--check` 能任一指出过期图。
+- **看板同步收敛**（`scripts/board_embed.py`）：生成器与 `planner work-items --apply` 共用同一实现。此前待办落账只写账本不写看板 → 产证必红 → 全链要跑**两遍**才绿；现在落账即同步，**一次**就够。
+- **未入库守卫**（S3 产证前）：未入库的**测试**文件会被产证绑进报告 inputs，而生成器按 `git ls-files` 判定路径全集 → 报告不可复现 → **全部 tier 保守降级为 declared**，而降级后「账本 == 重算」→ 入口在证据分层已变差时**仍报绿**。实测：新测试文件产证后 39 秒才提交 → tier 全线掉级。现提前拦住并给可执行提示。
+- **发版型决策走上正规通道**：新增 `ledger_decide.decide_release`（scope=METHOD、不绑 `next_queue` 能力码、落地即 `done`）与网关动作 `decide-release`（单写者 + CAS + 人批准 + 审计链）。既有 13 条发版决策历史上**全部是手工写进账本的**（git diff 里就是 `+ "id": "D-014"`），绕过纪律。
+- **证据强度诊断**定位三个名不副实的 L5 绿灯（`BOARD.11` / `VISUAL.12` / `WORKBENCH.13` 共用同一对实现与测试文件，三份 L4 记录除标题外逐字相同）。已全部进入账本待办（`unplanned_failures` 3 → 0），并把 `confirm_owner` 待办严重度从 `low` 修正为 `high`（归属被冒领 = L5 绿灯是假的，与缺文件/重取证据同级）。
+- **证据图红灯清单改为始终显示**：红灯进待办后从「迭代入口」变「红灯已被跟踪」，但不能从页面消失——否则页面从「有 3 个问题」变成「没问题」。
+- **图系**：四图位（目标图 / 架构地图 / 证据图 / 工作图）+ 七行对象维度（架构 / 模块 / 数据流 / 接口契约 / 行为时序 / 规则决策 / 本体）+ 四状态列。模块行与数据流行四列齐全、本体行覆盖现状与影响；接口契约 / 行为时序 / 规则决策三行**如实标缺**（缺事实源，不硬凑空图）。新增图系总览页 `docs/generated/BLUEPRINT_INDEX.html`（数据驱动，计数取自各图自己的模型）。
+- **版本**：本次一并发出此前累积未发的 11-25 变更（下列各节原为 `[Unreleased]`），并升 `METHOD_VERSION` 2.29.0 → 2.30.0；`spec_check.json` 的 `version.canonical` 同步 2.30.0。目标判据 c2（`method_version ≥ 2.30.0`，人已点头锁定）随之达成。
+
+C6 假绿修正 + 判据补洞 + ledger-guard 失步修正（本节变更随 v2.30.0 一并发出）：
 
 - **C6 根因**：`templates/verify_ledger.py` 的看板检查只有一条分支——`add("board_embed_synced", True, "未提供看板，跳过")`。`ok=True` ⇒ status=pass，于是两种完全不同的情况都被记成「通过」：没有看板的老项目（应 na）与**显式指定看板路径却找不到**（应 fail）。后者就是假绿：门禁传错看板路径照样报绿，并掩盖了看板改名引入的一处真实回归。
 - **C6 修复**：`verify()` 新增 `board_specified` 参数，`main()` 把「CLI 是否显式给了 `--board`」与「默认解析到的看板」分开传；三态语义——看板存在 → pass（照常校验 EMBED）；显式指定却不存在 → fail（「看板文件不存在：<path>」）；未指定且没有可用看板 → na（合法未启用，**不计入 pass 也不计入 fail**）。老项目无看板不会由 na 转 fail，批量阻断不发生；主仓自校验（`stage_verify_main` 不传 `--board`）仍经默认解析校验看板 EMBED，覆盖不丢。31 条不变量条数与 id 集合不变。
@@ -16,7 +29,7 @@ C6 假绿修正 + 判据补洞 + ledger-guard 失步修正（`METHOD_VERSION` �
 - **摘要重绑与升级链**：改动使 method_assets 摘要 `36a031c2c3a1c38` → `61821d8d516f8386`、ontology 摘要 `5e1863a11f44` → `6824fdec8770`；按升级器自己的链 `plan → apply --approved-by iczrac → verify` 一次收口，`upgrade_complete=true`（12 pass / 0 warn / 0 block）。证据摘要按 re-baseline 流程「`run_tests.py` → `work_panel.py sync-tests` → `build_capability_model.py --strict-evidence`」原子重算，不放宽 verify、不手改摘要。
 - **目标项目需重新批准升级（M5 + M7）**：`julia-dev-squad` 的安装副本未变，`tool_hashes` / `method_assets` / `installed_assets` / `ontology_binding` 四项 warn（block=0）——**待人批准后**由 M7 安装器同步，本轮未对该仓跑 apply、未手改其副本（其 `governance/verify_ledger.py` 仍与改动前的权威源逐 byte 一致）。
 
-P2 投影宣告防复发（双保险，原 C2/C3 合并；`METHOD_VERSION` 仍 2.29.0，未 push / 未 tag / 未升版）：
+P2 投影宣告防复发（双保险，原 C2/C3 合并；本节变更随 v2.30.0 一并发出）：
 
 - **唯一判据**：`templates/registry_codec.py` 责任扩张为「registry codec ＋ 投影宣告 codec」，新增 `PROJECTION_POLICY_SCHEMA='projection-policy/1'`、`projection_opted_out()`、`policy_error()`；无宣告时行为完全不变（ledger 主账 616/617 不被破坏、demo 投影保留），宣告非法时 fail-closed。四副本（templates / ledger governance / demo governance / julia governance 的 registry_codec.py、verify_ledger.py、build_capability_model.py）逐 byte 一致，julia 侧由 M3 升级同步、不手改 adopted copy。
 - **三向 fail-closed**：升级器 M8 与 `work_panel.py sync-tests` 认 opt-out（后者早退 `noop=True/policy=opt-out/cases=0`，无写入不需批准）；`verify_ledger` #24/#31 在「opt-out＋投影存在」时判 FAIL 而非 na、「opt-out＋无投影」判 na、「无宣告＋投影存在」仍走原绑定校验，policy 非法两条皆 FAIL，检查 ID 与总数不变；生成器在 opt-out 时不计 cases，健康分 `test_pass_rate` 保持 n/a。
@@ -24,7 +37,7 @@ P2 投影宣告防复发（双保险，原 C2/C3 合并；`METHOD_VERSION` 仍 2
 - **re-baseline**：P1 新增测试使 committed 报告 617 与 discover 618 的已知差异，在本轮按「报告重生成 → `work_panel.py sync-tests` → `build_capability_model.py` 重算 → 看板重建」原子单元一次收口；本轮共新增 6 个测试方法，报告重新对齐为 624 cases（623 pass + 1 skip），主账第 24/#31 条仍走正常绑定、detail=623/624，无 opt-out 语义退化。ontology 投影由 `python3 scripts/ontology.py build --apply --approved-by iczrac` 生成器重算（非手改 `docs/generated/`）；不放宽 verify、不手改摘要。
 - **边界宣告（Ed Q5）**：方法论语义向后相容增量（仅防复发）；版本号刻意不升；method_assets／ontology 摘要已 re-baseline。ontology 摘要变动来自 `build_capability_model.py` / `verify_ledger.py`（两者在 `ontology.py SOURCE_FILES`），`registry_codec.py` 不在其中。
 
-P1 门禁盲区修复（防复发，使用者选 C；`METHOD_VERSION` 仍 2.29.0，未 push / 未 tag / 未升版）：
+P1 门禁盲区修复（防复发，使用者选 C；本节变更随 v2.30.0 一并发出）：
 
 - **根因**：`check.sh` 原第 17 阶段的 `stage_verify` 只验 `examples/demo-shop` 账本，主账本 analytics 陈旧投影（547/547 对 616/617）可以穿透门禁，直到 `verify_ledger --root . --strict` 单独执行才暴露（Task#20 F-1）。
 - **修复**：新增第 18 阶段 `stage_verify_main`，以默认参数运行 `python3 governance/verify_ledger.py --root . --strict`；`tests/meta/test_spec_gate.py` 锁函数定义 / run 接线 / 全绿枚举三处，并在临时副本写坏 `analytics.test_pass_rate.detail` 证明该阶段非零，抽掉接线后静态断言必须失效。历史「第 17 阶段」文字不改写。
@@ -35,9 +48,9 @@ P1 门禁盲区修复（防复发，使用者选 C；`METHOD_VERSION` 仍 2.29.0
 - **O4 原子口径收敛**：`RELEASE_CHECKLIST.md` 的提交边界改为「机器可判定的边界 = 发版／回滚边界（版本锚 + tag 或当前全绿 HEAD）」，不再要求每个中间 commit 各自全绿；中间非绿状态如实记录、不得当回滚点，若需要可逐个回滚的中间快照则合为一个全绿 commit。julia `skills/self-evolution/SKILL.md` 同步同一口径；既有 CHANGELOG／进化日志中的历史条目不改写。
 - **O3 发布模板数字**：`.github/workflows/release.yml` 的 Release body 按实测改为 617 个标准库测试（双发现口径）、测试架构映射、31 条账本不变量、60 场景矩阵；「31 条目文件布局」等其余文字保留。
 - **upgrade 摘要重绑**：`upgrade plan --json --approved-by iczrac` 出现 M5-method-assets 摘要 delta 后 `upgrade apply` 重绑方法资产摘要，`verify` 目标 block=0 / warn=0 / `upgrade_complete=true`；证据摘要过期按升级器 re-baseline 流程重跑，不放宽 verify。
-- **版本与推送边界**：`METHOD_VERSION` 仍 2.29.0，julia compat `min_version` 仍 2.29.0；两仓只做本地 commit，未 push、未 tag、未升版。
+- **版本与推送边界**：`METHOD_VERSION` 已升 2.30.0（julia compat `min_version` 仍 2.29.0，属兄弟仓锚点，不随本仓升）；本节变更随 v2.30.0 一并发出。
 
-健康度 0/0 顯示誤導修復（使用者拍板 A，Ed 有條件採納；**`METHOD_VERSION` 仍 2.29.0，不升版、不發 tag**）：
+健康度 0/0 顯示誤導修復（使用者拍板 A，Ed 有條件採納；**本节变更随 v2.30.0 一并发出**）：
 
 - **根因**：比值型維度分母為 0 時被記為 `0`，再與其餘維度加權平均，julia 健康分被壓成 75；77 分與 n/a 是兩回事，不能混為一談。
 - **正解**：分母為 0 的維度標 `status="na"` / `score=null` / `effective_weight=0`，test detail 精確為 `n/a (未投影)`、verified 為 `n/a (无能力点)`；`weight` 保留名義值（向後相容）。`overall` 改為 `Σ(score×effective_weight) / Σ(weight for ok)`，無 ok 維度則 `null`；Python `math.floor` half-up 與前端 `Math.round(n*10)/10` 對齊。
@@ -45,7 +58,7 @@ P1 门禁盲区修复（防复发，使用者选 C；`METHOD_VERSION` 仍 2.29.0
 - **雙向 fail-closed**：第 28 條重算有效權重、`na_dims` 必須同時等於 score=null 集合與由 ledger/model 重算的 na 集合；第 31 條有 cases 必 ok、無 cases 必 na，`0/0` 或假 `x/y` 一律 fail，schema 非法不降級 na。第 24 條不改。
 - **規則文字**：規則 15 後補「任何比值型指標分母為 0 時一律標 n/a、排除加權並揭露覆蓋度，不得記為 0；檢查器須雙向驗證 n/a 與真相狀態。」（julia 側僅作 ledger 規則的消費介面說明，不另立第二份規範）。
 - **測試**：`tests/core/test_maturity_analytics.py` 新增 T1（空 cases / cases=[] / verified total=0）、T2（真 cases 保留舊公式與名義權重）、T4b（Python/JS NA 字串、有效權重公式、coverage 鍵名靜態契約）；`tests/core/test_verify.py` 新增 T3（有 cases 偽造 na、無 cases 殘留 `0/0` 皆 #28/#31 雙 fail，:75/:88 回歸）；`tests/meta/test_system_board.py` 新增 T5（`test_pass_rate=null` 如實投影）。共享 fixture `tests/fixtures/health_equivalence.json` 四組；`tests/tools/compare_health_equivalence.py` 在 CI 獨立 node 步骤比對 Python canonical 與前端 `recomputeHealth`，本地 `check.sh` 保持零 node 依賴。
-- **驗證**：ledger 主帳 91.7、demo 90.2 不變；`METHOD_VERSION` / `spec_check.json` compat `min_version` 均仍 2.29.0；`upgrade plan --json --approved-by iczrac` 的 M5-method-assets 摘要 delta 出現後 `upgrade apply` 已重綁 canonical→工具副本與摘要，再 `verify` / 重建投影 / `check.sh` 全綠。
+- **驗證**：ledger 主帳 91.7、demo 90.2 不變；`METHOD_VERSION` / `spec_check.json` compat `min_version` 在该轮均为 2.29.0；`upgrade plan --json --approved-by iczrac` 的 M5-method-assets 摘要 delta 出現後 `upgrade apply` 已重綁 canonical→工具副本與摘要，再 `verify` / 重建投影 / `check.sh` 全綠。
 
 原子化提交残留声明（2026-11-26，使用者拍板「如实标注残留」）：按派生一致性边界拆分后，Ed 只读复核与独立复现均证实**中间 commit 非绿**，与本版新增的「每个中间 commit 各自全绿」口径不符，如实记录、不重写历史。
 

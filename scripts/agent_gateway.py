@@ -81,7 +81,8 @@ ROLE_POLICIES: dict[str, list[str]] = {
     "expert-router": ["status", "route"],
     "greenfield-architect": ["bootstrap", "status", "verify"],
     "project-archaeologist": ["discover", "status", "verify"],
-    "ledger-steward": ["decide", "lesson-confirm", "lesson-dismiss", "retire",
+    "ledger-steward": ["decide", "decide-release", "lesson-confirm",
+                       "lesson-dismiss", "retire",
                        "restore", "generate", "claim", "release", "status", "verify"],
     "evidence-auditor": ["status", "verify"],
     "loop-executor": ["code", "generate", "claim", "release", "status", "verify"],
@@ -101,6 +102,11 @@ ROLE_POLICIES: dict[str, list[str]] = {
 # kind: ledger-write = 网关亲自写；permit-only = 只签许可，由底层工具带 CAS 执行
 ACTIONS: dict[str, dict] = {
     "decide": dict(kind="ledger-write", guard="decide", code=True, registry=True),
+    # 发版型决策：对象是方法论版本（scope=METHOD），不绑定 next_queue 能力码，
+    # 落地即 done。既有发版决策历史上是手工写账本的（绕过单写者+CAS+人批准），
+    # 这条动作把该路径补成正规通道。guard 复用 decide（同一类预检）。
+    "decide-release": dict(kind="ledger-write", guard="decide", code=False,
+                            registry=False),
     "lesson-confirm": dict(kind="ledger-write", guard="lesson", code=False, registry=False),
     "lesson-dismiss": dict(kind="ledger-write", guard="lesson", code=False, registry=False),
     "claim": dict(kind="ledger-write", guard="claim", code=True, registry=False),
@@ -341,6 +347,15 @@ def dispatch(ledger: dict, req: dict) -> tuple[dict, str]:
         e = ledger_decide.decide(ledger, req.get("code", ""),
                                  req.get("title", ""), req.get("rationale", ""))
         return ledger, f"写入 {e['id']} proposed"
+    if a == "decide-release":
+        e = ledger_decide.decide_release(
+            ledger, req.get("title", ""), req.get("rationale", ""),
+            list(req.get("evidence") or []),
+            category=req.get("category", "发版"),
+            scope=req.get("scope") or "METHOD",
+            confidence=req.get("confidence", "high"),
+            supersedes=req.get("supersedes") or None)
+        return ledger, f"写入 {e['id']} done（发版型）"
     if a == "lesson-confirm":
         item = ledger_lesson.confirm_lesson(
             ledger, req.get("candidate", ""), req.get("title", ""),
@@ -456,6 +471,11 @@ def request(target: Path, args: argparse.Namespace) -> dict:
         "title": args.title or "", "rationale": args.rationale or "",
         "candidate": args.candidate or "", "insight": args.insight or "",
         "action_text": args.action_text or "", "superseded_by": args.superseded_by or "",
+        # 发版型决策字段（decide-release）。
+        "evidence": list(getattr(args, "evidence", []) or []),
+        "supersedes": getattr(args, "supersedes", "") or "",
+        "category": getattr(args, "category", "") or "",
+        "confidence": getattr(args, "confidence", "") or "",
         # 目标编排字段（v2.13.0）：argparse 对未注册属性用 getattr 兜底，兼容旧调用方。
         "goal_id": getattr(args, "goal_id", "") or "",
         "criteria": _load_json_arg(getattr(args, "criteria", "") or "[]"),
@@ -610,6 +630,14 @@ def main(argv: list[str] | None = None) -> int:
     p_req.add_argument("--insight", default="")
     p_req.add_argument("--action-text", default="")
     p_req.add_argument("--superseded-by", default="")
+    p_req.add_argument("--evidence", action="append", default=[],
+                       help="发版型决策的依据路径（可多次）")
+    p_req.add_argument("--supersedes", default="",
+                       help="被本决策取代的决策 id（发版型）")
+    p_req.add_argument("--category", default="",
+                       help="决策分类（发版型默认「发版」）")
+    p_req.add_argument("--confidence", default="",
+                       help="置信度 high/medium/low（发版型默认 high）")
     # 目标编排字段（v2.13.0）
     p_req.add_argument("--goal-id", default="", help="目标 ID（G- 开头）")
     p_req.add_argument("--criteria", default="", help="成功判据 JSON 数组或 @文件")
