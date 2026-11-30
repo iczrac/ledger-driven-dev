@@ -389,8 +389,16 @@ def evaluate_criteria(ledger: dict, goal: dict) -> dict:
             verify = goal.get("_verify_detail") or {}
             fails = [r.get("id") for r in verify.get("checks", [])
                      if isinstance(r, dict) and r.get("status") == "fail"]
+            total_checks = len(verify.get("checks") or [])
             met = not fails and bool(verify)
-            reason = f"verify fail={fails[:3]}" if fails else "verify 未提供或全通过"
+            # 三态要分得清：「没喂数据」和「真的全绿」不是一回事。
+            # 含糊的二选一文案会让读判据的人无法确认这条绿是真绿还是空判。
+            if fails:
+                reason = f"verify fail={fails[:3]}"
+            elif not verify:
+                reason = "verify 未提供：护栏结果缺失（fail-closed 判未达成）"
+            else:
+                reason = f"verify 全通过（{total_checks} 条检查，0 fail）"
         elif metric == "method_version":
             current = (ledger.get("governance_meta") or {}).get("method_version", "0")
             met = compare_version(current, c.get("target"), op)
