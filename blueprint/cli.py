@@ -41,12 +41,16 @@ import json
 import sys
 from pathlib import Path
 
+from .evidence_map import (EvidenceMapError, build_evidence_map,
+                           check_evidence_map, file_digest as evidence_file_digest,
+                           to_plan as evidence_to_plan)
 from .gate import EXIT_BLOCKED, gate_note, require_confirmation
 from .goal_snapshot import (GoalSnapshotError, build_goal_snapshot,
                             check_goal_snapshot, file_digest as goal_file_digest)
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
 from .module_row import ModuleRowError, build_module_row, check_module_row, file_digest
 from .render import render_diff, render_focus, render_map, render_svg
+from .render_evidence_map import render_evidence_map, render_evidence_map_json
 from .render_goal_snapshot import (render_goal_snapshot,
                                    render_goal_snapshot_json)
 from .render_intent import confirmation_summary, render_confirmation
@@ -176,6 +180,24 @@ def _build_parser() -> argparse.ArgumentParser:
     goal_snap.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
     goal_snap.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
 
+    evidence_map = sub.add_parser(
+        "evidence-map",
+        help="证据图：哪个绿灯名不副实（判定来自 evidence_strength 探针）",
+        description=(
+            "渲染「证据图」：直接消费 evidence_strength.evaluate 的 S1/S2/S3 判定，"
+            "按名不副实→未启用→证据扎实排序；红灯若不在工作项/队列里如实标出，"
+            "作为迭代入口，但不自动写账本。"
+            "--json 输出结构化模型（blueprint-evidence-map/1）。"))
+    evidence_map.add_argument("--root", default=".", help="仓库根（诊断要读源码，默认当前目录）")
+    evidence_map.add_argument("--registry", help="registry.json；省略则按 root 推断")
+    evidence_map.add_argument("--ledger", required=True, help="主账本 DECISION_LEDGER.json 路径")
+    evidence_map.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
+    evidence_map.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
+    evidence_map.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
+    evidence_map.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+    evidence_map.add_argument("--plan", action="store_true",
+                              help="stdout 输出 planner-plan/1：红灯转工作项方案（只读，不写账本）")
+
     confirm = sub.add_parser(
         "confirm",
         help="画图纸前的复述确认图（六段对齐 / 失锁标红）",
@@ -244,7 +266,8 @@ def _do_check(graph: object) -> tuple[int, dict]:
 
 # 出图命令：画图纸之前必须有人点头。列出这些命令是为了让「哪些命令受门禁
 # 管辖」只有一个事实源——新增出图命令时必须同步登记，否则门禁会漏。
-GATED_COMMANDS = ("render", "map", "focus", "diff", "module-row", "goal-snapshot")
+GATED_COMMANDS = ("render", "map", "focus", "diff", "module-row", "goal-snapshot",
+                  "evidence-map")
 
 
 def _gate(intent_file: str | None) -> int:
@@ -360,6 +383,47 @@ def main(argv: list[str] | None = None) -> int:
             code, result = _do_check(_load(args.graph))
             sys.stdout.write(_json(result))
             return code
+
+        if args.cmd == "evidence-map":
+            gated = _gate(getattr(args, "intent_file", None))
+            if gated != 0:
+                return gated
+            root = Path(args.root).resolve()
+            ledger_path = Path(args.ledger)
+            registry_path = (Path(args.registry) if args.registry
+                             else root / "governance" / "registry.json")
+            sources = {}
+            for label, path in (("账本", ledger_path), ("registry", registry_path)):
+                if path.is_file():
+                    try:
+                        sources[_relative(path, root)] = evidence_file_digest(path)
+                    except OSError:
+                        pass
+            try:
+                evmap = build_evidence_map(
+                    root=root, registry=_load(registry_path), ledger=_load(ledger_path),
+                    sources=sources)
+            except EvidenceMapError as exc:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in exc.problems) + "\n")
+                return 2
+            problems = check_evidence_map(evmap)
+            if problems:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in problems) + "\n")
+                return 2
+            if args.plan:
+                # 只读方案：交给 planner work-items 预演/人批准落账，图本身不写账本。
+                sys.stdout.write(json.dumps(evidence_to_plan(evmap), ensure_ascii=False,
+                                            indent=2) + "\n")
+                return 0
+            html = render_evidence_map(evmap)
+            if args.json:
+                sys.stdout.write(render_evidence_map_json(evmap))
+            if args.out:
+                Path(args.out).write_text(html, encoding="utf-8")
+                print(f"已写入 {args.out}", file=sys.stderr)
+            elif not args.json:
+                sys.stdout.write(html)
+            return 0
 
         if args.cmd == "goal-snapshot":
             # 这张图的目标侧读的就是 intent.json 本身，确认门必须对它的同一份
