@@ -76,6 +76,46 @@ class GatewayTest(unittest.TestCase):
         for a in ("decide", "lesson-confirm", "freeze", "claim"):
             self.assertEqual(ACTIONS[a]["kind"], "ledger-write")
 
+    def test_goal_orchestrator_can_create_but_only_with_human(self):
+        """修缺口：目标创建/批准/驳回必须可达，但 agent 不得自批准。
+
+        原缺口是三个动作只在 ACTIONS 里定义、没有任何角色持有，导致账本
+        goals.items 永远写不进去。补授权后仍需过 human_approval——执行手
+        与人批准是两件事，不能因为可达就放开方向锁。
+        """
+        for a in ("goal-create", "goal-approve", "goal-reject"):
+            self.assertIn(a, ROLE_POLICIES["goal-orchestrator"])
+            self.assertTrue(ACTIONS[a]["approval"], f"{a} 必须人批准")
+
+        with governed_copy() as (tmp, target):
+            from ledger_io import write_ledger
+            d = load_ledger(target / "governance")
+            register(d, "goal-orchestrator", "goal-orchestrator", "张三")
+            write_ledger(target / "governance", d)
+
+            d = load_ledger(target / "governance")
+            req = base_req(target, agent="goal-orchestrator",
+                           action="goal-create", goal_id="G-TEST.01",
+                           title="测试目标",
+                           criteria=[{"id": "c1", "metric": "queue_empty"}],
+                           max_loops=3)
+            # 没人批准 → deny，且明确点名 human_approval
+            denied = evaluate(d, req, None, registry_sha(target / "governance"))
+            self.assertEqual(denied["decision"], "deny")
+            self.assertIn("human_approval", denied["denied_by"])
+
+            # agent 自批准 → 一样 deny
+            selfie = dict(req, approved_by="goal-orchestrator")
+            self.assertEqual(
+                evaluate(d, selfie, None, registry_sha(target / "governance"))["decision"],
+                "deny")
+
+            # 人批准 → 放行（role_policy 不再挡路）
+            allowed = evaluate(d, dict(req, approved_by="张三"), None,
+                               registry_sha(target / "governance"))
+            self.assertEqual(allowed["decision"], "allow")
+            self.assertNotIn("role_policy", allowed.get("denied_by", []))
+
     # ---------- 默认拒绝 ----------
     def test_default_deny_without_access(self):
         with tempfile.TemporaryDirectory() as td:

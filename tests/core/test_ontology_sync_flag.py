@@ -94,7 +94,7 @@ assert SOURCE_FILES == _authority_source_files(), (
 # 它是本缺陷的**证物**：只要判据还在用子串匹配，它就会把 generated_synced
 # 误判成 false。
 UNDECLARED_ENTITY_ERROR = (
-    "undeclared_entity: 未声明实体：账本顶层键 'docs' "
+    "undeclared_entity: 未声明实体：账本顶层键 'zz_undeclared_probe' "
     "不在 ONTOLOGY.entity_types/ledger_top_fields"
 )
 
@@ -123,13 +123,16 @@ class OntologySyncFlagTest(unittest.TestCase):
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / rel, dst)
 
-        # 临时「目标项目」：账本顶层有一个未声明的键 'docs'
+        # 临时「目标项目」：账本顶层有一个未声明的键
         # → 触发 undeclared_entity（症状里含子串 "ONTOLOGY."）。
+        # 原证物用 'docs'；本体收编 docs 后它已合法，换一个确实未声明的键，
+        # 保持同一类负向探针（探针类型比具体键名重要）。
         self.target = self.tmp / "P"
         gov = self.target / "governance"
         gov.mkdir(parents=True)
         (gov / "DECISION_LEDGER.json").write_text(
-            json.dumps({"ledger_version": "1.0", "title": "夹具", "docs": {}},
+            json.dumps({"ledger_version": "1.0", "title": "夹具",
+                        "zz_undeclared_probe": {}},
                        ensure_ascii=False),
             encoding="utf-8")
 

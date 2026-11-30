@@ -87,10 +87,13 @@ ROLE_POLICIES: dict[str, list[str]] = {
     "loop-executor": ["code", "generate", "claim", "release", "status", "verify"],
     "release-steward": ["freeze", "unfreeze", "archive", "status", "verify"],
     "platform-steward": ["upgrade-plan", "status", "verify"],
-    # 目标编排监督者：只在预算内推进/失活，创建与调整批准必须人批准。
-    # 自己没有任何 ledger-write 的解释权，goal-create / goal-approve 的
-    # approval=True 由 evaluate 的 human_approval 保证 approver != agent。
-    "goal-orchestrator": ["goal-advance", "goal-achieve", "goal-deactivate",
+    # 目标编排监督者：预算内推进/失活可自主；创建 / 批准 / 驳回必须人批准。
+    # 缺口修复：原先 goal-create / goal-approve / goal-reject 只在 ACTIONS 里
+    # 定义、没有任何角色可用，导致账本 goals.items 永远无法通过网关写入。
+    # 这里把三个动作交给目标编排角色；它们 ACTIONS.approval=True，evaluate
+    # 强制 approver != agent——agent 只是执行手，目标的方向仍由人锁定。
+    "goal-orchestrator": ["goal-create", "goal-approve", "goal-reject",
+                          "goal-advance", "goal-achieve", "goal-deactivate",
                           "goal-pause", "goal-resume", "goal-propose",
                           "status", "verify"],
 }

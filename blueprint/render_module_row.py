@@ -114,6 +114,44 @@ body.diff .diffonly .row:not(.hot):not(.head){display:none}
 .foot{margin-top:14px;font-size:11px;color:#5c6b7a;line-height:1.8}
 .foot code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .legendtitle{font-weight:700;color:#123a5e}
+/* ---- 聚焦钻取：首屏健康总览（一格一模块，问题排最前）---- */
+.overview{margin:14px 0 8px}
+.ostat{display:flex;gap:9px;flex-wrap:wrap;font-size:12px;color:#5c6b7a;margin-bottom:9px}
+.ostat .os{background:#fff;border:1px solid #d7e3ef;border-radius:16px;padding:3px 10px}
+.rule-note{font-size:12px;color:#5c6b7a;line-height:1.8;margin:0 0 10px}
+.rule-note b{color:#123a5e}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:10px}
+.hcard{background:#fff;border:1px solid #d7e3ef;border-left-width:5px;border-radius:9px;
+ padding:10px 11px;cursor:pointer;transition:box-shadow .15s,transform .15s}
+.hcard:hover{box-shadow:0 3px 12px rgba(18,58,94,.14);transform:translateY(-1px)}
+.hcard.sel{box-shadow:0 0 0 2px #4b83c4}
+.hcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.hcard-name{font-weight:700;font-size:14px;color:#1b2430;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap}
+.hcard-level{font-size:10px;border-radius:8px;padding:1px 7px;white-space:nowrap;font-weight:700}
+.hcard-path{font-size:11px;color:#5c6b7a;margin-top:2px;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap}
+.hbar{display:flex;height:7px;border-radius:4px;overflow:hidden;margin:8px 0 6px;background:#eef3f8}
+.hbar-seg{height:100%}
+.hcard-facts{font-size:11px;color:#5c6b7a;line-height:1.6}
+.hcard-signals{margin-top:6px;font-size:11px;line-height:1.6}
+.sig{display:block;color:#1b2430}
+.sig.info{color:#5c6b7a}
+.ovbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.focus-panel{margin:12px 0;background:#fff;border:1px solid #d7e3ef;border-radius:10px;padding:12px 14px}
+.focus-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.focus-hd h2{margin:0;font-size:17px;color:#123a5e}
+.focus-path{font-size:11px;color:#5c6b7a;margin:4px 0 10px}
+.focus-grid{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:10px;overflow-x:auto}
+.focus-col{border:1px solid #e6eef7;border-radius:8px;padding:8px;min-width:0;background:#fbfdff}
+.focus-head{font-weight:700;color:#123a5e;font-size:13px;margin-bottom:6px;
+ border-bottom:2px solid #d7e3ef;padding-bottom:4px}
+.focus-head .src{display:block;font-weight:400;font-size:10px;color:#5c6b7a;margin-top:2px}
+.focus-signals{margin-top:10px;font-size:11px;color:#5c6b7a;line-height:1.7;
+ border-top:1px dashed #d7e3ef;padding-top:6px}
+details.matrix-wrap{margin-top:14px}
+details.matrix-wrap>summary{cursor:pointer;font-size:13px;color:#123a5e;font-weight:700;
+ padding:8px 10px;background:#eaf2fc;border-radius:8px}
 """
 
 _JS = """
@@ -152,6 +190,38 @@ function toggleAll(open){
   for(var j=0;j<ls.length;j++){
     ls[j].className=open?'caplist':'caplist capclosed';
   }
+}
+/* 聚焦钻取：点健康卡片 → 只显示这一张模块的四状态详情 */
+function focusCard(i){
+  var docs=document.querySelectorAll('.focus-doc');
+  for(var k=0;k<docs.length;k++){docs[k].classList.add('hidden');}
+  var d=document.getElementById('fd-'+i);
+  if(d){d.classList.remove('hidden');}
+  var cards=document.querySelectorAll('.hcard');
+  for(var j=0;j<cards.length;j++){cards[j].classList.remove('sel');}
+  var c=document.querySelector('.hcard[data-i="'+i+'"]');
+  if(c){c.classList.add('sel');}
+  var e=document.getElementById('focus-empty');
+  if(e){e.classList.add('hidden');}
+  if(d && d.scrollIntoView){d.scrollIntoView({block:'nearest'});}
+}
+function closeFocus(){
+  var docs=document.querySelectorAll('.focus-doc');
+  for(var k=0;k<docs.length;k++){docs[k].classList.add('hidden');}
+  var cards=document.querySelectorAll('.hcard');
+  for(var j=0;j<cards.length;j++){cards[j].classList.remove('sel');}
+  var e=document.getElementById('focus-empty');
+  if(e){e.classList.remove('hidden');}
+}
+/* 无登记模块默认收起，避免 19 张灰卡淹掉真正的问题 */
+function toggleEmpty(btn){
+  var cards=document.querySelectorAll('.hcard.lv-empty');
+  var show=btn.getAttribute('data-on')!=='1';
+  for(var i=0;i<cards.length;i++){
+    if(show){cards[i].classList.remove('hidden');}else{cards[i].classList.add('hidden');}
+  }
+  btn.setAttribute('data-on',show?'1':'0');
+  btn.textContent=(show?'收起':'显示')+'无登记模块（'+btn.getAttribute('data-empty-count')+'）';
 }
 """
 
@@ -265,7 +335,7 @@ def _cell_goal(row: dict, model: dict) -> str:
     return "".join(out)
 
 
-def _cell_current(row: dict, model: dict) -> str:
+def _cell_current(row: dict, model: dict, *, expand: bool = False) -> str:
     """现状列：摘要（能力点数 / 最高等级 / 证据四态合计）+ 可展开的能力点清单。
 
     能力点清单**默认收起**——24 个模块全铺开没法读（这正是要折叠的原因）；
@@ -283,7 +353,7 @@ def _cell_current(row: dict, model: dict) -> str:
         f'<div class="kv"><b>{cell.get("count")}</b> 个能力点'
         f' · 最高 { _esc(cell.get("level_max") or "—") }</div>',
         f'<div class="kv">{chips}</div>',
-        '<div class="caplist capclosed">',
+        '<div class="caplist' + (' capclosed' if not expand else '') + '">',
     ]
     for cap in row.get("capabilities") or []:
         out.append(_cap_item(cap, model))
@@ -436,6 +506,103 @@ def _render_diff_row(row: dict, model: dict, diff_map: dict[str, list[dict]]) ->
             f'</div>')
 
 
+def _health_card(row: dict, model: dict, index: int) -> str:
+    """首屏的一张模块健康卡：档位色 + 一行事实 + 可回算的信号。
+
+    卡片上没有一个数字是写死的，全部来自 ``row["health"]``——而它由
+    :func:`blueprint.module_row._health_of` 从同源事实算出。点卡片钻取同一行
+    的四状态详情，不另起一套数据。
+    """
+    health = row.get("health") or {}
+    level = str(health.get("level") or "empty")
+    color = health.get("color") or {}
+    facts = health.get("facts") or {}
+    counts = facts.get("evidence_counts") or {}
+    total = int(facts.get("evidence_total") or 0)
+
+    segs: list[str] = []
+    for state in list((model.get("state_color") or {}).keys()):
+        n = int(counts.get(state) or 0)
+        if not n or not total:
+            continue
+        c = (model.get("state_color") or {}).get(state) or {}
+        segs.append(
+            f'<span class="hbar-seg" style="width:{n / total * 100:.1f}%;'
+            f'background:{_esc(c.get("fg", "#5c6b7a"))}" '
+            f'title="{_esc((model.get("state_label") or {}).get(state, state))} {n}"></span>')
+    bar = ("".join(segs) if segs
+           else '<span class="hbar-seg" style="width:100%;background:#d7e3ef"></span>')
+
+    sig_html = "".join(
+        f'<span class="sig{" info" if s.get("severity") == "info" else ""}">'
+        f'· {_esc(s.get("label"))}</span>'
+        for s in (health.get("signals") or [])[:3])
+    if not sig_html:
+        sig_html = '<span class="sig info">· 无异常信号</span>'
+
+    hidden = " hidden" if level == "empty" else ""
+    fg = _esc(color.get("fg", "#5c6b7a"))
+    bg = _esc(color.get("bg", "#f3f7fb"))
+    return (
+        f'<div class="hcard lv-{_esc(level)}{hidden}" data-i="{index}" '
+        f'data-level="{_esc(level)}" style="border-left-color:{fg}" '
+        f'onclick="focusCard({index})" '
+        f'title="点击展开该模块的目标 / 现状 / 规划 / 影响详情">'
+        '<div class="hcard-top">'
+        f'<span class="hcard-name">{_esc(_short(row.get("label"), 22))}</span>'
+        f'<span class="hcard-level" style="background:{bg};color:{fg}">'
+        f'{_esc(health.get("level_label") or level)}</span></div>'
+        f'<div class="hcard-path">{_esc(row.get("path") or "（尚未归属目录模块）")} · '
+        f'{row.get("component_count", 0)} 组件</div>'
+        f'<div class="hbar">{bar}</div>'
+        f'<div class="hcard-facts">{facts.get("capability_count", 0)} 能力点 · {total} 条证据 · '
+        f'{facts.get("plan_count", 0)} 规划 · 波及 {facts.get("impact_module_count", 0)} 模块</div>'
+        f'<div class="hcard-signals">{sig_html}</div>'
+        '</div>'
+    )
+
+
+def _focus_doc(row: dict, model: dict, index: int) -> str:
+    """一张卡片背后的四状态详情：仍是同一批事实，没有第二套数据。"""
+    health = row.get("health") or {}
+    color = health.get("color") or {}
+    fg = _esc(color.get("fg", "#5c6b7a"))
+    bg = _esc(color.get("bg", "#f3f7fb"))
+    titles = model.get("state_title") or {}
+    sources = model.get("state_source") or {}
+    bodies = {
+        "goal": _cell_goal(row, model),
+        "current": _cell_current(row, model, expand=True),
+        "plan": _cell_plan(row, model),
+        "impact": _cell_impact(row, model),
+    }
+    parts = [f'<div class="focus-doc hidden" id="fd-{index}">']
+    parts.append('<div class="focus-hd">'
+                 f'<h2>{_esc(row.get("label"))}</h2>'
+                 f'<span class="hcard-level" style="background:{bg};color:{fg}">'
+                 f'{_esc(health.get("level_label") or "")}</span>'
+                 '<button type="button" onclick="closeFocus()">收起详情</button>'
+                 '</div>')
+    parts.append(f'<div class="focus-path">{_esc(row.get("path") or "（尚未归属目录模块）")} · '
+                 f'{row.get("component_count", 0)} 组件 · 健康规则 '
+                 f'<code>{_esc(health.get("rule"))}</code> · 四列来自同一批事实源</div>')
+    parts.append('<div class="focus-grid">')
+    for key in STATE_KEYS:
+        parts.append(
+            f'<div class="focus-col"><div class="focus-head">{_esc(titles.get(key, key))}'
+            f'<span class="src">{_esc(sources.get(key, ""))}</span></div>'
+            f'{bodies[key]}</div>')
+    parts.append('</div>')
+    sigs = health.get("signals") or []
+    if sigs:
+        parts.append('<div class="focus-signals"><b>判定依据</b>（每条都可回算）：'
+                     + "；".join(f'{_esc(s.get("label"))}［{_esc(s.get("severity"))}］'
+                                for s in sigs)
+                     + '</div>')
+    parts.append('</div>')
+    return "".join(parts)
+
+
 def render_module_row(model: dict) -> str:
     """把「模块行」数据模型渲染成单文件 HTML（零外部依赖，可离线打开）。
 
@@ -455,16 +622,71 @@ def render_module_row(model: dict) -> str:
 
     # ---- 抬头 ----
     parts.append('<header class="hero">')
-    parts.append('<h1>模块图 · 目标 / 现状 / 规划 / 影响 四状态对照</h1>')
+    parts.append('<h1>模块图 · 健康总览 → 四状态对照</h1>')
     parts.append(
         f'<p class="sub">这是 7 行对象维度里的「模块」这一行样板：'
         f'{summary.get("modules", 0)} 个模块 × 4 个状态，'
         f'{summary.get("capabilities", 0)} 个能力点，'
         f'证据 {summary.get("evidence_total", 0)} 条。'
-        f'同一个模块在四列里落在同一行，可横向对读。</p>')
+        f'首屏按健康度排序，点一张卡片展开它的四状态详情。</p>')
     parts.append('</header>')
 
-    # ---- 工具条：模式切换 + 图例 ----
+    # ---- 首屏：模块健康总览（一格一模块，问题排最前）----
+    hsum = model.get("health_summary") or {}
+    hlevels = model.get("health_levels") or {}
+    horder = model.get("health_order") or []
+    parts.append('<section class="overview">')
+    parts.append('<div class="ostat">')
+    parts.append(f'<span class="os"><b>{summary.get("modules", 0)}</b> 个模块</span>')
+    for level in horder:
+        meta = hlevels.get(level) or {}
+        parts.append(
+            f'<span class="os"><span class="sw" '
+            f'style="background:{_esc(meta.get("bg", "#f3f7fb"))};'
+            f'border:1px solid {_esc(meta.get("fg", "#5c6b7a"))}"></span>'
+            f'{_esc(meta.get("label", level))} <b>{hsum.get(level, 0)}</b></span>')
+    parts.append('</div>')
+    parts.append(
+        '<p class="rule-note">颜色只按事实判定：'
+        '<b>证据摘要不符 / 声明载体缺失 / 有能力点却零证据 / 尚未归属目录模块 → 需处理</b>；'
+        '<b>有规划待办 → 需关注</b>；证据齐全 → 健全；没有能力点 → 无登记。'
+        '「仅路径证据」与「波及面」只作说明，不决定颜色。点任意卡片看它的四状态详情。</p>')
+
+    # 排序：最该看的排最前；同档按能力点数多的在前
+    rank = {level: i for i, level in enumerate(horder)}
+    ordered = sorted(
+        rows,
+        key=lambda r: (rank.get((r.get("health") or {}).get("level"), 99),
+                       -int(((r.get("health") or {}).get("facts") or {})
+                            .get("capability_count") or 0),
+                       str(r.get("path") or r.get("label") or "")))
+
+    parts.append('<div class="hgrid">')
+    for index, row in enumerate(ordered):
+        parts.append(_health_card(row, model, index))
+    parts.append('</div>')
+
+    empty_count = int(hsum.get("empty", 0))
+    if empty_count:
+        parts.append('<div class="ovbar">'
+                     f'<button type="button" data-on="0" data-empty-count="{empty_count}" '
+                     f'onclick="toggleEmpty(this)">显示无登记模块（{empty_count}）</button>'
+                     '</div>')
+    parts.append('</section>')
+
+    # ---- 钻取详情：一张卡片对应一段四状态详情（同一批事实）----
+    parts.append('<div class="focus-panel" id="focus-panel">')
+    parts.append('<div id="focus-empty" class="note">'
+                 '点上方任意一张卡片，这里展开该模块的「目标 / 现状 / 规划 / 影响」四状态详情。</div>')
+    for index, row in enumerate(ordered):
+        parts.append(_focus_doc(row, model, index))
+    parts.append('</div>')
+
+    # ---- 完整对账表折叠保留：三种模式共用同一份行号，切模式不重排 ----
+    parts.append('<details class="matrix-wrap">')
+    parts.append('<summary>完整对账表：四状态并排 / 叠加 / 差异（点开查看全部模块逐行对照）</summary>')
+
+    # 工具条：模式切换 + 图例
     parts.append('<div class="bar">')
     parts.append('<div class="legend"><span class="legendtitle">比对模式：</span>')
     for key, title in (("side", "并排（默认）"), ("overlay", "叠加"), ("diff", "差异")):
@@ -492,7 +714,6 @@ def render_module_row(model: dict) -> str:
             '目标列当前没有真实数据：账本 <code>goals.items</code> 是空数组，'
             '因此「目标」列如实显示「目标未登记」，不用规划或现状冒充目标。</div>')
 
-    # ---- 三种模式共用同一份行号：切模式不重排 ----
     head_cells = "".join(
         f'<div class="h">{_esc(col["title"])}'
         + (f'<div class="note" style="font-weight:400">{_esc(col.get("source"))}</div>'
@@ -522,6 +743,7 @@ def render_module_row(model: dict) -> str:
     for row in rows:
         parts.append(_render_diff_row(row, model, diff_map))
     parts.append('</div>')
+    parts.append('</details>')
 
     # ---- 页脚：可复算信息 ----
     parts.append('<footer class="foot">')
@@ -535,8 +757,9 @@ def render_module_row(model: dict) -> str:
                      + '</div>')
     parts.append(f'<div><b>模型摘要（sha256）</b>：<code>{_esc(model.get("digest"))}</code>'
                  '　——同输入必得同摘要；摘要变了说明事实源变了。</div>')
-    parts.append('<div><b>怎么读</b>：一列一个状态，同一模块在四列里是同一行；'
-                 '点模块看能力点与证据四态，点能力点看 impl / 单测 / 测试记录 / 证据来源。</div>')
+    parts.append('<div><b>怎么读</b>：首屏先看健康总览（颜色由事实推算，规则见上方说明）；'
+                 '点卡片钻取该模块四状态详情；展开底部「完整对账表」可逐行横向对读；'
+                 '点能力点看 impl / 单测 / 测试记录 / 证据来源。</div>')
     parts.append('</footer>')
 
     parts.append(f'<script>{_JS}</script>')

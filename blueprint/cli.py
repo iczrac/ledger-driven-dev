@@ -42,9 +42,13 @@ import sys
 from pathlib import Path
 
 from .gate import EXIT_BLOCKED, gate_note, require_confirmation
+from .goal_snapshot import (GoalSnapshotError, build_goal_snapshot,
+                            check_goal_snapshot, file_digest as goal_file_digest)
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
 from .module_row import ModuleRowError, build_module_row, check_module_row, file_digest
 from .render import render_diff, render_focus, render_map, render_svg
+from .render_goal_snapshot import (render_goal_snapshot,
+                                   render_goal_snapshot_json)
 from .render_intent import confirmation_summary, render_confirmation
 from .render_module_row import render_module_row, render_module_row_json
 from .template import list_templates, load_template, template_for
@@ -156,6 +160,22 @@ def _build_parser() -> argparse.ArgumentParser:
     module_row.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
     module_row.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
 
+    goal_snap = sub.add_parser(
+        "goal-snapshot",
+        help="整体目标 × 现状对照 HTML：目标来自人点头的 intent，现状来自账本",
+        description=(
+            "渲染「整体目标 × 现状」：目标侧读 intent.json 中人已确认的目标与机读判据，"
+            "现状侧读账本派生事实，判据达成度由 goal_ledger.evaluate_criteria 实算。"
+            "目标尚未登记进账本 goals.items 时如实标注，不冒充单一事实源。"
+            "--json 输出结构化模型（blueprint-goal-snapshot/1）。"))
+    goal_snap.add_argument("--intent-file", required=True, help="intent.json 路径")
+    goal_snap.add_argument("--ledger", required=True, help="主账本 DECISION_LEDGER.json 路径")
+    goal_snap.add_argument("--registry", help="registry.json 路径；省略则按账本同级推断")
+    goal_snap.add_argument("--verify-json", help="护栏结果 JSON（含 checks）；省略则实时跑 verify_ledger")
+    goal_snap.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
+    goal_snap.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
+    goal_snap.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
+
     confirm = sub.add_parser(
         "confirm",
         help="画图纸前的复述确认图（六段对齐 / 失锁标红）",
@@ -224,7 +244,7 @@ def _do_check(graph: object) -> tuple[int, dict]:
 
 # 出图命令：画图纸之前必须有人点头。列出这些命令是为了让「哪些命令受门禁
 # 管辖」只有一个事实源——新增出图命令时必须同步登记，否则门禁会漏。
-GATED_COMMANDS = ("render", "map", "focus", "diff", "module-row")
+GATED_COMMANDS = ("render", "map", "focus", "diff", "module-row", "goal-snapshot")
 
 
 def _gate(intent_file: str | None) -> int:
@@ -340,6 +360,64 @@ def main(argv: list[str] | None = None) -> int:
             code, result = _do_check(_load(args.graph))
             sys.stdout.write(_json(result))
             return code
+
+        if args.cmd == "goal-snapshot":
+            # 这张图的目标侧读的就是 intent.json 本身，确认门必须对它的同一份
+            # 意图判定：人没点头 / 摘要失锁就不许出图（契约与 module-row 一致）。
+            gated = _gate(args.intent_file)
+            if gated != 0:
+                return gated
+            ledger_path = Path(args.ledger)
+            root = ledger_path.resolve().parent.parent
+            registry_path = (Path(args.registry) if args.registry
+                             else ledger_path.resolve().parent / "registry.json")
+            verify_checks = None
+            if args.verify_json:
+                verify_data = _load(args.verify_json)
+                verify_checks = verify_data.get("checks") if isinstance(verify_data, dict) else None
+            else:
+                # 实时跑护栏把 checks 喂给 invariant_all 判据（0.1s 级，纯只读）。
+                try:
+                    import json as _json_mod
+                    sys.path.insert(0, str(root))
+                    sys.path.insert(0, str(root / "governance"))
+                    from verify_ledger import board_resolve, verify as _verify
+                    reg = _load(registry_path) if registry_path.is_file() else None
+                    board = board_resolve(root)
+                    verify_checks = _verify(root, _load(ledger_path), reg, board,
+                                            ledger_path.parent)
+                except Exception as exc:  # 护栏跑不起来：如实不喂，判据 fail-closed
+                    sys.stderr.write(f"[WARN] 护栏未取到，invariant_all 判据将 fail-closed：{exc}\n")
+                    verify_checks = None
+            sources = {}
+            for label, path in (("意图", Path(args.intent_file)),
+                                ("账本", ledger_path),
+                                ("registry", registry_path)):
+                if path.is_file():
+                    try:
+                        sources[_relative(path, root)] = goal_file_digest(path)
+                    except OSError:
+                        pass
+            try:
+                snap = build_goal_snapshot(
+                    intent=_load(args.intent_file), ledger=_load(ledger_path),
+                    verify_checks=verify_checks, sources=sources)
+            except GoalSnapshotError as exc:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in exc.problems) + "\n")
+                return 2
+            problems = check_goal_snapshot(snap)
+            if problems:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in problems) + "\n")
+                return 2
+            html = render_goal_snapshot(snap)
+            if args.json:
+                sys.stdout.write(render_goal_snapshot_json(snap))
+            if args.out:
+                Path(args.out).write_text(html, encoding="utf-8")
+                print(f"已写入 {args.out}", file=sys.stderr)
+            elif not args.json:
+                sys.stdout.write(html)
+            return 0
 
         if args.cmd == "module-row":
             gated = _gate(getattr(args, "intent_file", None))

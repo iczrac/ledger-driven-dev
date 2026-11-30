@@ -113,6 +113,26 @@ DIFF_TITLE: dict[str, str] = {
     "evidence": "证据态变化",
 }
 
+#: 聚焦钻取视图的「模块健康度」规则版本。
+#: **颜色不另发明**：四档直接复用证据四态色板——
+#: 需处理＝摘要不符(红) / 需关注＝仅路径(黄) / 健全＝匹配(绿) / 无登记＝缺失(灰)。
+#: 规则版本写进模型，页面与测试都按它复核，防止「换个颜色就是另一套结论」。
+HEALTH_RULE = "health-rule/1"
+HEALTH_LEVELS: dict[str, dict[str, str]] = {
+    "critical": {"label": "需处理", "fg": STATE_COLOR["bound_mismatch"][0],
+                 "bg": STATE_COLOR["bound_mismatch"][1]},
+    "warning": {"label": "需关注", "fg": STATE_COLOR["path_only"][0],
+                "bg": STATE_COLOR["path_only"][1]},
+    "ok": {"label": "健全", "fg": STATE_COLOR["bound_match"][0],
+           "bg": STATE_COLOR["bound_match"][1]},
+    "empty": {"label": "无登记", "fg": STATE_COLOR["missing"][0],
+              "bg": STATE_COLOR["missing"][1]},
+}
+#: 首屏排序：最该看的排最前。
+HEALTH_ORDER: tuple[str, ...] = ("critical", "warning", "ok", "empty")
+#: 信号严重度。只有 critical / warning 决定档位；info 只作事实展示。
+SEVERITY_RANK: dict[str, int] = {"critical": 3, "warning": 2, "info": 1}
+
 #: 网格列宽（px）。版面坐标只在这里定一次，渲染时不再各算各的。
 LABEL_COL_WIDTH = 340
 STATE_COL_WIDTH = 300
@@ -629,6 +649,10 @@ def build_module_row(*, graph: dict, ledger: dict, registry: dict, evidence: dic
             },
         })
 
+    # ---- 健康度：从上面已算好的同源事实推导，不新增任何事实 ----
+    for row in rows:
+        row["health"] = _health_of(row)
+
     unmapped = sorted(code for code in reg_by_code if not cap_modules.get(code))
     diff = _diff_of_rows(rows, plan)
 
@@ -656,6 +680,13 @@ def build_module_row(*, graph: dict, ledger: dict, registry: dict, evidence: dic
         "rows": rows,
         "unmapped_capabilities": unmapped,
         "diff": diff,
+        "health_rule": HEALTH_RULE,
+        "health_order": list(HEALTH_ORDER),
+        "health_levels": {k: dict(v) for k, v in HEALTH_LEVELS.items()},
+        "health_summary": {
+            level: len([r for r in rows if r["health"]["level"] == level])
+            for level in HEALTH_ORDER
+        },
         "summary": _summary(rows, goals, queue, work_items, unmapped),
         "sources": dict(sources or {}),
     }
@@ -806,6 +837,87 @@ def _summary(rows: list[dict], goals: list[dict], queue: list[dict],
     }
 
 
+def _health_of(row: dict) -> dict:
+    """从**同源事实**推导一个模块的健康度（聚焦钻取首屏的排序依据）。
+
+    纪律：这里不产生任何新事实，只把 row 里已有的四态计数 / 规划 / 影响 /
+    未归属状态翻译成人能一眼看懂的信号与档位。每条信号都带 ``fact``（数字），
+    测试可逐条回算；档位 = 最高严重度信号，不靠人工指定颜色。
+
+    为什么 ``path_only`` 不决定档位：它是「有路径但没绑摘要」的弱证据态，
+    在本仓 22 个能力点里普遍存在（scripts 79/101、templates 36/47），若把它
+    判成警告，所有有数据的模块会同色，首屏反而看不出谁不对劲。所以降级为
+    info，只在卡片上显示比例，档位留给真正的硬伤与规划积压。
+    """
+    cur = row["cells"]["current"]
+    states = {str(k): int(v or 0) for k, v in (cur.get("states") or {}).items()}
+    ncap = int(cur.get("count") or 0)
+    total = int(sum(states.values()))
+    plan = row["cells"]["plan"]
+    impact = row["cells"]["impact"]
+
+    signals: list[dict] = []
+
+    def signal(sid: str, severity: str, label: str, fact: int) -> None:
+        signals.append({"id": sid, "severity": severity,
+                        "label": label, "fact": int(fact)})
+
+    # ---- 硬伤（红）：这些才是「不对劲」，必须一眼看到 ----
+    if states.get("bound_mismatch"):
+        signal("evidence_mismatch", "critical",
+               f"{states['bound_mismatch']} 条证据摘要不符", states["bound_mismatch"])
+    if states.get("missing"):
+        signal("evidence_missing", "critical",
+               f"{states['missing']} 条声明载体缺失", states["missing"])
+    if ncap and total == 0:
+        signal("capability_without_evidence", "critical",
+               f"{ncap} 个能力点没有任何证据记录", ncap)
+    if row["id"] == "module:(unassigned)" and ncap:
+        signal("unmapped_capability", "critical",
+               f"{ncap} 个能力点尚未归属目录模块", ncap)
+
+    # ---- 关注（黄）：规划积压 ----
+    high = [w for w in (plan.get("work_items") or [])
+            if str(w.get("severity") or "") == "high"]
+    if high:
+        signal("work_high", "warning", f"{len(high)} 条高优先级工作项", len(high))
+    if plan.get("count"):
+        signal("plan_pending", "warning", f"{plan['count']} 条规划待办", plan["count"])
+
+    # ---- 事实信息（不决定档位，只让卡片可解释）----
+    weak = int(states.get("path_only") or 0)
+    if weak and total:
+        signal("evidence_weak", "info", f"{weak}/{total} 条证据仅路径未绑摘要", weak)
+    blast = int(impact.get("affected_module_count") or 0)
+    if blast:
+        signal("impact_blast", "info", f"波及 {blast} 个模块", blast)
+
+    # ---- 档位 = 最高严重度信号；空模块单列灰档，不冒充健康 ----
+    if ncap == 0:
+        level = "empty"
+        signal("no_capability", "info", "未登记能力点", 0)
+    else:
+        ranked = [s["severity"] for s in signals if s["severity"] != "info"]
+        level = ("critical" if "critical" in ranked
+                 else "warning" if "warning" in ranked else "ok")
+
+    meta = HEALTH_LEVELS[level]
+    return {
+        "rule": HEALTH_RULE,
+        "level": level,
+        "level_label": meta["label"],
+        "color": {"fg": meta["fg"], "bg": meta["bg"]},
+        "signals": signals,
+        "facts": {
+            "capability_count": ncap,
+            "evidence_counts": {s: states.get(s, 0) for s in ALL_STATES},
+            "evidence_total": total,
+            "plan_count": int(plan.get("count") or 0),
+            "impact_module_count": blast,
+        },
+    }
+
+
 def _digest(model: dict) -> str:
     """数据摘要（sha256）：同输入必得同摘要，页脚用它标「这批数出自哪一版」。
 
@@ -867,6 +979,30 @@ def check_module_row(model: dict) -> list[str]:
             path = str(item.get("path") or "")
             if path.startswith("/"):
                 problems.append(f"{cap.get('code')}: 证据路径泄露绝对路径：{path!r}")
+
+    # 健康度必须能从同源事实复算：档位、配色、规则版本都不许手改。
+    for row in model.get("rows") or []:
+        mid = str(row.get("id") or "")
+        health = row.get("health")
+        if not isinstance(health, dict):
+            problems.append(f"{mid}: 缺少健康度字段")
+            continue
+        if health.get("rule") != HEALTH_RULE:
+            problems.append(f"{mid}: 健康度规则版本不符（{health.get('rule')!r}）")
+        level = health.get("level")
+        if level not in HEALTH_LEVELS:
+            problems.append(f"{mid}: 非法健康档位 {level!r}")
+            continue
+        meta = HEALTH_LEVELS[level]
+        if health.get("color") != {"fg": meta["fg"], "bg": meta["bg"]}:
+            problems.append(f"{mid}: 健康度配色不是复用的证据四态色板")
+        try:
+            recomputed = _health_of(row)
+        except (KeyError, TypeError) as exc:
+            problems.append(f"{mid}: 健康度无法复算（{exc}）")
+            continue
+        if health != recomputed:
+            problems.append(f"{mid}: 健康度与事实对不上（档位/信号被手改？）")
 
     if model.get("digest") != _digest(model):
         problems.append("数据摘要与模型内容对不上（模型被手改过？）")

@@ -715,5 +715,201 @@ class ModuleRowCliTest(unittest.TestCase):
             self.assertFalse(out.exists(), "确认门阻断后仍产出了图纸")
 
 
+class ModuleRowHealthTest(unittest.TestCase):
+    """聚焦钻取的健康度：**颜色必须由事实复算，不许人工编造**。"""
+
+    def test_health_rule_version_in_model(self):
+        from blueprint.module_row import HEALTH_RULE
+        model = _build()
+        self.assertEqual(model["health_rule"], HEALTH_RULE)
+        self.assertEqual(model["health_rule"], "health-rule/1")
+        for row in model["rows"]:
+            self.assertEqual(row["health"]["rule"], HEALTH_RULE)
+
+    def test_level_is_highest_severity_signal(self):
+        """档位 = 最高严重度信号，不是写死的颜色。"""
+        for row in _build()["rows"]:
+            h = row["health"]
+            sev = [s["severity"] for s in h["signals"]]
+            if not row["capabilities"]:
+                want = "empty"
+            elif "critical" in sev:
+                want = "critical"
+            elif "warning" in sev:
+                want = "warning"
+            else:
+                want = "ok"
+            self.assertEqual(h["level"], want, row["label"])
+
+    def test_health_colors_reuse_evidence_palette(self):
+        """四档配色直接复用证据四态色板，不另发明一套。"""
+        from blueprint.module_row import HEALTH_LEVELS, STATE_COLOR
+        expect = {
+            "critical": STATE_COLOR["bound_mismatch"],
+            "warning": STATE_COLOR["path_only"],
+            "ok": STATE_COLOR["bound_match"],
+            "empty": STATE_COLOR["missing"],
+        }
+        for level, (fg, bg) in expect.items():
+            self.assertEqual(HEALTH_LEVELS[level]["fg"], fg)
+            self.assertEqual(HEALTH_LEVELS[level]["bg"], bg)
+
+    def test_health_facts_match_cells(self):
+        """健康度的每个数字都能在四列事实里找到出处。"""
+        for row in _build()["rows"]:
+            f = row["health"]["facts"]
+            cur = row["cells"]["current"]
+            self.assertEqual(f["capability_count"], cur["count"])
+            self.assertEqual(f["evidence_counts"], cur["states"])
+            self.assertEqual(f["evidence_total"], sum(cur["states"].values()))
+            self.assertEqual(f["plan_count"], row["cells"]["plan"]["count"])
+            self.assertEqual(f["impact_module_count"],
+                             row["cells"]["impact"]["affected_module_count"])
+
+    def test_empty_module_is_grey_not_green(self):
+        """目录存在但没能力点 → 无登记（灰），不许冒充健康。"""
+        row = next(r for r in _build()["rows"] if r["path"] == "empty")
+        self.assertEqual(row["health"]["level"], "empty")
+        self.assertEqual(row["health"]["level_label"], "无登记")
+        self.assertIn("no_capability", [s["id"] for s in row["health"]["signals"]])
+
+    def test_plan_pending_is_warning(self):
+        """规划积压（队列 + 高优先工作项）→ 需关注。"""
+        row = next(r for r in _build()["rows"] if r["path"] == "core/sub")
+        self.assertEqual(row["health"]["level"], "warning")
+        ids = [s["id"] for s in row["health"]["signals"]]
+        self.assertIn("plan_pending", ids)
+        self.assertIn("work_high", ids)
+
+    def test_path_only_alone_does_not_decide_level(self):
+        """**仅路径证据不决定档位**：否则所有有数据的模块会同色。"""
+        ledger = copy.deepcopy(LEDGER)
+        ledger["capability_model"]["next_queue"] = []
+        ledger["work_items"] = []
+        row = next(r for r in _build(ledger=ledger)["rows"] if r["path"] == "core/sub")
+        self.assertEqual(row["health"]["level"], "ok")
+        sig = {s["id"]: s for s in row["health"]["signals"]}
+        self.assertIn("evidence_weak", sig)
+        self.assertEqual(sig["evidence_weak"]["severity"], "info")
+
+    def test_mismatch_turns_critical(self):
+        """摘要不符是硬伤 → 立刻转红，且信号数字可回算。"""
+        evidence = copy.deepcopy(EVIDENCE)
+        evidence["capabilities"]["P.CAP.A.01"]["evidence"][0]["state"] = "bound_mismatch"
+        row = next(r for r in _build(evidence=evidence)["rows"] if r["path"] == "core")
+        self.assertEqual(row["health"]["level"], "critical")
+        sig = {s["id"]: s for s in row["health"]["signals"]}
+        self.assertEqual(sig["evidence_mismatch"]["fact"], 1)
+
+    def test_missing_turns_critical(self):
+        """声明载体缺失是硬伤 → 转红。"""
+        evidence = copy.deepcopy(EVIDENCE)
+        evidence["capabilities"]["P.CAP.A.01"]["missing"] = ["core/gone.py"]
+        row = next(r for r in _build(evidence=evidence)["rows"] if r["path"] == "core")
+        self.assertEqual(row["health"]["level"], "critical")
+        sig = {s["id"]: s for s in row["health"]["signals"]}
+        self.assertEqual(sig["evidence_missing"]["fact"], 1)
+
+    def test_unassigned_module_is_critical(self):
+        """有能力点却没归属目录 → 转红，双重硬伤都在信号里。"""
+        ledger = copy.deepcopy(LEDGER)
+        ledger["capability_model"]["projects"][0]["modules"][0]["caps"][1]["evidence"] = {
+            "impl": [], "unit_test": [], "test_record": [], "governance": [],
+        }
+        registry = copy.deepcopy(REGISTRY)
+        registry["modules"][0]["caps"][1]["impl"] = []
+        evidence = copy.deepcopy(EVIDENCE)
+        evidence["capabilities"]["P.CAP.B.02"]["evidence"] = []
+        evidence["capabilities"]["P.CAP.B.02"]["missing"] = []
+        row = next(r for r in _build(ledger=ledger, registry=registry,
+                                     evidence=evidence)["rows"]
+                   if r["id"] == "module:(unassigned)")
+        self.assertEqual(row["health"]["level"], "critical")
+        ids = [s["id"] for s in row["health"]["signals"]]
+        self.assertIn("unmapped_capability", ids)
+        self.assertIn("capability_without_evidence", ids)
+
+    def test_check_catches_tampered_health(self):
+        """手改档位（想给红色刷成绿色）→ 自检必须抓到。"""
+        model = _build()
+        self.assertEqual(model["rows"][0]["health"]["level"], "ok")
+        model["rows"][0]["health"]["level"] = "critical"
+        problems = check_module_row(model)
+        self.assertTrue(any("健康度" in p for p in problems))
+
+    def test_digest_changes_when_health_fact_changes(self):
+        """健康度进了摘要：事实变了摘要必须跟着变。"""
+        evidence = copy.deepcopy(EVIDENCE)
+        evidence["capabilities"]["P.CAP.A.01"]["evidence"][0]["state"] = "bound_mismatch"
+        self.assertNotEqual(_build()["digest"], _build(evidence=evidence)["digest"])
+
+    def test_health_summary_counts_match_rows(self):
+        model = _build()
+        self.assertEqual(sum(model["health_summary"].values()), len(model["rows"]))
+        for level, count in model["health_summary"].items():
+            self.assertEqual(count, len([r for r in model["rows"]
+                                         if r["health"]["level"] == level]))
+
+
+class ModuleRowFocusTest(unittest.TestCase):
+    """聚焦钻取视图：首屏健康总览 + 点击展开四状态，原对账表折叠保留。"""
+
+    def setUp(self):
+        self.model = _build()
+        self.html = render_module_row(self.model)
+
+    def test_overview_grid_present(self):
+        self.assertIn('class="overview"', self.html)
+        self.assertIn('class="hgrid"', self.html)
+        self.assertIn('class="hcard ', self.html)
+        self.assertIn("健康总览", self.html)
+
+    def test_empty_cards_hidden_by_default(self):
+        """19 张灰卡默认收起，不淹掉真正的问题。"""
+        self.assertIn('class="hcard lv-empty hidden"', self.html)
+        self.assertIn("toggleEmpty(", self.html)
+        self.assertIn("显示无登记模块", self.html)
+
+    def test_cards_sorted_by_health(self):
+        import re
+        levels = re.findall(r'data-level="([a-z]+)"', self.html)
+        self.assertEqual(levels[0], "warning")     # core/sub 唯一需关注
+        self.assertLess(levels.index("warning"), levels.index("ok"))
+        self.assertLess(levels.index("ok"), levels.index("empty"))
+
+    def test_one_focus_doc_per_module(self):
+        import re
+        ids = re.findall(r'class="focus-doc hidden" id="fd-(\d+)"', self.html)
+        self.assertEqual(len(ids), len(self.model["rows"]))
+        self.assertIn('id="focus-panel"', self.html)
+        self.assertIn('id="focus-empty"', self.html)
+
+    def test_focus_doc_has_four_state_columns(self):
+        self.assertIn('class="focus-grid"', self.html)
+        for title in ("目标", "现状", "规划", "影响"):
+            self.assertIn(f'<div class="focus-head">{title}', self.html)
+
+    def test_click_drill_handlers_present(self):
+        self.assertIn("focusCard(", self.html)
+        self.assertIn("closeFocus(", self.html)
+        self.assertIn('onclick="focusCard(0)"', self.html)
+
+    def test_rule_explained_on_page(self):
+        """页面自己说清颜色怎么来的——不让人猜是不是编的。"""
+        self.assertIn("颜色只按事实判定", self.html)
+        self.assertIn("health-rule/1", self.html)
+        self.assertIn("不决定颜色", self.html)
+
+    def test_full_table_folded_but_present(self):
+        self.assertIn('<details class="matrix-wrap">', self.html)
+        self.assertIn("完整对账表", self.html)
+        self.assertIn('class="matrix sideonly"', self.html)
+
+    def test_focus_reuses_same_capability_facts(self):
+        self.assertIn("能力甲", self.html)
+        self.assertIn("P.CAP.A.01", self.html)
+        self.assertIn("实现载体（impl）", self.html)
+
+
 if __name__ == "__main__":
     unittest.main()

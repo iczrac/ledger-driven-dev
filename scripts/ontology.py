@@ -136,7 +136,7 @@ LEDGER_TOP_FIELDS = (
     "fields", "entries", "module_map", "architecture", "capability_model",
     "history", "lessons", "test_results", "work_items", "access",
     "governance_meta", "lifecycle", "next_queue", "doc_index", "coding_spec",
-    "observations", "registry", "goals", "provenance",
+    "observations", "registry", "goals", "provenance", "docs",
 )
 
 RELATIONS = (
