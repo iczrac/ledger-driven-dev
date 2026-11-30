@@ -336,9 +336,30 @@ def _cmd_work_items(args: argparse.Namespace) -> int:
         os.replace(tmp, ledger_path)
         print(f"已落账 {report['created_count']} 条 work_items → {ledger_path}"
               f"（批准人 {args.approved_by}）", file=sys.stderr)
+        # 同步看板内嵌数据：账本写了、看板没写 → 看板 EMBED 与账本不同代 →
+        # 产证时 test_board_embed_matches_ledger 必红 → 全链要跑两遍才绿。
+        # 同步逻辑收敛在 scripts/board_embed.py（与生成器共用同一实现）。
+        board = _board_path(ledger_path)
+        if board is not None:
+            try:
+                from scripts.board_embed import sync_board_embed
+                sync_board_embed(board, new_ledger)
+                print(f"已同步看板内嵌数据 → {board}", file=sys.stderr)
+            except Exception as exc:  # noqa: BLE001 - 同步失败要报，但不毁掉已落账
+                print(f"[WARN] 看板内嵌数据同步失败：{exc}", file=sys.stderr)
     else:
         print("没有要落账的新待办（全部已存在）——幂等，未写盘", file=sys.stderr)
     return _emit_work_items(report, args)
+
+
+def _board_path(ledger_path: Path) -> Path | None:
+    """账本同级看板的路径（由 board_path 解析层给出唯一契约）。"""
+    try:
+        sys.path.insert(0, str(ledger_path.resolve().parent))
+        from board_path import resolve as board_resolve
+        return board_resolve(ledger_path.resolve().parent.parent)
+    except Exception:  # noqa: BLE001 - 解析不了就当没有看板，不影响落账
+        return None
 
 
 def _emit_work_items(report: dict, args: argparse.Namespace,

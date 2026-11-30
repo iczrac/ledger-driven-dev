@@ -616,6 +616,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/board_embed.py",
+      "type": "component",
+      "label": "board_embed.py",
+      "path": "scripts/board_embed.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/board_path.py",
       "type": "component",
       "label": "board_path.py",
@@ -1383,6 +1390,13 @@
       "type": "component",
       "label": "test_blueprint_module_row.py",
       "path": "tests/tooling/test_blueprint_module_row.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_board_embed.py",
+      "type": "component",
+      "label": "test_board_embed.py",
+      "path": "tests/tooling/test_board_embed.py",
       "meta": {}
     },
     {
@@ -2206,6 +2220,11 @@
     {
       "from": "component:planner/cli.py",
       "to": "component:planner/plan.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:planner/cli.py",
+      "to": "component:scripts/board_embed.py",
       "kind": "depends"
     },
     {
@@ -3109,6 +3128,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_board_embed.py",
+      "to": "component:scripts/board_embed.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_data_flow.py",
       "to": "component:blueprint/cli.py",
       "kind": "depends"
@@ -3641,6 +3665,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/board_contract.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/board_embed.py",
       "kind": "contains"
     },
     {
@@ -4231,6 +4260,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_blueprint_module_row.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_board_embed.py",
       "kind": "contains"
     },
     {
