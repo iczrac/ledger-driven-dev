@@ -41,6 +41,8 @@ import json
 import sys
 from pathlib import Path
 
+from .data_flow import (DataFlowError, build_data_flow, check_data_flow,
+                        file_digest as flow_file_digest)
 from .evidence_map import (EvidenceMapError, build_evidence_map,
                            check_evidence_map, file_digest as evidence_file_digest,
                            to_plan as evidence_to_plan)
@@ -50,6 +52,7 @@ from .goal_snapshot import (GoalSnapshotError, build_goal_snapshot,
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
 from .module_row import ModuleRowError, build_module_row, check_module_row, file_digest
 from .render import render_diff, render_focus, render_map, render_svg
+from .render_data_flow import render_data_flow, render_data_flow_json
 from .render_evidence_map import render_evidence_map, render_evidence_map_json
 from .render_goal_snapshot import (render_goal_snapshot,
                                    render_goal_snapshot_json)
@@ -180,6 +183,23 @@ def _build_parser() -> argparse.ArgumentParser:
     goal_snap.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
     goal_snap.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
 
+    data_flow = sub.add_parser(
+        "data-flow",
+        help="数据流行：哪个组件改了波及最广（图纸 depends 边）",
+        description=(
+            "渲染「数据流」这一行：从图纸 depends 边（源码 import 依赖）构造组件热点，"
+            "按被依赖度排序；点卡片展开流入 / 流出 / 波及模块与能力点。"
+            "目标列在 goals.items 为空时如实标未登记。"
+            "--json 输出结构化模型（blueprint-data-flow/1）。"))
+    data_flow.add_argument("--graph", required=True, help="图纸 graph JSON 路径")
+    data_flow.add_argument("--ledger", required=True, help="主账本 DECISION_LEDGER.json 路径")
+    data_flow.add_argument("--registry", help="registry.json；省略则按账本同级推断")
+    data_flow.add_argument("--evidence", help="证据账本；省略则按账本同级推断")
+    data_flow.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
+    data_flow.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
+    data_flow.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
+    data_flow.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门")
+
     evidence_map = sub.add_parser(
         "evidence-map",
         help="证据图：哪个绿灯名不副实（判定来自 evidence_strength 探针）",
@@ -267,7 +287,7 @@ def _do_check(graph: object) -> tuple[int, dict]:
 # 出图命令：画图纸之前必须有人点头。列出这些命令是为了让「哪些命令受门禁
 # 管辖」只有一个事实源——新增出图命令时必须同步登记，否则门禁会漏。
 GATED_COMMANDS = ("render", "map", "focus", "diff", "module-row", "goal-snapshot",
-                  "evidence-map")
+                  "evidence-map", "data-flow")
 
 
 def _gate(intent_file: str | None) -> int:
@@ -383,6 +403,47 @@ def main(argv: list[str] | None = None) -> int:
             code, result = _do_check(_load(args.graph))
             sys.stdout.write(_json(result))
             return code
+
+        if args.cmd == "data-flow":
+            gated = _gate(getattr(args, "intent_file", None))
+            if gated != 0:
+                return gated
+            ledger_path = Path(args.ledger)
+            root = ledger_path.resolve().parent.parent
+            registry_path = (Path(args.registry) if args.registry
+                             else ledger_path.resolve().parent / "registry.json")
+            evidence_path = (Path(args.evidence) if args.evidence
+                             else root / "evidence" / "EVIDENCE_LEDGER.json")
+            sources = {}
+            for label, path in (("图纸", Path(args.graph)), ("账本", ledger_path),
+                                ("registry", registry_path), ("证据账本", evidence_path)):
+                if path.is_file():
+                    try:
+                        sources[_relative(path, root)] = flow_file_digest(path)
+                    except OSError:
+                        pass
+            try:
+                flow = build_data_flow(
+                    graph=_load(args.graph), ledger=_load(ledger_path),
+                    registry=_load(registry_path),
+                    evidence=_load(evidence_path) if evidence_path.is_file() else None,
+                    sources=sources)
+            except DataFlowError as exc:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in exc.problems) + "\n")
+                return 2
+            problems = check_data_flow(flow)
+            if problems:
+                sys.stderr.write("\n".join(f"[FAIL] {p}" for p in problems) + "\n")
+                return 2
+            html = render_data_flow(flow)
+            if args.json:
+                sys.stdout.write(render_data_flow_json(flow))
+            if args.out:
+                Path(args.out).write_text(html, encoding="utf-8")
+                print(f"已写入 {args.out}", file=sys.stderr)
+            elif not args.json:
+                sys.stdout.write(html)
+            return 0
 
         if args.cmd == "evidence-map":
             gated = _gate(getattr(args, "intent_file", None))
