@@ -105,11 +105,11 @@
     {
       "id": "schema.system-board-data",
       "name": "system-board-data",
-      "version": "3",
+      "version": "4",
       "owner": "ledger-driven-dev",
       "file": "scripts/build_system_board.py",
       "external_file": "governance/system.html",
-      "fields": ["meta", "schema", "as_of", "compat", "projects", "history", "detail", "stale_status"],
+      "fields": ["meta", "schema", "as_of", "compat", "projects", "history", "detail", "stale_status", "control"],
       "consumers": ["系统级看板", "build_system_board"],
       "translates_to": ["schema.node-test-results", "schema.registry-2"]
     },

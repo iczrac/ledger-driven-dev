@@ -88,7 +88,7 @@ class SystemBoardTest(unittest.TestCase):
         data = bsb.embedded_data((self.root / bsb.OUTPUT_REL).read_text(encoding="utf-8"))
         self.assertEqual(data["meta"]["skeleton_digest"],
                          bsb.skeleton_digest(bsb.template_text(ROOT)))
-        self.assertEqual(data["meta"]["schema"], "system-board-data/3")
+        self.assertEqual(data["meta"]["schema"], "system-board-data/4")
 
     def test_detect_skeleton_tamper(self):
         bsb.build(self.root, ROOT, apply=True, approved_by="test")
@@ -156,6 +156,7 @@ class SystemBoardTest(unittest.TestCase):
     def test_template_has_three_personas_and_new_views(self):
         tpl = bsb.template_text(ROOT)
         for token in ('id="persona"', 'data-v="compat"', 'data-v="timeline"',
+                      'data-v="control"', 'id="view-control"', "renderControl",
                       "PERSONA_HINT", "renderNovice", "renderCompat", "renderTimeline",
                       'id="drawer"', "data-drill", "renderDrill", 'id="drawer-bar"',
                       'id="drawer-q"', "data-step", "data-fold", "data-copy",
@@ -178,6 +179,52 @@ class SystemBoardTest(unittest.TestCase):
         self.assertEqual(d["work_items"][0]["id"], "W-TEST")
         self.assertEqual(d["health"]["health_overall"], 88)
         self.assertEqual(d["health"]["health_dimensions"]["verified_coverage"], 50)
+
+    def test_control_projection_is_deterministic_and_deviation_is_sum(self):
+        first = bsb.build_data(self.root)["control"]
+        second = bsb.build_data(self.root)["control"]
+        self.assertEqual(first, second)
+        self.assertEqual(first["schema"], "control-view/1")
+        for row in first["projects"]:
+            self.assertEqual(row["deviation"], sum(row["components"].values()))
+        s = first["summary"]
+        self.assertEqual(s["deviation"], sum(r["deviation"] for r in first["projects"]))
+        keys = ("evidence_fail", "na_over_budget", "drift",
+                "out_of_envelope", "stale_derived")
+        self.assertEqual(s["deviation"], sum(s[k] for k in keys))
+
+    def test_control_projection_reflects_goals_and_exceptions(self):
+        path = self.root / "alpha" / "governance" / "DECISION_LEDGER.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["goals"] = {"schema": "goals/1", "items": [{
+            "goal_id": "G-TEST", "status": "achieved", "current_loop": 1,
+            "max_loops": 3, "stop_reason": "success_criteria", "approved_by": "iczrac",
+        }]}
+        payload["work_items"] = [
+            {"id": "W-ACTIVE", "kind": "issue", "status": "open", "severity": "high",
+             "title": "待处理"},
+            {"id": "W-ESC", "kind": "escalation", "status": "in_progress", "severity": "med",
+             "title": "越界请求"},
+            {"id": "W-CLOSED", "kind": "issue", "status": "open", "severity": "high",
+             "title": "已关", "closed_at": "2026-12-01 00:00 HKT"},
+        ]
+        write_project(self.root, "alpha", payload)
+        row = next(r for r in bsb.build_data(self.root)["control"]["projects"]
+                   if r["dir"] == "alpha")
+        self.assertEqual([g["goal_id"] for g in row["goals"]], ["G-TEST"])
+        self.assertEqual([w["id"] for w in row["active_tasks"]], ["W-ACTIVE", "W-ESC"])
+        self.assertEqual([e["id"] for e in row["exceptions"]], ["W-ACTIVE"])
+        self.assertEqual(row["components"]["out_of_envelope"], 1)
+
+    def test_control_view_build_has_seven_tabs_and_data(self):
+        res = bsb.build(self.root, ROOT, apply=True, approved_by="test")
+        self.assertTrue(res["applied"])
+        html = (self.root / bsb.OUTPUT_REL).read_text(encoding="utf-8")
+        data = bsb.embedded_data(html)
+        self.assertIn("control", data)
+        self.assertEqual(data["control"]["schema"], "control-view/1")
+        self.assertEqual(html.count('data-v="'), 7)
+        self.assertIn("renderControl", html)
 
     def test_board_projection_tolerates_na_dimension(self):
         """T5：summary.test_pass_rate=null（分母 0 的 n/a）须如实投影，不抛错。"""
@@ -215,7 +262,7 @@ class SystemBoardTest(unittest.TestCase):
         """系统看板的三类结构化契约必须在 schema 登记本体中可查。"""
         reg = json.loads((ROOT / "governance/onto/schemas.json").read_text(encoding="utf-8"))
         by_id = {e["id"]: e for e in reg["schemas"]}
-        expected = {"schema.system-board-data": "3", "schema.system-board-build": "1",
+        expected = {"schema.system-board-data": "4", "schema.system-board-build": "1",
                     "schema.system-board-check": "1"}
         for sid, version in expected.items():
             self.assertIn(sid, by_id)

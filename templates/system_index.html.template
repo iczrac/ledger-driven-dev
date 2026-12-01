@@ -63,6 +63,7 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;font-si
   <button class="tab" type="button" data-v="compat">组合兼容</button>
   <button class="tab" type="button" data-v="timeline">时间趋势</button>
   <button class="tab" type="button" data-v="sources">数据来源</button>
+  <button class="tab" type="button" data-v="control">控制塔</button>
 </nav>
 <div class="bar">
   <input id="q" type="search" placeholder="搜索项目 / 模块 / 能力编码 / 名称…" aria-label="搜索系统看板">
@@ -78,6 +79,7 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;font-si
   <section id="view-compat" hidden></section>
   <section id="view-timeline" hidden></section>
   <section id="view-sources" hidden></section>
+  <section id="view-control" hidden></section>
 </main>
 <div class="backdrop" id="backdrop" hidden></div>
 <aside class="drawer" id="drawer" aria-label="项目级账本" hidden><div class="drawer-bar" id="drawer-bar"></div><div id="drawer-body"></div></aside>
@@ -106,7 +108,7 @@ function evidenceText(e){if(!e)return '—';if(Array.isArray(e))return e.join(',
   return Object.keys(e).filter(k=>Array.isArray(e[k])&&e[k].length).map(k=>k+': '+e[k].join(', ')).join(' · ')||'—';}
 function statCard(n,l,view){return '<div class="stat" data-go="'+view+'"><div class="n">'+esc(n)+'</div><div class="l">'+esc(l)+'</div></div>';}
 let view='overview',mode='standard';
-const VIEWS=['overview','projects','matrix','compat','timeline','sources'];
+const VIEWS=['overview','projects','matrix','compat','timeline','sources','control'];
 const COMPAT_CN={ok:'满足',below_anchor:'版本过低',repo_missing:'兄弟仓缺失',bad_config:'配置不完整',version_unreadable:'版本读不到',version_not_found:'找不到版本',version_unparsable:'版本无法比较'};
 const STALE_CN={fresh:'近期有更新',aging:'需要关注',stale:'长期未动',no_events:'无历史记录',unknown:'无法判断'};
 const PERSONA_HINT={novice:'门外汉视角：只看能不能信、有没有停滞、组合是否兼容，以及下一步做什么。',standard:'标准视角：完整工作台，可筛选证据层与等级并展开项目树。',expert:'专家视角：额外显示绑定状态、证据路径、骨架摘要与事件明细。'};
@@ -116,7 +118,8 @@ function renderStats(){const caps=allCaps(),v=caps.filter(c=>c.evidence_tier==='
   document.getElementById('stats').innerHTML=statCard(DATA.projects.length,'在册项目','projects')+
     statCard(caps.length,'能力点','matrix')+
     statCard(caps.length?Math.round(v/caps.length*100)+'%':'—','verified 覆盖','matrix')+
-    statCard((cs.total||0)+' / '+(cs.blocked||0),'组合锚 / 阻断','compat');
+    statCard((cs.total||0)+' / '+(cs.blocked||0),'组合锚 / 阻断','compat')+
+    statCard(((DATA.control||{}).summary||{}).deviation||0,'目标偏离度','control');
   document.getElementById('asof').textContent='数据截至 '+(DATA.meta.as_of||'—')+' · 由脚本从各项目账本投影 · '+DATA.projects.length+' 个项目';}
 function renderNovice(){const caps=allCaps(),v=caps.filter(c=>c.evidence_tier==='verified').length,c=DATA.compat||{},cs=c.summary||{};
   const stale=DATA.projects.map(p=>({name:p.title,h:p.history||{}})).sort((a,b)=>(Number(b.h.stale_hours)||0)-(Number(a.h.stale_hours)||0));
@@ -225,9 +228,29 @@ function openDrill(dir,q){const p=projectByDir(dir);if(!p)return;drillDir=dir;dr
   renderDrillChrome();renderDrillBody();
   document.getElementById('drawer').hidden=false;document.getElementById('backdrop').hidden=false;}
 function closeDrill(){document.getElementById('drawer').hidden=true;document.getElementById('backdrop').hidden=true;}
+function controlParts(src){var defs=[['证据红灯','evidence_fail'],['na 超预算','na_over_budget'],['漂移','drift'],['越界请求','out_of_envelope'],['派生过期','stale_derived']];
+  return defs.map(function(x){var n=(src||{})[x[1]]||0;return '<span class="chip '+(n?'r':'v')+'">'+esc(x[0])+' '+esc(n)+'</span>';}).join('');}
+function renderControl(){var c=DATA.control||{},cs=c.summary||{},rows=c.projects||[];
+  var cards=rows.map(function(r){
+    var goals=(r.goals||[]).map(function(g){return '<li class="meta">'+esc(g.goal_id||'—')+' · '+esc(g.status||'—')+' · 循环 '+esc(g.current_loop==null?'—':g.current_loop)+'/'+esc(g.max_loops==null?'—':g.max_loops)+(g.stop_reason?' · '+esc(g.stop_reason):'')+'</li>';}).join('')||'<li class="meta">无目标</li>';
+    var tasks=(r.active_tasks||[]).map(function(t){return '<li class="meta">'+esc(t.id||'—')+' · '+esc(t.title||'')+'</li>';}).join('')||'<li class="meta">无在跑任务</li>';
+    var exc=(r.exceptions||[]).map(function(e){return '<li class="meta"><span class="chip r">'+esc(e.severity||'—')+'</span>'+esc(e.id||'—')+' · '+esc(e.title||'')+'</li>';}).join('')||'<li class="meta">无异常</li>';
+    var ev=r.evidence||{},nb=r.na_budget||{};
+    return '<article class="card"><h3>'+esc(r.title||r.code||'—')+' <span class="chip">'+esc(r.code||r.dir||'—')+'</span><span class="chip '+(r.deviation?'r':'v')+'">偏离 '+esc(r.deviation||0)+'</span></h3>'+
+      '<div class="meta">证据 '+esc(ev.source||'—')+' · pass '+esc(ev.passed||0)+' / fail '+esc(ev.failed||0)+' / na '+esc(nb.used||0)+'（上限 '+esc(nb.limit||0)+'） · 信封 '+esc(r.envelope_status||'—')+'</div>'+
+      '<div class="section"><h3>目标镜</h3><ul>'+goals+'</ul></div>'+
+      '<div class="section"><h3>执行镜</h3><ul>'+tasks+'</ul></div>'+
+      '<div class="section"><h3>证据镜与偏离分项</h3><div class="meta">'+controlParts(r.components)+'</div></div>'+
+      '<div class="section"><h3>异常镜</h3><ul>'+exc+'</ul></div></article>';
+  }).join('');
+  document.getElementById('view-control').innerHTML='<h2>控制塔：目标 · 执行 · 证据 · 异常</h2>'+
+    '<div class="meta">只读派生视图，由各项目账本与既有校验脚本重算；偏离度仅用于导航，不替代任何单条红线。观察点 '+esc((DATA.meta||{}).as_of||'—')+'。</div>'+
+    '<div class="card"><div class="big">目标偏离度 '+esc(cs.deviation||0)+'</div><div class="meta">'+controlParts(cs)+'</div></div>'+
+    (cards||'<div class="empty">无项目数据</div>');}
 function render(){renderStats();VIEWS.forEach(v=>{document.getElementById('view-'+v).hidden=v!==view;});
   if(view==='overview')renderOverview();else if(view==='projects')renderProjects();else if(view==='matrix')renderMatrix();
-  else if(view==='compat')renderCompat();else if(view==='timeline')renderTimeline();else renderSources();}
+  else if(view==='compat')renderCompat();else if(view==='timeline')renderTimeline();
+  else if(view==='control')renderControl();else renderSources();}
 function savedMode(){try{return sessionStorage.getItem('forge-persona')||'standard';}catch(e){return 'standard';}}
 function setMode(m){mode=m;document.body.className='mode-'+m;
   document.getElementById('persona').value=m;

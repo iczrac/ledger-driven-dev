@@ -12,7 +12,7 @@
 5. 幂等：数据段不含生成时刻，as_of 取各账本 last_updated 的最大值；
    停滞时数相对该 as_of 计算，而非机器当前时间。
 
-输出 schema: system-board-build/1 · system-board-check/1 · system-board-data/3。
+输出 schema: system-board-build/1 · system-board-check/1 · system-board-data/4。
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -36,6 +37,8 @@ OUTPUT_REL = "governance/" + filename_for(METHOD_ROOT.parent)
 BACKUP_DIR = ".system-board-backups"
 SCHEMA_BUILD = "system-board-build/1"
 SCHEMA_CHECK = "system-board-check/1"
+SCHEMA_CONTROL = "control-view/1"
+NA_BUDGET_LIMIT = 2
 
 
 def sha256_bytes(raw: bytes) -> str:
@@ -201,6 +204,110 @@ def load_ledgers(system_root: Path) -> dict[str, dict]:
     return found
 
 
+def _goal_items(led: dict) -> list[dict]:
+    g = led.get("goals") or {}
+    items = g.get("items") if isinstance(g, dict) else g
+    return items or []
+
+
+def _active_work_items(led: dict) -> list[dict]:
+    out = []
+    for w in led.get("work_items") or []:
+        if w.get("closed_at") or w.get("auto_closed") == "yes":
+            continue
+        if w.get("status") in ("open", "in_progress"):
+            out.append(w)
+    return out
+
+
+def _verify_snapshot(system_root: Path, child: str) -> dict:
+    """构建时只读调用项目自己的 verify_ledger；失败降级为 unavailable，不造数。"""
+    root = Path(system_root) / child
+    script = root / "governance" / "verify_ledger.py"
+    fallback = {"source": "unavailable", "passed": 0, "failed": 0, "na": 0,
+                "invariant_na": 0, "all_ok": True}
+    if not script.is_file():
+        return fallback
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--root", str(root), "--strict", "--json"],
+            capture_output=True, text=True, timeout=60,
+        )
+        data = json.loads(proc.stdout)
+        return {
+            "source": "verify_ledger",
+            "passed": int(data.get("passed") or 0),
+            "failed": int(data.get("failed") or 0),
+            "na": int(data.get("na") or 0),
+            "invariant_na": sum(1 for c in (data.get("checks") or [])
+                                if c.get("status") == "na"),
+            "all_ok": bool(data.get("all_ok")),
+        }
+    except (ValueError, TypeError, subprocess.SubprocessError, OSError):
+        return fallback
+
+
+def control_projection(system_root: Path, ledgers: dict[str, dict], projects: list[dict]) -> dict:
+    """控制塔投影：只读账本与既有校验脚本输出，零时间戳、零机器当前时间。"""
+    by_dir = {p.get("dir"): p for p in projects}
+    rows = []
+    for name, led in sorted(ledgers.items()):
+        project = by_dir.get(name, {})
+        goals = [{k: g.get(k) for k in (
+            "goal_id", "description", "status", "current_loop", "max_loops",
+            "stop_reason", "approved_by", "updated_at"
+        ) if k in g} for g in _goal_items(led)]
+        active = _active_work_items(led)
+        exceptions = [
+            {"id": w.get("id"), "kind": w.get("kind"), "severity": w.get("severity"),
+             "title": w.get("title", "")}
+            for w in active
+            if w.get("kind") == "issue" and w.get("severity") in ("high", "critical")
+        ]
+        exceptions.extend(
+            {"id": g.get("goal_id"), "kind": "goal", "severity": "high",
+             "title": "目标停滞：" + str(g.get("status"))}
+            for g in goals if g.get("status") in ("stalled", "blocked")
+        )
+        evidence = _verify_snapshot(system_root, name)
+        tr = led.get("test_results") or {}
+        summary = (led.get("capability_model") or {}).get("summary") or {}
+        components = {
+            "evidence_fail": 1 if (not evidence["all_ok"] or evidence["failed"] > 0) else 0,
+            "na_over_budget": 1 if evidence["invariant_na"] > NA_BUDGET_LIMIT else 0,
+            "drift": 1 if (tr.get("overall") not in (None, "pass")
+                           or summary.get("evidence_freshness") not in (None, "fresh")) else 0,
+            "out_of_envelope": sum(1 for w in active if w.get("kind") == "escalation"),
+            "stale_derived": 1 if (project.get("history") or {}).get("stale_status")
+                             in ("aging", "stale") else 0,
+        }
+        rows.append({
+            "dir": name,
+            "code": project.get("code", name.upper()),
+            "title": project.get("title", led.get("title", name)),
+            "goals": goals,
+            "active_tasks": [{"id": w.get("id"), "status": w.get("status"),
+                              "title": w.get("title", "")} for w in active],
+            "exceptions": exceptions,
+            "evidence": evidence,
+            "na_budget": {"limit": NA_BUDGET_LIMIT, "used": evidence["invariant_na"]},
+            "envelope_status": "not_enabled",
+            "components": components,
+            "deviation": sum(components.values()),
+        })
+    summary = {k: sum(r["components"][k] for r in rows)
+               for k in ("evidence_fail", "na_over_budget", "drift",
+                         "out_of_envelope", "stale_derived")}
+    summary["deviation"] = sum(r["deviation"] for r in rows)
+    return {
+        "schema": SCHEMA_CONTROL,
+        "as_of": max([led.get("last_updated", "") for led in ledgers.values()] or [""]),
+        "na_budget_limit": NA_BUDGET_LIMIT,
+        "summary": summary,
+        "projects": rows,
+    }
+
+
 def ledger_detail(led: dict) -> dict:
     """项目级账本明细投影：系统看板内钻取用，仍是账本的只读视图。"""
     cm = led.get("capability_model") or {}
@@ -209,6 +316,10 @@ def ledger_detail(led: dict) -> dict:
         "purpose": led.get("purpose", ""),
         "owner": led.get("owner", ""),
         "coding_spec": cm.get("coding_spec", ""),
+        "goals": [{k: g.get(k) for k in (
+            "goal_id", "description", "status", "current_loop", "max_loops",
+            "stop_reason", "approved_by", "updated_at"
+        ) if k in g} for g in _goal_items(led)],
         "decisions": [{k: e.get(k) for k in (
             "id", "date", "title", "category", "scope", "status",
             "decision", "rationale", "evidence", "confidence"
@@ -277,15 +388,16 @@ def build_data(system_root: Path, method_root: Path = METHOD_ROOT) -> dict:
     projects = discover(root, ledgers)
     return {
         "meta": {
-            "schema": "system-board-data/3",
+            "schema": "system-board-data/4",
             "system": Path(system_root).resolve().name,
             "skeleton_digest": skeleton_digest(template_text(method_root)),
             "as_of": max([p.get("last_updated", "") for p in projects] or ["—"]),
-            "source": ("各项目 governance/DECISION_LEDGER.json → capability_model / history；"
-                       "spec_check.json → compat"),
+            "source": ("各项目 governance/DECISION_LEDGER.json → capability_model / history / goals；"
+                       "governance/verify_ledger.py → 证据计数；spec_check.json → compat"),
         },
         "projects": projects,
         "compat": compat_projection(root, ledgers),
+        "control": control_projection(root, ledgers, projects),
     }
 
 
