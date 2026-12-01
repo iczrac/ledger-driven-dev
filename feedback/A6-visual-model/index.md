@@ -40,17 +40,50 @@
 
 ---
 
-## 四、待确认（提交 iczrac）
+## 四、既有问题：`METHOD.GOV.VISUAL.12` 证据强度 fail
+
+> **既有问题，非本次 A6 引入。** 2026-12-01 复跑 `bash scripts/check.sh --fast` 的「证据强度（shadow）」阶段仍报 fail；该阶段是**只读诊断，不阻断门禁**（门禁整体 PASS），但 A6 关联能力点的证据不能被说成已核对通过。
+
+原始诊断（摘录）：
+
+```
+[EVID-STRENGTH] 合计：22 个能力点 · fail 3 个（METHOD.GOV.BOARD.11,METHOD.GOV.VISUAL.12,METHOD.GOV.WORKBENCH.13）
+[EVID-STRENGTH] METHOD.GOV.VISUAL.12  fail  fail  fail  fail  [载体形态=unscannable]
+  证据集合与 METHOD.GOV.BOARD.11,METHOD.GOV.WORKBENCH.13 逐字相同 |
+  自有断言只落在**不可核对的载体**上（['templates/index.html.template']）——
+  声明了但治理模型扫不到，绑定门禁与图纸都看不见它，等级仍靠旁证撑起 |
+  记录领了别人的断言：test_board_analytics_contract→属于 METHOD.GOV.ANALYTICS.14
+```
+
+三项判据逐条说明：
+
+| 判据 | 结果 | 具体问题 |
+|---|---|---|
+| S1 证据集合唯一性 | fail | 与 `METHOD.GOV.BOARD.11`、`METHOD.GOV.WORKBENCH.13` 的证据集合逐字相同，无法区分三者各自证明了什么 |
+| S2 载体可核对性 | fail | 可核对载体 = 治理模型 `SymbolIndex` 能索引的 Python 模块；VISUAL.12 声明的 impl 只有 `templates/index.html.template`，模板不在可核对集合，自有断言行使不到可核对载体 |
+| S3 记录归属一致性 | fail | 测试记录领了别人的断言：`test_board_analytics_contract` 属于 `METHOD.GOV.ANALYTICS.14` |
+
+影响与边界：
+
+- A6 与 `METHOD.GOV.VISUAL.12` 目前只有「声明关联」，没有治理模型能核对的自有证据，能力等级靠旁证撑起。
+- 本目录三图放在 `feedback/`，按 `docs/24` §五不纳入方法资产；因此**既不修复也不恶化**该诊断。
+- 图形本身按既定口径只作展示投影，不作门禁判定依据；本问题不影响三图的内容真实性，但影响「A6 证据是否已核对」的表述。
+
+转正路径（需人批准，不在本次 A6 范围）：把自有断言落到可核对的 Python 载体（或明确改声明口径）、拆开三份逐字相同的证据集合、把 `test_board_analytics_contract` 归还 `METHOD.GOV.ANALYTICS.14`，再走证据契约变更 → 人批准 → S5 复验。
+
+---
+
+## 五、待确认（提交 iczrac）
 
 1. **建模基线**：三张图按 11-27 原方案建模，属提出方暂定，待 iczrac 确认；若改用 v2 实施现状为基线，三图需重算。
 2. **交付物落点**：当前放在 `feedback/A6-visual-model/`（不进方法资产、不触发整包升级）。是否需挪到正式交付目录或纳入看板，待人裁决。
 3. **是否纳入门禁**：按 `docs/24` 结论保持为展示投影；若要求机器校验图形，需另走 `goal-propose` → 人批准 → 证据契约变更。
 4. **W-TODO-001 状态**：图已成但基线待确认，工作项仍保持 `open`；确认后再决定是否 close 或补条件。
-5. **关联能力点证据短板（既有问题，非本次引入）**：`check.sh --fast` 的 shadow 诊断显示 `METHOD.GOV.VISUAL.12`（A6 关联能力）失败，自有断言只落在 `templates/index.html.template` 这一治理模型扫不到的载体上，且记录了别人的断言（`test_board_analytics_contract` 属 `METHOD.GOV.ANALYTICS.14`）。本目录图文件置于 `feedback/`，不改变该诊断；若要把 A6 升到可核对证据，需另走 capacibility 证据契约变更与人批准。
+5. **VISUAL.12 证据短板是否本轮修**：详见 §四。当前只如实记录、不擅改证据契约；是否转正需 iczrac 裁决。
 
 ---
 
-## 五、复验命令
+## 六、复验命令
 
 ```bash
 cd ledger-driven-dev/feedback/A6-visual-model
