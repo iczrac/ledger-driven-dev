@@ -158,6 +158,7 @@ class SystemBoardTest(unittest.TestCase):
         for token in ('id="persona"', 'data-v="compat"', 'data-v="timeline"',
                       'data-v="control"', 'id="view-control"', "renderControl",
                       "controlAlignmentHtml", "controlPacketHtml", "结果验证包",
+                      "ctlKpi", "ctlBar", "controlDeviationBars", "ctl-kpis", "ctl-mirrors",
                       "PERSONA_HINT", "renderNovice", "renderCompat", "renderTimeline",
                       'id="drawer"', "data-drill", "renderDrill", 'id="drawer-bar"',
                       'id="drawer-q"', "data-step", "data-fold", "data-copy",
@@ -264,6 +265,9 @@ class SystemBoardTest(unittest.TestCase):
         self.assertEqual(data["control"]["schema"], "control-view/1")
         self.assertEqual(html.count('data-v="'), 7)
         self.assertIn("renderControl", html)
+        self.assertIn("ctl-kpis", html)
+        self.assertIn("controlDeviationBars", html)
+        self.assertIn("ctl-mirrors", html)
 
     def test_board_projection_tolerates_na_dimension(self):
         """T5：summary.test_pass_rate=null（分母 0 的 n/a）须如实投影，不抛错。"""

@@ -41,6 +41,15 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;font-si
 .layer b{font-weight:500;color:var(--purple)}
 .spark{width:100%;max-width:300px;height:52px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
 .big{font-size:20px;font-weight:600}
+.ctl-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0 16px}
+.ctl-kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}
+.ctl-kpi .l{font-size:12px;color:var(--mut)}
+.ctl-kpi .n{font-size:22px;font-weight:600;line-height:1.2}
+.ctl-row{display:flex;gap:10px;align-items:center;margin:7px 0;font-size:12px}
+.ctl-row .k{width:76px;color:var(--mut);flex:none}
+.ctl-bar{height:8px;background:var(--gp2);border-radius:999px;overflow:hidden;flex:1}
+.ctl-bar i{display:block;height:100%;border-radius:999px}
+.ctl-mirrors{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
 .linklike{border:0;background:none;padding:0;color:var(--blue);cursor:pointer;font-size:inherit;text-decoration:underline;font-family:inherit}
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:20}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,94vw);background:#fff;z-index:21;overflow:auto;padding:24px 26px 56px;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
@@ -230,6 +239,11 @@ function openDrill(dir,q){const p=projectByDir(dir);if(!p)return;drillDir=dir;dr
 function closeDrill(){document.getElementById('drawer').hidden=true;document.getElementById('backdrop').hidden=true;}
 function controlParts(src){var defs=[['证据红灯','evidence_fail'],['na 超预算','na_over_budget'],['漂移','drift'],['越界请求','out_of_envelope'],['派生过期','stale_derived']];
   return defs.map(function(x){var n=(src||{})[x[1]]||0;return '<span class="chip '+(n?'r':'v')+'">'+esc(x[0])+' '+esc(n)+'</span>';}).join('');}
+function ctlBar(n,max){var pct=max>0?Math.min(100,Math.round(Number(n||0)/max*100)):0;var col=pct?'var(--amber)':'var(--green)';
+  return '<div class="ctl-bar"><i style="width:'+pct+'%;background:'+col+'"></i></div>';}
+function ctlKpi(l,n,cls,tag){return '<div class="ctl-kpi"><div class="l">'+esc(l)+'</div><div class="n">'+esc(n)+'</div><span class="chip '+esc(cls||'')+'">'+esc(tag||'')+'</span></div>';}
+function controlDeviationBars(src){var defs=[['证据红灯','evidence_fail',1],['na 超预算','na_over_budget',1],['目标漂移','drift',1],['越界请求','out_of_envelope',1],['派生过期','stale_derived',1]];
+  return defs.map(function(d){var n=Number((src||{})[d[1]]||0);return '<div class="ctl-row"><span class="k">'+esc(d[0])+'</span>'+ctlBar(n,d[2])+'<span class="chip '+(n?'d':'v')+'">'+esc(n)+'</span></div>';}).join('');}
 function controlAlignmentHtml(g){var b=g.loop_budget||{},ap=g.approval||{};
   var crit=(g.criteria||[]).map(function(c){return '<li class="meta"><span class="chip '+(c.met?'v':'r')+'">'+
     (c.met?'met':'待判')+'</span> '+esc(c.id||'—')+' · '+esc(c.metric||'—')+' · 目标 '+esc(c.target)+
@@ -237,6 +251,7 @@ function controlAlignmentHtml(g){var b=g.loop_budget||{},ap=g.approval||{};
   return '<li><span class="chip '+(g.alignment==='aligned'?'v':'r')+'">'+esc(g.alignment||'—')+'</span> '+
     esc(g.goal_id||'—')+' · '+esc(g.status||'—')+' · 循环 '+esc(b.used==null?'—':b.used)+'/'+esc(b.limit==null?'—':b.limit)+
     ' · 判据 '+esc(g.criteria_met||0)+'/'+esc(g.criteria_total||0)+
+    '<div class="ctl-row"><span class="k">判据进度</span>'+ctlBar(g.criteria_met||0,g.criteria_total||0)+'</div>'+
     '<div class="meta">批准 '+esc(ap.authorized_by||'—')+' / '+esc(ap.approved_by||'—')+
     ' · 方向锁 '+(g.direction_lock_present?'在':'缺')+' · 未决提议 '+esc(g.unresolved_proposals||0)+
     ' · 审计 seq '+esc(g.audit_seq||0)+(g.issues&&g.issues.length?' · 关注项 '+esc(g.issues.join(',')):'')+'</div><ul>'+crit+'</ul></li>';}
@@ -260,11 +275,27 @@ function renderControl(){var c=DATA.control||{},cs=c.summary||{},rows=c.projects
       '<div class="section"><h3>结果验证包</h3>'+controlPacketHtml(r)+'</div>'+
       '<div class="section"><h3>异常镜</h3><ul>'+exc+'</ul></div></article>';
   }).join('');
+  var execN=rows.reduce(function(a,r){return a+(r.active_tasks||[]).length;},0);
+  var excN=rows.reduce(function(a,r){return a+(r.exceptions||[]).length;},0);
+  var evP=rows.reduce(function(a,r){return a+((r.evidence||{}).passed||0);},0);
+  var evF=rows.reduce(function(a,r){return a+((r.evidence||{}).failed||0);},0);
+  var evN=rows.reduce(function(a,r){return a+((r.na_budget||{}).used||0);},0);
+  var evL=rows.reduce(function(a,r){return a+((r.na_budget||{}).limit||0);},0);
+  var kpis=ctlKpi('目标偏离度',cs.deviation||0,cs.deviation?'d':'v',cs.deviation?'需关注':'正常')+
+    ctlKpi('目标对齐',(cs.goals_aligned||0)+' / '+(cs.goals_total||0),cs.goals_attention?'d':'v',cs.goals_attention?'有需关注':'全对齐')+
+    ctlKpi('na 预算',(evN)+' / '+(evL),evN>evL?'r':'v',evN>evL?'超预算':'预算内')+
+    ctlKpi('派生过期',cs.stale_derived||0,cs.stale_derived?'d':'v',cs.stale_derived?'需重算':'同代');
+  var mirrors='<div class="card"><h3>四镜状态 · 只读投影</h3><div class="ctl-mirrors">'+
+    '<div><span class="chip '+(cs.goals_attention?'d':'v')+'">目标镜</span><div class="meta">'+esc(cs.goals_aligned||0)+' 对齐 · '+esc(cs.goals_attention||0)+' 需关注</div>'+ctlBar(cs.goals_aligned||0,cs.goals_total||0)+'</div>'+
+    '<div><span class="chip">执行镜</span><div class="meta">'+esc(execN)+' 在跑任务</div></div>'+
+    '<div><span class="chip '+(evF||evN>evL?'d':'v')+'">证据镜</span><div class="meta">'+esc(evP)+' pass · '+esc(evF)+' fail · '+esc(evN)+' na</div></div>'+
+    '<div><span class="chip '+(excN?'r':'v')+'">异常镜</span><div class="meta">'+esc(excN)+' 红项</div></div></div>'+
+    '<div class="meta">信封未声明且网关未执行；结果验证包人工结论未记录，不伪造签署。</div></div>';
   document.getElementById('view-control').innerHTML='<h2>控制塔：目标对齐 · 执行 · 证据 · 结果验证 · 异常</h2>'+
     '<div class="meta">只读派生视图，由各项目账本与既有校验脚本重算；判据 met 以目标 status=achieved 为准。偏离度仅用于导航，不替代任何单条红线。观察点 '+esc((DATA.meta||{}).as_of||'—')+'。</div>'+
-    '<div class="card"><div class="big">目标偏离度 '+esc(cs.deviation||0)+'</div><div class="meta">'+controlParts(cs)+'</div>'+
-    '<div class="meta">目标对齐 '+esc(cs.goals_aligned||0)+' / '+esc(cs.goals_total||0)+' · 需关注 '+esc(cs.goals_attention||0)+' · 结果验证包 '+esc(cs.verification_packets||0)+'</div></div>'+
-    (cards||'<div class="empty">无项目数据</div>');}
+    '<div class="ctl-kpis">'+kpis+'</div>'+
+    '<div class="card"><h3>偏离度构成 · 五项独立红灯</h3>'+controlDeviationBars(cs)+'</div>'+
+    mirrors+(cards||'<div class="empty">无项目数据</div>');}
 function render(){renderStats();VIEWS.forEach(v=>{document.getElementById('view-'+v).hidden=v!==view;});
   if(view==='overview')renderOverview();else if(view==='projects')renderProjects();else if(view==='matrix')renderMatrix();
   else if(view==='compat')renderCompat();else if(view==='timeline')renderTimeline();
