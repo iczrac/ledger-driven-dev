@@ -6,6 +6,8 @@
 >
 > **历史截面边界**：v1.1、11-27 原方案、`GOAL-REFRESH-2026-12-01.md`、`CHANGELOG.md` 与 `feedback/DELIVERY-*.md` 是当时快照，旧计数（31/32 条）是历史事实，不随本文改写。当前口径仍以 `verify()` 的 `add()` 调用点派生值为准。本文不回写任何历史文件。
 
+> **实施状态（2026-12-01）**：§6.4 已落地，且补齐了「目标对齐」与「结果验证包」的只读投影。三项核心改动中，**只有控制塔已接入**：授权信封只做只读状态投影（`declared_not_enforced` / `not_declared`），`agent_gateway` 尚未消费 `authorization`；结果验证包只汇总机读证据，负向路径与 diff 如实标为 `not_available`，人工结论为 `not_recorded`。这两项若要从投影升级为行为，需另走 `goal-propose` → 人批准 → 改网关/证据契约，不在本次 §6.4 范围。
+
 ---
 
 ## 0. 摘要
@@ -187,6 +189,9 @@ deviation = evidence_fail + na_over_budget + drift + out_of_envelope + stale_der
 | 执行镜 | `active_tasks[]` | `work_items` 中 `status=open/in_progress` | 已有 `work_items` 投影，补阶段字段 |
 | 证据镜 | `invariants`, `na_budget`, `derived_aligned` | `verify_ledger --strict --json` 与 `rebuild_all --check` 的构建时输出 | 只读脚本输出，不新造事实 |
 | 异常镜 | `exceptions[]` | `work_items` 红项 + `audit` 越界/T3 事件 + 信封过期 | 由 builder 复算，不写账 |
+| 目标对齐 | `goal_alignment[]` | `goals.success_criteria` / `proposals` / `direction_lock` / `audit` | `met` 口径同项目看板：`status=achieved` 才视为全部判据 met；问题项只提示，不新增门禁 |
+| 结果验证包 | `verification_packet` | 证据计数、`na` 预算、`history.stale_status`、异常 | 负向路径与 diff 未机读，如实标 `not_available`；人工结论 `not_recorded`，不伪造签署 |
+| 信封状态 | `envelope` | `intent.json.authorization` | `declared_not_enforced` / `not_declared`；网关尚未消费，不冒充生效 |
 | 综合 | `deviation` | 上述四项确定性求和 | 不使用机器当前时间，保证幂等 |
 
 `as_of` 继续取各账本 `last_updated` 最大值；停滞时数相对该值计算，不用机器当前时间（沿用现有纪律）。

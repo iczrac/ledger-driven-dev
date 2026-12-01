@@ -157,6 +157,7 @@ class SystemBoardTest(unittest.TestCase):
         tpl = bsb.template_text(ROOT)
         for token in ('id="persona"', 'data-v="compat"', 'data-v="timeline"',
                       'data-v="control"', 'id="view-control"', "renderControl",
+                      "controlAlignmentHtml", "controlPacketHtml", "结果验证包",
                       "PERSONA_HINT", "renderNovice", "renderCompat", "renderTimeline",
                       'id="drawer"', "data-drill", "renderDrill", 'id="drawer-bar"',
                       'id="drawer-q"', "data-step", "data-fold", "data-copy",
@@ -215,6 +216,44 @@ class SystemBoardTest(unittest.TestCase):
         self.assertEqual([w["id"] for w in row["active_tasks"]], ["W-ACTIVE", "W-ESC"])
         self.assertEqual([e["id"] for e in row["exceptions"]], ["W-ACTIVE"])
         self.assertEqual(row["components"]["out_of_envelope"], 1)
+
+    def test_control_projection_goal_alignment_and_verification_packet(self):
+        path = self.root / "alpha" / "governance" / "DECISION_LEDGER.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["goals"] = {"schema": "goals/1", "items": [{
+            "goal_id": "G-ALIGN", "status": "achieved", "current_loop": 1, "max_loops": 3,
+            "stop_reason": "success_criteria", "authorized_by": "iczrac",
+            "approved_by": "iczrac", "direction_lock": "a" * 64,
+            "success_criteria": [{"id": "c1", "metric": "method_version",
+                                  "target": "2.30.0", "op": "gte", "value": "2.30.0"}],
+            "audit": [{"seq": 1, "action": "create"}],
+        }]}
+        write_project(self.root, "alpha", payload)
+        row = next(r for r in bsb.build_data(self.root)["control"]["projects"]
+                   if r["dir"] == "alpha")
+        a = row["goal_alignment"][0]
+        self.assertEqual(a["alignment"], "aligned")
+        self.assertEqual((a["criteria_met"], a["criteria_total"]), (1, 1))
+        self.assertTrue(a["criteria"][0]["met"])
+        self.assertEqual(a["loop_budget"], {"used": 1, "limit": 3, "over": False})
+        self.assertEqual(a["audit_seq"], 1)
+        p = row["verification_packet"]
+        self.assertEqual((p["goal"]["goal_id"], p["goal"]["status"]), ("G-ALIGN", "achieved"))
+        self.assertEqual((p["evidence"]["invariants"]["passed"],
+                          p["evidence"]["invariants"]["failed"]), (0, 0))
+        self.assertFalse(p["evidence"]["negative_paths"]["machine_readable"])
+        self.assertFalse(p["diff"]["available"])
+        self.assertEqual(p["human_decision"], "not_recorded")
+        self.assertEqual(row["envelope"]["status"], "not_declared")
+        self.assertFalse(row["envelope"]["enforced_by_gateway"])
+        (self.root / "alpha" / "intent.json").write_text(
+            json.dumps({"schema": "intent-restate/1",
+                        "authorization": {"scope": ["governance_meta"], "budget": {"writes": 5}}},
+                       ensure_ascii=False), encoding="utf-8")
+        row2 = next(r for r in bsb.build_data(self.root)["control"]["projects"]
+                    if r["dir"] == "alpha")
+        self.assertEqual(row2["envelope"]["status"], "declared_not_enforced")
+        self.assertEqual(row2["envelope"]["declared_fields"], ["budget", "scope"])
 
     def test_control_view_build_has_seven_tabs_and_data(self):
         res = bsb.build(self.root, ROOT, apply=True, approved_by="test")

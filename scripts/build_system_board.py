@@ -210,6 +210,88 @@ def _goal_items(led: dict) -> list[dict]:
     return items or []
 
 
+def _goal_alignment(g: dict) -> dict:
+    """目标对齐投影：只复算账本已有字段，不替判据造新事实。
+
+    met 沿用项目看板 goalCard 的口径：status=achieved 才视为全部判据 met。
+    """
+    criteria = g.get("success_criteria") or []
+    achieved = g.get("status") == "achieved"
+    loops = int(g.get("current_loop") or 0)
+    max_loops = int(g.get("max_loops") or 0)
+    unresolved = [p for p in (g.get("proposals") or [])
+                  if p.get("status") not in ("approved", "rejected")]
+    issues = []
+    if achieved and not criteria:
+        issues.append("achieved_without_criteria")
+    if not (g.get("authorized_by") or g.get("approved_by")):
+        issues.append("missing_approval")
+    if not g.get("direction_lock"):
+        issues.append("missing_direction_lock")
+    if unresolved:
+        issues.append("unresolved_proposals")
+    if max_loops and loops > max_loops:
+        issues.append("loop_over_budget")
+    audit = g.get("audit") or []
+    return {
+        "goal_id": g.get("goal_id"),
+        "status": g.get("status"),
+        "alignment": "aligned" if not issues else "attention",
+        "issues": issues,
+        "criteria": [{
+            "id": c.get("id"), "metric": c.get("metric"), "target": c.get("target"),
+            "baseline": c.get("baseline"), "value": c.get("value"), "op": c.get("op"),
+            "met": achieved,
+        } for c in criteria],
+        "criteria_met": len(criteria) if achieved else 0,
+        "criteria_total": len(criteria),
+        "loop_budget": {"used": loops, "limit": max_loops, "over": bool(max_loops and loops > max_loops)},
+        "approval": {"authorized_by": g.get("authorized_by"), "approved_by": g.get("approved_by")},
+        "direction_lock_present": bool(g.get("direction_lock")),
+        "unresolved_proposals": len(unresolved),
+        "audit_seq": max([int(a.get("seq") or 0) for a in audit] or [0]),
+    }
+
+
+def _envelope_status(system_root: Path, child: str) -> dict:
+    """信封只读投影：网关尚未消费 authorization，声明了也不能冒充已生效。"""
+    path = Path(system_root) / child / "intent.json"
+    auth = None
+    if path.is_file():
+        try:
+            auth = (json.loads(path.read_text(encoding="utf-8")) or {}).get("authorization")
+        except (ValueError, TypeError, OSError):
+            auth = None
+    declared = isinstance(auth, dict) and bool(auth)
+    return {
+        "status": "declared_not_enforced" if declared else "not_declared",
+        "source": "intent.json.authorization",
+        "declared_fields": sorted(auth.keys()) if declared else [],
+        "enforced_by_gateway": False,
+    }
+
+
+def _verification_packet(alignment: list[dict], evidence: dict, exceptions: list[dict],
+                         na_budget: dict, derived_status: str) -> dict:
+    """结果验证包投影：只汇总可机读证据，未落地字段如实标注不可用。"""
+    primary = alignment[0] if alignment else {}
+    return {
+        "goal": {"goal_id": primary.get("goal_id"), "status": primary.get("status"),
+                 "current_loop": (primary.get("loop_budget") or {}).get("used"),
+                 "loop_budget": (primary.get("loop_budget") or {}).get("limit")},
+        "evidence": {
+            "invariants": {"passed": evidence["passed"], "failed": evidence["failed"],
+                           "na": evidence["na"], "source": evidence["source"]},
+            "na_budget": na_budget,
+            "negative_paths": {"machine_readable": False, "status": "not_available"},
+            "derived_status": derived_status,
+        },
+        "exceptions": exceptions,
+        "diff": {"available": False, "reason": "控制塔未持久化上一版快照"},
+        "human_decision": "not_recorded",
+    }
+
+
 def _active_work_items(led: dict) -> list[dict]:
     out = []
     for w in led.get("work_items") or []:
@@ -272,26 +354,34 @@ def control_projection(system_root: Path, ledgers: dict[str, dict], projects: li
         evidence = _verify_snapshot(system_root, name)
         tr = led.get("test_results") or {}
         summary = (led.get("capability_model") or {}).get("summary") or {}
+        derived_status = (project.get("history") or {}).get("stale_status") or "unknown"
+        envelope = _envelope_status(system_root, name)
+        alignment = [_goal_alignment(g) for g in _goal_items(led)]
         components = {
             "evidence_fail": 1 if (not evidence["all_ok"] or evidence["failed"] > 0) else 0,
             "na_over_budget": 1 if evidence["invariant_na"] > NA_BUDGET_LIMIT else 0,
             "drift": 1 if (tr.get("overall") not in (None, "pass")
                            or summary.get("evidence_freshness") not in (None, "fresh")) else 0,
             "out_of_envelope": sum(1 for w in active if w.get("kind") == "escalation"),
-            "stale_derived": 1 if (project.get("history") or {}).get("stale_status")
-                             in ("aging", "stale") else 0,
+            "stale_derived": 1 if derived_status in ("aging", "stale") else 0,
         }
+        na_budget = {"limit": NA_BUDGET_LIMIT, "used": evidence["invariant_na"]}
         rows.append({
             "dir": name,
             "code": project.get("code", name.upper()),
             "title": project.get("title", led.get("title", name)),
             "goals": goals,
+            "goal_alignment": alignment,
             "active_tasks": [{"id": w.get("id"), "status": w.get("status"),
                               "title": w.get("title", "")} for w in active],
             "exceptions": exceptions,
             "evidence": evidence,
-            "na_budget": {"limit": NA_BUDGET_LIMIT, "used": evidence["invariant_na"]},
-            "envelope_status": "not_enabled",
+            "na_budget": na_budget,
+            "derived_status": derived_status,
+            "envelope": envelope,
+            "envelope_status": envelope["status"],
+            "verification_packet": _verification_packet(
+                alignment, evidence, exceptions, na_budget, derived_status),
             "components": components,
             "deviation": sum(components.values()),
         })
@@ -299,6 +389,11 @@ def control_projection(system_root: Path, ledgers: dict[str, dict], projects: li
                for k in ("evidence_fail", "na_over_budget", "drift",
                          "out_of_envelope", "stale_derived")}
     summary["deviation"] = sum(r["deviation"] for r in rows)
+    summary["goals_total"] = sum(len(r["goal_alignment"]) for r in rows)
+    summary["goals_aligned"] = sum(1 for r in rows for g in r["goal_alignment"]
+                                   if g["alignment"] == "aligned")
+    summary["goals_attention"] = summary["goals_total"] - summary["goals_aligned"]
+    summary["verification_packets"] = len(rows)
     return {
         "schema": SCHEMA_CONTROL,
         "as_of": max([led.get("last_updated", "") for led in ledgers.values()] or [""]),
