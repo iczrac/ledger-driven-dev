@@ -1,0 +1,103 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>A6 · SBR 系统结构-行为-关系图</title><body style="margin:0;background:#eef1f6;display:flex;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">
+<defs>
+<marker id="ar-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1976D2"/></marker>
+<marker id="ar-control" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#388E3C"/></marker>
+<marker id="ar-feedback" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#F57C00"/></marker>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#f2f5fa"/></linearGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<text x="40" y="52" font-size="26" font-weight="700" fill="#1a2233">CapabilityForge · 系统结构-行为-关系图（SBR）</text>
+<text x="40" y="80" font-size="14" fill="#5b6780">结构=组件 · 行为=接口/功能 · 关系=数据流/控制流/反馈流 ｜ 事实源：A6-FACTS.md ｜ 1600×900</text>
+<text x="24" y="115" font-size="12" fill="#8a94a8" transform="rotate(-90 24 115)">外部环境 / 输入处理层</text>
+<text x="24" y="395" font-size="12" fill="#8a94a8" transform="rotate(-90 24 395)">核心处理层</text>
+<text x="24" y="655" font-size="12" fill="#8a94a8" transform="rotate(-90 24 655)">输出 / 执行层</text>
+<path d="M250,196 C286,196 294,196 330,196" fill="none" stroke="#D32F2F" stroke-width="3"  marker-end="url(#ar-data)"/>
+<rect x="208" y="172" width="184" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="300" y="187" font-size="12" fill="#D32F2F" text-anchor="middle">目标 + 验收 + 证据形态</text>
+<path d="M560,196 C596,196 604,196 640,196" fill="none" stroke="#D32F2F" stroke-width="3"  marker-end="url(#ar-data)"/>
+<rect x="492" y="172" width="220" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="602" y="187" font-size="12" fill="#D32F2F" text-anchor="middle">intent.json（机器锚定）</text>
+<path d="M880,196 C912,166 918,166 950,196" fill="none" stroke="#D32F2F" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#ar-control)"/>
+<rect x="838" y="160" width="160" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="918" y="175" font-size="12" fill="#D32F2F" text-anchor="middle">CAS 指纹 + 人批准</text>
+<path d="M760,242 C784,327 789,345 765,430" fill="none" stroke="#388E3C" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar-control)"/>
+<rect x="700" y="322" width="124" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="762" y="337" font-size="12" fill="#388E3C" text-anchor="middle">授权许可 / 动作</text>
+<path d="M890,476 C917,476 923,476 950,476" fill="none" stroke="#D32F2F" stroke-width="3"  marker-end="url(#ar-data)"/>
+<rect x="822" y="452" width="196" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="920" y="467" font-size="12" fill="#D32F2F" text-anchor="middle">重算 S0–S8 → 全量一次</text>
+<path d="M1075,430 C1049,345 1049,327 1075,242" fill="none" stroke="#D32F2F" stroke-width="3" stroke-dasharray="2 4" marker-end="url(#ar-feedback)"/>
+<rect x="1007" y="302" width="136" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="1075" y="317" font-size="12" fill="#D32F2F" text-anchor="middle">不变量通过 → 落账</text>
+<path d="M1075,242 C1075,444 765,488 765,690" fill="none" stroke="#1976D2" stroke-width="2"  marker-end="url(#ar-data)"/>
+<rect x="798" y="442" width="244" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="920" y="457" font-size="12" fill="#1976D2" text-anchor="middle">投影（EMBED / control）</text>
+<path d="M1075,690 C1075,488 760,444 760,242" fill="none" stroke="#1976D2" stroke-width="2"  marker-end="url(#ar-data)"/>
+<rect x="814" y="442" width="208" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="918" y="457" font-size="12" fill="#1976D2" text-anchor="middle">执行请求（code/claim）</text>
+<path d="M760,242 C782,444 1097,488 1075,690" fill="none" stroke="#388E3C" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar-control)"/>
+<rect x="850" y="451" width="136" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="918" y="466" font-size="12" fill="#388E3C" text-anchor="middle">许可 + 任务卡经验</text>
+<path d="M950,196 C923,226 917,506 890,476" fill="none" stroke="#F57C00" stroke-width="2" stroke-dasharray="2 4" marker-end="url(#ar-feedback)"/>
+<rect x="786" y="324" width="268" height="21" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="920" y="339" font-size="12" fill="#F57C00" text-anchor="middle">读真相 (load_ledger ×19)</text>
+<rect x="60" y="150" width="190" height="92" rx="10" fill="#F5F5F5" stroke="#757575" stroke-width="2"/>
+<text x="155" y="176" font-size="16" font-weight="700" fill="#1a2233" text-anchor="middle">人 / 批准者</text>
+<text x="155" y="197" font-size="11" fill="#4a556b" text-anchor="middle">外部环境 · 定目标 · 验结果</text>
+<text x="155" y="232" font-size="10" fill="#7b869c" text-anchor="middle">[human]</text>
+<rect x="330" y="150" width="230" height="92" rx="10" fill="#E3F2FD" stroke="#1976D2" stroke-width="2"/>
+<text x="445" y="176" font-size="16" font-weight="700" fill="#1a2233" text-anchor="middle">复述门 intent.json</text>
+<text x="445" y="197" font-size="11" fill="#4a556b" text-anchor="middle">输入处理 · 8 道校验</text>
+<text x="445" y="212" font-size="11" fill="#4a556b" text-anchor="middle">contract_files</text>
+<text x="445" y="232" font-size="10" fill="#7b869c" text-anchor="middle">[intent]</text>
+<rect x="640" y="150" width="240" height="92" rx="10" fill="#F3E5F5" stroke="#7B1FA2" stroke-width="2"/>
+<text x="760" y="176" font-size="16" font-weight="700" fill="#1a2233" text-anchor="middle">agent_gateway 网关</text>
+<text x="760" y="197" font-size="11" fill="#4a556b" text-anchor="middle">控制 · 9 角色 · 28 动作</text>
+<text x="760" y="212" font-size="11" fill="#4a556b" text-anchor="middle">CAS+人批准</text>
+<text x="760" y="232" font-size="10" fill="#7b869c" text-anchor="middle">[gateway]</text>
+<rect x="950" y="150" width="250" height="92" rx="10" fill="#FFF9C4" stroke="#F9A825" stroke-width="2"/>
+<text x="1075" y="176" font-size="16" font-weight="700" fill="#1a2233" text-anchor="middle">DECISION_LEDGER.json</text>
+<text x="1075" y="197" font-size="11" fill="#4a556b" text-anchor="middle">存储 · 单一事实源 · 读19/写12 调用者</text>
+<text x="1075" y="232" font-size="10" fill="#7b869c" text-anchor="middle">[ledger]</text>
+<rect x="640" y="430" width="250" height="92" rx="10" fill="#E8F5E9" stroke="#388E3C" stroke-width="2"/>
+<text x="765" y="456" font-size="16" font-weight="700" fill="#1a2233" text-anchor="middle">rebuild_all 全链</text>
+<text x="765" y="477" font-size="11" fill="#4a556b" text-anchor="middle">核心处理 · S0–S8 九阶段</text>
+<text x="765" y="492" font-size="11" fill="#4a556b" text-anchor="middle">34/34 不变量</text>
+<text x="765" y="512" font-size="10" fill="#7b869c" text-anchor="middle">[rebuild]</text>
+<rect x="950" y="430" width="250" height="92" rx="10" fill="#E8F5E9" stroke="#388E3C" stroke-width="2"/>
+<text x="1075" y="456" font-size="16" font-weight="700" fill="#1a2233" text-anchor="middle">verify_ledger 门禁</text>
+<text x="1075" y="477" font-size="11" fill="#4a556b" text-anchor="middle">核心处理 · 三副本逐字一致 · 三态不变量</text>
+<text x="1075" y="512" font-size="10" fill="#7b869c" text-anchor="middle">[verify]</text>
+<rect x="640" y="690" width="250" height="92" rx="10" fill="#FFE0B2" stroke="#E65100" stroke-width="2"/>
+<text x="765" y="716" font-size="16" font-weight="700" fill="#1a2233" text-anchor="middle">项目看板 + 系统看板</text>
+<text x="765" y="737" font-size="11" fill="#4a556b" text-anchor="middle">输出 · 8 视图 · 控制塔 · 只读投影</text>
+<text x="765" y="772" font-size="10" fill="#7b869c" text-anchor="middle">[board]</text>
+<rect x="950" y="690" width="250" height="92" rx="10" fill="#F5F5F5" stroke="#757575" stroke-width="2"/>
+<text x="1075" y="716" font-size="16" font-weight="700" fill="#1a2233" text-anchor="middle">Julia 执行专家团</text>
+<text x="1075" y="737" font-size="11" fill="#4a556b" text-anchor="middle">外部环境 · 11 人 + 19 技能 + 1 基建</text>
+<text x="1075" y="772" font-size="10" fill="#7b869c" text-anchor="middle">[julia]</text>
+<rect x="40" y="788" width="1520" height="96" rx="8" fill="#ffffff" stroke="#d7deea"/>
+<text x="58" y="812" font-size="13" font-weight="700" fill="#1a2233">图例 · 形状=结构角色</text>
+<rect x="58" y="822" width="20" height="14" rx="3" fill="#F5F5F5" stroke="#757575" stroke-width="1.5"/>
+<text x="84" y="834" font-size="11" fill="#4a556b">外部环境</text>
+<rect x="190" y="822" width="20" height="14" rx="3" fill="#E3F2FD" stroke="#1976D2" stroke-width="1.5"/>
+<text x="216" y="834" font-size="11" fill="#4a556b">输入</text>
+<rect x="322" y="822" width="20" height="14" rx="3" fill="#F3E5F5" stroke="#7B1FA2" stroke-width="1.5"/>
+<text x="348" y="834" font-size="11" fill="#4a556b">控制</text>
+<rect x="454" y="822" width="20" height="14" rx="3" fill="#FFF9C4" stroke="#F9A825" stroke-width="1.5"/>
+<text x="480" y="834" font-size="11" fill="#4a556b">存储</text>
+<rect x="586" y="822" width="20" height="14" rx="3" fill="#E8F5E9" stroke="#388E3C" stroke-width="1.5"/>
+<text x="612" y="834" font-size="11" fill="#4a556b">处理</text>
+<rect x="718" y="822" width="20" height="14" rx="3" fill="#FFE0B2" stroke="#E65100" stroke-width="1.5"/>
+<text x="744" y="834" font-size="11" fill="#4a556b">输出</text>
+<text x="870" y="812" font-size="13" font-weight="700" fill="#1a2233">图例 · 箭头=关系类型</text>
+<line x1="870" y1="830" x2="910" y2="830" stroke="#1976D2" stroke-width="2"  marker-end="url(#ar-data)"/>
+<text x="916" y="834" font-size="11" fill="#4a556b">数据流</text>
+<line x1="1020" y1="830" x2="1060" y2="830" stroke="#388E3C" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar-control)"/>
+<text x="1066" y="834" font-size="11" fill="#4a556b">控制流</text>
+<line x1="1170" y1="830" x2="1210" y2="830" stroke="#F57C00" stroke-width="2" stroke-dasharray="2 4" marker-end="url(#ar-feedback)"/>
+<text x="1216" y="834" font-size="11" fill="#4a556b">反馈流</text>
+<line x1="1400" y1="830" x2="1440" y2="830" stroke="#D32F2F" stroke-width="3"/>
+<text x="1446" y="834" font-size="11" fill="#4a556b">关键路径</text>
+<text x="58" y="864" font-size="11" fill="#7b869c">注：本图为给人看的展示投影，不作门禁判定依据；判定来自可机读校验（docs/24）。规范 visual-model/SBR_v2.md · CC BY 4.0 · PJZer0</text>
+</svg></body></html>

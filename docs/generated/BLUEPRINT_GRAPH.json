@@ -504,6 +504,27 @@
       "meta": {}
     },
     {
+      "id": "component:feedback/A6-visual-model/make_ksb.py",
+      "type": "component",
+      "label": "make_ksb.py",
+      "path": "feedback/A6-visual-model/make_ksb.py",
+      "meta": {}
+    },
+    {
+      "id": "component:feedback/A6-visual-model/make_mbse.py",
+      "type": "component",
+      "label": "make_mbse.py",
+      "path": "feedback/A6-visual-model/make_mbse.py",
+      "meta": {}
+    },
+    {
+      "id": "component:feedback/A6-visual-model/make_sbr.py",
+      "type": "component",
+      "label": "make_sbr.py",
+      "path": "feedback/A6-visual-model/make_sbr.py",
+      "meta": {}
+    },
+    {
       "id": "component:governance/binding_advisory.py",
       "type": "component",
       "label": "binding_advisory.py",
@@ -1678,6 +1699,24 @@
       "path": "examples/demo-shop/tests/unit",
       "meta": {
         "dir": "examples/demo-shop/tests/unit"
+      }
+    },
+    {
+      "id": "module:feedback",
+      "type": "module",
+      "label": "feedback",
+      "path": "feedback",
+      "meta": {
+        "dir": "feedback"
+      }
+    },
+    {
+      "id": "module:feedback/A6-visual-model",
+      "type": "module",
+      "label": "A6-visual-model",
+      "path": "feedback/A6-visual-model",
+      "meta": {
+        "dir": "feedback/A6-visual-model"
       }
     },
     {
@@ -3639,6 +3678,26 @@
       "kind": "contains"
     },
     {
+      "from": "module:feedback",
+      "to": "module:feedback/A6-visual-model",
+      "kind": "contains"
+    },
+    {
+      "from": "module:feedback/A6-visual-model",
+      "to": "component:feedback/A6-visual-model/make_ksb.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:feedback/A6-visual-model",
+      "to": "component:feedback/A6-visual-model/make_mbse.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:feedback/A6-visual-model",
+      "to": "component:feedback/A6-visual-model/make_sbr.py",
+      "kind": "contains"
+    },
+    {
       "from": "module:governance",
       "to": "component:governance/binding_advisory.py",
       "kind": "contains"
@@ -4571,6 +4630,11 @@
     {
       "from": "system:root",
       "to": "module:examples",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "module:feedback",
       "kind": "contains"
     },
     {
