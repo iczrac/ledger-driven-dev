@@ -71,6 +71,8 @@
 
 转正路径（需人批准，不在本次 A6 范围）：把自有断言落到可核对的 Python 载体（或明确改声明口径）、拆开三份逐字相同的证据集合、把 `test_board_analytics_contract` 归还 `METHOD.GOV.ANALYTICS.14`，再走证据契约变更 → 人批准 → S5 复验。
 
+同根因的 `METHOD.GOV.BOARD.11`（`mixed`）与 `METHOD.GOV.WORKBENCH.13`（`unscannable`）也 fail，各有独立 high 待办；本清单只记 A6 关联的 VISUAL.12，其余项目级既有问题见 `feedback/EXISTING-ISSUES-AUDIT-2026-12-01.md`。
+
 ---
 
 ## 五、待确认（提交 iczrac）
