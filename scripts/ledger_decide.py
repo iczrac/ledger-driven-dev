@@ -23,16 +23,36 @@ def next_id(entries: list[dict]) -> str:
     return f"D-{max(nums, default=0) + 1:03d}"
 
 
+def _repo_uses_three_part(entries: list[dict]) -> bool:
+    """本仓是否遵守「三段式标题」约定——**看已有条目**推断，不硬编码项目名单。
+
+    三段式（``项目短名 · 类型 · 简述``）是 ledger-driven-dev / julia-dev-squad
+    两个仓的约定（``tests/meta/test_system_board.py`` 只检查这两个仓）；
+    ``examples/demo-shop`` 的决策标题并不是三段式（「订单领域纳入 L5 生产闭环」）。
+    2026-12-01 实测踩到：一刀切校验把 demo 项目的 decide 全部拒了。
+
+    所以判据是**跟随本仓既有约定**：账本里已有的条目若全是三段式，新条目也
+    必须三段式；否则不强加。空账本无从推断 → 不校验（宽松起步）。
+    """
+    titles = [str(e.get("title") or "") for e in entries if isinstance(e, dict)]
+    if not titles:
+        return False
+    return all(len(str(t).split("·")) == 3 for t in titles)
+
+
 def _check_title(title: str) -> None:
     """决策标题必须是三段式：**项目短名 · 类型 · 简述**。
 
-    这是**所有**决策条目的既有契约（``tests/meta/test_system_board.py`` 遍历
-    账本全部条目逐条断言：段数 == 3、段段非空、首段 == 本仓短名）。此前这个
-    契约只由「人工写的时候记住」保证——写错不会被任何写入路径拦下。
+    这是 ledger-driven-dev / julia-dev-squad 两仓的既有契约
+    （``tests/meta/test_system_board.py`` 遍历账本全部条目逐条断言：段数 == 3、
+    段段非空、首段 == 本仓短名）。此前这个契约只由「人工写的时候记住」保证
+    ——写错不会被任何写入路径拦下。
 
     2026-12-01 实测踩到：新写的发版决策标题少了「LEDGER · 」前缀 →
     产证时那条断言红 → 决策已写进账本却不合规。写路径必须自己守住契约，
     不能指望人记得。
+
+    只对**遵守该约定**的仓生效（见 :func:`_repo_uses_three_part`）。
     """
     parts = [p.strip() for p in str(title).split("·")]
     if len(parts) != 3 or not all(parts):
@@ -51,9 +71,10 @@ def decide(ledger: dict, code: str, title: str, rationale: str,
         raise ValueError(f"能力 {code} 不在 next_queue；请先重跑生成器确认它未完成")
     if not title or not rationale:
         raise ValueError("title 与 rationale 不得为空")
-    _check_title(title)
 
     entries = ledger.setdefault("entries", [])
+    if _repo_uses_three_part(entries):
+        _check_title(title)
     conflict = [
         e.get("id") for e in entries
         if code in (e.get("evidence") or [])
@@ -108,7 +129,6 @@ def decide_release(ledger: dict, title: str, rationale: str,
     """
     if not title or not rationale:
         raise ValueError("title 与 rationale 不得为空")
-    _check_title(title)
     if not evidence:
         raise ValueError("发版决策必须给出 evidence（交付卡 / 判据文档 / 实现与测试路径）")
     # 空串回落默认值——调用方（网关 CLI）传空串时不该产生 category="" 的条目。
@@ -117,6 +137,8 @@ def decide_release(ledger: dict, title: str, rationale: str,
     confidence = confidence or "high"
 
     entries = ledger.setdefault("entries", [])
+    if _repo_uses_three_part(entries):
+        _check_title(title)
     if supersedes:
         if not any(e.get("id") == supersedes for e in entries):
             raise ValueError(f"被取代的决策 {supersedes} 不存在")

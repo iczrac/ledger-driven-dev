@@ -381,13 +381,19 @@ class ReleaseDecisionTest(unittest.TestCase):
     def test_decision_title_must_be_three_part(self):
         """决策标题必须是三段式「项目短名 · 类型 · 简述」。
 
-        这是所有决策条目的既有契约（``test_system_board`` 遍历账本逐条断言）。
-        此前只靠「人工写时记得」保证——写错没有任何写入路径拦下。
+        这是 ledger-driven-dev / julia-dev-squad 两仓的既有契约
+        （``test_system_board`` 遍历账本逐条断言）。此前只靠「人工写时记得」
+        保证——写错没有任何写入路径拦下。
         2026-12-01 实测踩到：发版决策少了「LEDGER · 」前缀 → 决策已写进
         账本却不合规 → 产证红。
+
+        判据是**跟随本仓既有约定**：账本里已有条目全是三段式 → 新条目必须
+        三段式；不是 → 不强加（demo-shop 的标题就不是三段式，一刀切会把它
+        整个拒掉——实测踩到）。
         """
         from ledger_decide import decide_release
-        ledger = {"entries": []}
+        three_part_repo = {"entries": [{"id": "D-001",
+                                        "title": "LEDGER · 发版 v2.29.0 · 旧版"}]}
         bad = [
             "发版 v2.30.0：只有一段",
             "LEDGER · 只有两段",
@@ -397,18 +403,25 @@ class ReleaseDecisionTest(unittest.TestCase):
         ]
         for title in bad:
             with self.assertRaises(ValueError, msg=f"标题应被拒：{title!r}"):
-                decide_release(ledger, title, "r", ["a.md"])
-        self.assertEqual(ledger["entries"], [], "被拒时账本不变")
+                decide_release(three_part_repo, title, "r", ["a.md"])
+        self.assertEqual(len(three_part_repo["entries"]), 1, "被拒时账本不变")
         good = "LEDGER · 发版 v2.30.0 · 派生物同代纪律"
-        entry = decide_release(ledger, good, "r", ["a.md"])
+        entry = decide_release(three_part_repo, good, "r", ["a.md"])
         self.assertEqual(entry["title"], good)
 
+    def test_title_contract_only_applies_to_three_part_repos(self):
+        """不遵守三段式的仓（如 demo-shop）不该被一刀切拒。"""
+        from ledger_decide import decide_release
+        plain_repo = {"entries": [{"id": "D-001", "title": "订单领域纳入 L5 生产闭环"}]}
+        entry = decide_release(plain_repo, "定价服务暂不补单测", "r", ["a.md"])
+        self.assertEqual(entry["title"], "定价服务暂不补单测")
+
     def test_capability_decision_also_checks_title(self):
-        """能力型决策走同一套标题契约。"""
+        """能力型决策走同一套标题契约（且同样只对三段式仓生效）。"""
         from ledger_decide import decide
         ledger = {"capability_model": {"next_queue": [
             {"code": CODE, "action": "做点啥", "project": "P", "docs": {}}]},
-            "entries": []}
+            "entries": [{"id": "D-001", "title": "LEDGER · 能力建设 · 旧"}]}
         with self.assertRaises(ValueError):
             decide(ledger, CODE, "只有一段标题", "r")
         entry = decide(ledger, CODE, "LEDGER · 能力建设 · 做点啥", "r")
