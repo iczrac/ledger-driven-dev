@@ -244,6 +244,26 @@ class UpgradeV130Test(unittest.TestCase):
             self.assertEqual(v["summary"]["na"], 1)
             self.assertTrue(v["upgrade_complete"])
 
+    def test_plan_reports_ontology_rebind_need(self):
+        """plan 必须把「本体摘要要重绑」说出来——noop 不等于什么都不用做。
+
+        apply 在 plan.noop=true 时仍可能只碰 ``governance_meta.ontology_digest``
+        一个字段（本体摘要重绑定）。如果 plan 不报这件事，调用方（rebuild_all
+        S2）只看 noop 就跳过 apply → 重绑定永远不发生 → S1 的
+        ``ledger_digest_match`` 永久判红。
+
+        2026-12-01 实测踩到：plan.noop=true → S2 skipped → 摘要没回写 →
+        S1 needs_run → 全链 exit=2。
+        """
+        p = plan(ROOT)
+        self.assertIn("ontology_rebind_needed", p,
+                      "plan 必须报告本体摘要重绑需求")
+        self.assertIsInstance(p["ontology_rebind_needed"], bool)
+        # 摘要一致时不该报需要重绑。
+        if p["noop"]:
+            self.assertFalse(p["ontology_rebind_needed"],
+                             "摘要已一致时不该要求重绑")
+
     def test_post_upgrade_report_is_generated_in_target(self):
         self.assertTrue(POST_UPGRADE[0].startswith("cd P && "))
         self.assertIn("governance/run_tests.py", POST_UPGRADE[0])

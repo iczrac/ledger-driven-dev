@@ -370,6 +370,17 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
             needed.append(MIGRATIONS[8])
 
     noop = bool(ledger) and not needed and not blocks
+    # **本体摘要重绑定不是迁移**：plan.noop=true 时 apply 仍可能只碰
+    # ``governance_meta.ontology_digest`` 一个字段（见 apply 里的「noop 重绑定」
+    # 分支）。所以 plan 必须把这件事**说清楚**——否则调用方（rebuild_all S2）
+    # 只看 ``noop`` 就跳过 apply，重绑定永远不发生，S1 的 ``ledger_digest_match``
+    # 判据就永久判红（2026-12-01 实测：plan.noop=true → S2 skipped → 摘要没回写
+    # → S1 needs_run，全链 exit=2）。
+    rebind_needed = False
+    if ledger:
+        want_ontology = expected_digest(source_root)
+        rebind_needed = (bool(meta) and
+                         meta.get("ontology_digest") != want_ontology)
     risk = ("blocked" if blocks else
             "none" if noop else
             "medium" if any(m["kind"] in ("tool-sync", "board-normalize", "asset-install")
@@ -401,6 +412,7 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
                       "stale_protected": inst["stale_protected"]},
         "blocks": blocks,
         "noop": noop,
+        "ontology_rebind_needed": rebind_needed,
         "risk": risk,
         "backup": {"root": BACKUP_ROOT,
                    "files": ["governance/DECISION_LEDGER.json", board_rel,

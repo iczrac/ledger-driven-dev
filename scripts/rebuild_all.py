@@ -937,7 +937,12 @@ class S2Upgrade(Stage):
         live_digest = live.get("digest")
 
         checks = {
-            "noop": plan.get("noop") is True,
+            # noop 不等于「什么都不用做」：plan.noop=true 时 apply 仍可能只碰
+            # governance_meta.ontology_digest 一个字段（本体摘要重绑定）。
+            # 只看 noop 就跳过 apply → 重绑定永远不发生 → S1 的 ledger_digest_match
+            # 永久判红（2026-12-01 实测踩到）。
+            "noop": plan.get("noop") is True
+                    and not plan.get("ontology_rebind_needed"),
             "no_blocks": not (plan.get("blocks") or []),
             "risk_none": plan.get("risk") == "none",
             "installable_digest_match": bool(live_installable)
@@ -952,9 +957,12 @@ class S2Upgrade(Stage):
         #     (a) 倉庫自己的權威口徑就是 `upgrade.py` 的 assets_need_m5()，它只比
         #         可安裝摘要（其 verify 註釋原文：「改 scripts/ 或 docs/ 不算下游需重批
         #         的資產漂移，避免 plan 說無需升級、verify 卻 warn 的矛盾」）；
-        #     (b) `upgrade.py apply` 在 plan.noop=true 時直接 return 不寫盤，
-        #         所以「全量摘要 == 賬本記錄值」在只改 scripts/ 時**結構上無法被滿足**
-        #         —— 把它設成硬判據會讓本階段永久判紅（假漂移）。
+        #     (b) `upgrade.py apply` 在 plan.noop=true 時**仍可能寫盤**——只碰
+        #         `governance_meta.ontology_digest` 一個欄位（本体摘要重绑定，
+        #         見 apply 的「noop 重绑定」分支）。所以「全量摘要 == 賬本記錄值」
+        #         在只改 scripts/ 時依然**結構上無法被滿足**——把它設成硬判據會讓
+        #         本階段永久判紅（假漂移）。本體摘要那條則由 plan 的
+        #         `ontology_rebind_needed` 單獨表達，不混進全量摘要。
         # 因此這裡把全量摘要的差異如實輸出，但不拿它否決 S2。
         full_digest_equal = bool(live_digest) and ledger_digest == live_digest
         evidence = {
