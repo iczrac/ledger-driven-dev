@@ -23,6 +23,24 @@ def next_id(entries: list[dict]) -> str:
     return f"D-{max(nums, default=0) + 1:03d}"
 
 
+def _check_title(title: str) -> None:
+    """决策标题必须是三段式：**项目短名 · 类型 · 简述**。
+
+    这是**所有**决策条目的既有契约（``tests/meta/test_system_board.py`` 遍历
+    账本全部条目逐条断言：段数 == 3、段段非空、首段 == 本仓短名）。此前这个
+    契约只由「人工写的时候记住」保证——写错不会被任何写入路径拦下。
+
+    2026-12-01 实测踩到：新写的发版决策标题少了「LEDGER · 」前缀 →
+    产证时那条断言红 → 决策已写进账本却不合规。写路径必须自己守住契约，
+    不能指望人记得。
+    """
+    parts = [p.strip() for p in str(title).split("·")]
+    if len(parts) != 3 or not all(parts):
+        raise ValueError(
+            "决策标题必须是三段式「项目短名 · 类型 · 简述」"
+            f"（三段均非空），实际 {title!r}")
+
+
 def decide(ledger: dict, code: str, title: str, rationale: str,
            category: str = "能力建设", scope: str | None = None,
            confidence: str = "medium") -> dict:
@@ -33,6 +51,7 @@ def decide(ledger: dict, code: str, title: str, rationale: str,
         raise ValueError(f"能力 {code} 不在 next_queue；请先重跑生成器确认它未完成")
     if not title or not rationale:
         raise ValueError("title 与 rationale 不得为空")
+    _check_title(title)
 
     entries = ledger.setdefault("entries", [])
     conflict = [
@@ -89,6 +108,7 @@ def decide_release(ledger: dict, title: str, rationale: str,
     """
     if not title or not rationale:
         raise ValueError("title 与 rationale 不得为空")
+    _check_title(title)
     if not evidence:
         raise ValueError("发版决策必须给出 evidence（交付卡 / 判据文档 / 实现与测试路径）")
     # 空串回落默认值——调用方（网关 CLI）传空串时不该产生 category="" 的条目。

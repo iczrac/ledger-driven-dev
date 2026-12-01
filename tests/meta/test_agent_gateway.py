@@ -354,7 +354,7 @@ class ReleaseDecisionTest(unittest.TestCase):
         from ledger_decide import decide_release
         ledger = {"entries": []}
         entry = decide_release(
-            ledger, "发版 v2.30.0：测试", "为什么",
+            ledger, "LEDGER · 发版 v2.30.0 · 测试", "为什么",
             ["feedback/DELIVERY-2.30.0.md", "docs/37-x.md"])
         self.assertEqual(entry["status"], "done")
         self.assertEqual(entry["scope"], "METHOD")
@@ -367,7 +367,7 @@ class ReleaseDecisionTest(unittest.TestCase):
         from ledger_decide import decide_release
         ledger = {"entries": []}
         with self.assertRaises(ValueError):
-            decide_release(ledger, "发版 v2.30.0", "为什么", [])
+            decide_release(ledger, "LEDGER · 发版 v2.30.0 · 测试", "为什么", [])
         self.assertEqual(ledger["entries"], [], "被拒时账本不变")
 
     def test_release_decision_requires_title_and_rationale(self):
@@ -377,6 +377,42 @@ class ReleaseDecisionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 decide_release(ledger, title, rationale, ["a.md"])
         self.assertEqual(ledger["entries"], [])
+
+    def test_decision_title_must_be_three_part(self):
+        """决策标题必须是三段式「项目短名 · 类型 · 简述」。
+
+        这是所有决策条目的既有契约（``test_system_board`` 遍历账本逐条断言）。
+        此前只靠「人工写时记得」保证——写错没有任何写入路径拦下。
+        2026-12-01 实测踩到：发版决策少了「LEDGER · 」前缀 → 决策已写进
+        账本却不合规 → 产证红。
+        """
+        from ledger_decide import decide_release
+        ledger = {"entries": []}
+        bad = [
+            "发版 v2.30.0：只有一段",
+            "LEDGER · 只有两段",
+            " · 发版 · 简述",          # 首段空
+            "LEDGER ·  · 简述",        # 中段空
+            "LEDGER · 发版 ·  ",       # 末段空
+        ]
+        for title in bad:
+            with self.assertRaises(ValueError, msg=f"标题应被拒：{title!r}"):
+                decide_release(ledger, title, "r", ["a.md"])
+        self.assertEqual(ledger["entries"], [], "被拒时账本不变")
+        good = "LEDGER · 发版 v2.30.0 · 派生物同代纪律"
+        entry = decide_release(ledger, good, "r", ["a.md"])
+        self.assertEqual(entry["title"], good)
+
+    def test_capability_decision_also_checks_title(self):
+        """能力型决策走同一套标题契约。"""
+        from ledger_decide import decide
+        ledger = {"capability_model": {"next_queue": [
+            {"code": CODE, "action": "做点啥", "project": "P", "docs": {}}]},
+            "entries": []}
+        with self.assertRaises(ValueError):
+            decide(ledger, CODE, "只有一段标题", "r")
+        entry = decide(ledger, CODE, "LEDGER · 能力建设 · 做点啥", "r")
+        self.assertEqual(entry["status"], "proposed")
 
     def test_release_decision_rejects_unknown_supersedes(self):
         from ledger_decide import decide_release
@@ -389,7 +425,8 @@ class ReleaseDecisionTest(unittest.TestCase):
         from ledger_decide import decide_release
         ledger = {"entries": [{"id": "D-001", "title": "旧", "status": "done",
                                 "supersedes": None}]}
-        entry = decide_release(ledger, "t", "r", ["a.md"], supersedes="D-001")
+        entry = decide_release(ledger, "LEDGER · 发版 v2.30.0 · 测试", "r", ["a.md"],
+                           supersedes="D-001")
         self.assertEqual(entry["supersedes"], "D-001")
         self.assertEqual(ledger["entries"][0]["superseded_by"], entry["id"])
 
@@ -397,7 +434,7 @@ class ReleaseDecisionTest(unittest.TestCase):
         """发版决策的对象是方法论版本，不是能力点——不要求它在 next_queue。"""
         from ledger_decide import decide_release
         ledger = {"capability_model": {"next_queue": []}, "entries": []}
-        entry = decide_release(ledger, "发版 v2.30.0", "r", ["a.md"])
+        entry = decide_release(ledger, "LEDGER · 发版 v2.30.0 · 测试", "r", ["a.md"])
         self.assertEqual(entry["status"], "done")
 
     def test_empty_strings_fall_back_to_defaults(self):
@@ -409,8 +446,8 @@ class ReleaseDecisionTest(unittest.TestCase):
         """
         from ledger_decide import decide_release
         ledger = {"entries": []}
-        entry = decide_release(ledger, "发版 v2.30.0", "r", ["a.md"],
-                               category="", scope="", confidence="")
+        entry = decide_release(ledger, "LEDGER · 发版 v2.30.0 · 测试", "r",
+                               ["a.md"], category="", scope="", confidence="")
         self.assertEqual(entry["category"], "发版")
         self.assertEqual(entry["scope"], "METHOD")
         self.assertEqual(entry["confidence"], "high")
@@ -421,7 +458,7 @@ class ReleaseDecisionTest(unittest.TestCase):
             p = subprocess.run([sys.executable, str(GATEWAY), "--target", str(target),
                                 "request", "--agent", "rogue",
                                 "--action", "decide-release",
-                                "--title", "发版 v2.30.0", "--rationale", "r",
+                                "--title", "LEDGER · 发版 v2.30.0 · 测试", "--rationale", "r",
                                 "--evidence", "a.md", "--json"],
                                capture_output=True, text=True)
             self.assertEqual(p.returncode, 1)
@@ -443,7 +480,7 @@ class ReleaseDecisionTest(unittest.TestCase):
                                 "request", "--agent", "steward",
                                 "--action", "decide-release",
                                 "--expect-fingerprint", fp,
-                                "--title", "发版 v2.30.0：测试",
+                                "--title", "LEDGER · 发版 v2.30.0 · 测试",
                                 "--rationale", "为什么",
                                 "--evidence", "feedback/DELIVERY-2.30.0.md",
                                 "--apply", "--json"],
