@@ -6,7 +6,7 @@
 >
 > **历史截面边界**：v1.1、11-27 原方案、`GOAL-REFRESH-2026-12-01.md`、`CHANGELOG.md` 与 `feedback/DELIVERY-*.md` 是当时快照，旧计数（31/32 条）是历史事实，不随本文改写。当前口径仍以 `verify()` 的 `add()` 调用点派生值为准。本文不回写任何历史文件。
 
-> **实施状态（2026-12-01）**：§6.4 已落地，且补齐了「目标对齐」与「结果验证包」的只读投影，并追加图形化控制塔（指标卡、偏离度分段条、判据进度条、四镜状态），全部由 `control` 数据用原生 HTML/CSS 渲染，不引入后台、不新增数据字段。三项核心改动中，**只有控制塔已接入**：授权信封只做只读状态投影（`declared_not_enforced` / `not_declared`），`agent_gateway` 尚未消费 `authorization`；结果验证包只汇总机读证据，负向路径与 diff 如实标为 `not_available`，人工结论为 `not_recorded`。这两项若要从投影升级为行为，需另走 `goal-propose` → 人批准 → 改网关/证据契约，不在本次 §6.4 范围。
+> **实施状态（2026-12-01）**：§6.4 已落地，且补齐了「目标对齐」与「结果验证包」的只读投影，并追加图形化控制塔（指标卡、偏离度分段条、判据进度条、四镜状态），全部由 `control` 数据用原生 HTML/CSS 渲染，不引入后台、不新增数据字段；另加系统看板第 8 个视图「架构图」（事实源→生成器→投影→视图 ＋ 系统→项目→模块拓扑，原生 SVG，数字全部来自 `SYSTEM_DATA`）。原方案 A6 要求的**交付级** SBR/MBSE/KSB 图未混入本次落地，已单列账本待办 `W-TODO-001` 跟进。三项核心改动中，**只有控制塔已接入**：授权信封只做只读状态投影（`declared_not_enforced` / `not_declared`），`agent_gateway` 尚未消费 `authorization`；结果验证包只汇总机读证据，负向路径与 diff 如实标为 `not_available`，人工结论为 `not_recorded`。这两项若要从投影升级为行为，需另走 `goal-propose` → 人批准 → 改网关/证据契约，不在本次 §6.4 范围。
 
 ---
 
@@ -193,6 +193,7 @@ deviation = evidence_fail + na_over_budget + drift + out_of_envelope + stale_der
 | 结果验证包 | `verification_packet` | 证据计数、`na` 预算、`history.stale_status`、异常 | 负向路径与 diff 未机读，如实标 `not_available`；人工结论 `not_recorded`，不伪造签署 |
 | 信封状态 | `envelope` | `intent.json.authorization` | `declared_not_enforced` / `not_declared`；网关尚未消费，不冒充生效 |
 | 图形化 | `ctl-kpis` / `ctl-bar` / `ctl-mirrors` | 仅消费 `control` 顶层已有字段 | 原生 HTML/CSS，无新数据字段、无后台、无 `setInterval`；偏离度分项条与各红灯独立显示 |
+| 架构图 | `view-arch` / `archShell()` | 仅消费 `SYSTEM_DATA.projects` / `meta` / `control` / `compat` | 第 8 个视图；四层架构与系统→项目→模块拓扑均为原生 SVG 只读投影，不新增数据字段；A6 交付级产物另列 `W-TODO-001` |
 | 综合 | `deviation` | 上述四项确定性求和 | 不使用机器当前时间，保证幂等 |
 
 `as_of` 继续取各账本 `last_updated` 最大值；停滞时数相对该值计算，不用机器当前时间（沿用现有纪律）。

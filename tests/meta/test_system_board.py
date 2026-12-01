@@ -157,6 +157,7 @@ class SystemBoardTest(unittest.TestCase):
         tpl = bsb.template_text(ROOT)
         for token in ('id="persona"', 'data-v="compat"', 'data-v="timeline"',
                       'data-v="control"', 'id="view-control"', "renderControl",
+                      'data-v="arch"', 'id="view-arch"', "renderArch", "archShell", "archNode",
                       "controlAlignmentHtml", "controlPacketHtml", "结果验证包",
                       "ctlKpi", "ctlBar", "controlDeviationBars", "ctl-kpis", "ctl-mirrors",
                       "PERSONA_HINT", "renderNovice", "renderCompat", "renderTimeline",
@@ -256,18 +257,20 @@ class SystemBoardTest(unittest.TestCase):
         self.assertEqual(row2["envelope"]["status"], "declared_not_enforced")
         self.assertEqual(row2["envelope"]["declared_fields"], ["budget", "scope"])
 
-    def test_control_view_build_has_seven_tabs_and_data(self):
+    def test_control_view_build_has_eight_tabs_and_data(self):
         res = bsb.build(self.root, ROOT, apply=True, approved_by="test")
         self.assertTrue(res["applied"])
         html = (self.root / bsb.OUTPUT_REL).read_text(encoding="utf-8")
         data = bsb.embedded_data(html)
         self.assertIn("control", data)
         self.assertEqual(data["control"]["schema"], "control-view/1")
-        self.assertEqual(html.count('data-v="'), 7)
+        self.assertEqual(html.count('data-v="'), 8)
         self.assertIn("renderControl", html)
         self.assertIn("ctl-kpis", html)
         self.assertIn("controlDeviationBars", html)
         self.assertIn("ctl-mirrors", html)
+        self.assertIn("renderArch", html)
+        self.assertIn("archShell", html)
 
     def test_board_projection_tolerates_na_dimension(self):
         """T5：summary.test_pass_rate=null（分母 0 的 n/a）须如实投影，不抛错。"""
