@@ -7,6 +7,8 @@
 > **状态更新（2026-12-01 23:35）**：第 2 项已按人批准完成升级（详见 `feedback/JULIA-UPGRADE-RUNBOOK-2026-12-01.md` §七）；第 6 项 `stale_derived` 归零、`na` 由 4 变 5（L-6 两条已启用且为正常 na），偏离度 2 → 1。第 3、4、5 项仍未处理。
 >
 > **状态更新（2026-12-01 23:58）**：第 3 项已修复——`rebuild_all.py` 的产证脚本路径改为唯一宣告的候选列表（`scripts/run_tests.py` → `governance/run_tests.py`），S0 前置与 S3 执行共用同一次解析。实测 `rebuild_all --target julia-dev-squad --check --json` 由 exit 1 变 exit 0（S0 ran、S3/S5 skipped），主仓全链重算 exit 0、全链一致。第 4、5 项仍未处理。
+>
+> **状态更新（2026-12-02 00:22）**：第 4 项已完成——`rebuild_docs.py --target . --with-blueprint --force` 从账本 + registry 重算 6 份派生文档，`--check` 由 `hand_edited=6 / mismatch=6` 变全 0；差异为正常事实源同步（新增 `METHOD.GOV.GATE.22`、能力 21→22、决策 15→16）。完整 `check.sh` exit 0、`rebuild_all --check` exit 0。第 5 项（doc_lifecycle 215 条 shadow）仍未处理，与第 4 项是两条独立链，本次未受影响。
 
 ## 一、结论速览
 
@@ -15,7 +17,7 @@
 | 1 | `EVID-STRENGTH` 三能力点证据 fail（BOARD.11 / VISUAL.12 / WORKBENCH.13） | shadow，不阻断 | VISUAL.12 已标；另两条只在诊断摘录中出现 | `GOAL-REFRESH` §证据真实性、账本 3 个 high 待办 |
 | 2 | julia 方法版本仍 2.29.0，ledger 已 2.30.0；7 个工具副本待同步，`verify_ledger.py` 缺 L-6 | julia 自身 check 全绿，但升级计划 `noop=false`、需批准 | **未标** | **已解决**：iczrac 批准，`afe4fdc` 升级到 2.30.0 并重取证 |
 | 3 | `rebuild_all --target julia-dev-squad --check` exit 1（S0 前置不满足） | 跨仓全链检查失败，julia 自带 check 全绿 | **未标** | **已修复**：跨仓 `--check` exit 0；主仓全链重算 exit 0，4 条新测试覆盖两种布局 |
-| 4 | 6 份 `docs/generated/*` 派生文档报 `hand-edited` / `mismatch`，不在 rebuild_all S8 覆盖内 | shadow，不阻断 | **未标** | `docs/15-文件架构.md` 定义了判据，但未记当前 6 份漂移 |
+| 4 | 6 份 `docs/generated/*` 派生文档报 `hand-edited` / `mismatch`，不在 rebuild_all S8 覆盖内 | shadow，不阻断 | **未标** | **已修复**：`rebuild_docs.py --with-blueprint --force` 重算 6 份，`--check` 全 0；与 S8 是两条独立派生链，已各自同代 |
 | 5 | 文档生命周期 shadow 债务 215 条（orphan 27 / suspect 24 / uncovered 53 / obligation_missing 69 / stale_unknown 42） | shadow，不阻断；`DOC_STRICT=1` 才会升为阻断 | **未标** | `check.sh` 每轮打印汇总，未入 A6 清单 |
 | 6 | 控制塔 `na_over_budget=1`、`stale_derived=1`（julia），偏离度 2 | 只读投影，不替代红线 | 前文答复已说明，A6 清单未列 | **部分解决**：`stale_derived=0`，`na=5 > 2`（L-6 正常 na），偏离度 1 |
 
@@ -70,6 +72,7 @@ counts: checked=6, hand_edited=6, mismatch=6, missing=0, not_applicable=0
 - 与 `rebuild_all` S8 的 6 张蓝图（MODULE_ROW / GOAL_SNAPSHOT / EVIDENCE_MAP / DATA_FLOW / ONTOLOGY_MAP / BLUEPRINT_INDEX）是**两条不同派生链**；S8 全绿不代表这 6 份文档同代。
 - 只在 `check.sh` 的 shadow 阶段提示，不阻断提交。
 - `docs/15-文件架构.md` 说这些文件 `presence=on-demand`、存在即必须由事实源逐字节重算；当前状态与这条纪律不符。
+- **已修复（2026-12-02 00:22）**：按 `docs/15-文件架构.md` 的规定（`presence=on-demand`，存在即必须可复算）直接重算而非删除——`python3 scripts/rebuild_docs.py --target . --with-blueprint --force --json` 重写 6 份；`--check` 复查 `checked=6, hand_edited=0, mismatch=0, missing=0, not_applicable=0`。差异是正常事实源同步：新增 `METHOD.GOV.GATE.22`，能力数 21→22、决策数 15→16，`PROJECT_STATE.md` 能力表同步。未手改任何生成物。复验：完整 `check.sh` exit 0、`rebuild_all --check` exit 0、S8 蓝图仍同代——两条派生链各自归零。
 
 ### 5. 文档生命周期 shadow 债务
 
@@ -107,5 +110,6 @@ counts: checked=6, hand_edited=6, mismatch=6, missing=0, not_applicable=0
 3. §二.2 已按 iczrac 批准处理完成（提交 `afe4fdc`），命令与执行记录见 `feedback/JULIA-UPGRADE-RUNBOOK-2026-12-01.md`；不要再手改 `verify_ledger.py` 副本。
 4. 若要修 §二.4：用 `rebuild_docs.py --force` 从事实源重算，不要手改生成物；先确认这 6 份是否仍需存在。
 5. §二.3 已修复，不必再为跨仓入口假失败单独立项；后续若新增下游项目布局，只需在 `TOOL_RUN_TESTS_CANDIDATES` 追加路径，不要在各阶段另写硬编码。
+6. §二.4 已修复，不必再问「这 6 份是否仍需存在」——`docs/15` 已规定存在即必须可复算，重算即可；后续派生文档漂移统一用 `rebuild_docs.py --with-blueprint --force`，不要手改 `docs/generated/*`。
 
 > 本文件只记录与建议，不替人做裁决；所有「未标」项均未改动账本、权威源、门禁配置或看板。
