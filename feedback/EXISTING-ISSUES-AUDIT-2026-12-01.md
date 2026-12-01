@@ -11,12 +11,14 @@
 > **状态更新（2026-12-02 00:22）**：第 4 项已完成——`rebuild_docs.py --target . --with-blueprint --force` 从账本 + registry 重算 6 份派生文档，`--check` 由 `hand_edited=6 / mismatch=6` 变全 0；差异为正常事实源同步（新增 `METHOD.GOV.GATE.22`、能力 21→22、决策 15→16）。完整 `check.sh` exit 0、`rebuild_all --check` exit 0。第 5 项（doc_lifecycle 215 条 shadow）仍未处理，与第 4 项是两条独立链，本次未受影响。
 >
 > **状态更新（2026-12-02 01:05）**：第 6 项口径已定——iczrac 裁决 **julia 维持 `test_results=opt-out`**，不改账本、不撤销已批准声明、不接目标编排；控制塔 `na=5 > 2` 与偏离度 1 如实保留，仅在本文补明 5 项 `na` 的真实含义（详见 §二.6）。第 4 项同日收口；第 5 项仍是唯一未处理的既有问题。
+>
+> **状态更新（2026-12-02 01:50）**：第 1 项已修复——三个 high 待办 owner 统一为 `73928031+iczrac@users.noreply.github.com`，8 条看板断言按领域拆到专属测试档（ANALYTICS.14 / D3.15 / BOARD.11 / VISUAL.12 / WORKBENCH.13 各归其位），VISUAL/WORKBENCH 自有断言改为调用 `board_contract.view_contract_missing()` 行使可核对 Python 载体；`evidence_strength` 由 `fail 3` 变 `fail 0`，三个待办已关。第 5 项（doc_lifecycle 215 条 shadow）仍是唯一未处理的既有问题。
 
 ## 一、结论速览
 
 | # | 问题 | 门禁影响 | A6 清单状态 | 项目其他记录 |
 |---|---|---|---|---|
-| 1 | `EVID-STRENGTH` 三能力点证据 fail（BOARD.11 / VISUAL.12 / WORKBENCH.13） | shadow，不阻断 | VISUAL.12 已标；另两条只在诊断摘录中出现 | `GOAL-REFRESH` §证据真实性、账本 3 个 high 待办 |
+| 1 | `EVID-STRENGTH` 三能力点证据 fail（BOARD.11 / VISUAL.12 / WORKBENCH.13） | shadow，不阻断 | VISUAL.12 已标；另两条只在诊断摘录中出现 | **已修复**：证据归属真实拆分，`fail 3 → fail 0`，三个 high 待办已关（详见 §二.1） |
 | 2 | julia 方法版本仍 2.29.0，ledger 已 2.30.0；7 个工具副本待同步，`verify_ledger.py` 缺 L-6 | julia 自身 check 全绿，但升级计划 `noop=false`、需批准 | **未标** | **已解决**：iczrac 批准，`afe4fdc` 升级到 2.30.0 并重取证 |
 | 3 | `rebuild_all --target julia-dev-squad --check` exit 1（S0 前置不满足） | 跨仓全链检查失败，julia 自带 check 全绿 | **未标** | **已修复**：跨仓 `--check` exit 0；主仓全链重算 exit 0，4 条新测试覆盖两种布局 |
 | 4 | 6 份 `docs/generated/*` 派生文档报 `hand-edited` / `mismatch`，不在 rebuild_all S8 覆盖内 | shadow，不阻断 | **未标** | **已修复**：`rebuild_docs.py --with-blueprint --force` 重算 6 份，`--check` 全 0；与 S8 是两条独立派生链，已各自同代 |
@@ -39,6 +41,8 @@
 - 三者共同问题：证据集合逐字相同、`test_board_analytics_contract` 属 `ANALYTICS.14`。
 
 账本中已有三个独立 high 待办：`W-PLAN-METHOD-GOV-BOARD-11-OWNER-738583f8`、`W-PLAN-METHOD-GOV-VISUAL-12-OWNER-afac4541`、`W-PLAN-METHOD-GOV-WORKBENCH-13-OWNER-ac19de2b`，关闭条件是**人确认归属**，不是跑过测试。
+
+- **已修复（2026-12-02 凌晨）**：iczrac 确认三个待办 owner 统一为 `73928031+iczrac@users.noreply.github.com`，并授权「其余归属由 AI 决策」。按判据做真实拆分：8 条看板断言移到领域专属测试档——`test_board_analytics_contract` → `ANALYTICS.14`，`test_local_d3_contract` → `D3.15`，`test_board_visual_contract` → `VISUAL.12`，`test_board_workbench_contract` → `WORKBENCH.13`，其余 4 条通用/BOARD 契约留 `BOARD.11`；VISUAL/WORKBENCH 的自有断言由「只读模板」改为调用 `board_contract.view_contract_missing()`，行使可核对 Python 载体。实测 `evidence_strength --root .` 为 `fail 0`（22 能力点，`DOC_LIFE.17` 正常 na）。三个待办经 `work_panel.py close --apply --approved-by iczrac` 关单。诊断快照测试同步更新：真实仓断言零红灯，负向闭环改用注入合成三红灯的夹具，不依赖仓库现状。
 
 ### 2. julia 方法版本落后（最值得补标）
 

@@ -158,6 +158,10 @@
         "tests/views/test_assets.py",
         "tests/views/test_work_panel.py",
         "tests/views/test_board_views.py",
+        "tests/views/test_board_visual_views.py",
+        "tests/views/test_board_workbench_views.py",
+        "tests/views/test_board_analytics_views.py",
+        "tests/views/test_board_d3_views.py",
         "tests/views/test_test_modules.py"
       ]
     },

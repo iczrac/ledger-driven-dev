@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -40,9 +41,29 @@ LEDGER = json.loads((REPO_ROOT / "governance" / "DECISION_LEDGER.json").read_tex
 REGISTRY = json.loads((REPO_ROOT / "governance" / "registry.json").read_text(
     encoding="utf-8"))
 
-#: 三个红灯的能力码——它们共用同一份证据（证据强度实测 fail）。
+#: 历史三条红灯的能力码（2026-12-01 已收口为 pass）。
+#: 负向夹具仍用它们合成「红灯未进待办」场景，避免测试依赖仓库现状。
 FAIL_CODES = ("METHOD.GOV.BOARD.11", "METHOD.GOV.VISUAL.12",
               "METHOD.GOV.WORKBENCH.13")
+
+_ORIGINAL_EVALUATE = None
+
+
+def _injected_red_rows() -> list[dict]:
+    """基于真实诊断行合成三红灯，保留证据图闭环的负向证明。"""
+    global _ORIGINAL_EVALUATE
+    if _ORIGINAL_EVALUATE is None:
+        from evidence_strength import evaluate as probe
+        _ORIGINAL_EVALUATE = probe
+    rows = copy.deepcopy(_ORIGINAL_EVALUATE(REPO_ROOT, REGISTRY))
+    for row in rows:
+        if row["code"] in FAIL_CODES:
+            row["verdict"] = "fail"
+            row["s1"] = row["s2"] = row["s3"] = "fail"
+            row["s1_detail"] = "合成红灯：证据撞车"
+            row["s2_detail"] = "合成红灯：载体不可核对"
+            row["s3_detail"] = "合成红灯：断言错领"
+    return rows
 
 
 def _ledger_without_red_tracking() -> dict:
@@ -73,13 +94,17 @@ def _ledger_with_red_tracking() -> dict:
     return ledger
 
 
-def _build(**overrides) -> dict:
-    # 默认用**确定的基线**（红灯未进待办），不读真实账本当夹具——
-    # 真实账本会随项目推进变化，测试不能依赖仓库现状。
+def _build(*, red: bool = False, **overrides) -> dict:
+    # 默认读真实诊断（当前零红灯）；red=True 时注入合成三红灯，
+    # 专门验证「红灯 → 待办缺口 → 方案」的闭环，不依赖仓库现状。
     args = {"root": REPO_ROOT, "registry": REGISTRY,
             "ledger": _ledger_without_red_tracking(),
             "sources": {"governance/registry.json": "d" * 64}}
     args.update(overrides)
+    if red:
+        with patch("blueprint.evidence_map.strength_evaluate",
+                   side_effect=lambda *_a, **_k: _injected_red_rows()):
+            return build_evidence_map(**args)
     return build_evidence_map(**args)
 
 
@@ -100,20 +125,17 @@ class EvidenceMapModelTest(unittest.TestCase):
         for row in _build()["rows"]:
             self.assertEqual(row["verdict"], raw[row["code"]])
 
-    def test_real_repo_has_three_failing_green_lights(self):
-        """真实仓事实：三个 L5 能力点证据不独特。"""
-        fails = [r for r in _build()["rows"] if r["verdict"] == "fail"]
-        self.assertEqual(len(fails), 3)
-        self.assertEqual(
-            {r["code"] for r in fails},
-            {"METHOD.GOV.BOARD.11", "METHOD.GOV.VISUAL.12",
-             "METHOD.GOV.WORKBENCH.13"})
-        for r in fails:
-            self.assertEqual(r["level"], "L5")
+    def test_real_repo_has_no_failing_green_lights(self):
+        """真实仓事实：历史三条红灯已收口为 pass，当前零 fail。"""
+        rows = _build()["rows"]
+        self.assertEqual([r for r in rows if r["verdict"] == "fail"], [])
+        by_code = {r["code"]: r for r in rows}
+        for code in FAIL_CODES:
+            self.assertEqual(by_code[code]["verdict"], "pass", code)
 
     def test_failures_are_unplanned_and_reported(self):
         """关键：三个红灯没有工作项/队列，必须报为迭代入口。"""
-        m = _build(ledger=_ledger_without_red_tracking())
+        m = _build(red=True, ledger=_ledger_without_red_tracking())
         self.assertEqual(m["summary"]["unplanned_failures"], 3)
         self.assertEqual(len(m["summary"]["unplanned_codes"]), 3)
         for row in m["rows"]:
@@ -123,7 +145,7 @@ class EvidenceMapModelTest(unittest.TestCase):
 
     def test_tracked_failures_are_not_unplanned(self):
         """红灯进了待办 → 不再算「未进待办」，但仍是 fail（红灯本身没消失）。"""
-        m = _build(ledger=_ledger_with_red_tracking())
+        m = _build(red=True, ledger=_ledger_with_red_tracking())
         self.assertEqual(m["summary"]["unplanned_failures"], 0)
         fails = [r for r in m["rows"] if r["verdict"] == "fail"]
         self.assertEqual(len(fails), 3)
@@ -145,7 +167,7 @@ class EvidenceMapModelTest(unittest.TestCase):
         order = {"attention": 0, "idle": 1, "solid": 2}
         ranks = [order[r["health"]] for r in _build()["rows"]]
         self.assertEqual(ranks, sorted(ranks))
-        self.assertEqual(_build()["rows"][0]["health"], "attention")
+        self.assertEqual(_build(red=True)["rows"][0]["health"], "attention")
 
     def test_work_item_linked_when_present(self):
         """待办确实接上时会显示（不是永远报未进待办）。"""
@@ -154,7 +176,7 @@ class EvidenceMapModelTest(unittest.TestCase):
             "id": "W-TEST", "scope": "METHOD.GOV.BOARD.11",
             "status": "open", "severity": "high", "title": "拆分共用证据",
         })
-        row = next(r for r in _build(ledger=ledger)["rows"]
+        row = next(r for r in _build(red=True, ledger=ledger)["rows"]
                    if r["code"] == "METHOD.GOV.BOARD.11")
         self.assertTrue(row["in_plan"])
         self.assertEqual(row["work_items"][0]["id"], "W-TEST")
@@ -211,8 +233,8 @@ class EvidenceMapRenderTest(unittest.TestCase):
     """HTML：单文件、红卡在前、待办缺口明示。"""
 
     def setUp(self):
-        # 用「红灯未进待办」的基线——渲染的两种分支各自独立断言。
-        self.model = _build(ledger=_ledger_without_red_tracking())
+        # 用合成「红灯未进待办」基线——渲染的两种分支各自独立断言。
+        self.model = _build(red=True, ledger=_ledger_without_red_tracking())
         self.html = render_evidence_map(self.model)
 
     def test_single_file_no_external_resource(self):
@@ -236,7 +258,7 @@ class EvidenceMapRenderTest(unittest.TestCase):
 
     def test_tracked_failures_say_so(self):
         """红灯都在待办时：显示「已被跟踪」与工作项 id，而不是「迭代入口」。"""
-        html = render_evidence_map(_build(ledger=_ledger_with_red_tracking()))
+        html = render_evidence_map(_build(red=True, ledger=_ledger_with_red_tracking()))
         self.assertIn("红灯已被跟踪", html)
         self.assertNotIn("迭代入口", html)
         self.assertIn("W-TEST-METHOD.GOV.BOARD.11", html)
@@ -266,7 +288,9 @@ class EvidenceMapRenderTest(unittest.TestCase):
         self.assertNotIn(str(REPO_ROOT), self.html)
 
     def test_render_deterministic(self):
-        self.assertEqual(render_evidence_map(_build()), self.html)
+        self.assertEqual(
+            render_evidence_map(_build(
+                red=True, ledger=_ledger_without_red_tracking())), self.html)
 
 
 class EvidenceMapIterationTest(unittest.TestCase):
@@ -274,7 +298,7 @@ class EvidenceMapIterationTest(unittest.TestCase):
 
     def test_to_plan_emits_planner_schema(self):
         from planner.plan import SCHEMA as PLAN_SCHEMA, TODO_CONFIRM_OWNER
-        plan = to_plan(_build())
+        plan = to_plan(_build(red=True))
         self.assertEqual(plan["schema"], PLAN_SCHEMA)
         self.assertTrue(plan["matched"])
         self.assertEqual(len(plan["targets"]), 3)
@@ -289,7 +313,7 @@ class EvidenceMapIterationTest(unittest.TestCase):
             "id": "W-TEST", "scope": "METHOD.GOV.BOARD.11",
             "status": "open", "severity": "high", "title": "拆分",
         })
-        plan = to_plan(_build(ledger=ledger))
+        plan = to_plan(_build(red=True, ledger=ledger))
         codes = [t["code"] for t in plan["targets"]]
         self.assertEqual(len(codes), 2)
         self.assertNotIn("METHOD.GOV.BOARD.11", codes)
@@ -307,7 +331,7 @@ class EvidenceMapIterationTest(unittest.TestCase):
         """
         from scripts.work_item import plan_work_items
         ledger = _ledger_without_red_tracking()
-        plan = to_plan(_build(ledger=ledger))
+        plan = to_plan(_build(red=True, ledger=ledger))
         report = plan_work_items(ledger, plan)
         self.assertEqual(report["created_count"], 3)
         self.assertEqual(report["rejected_count"], 0)

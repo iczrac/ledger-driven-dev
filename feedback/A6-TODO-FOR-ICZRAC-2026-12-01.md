@@ -63,7 +63,7 @@
 
 1. **建模基线**：iczrac 选「改按 v2 现状」，三图已按 v2 实施现状重算（SBR 数字、MBSE 需求层、KSB 领域定义同步）。`W-TODO-001` 随之关闭。
 2. **交付物落点（维持）**：留在 `feedback/A6-visual-model/`，不进方法资产、不触发 M5/M7；与系统看板架构图视图分工明确。
-3. **`METHOD.GOV.VISUAL.12` 证据强度 fail**：**既有问题，非本次引入，另案处理**；诊断不阻断门禁，但 A6 不宣称证据已核对。完整诊断与转正路径见 `feedback/A6-visual-model/index.md` §四。
+3. **`METHOD.GOV.VISUAL.12` 证据强度 fail（2026-12-02 已收口）**：owner 统一后按真实归属拆分 8 条断言、VISUAL/WORKBENCH 自有断言落到可核对 Python 载体；实测 `fail 3 → fail 0`（`DOC_LIFE.17` 正常 na 不变），三个 high 待办已关。历史诊断与收口明细见 `feedback/A6-visual-model/index.md` §四。
 4. **优先级与节点**：本工作项已关闭，无后续节点。
 
 ---

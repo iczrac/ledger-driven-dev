@@ -4,21 +4,21 @@
 - cap_code: METHOD.GOV.WORKBENCH.13
 - cap_name: 工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵
 - source_report: governance/test_report.json
-- source_digest: d5239ce7bb889927
-- source_sha256: 490d32d92728fff07bd610a7fffcefe395698bd76e2158f8c57290c6d6d04b64
-- report_generated_at: 2026-12-01 23:57 HKT
-- generated_at: 2026-12-01T23:57:00+08:00
+- source_digest: 9e826a78eae5c001
+- source_sha256: 2210996330618d22539f03cace16e1c8216446a253702276109de3e9bf47948d
+- report_generated_at: 2026-12-02 02:02 HKT
+- generated_at: 2026-12-02T02:02:00+08:00
 - time_basis: evidence_report
-- 覆盖: ["tests/views/test_board_views.py"]
+- 覆盖: ["tests/views/test_board_workbench_views.py"]
 - 声明未覆盖: []
-- 结果: 8 passed
-- cases: ["_lld_test_board_views_64182.BoardViewsTest.test_board_analytics_contract", "_lld_test_board_views_64182.BoardViewsTest.test_board_contract_and_budget_include_new_views", "_lld_test_board_views_64182.BoardViewsTest.test_board_ux_contract", "_lld_test_board_views_64182.BoardViewsTest.test_board_visual_contract", "_lld_test_board_views_64182.BoardViewsTest.test_board_workbench_contract", "_lld_test_board_views_64182.BoardViewsTest.test_local_d3_contract", "_lld_test_board_views_64182.BoardViewsTest.test_template_has_all_work_views_and_anchors", "_lld_test_board_views_64182.BoardViewsTest.test_work_views_degrade_without_data"]
+- 结果: 1 passed
+- cases: ["_lld_test_board_workbench_views_30028.BoardWorkbenchViewsTest.test_board_workbench_contract"]
 
 ## 覆盖明细
 
 | 测试文件 | 用例数 | 通过 | 未通过 |
 | --- | --- | --- | --- |
-| tests/views/test_board_views.py | 8 | 8 | 0 |
+| tests/views/test_board_workbench_views.py | 1 | 1 | 0 |
 
 ## 复算说明
 

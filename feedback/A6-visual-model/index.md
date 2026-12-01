@@ -40,7 +40,9 @@
 
 ---
 
-## 四、既有问题：`METHOD.GOV.VISUAL.12` 证据强度 fail
+## 四、既有问题：`METHOD.GOV.VISUAL.12` 证据强度 fail（2026-12-02 已收口）
+
+> **收口结果**：2026-12-02 iczrac 统一三个 high 待办 owner 后，按「真实拆分、不造绿」原则修复证据归属：8 条断言拆到领域专属测试档，`test_board_analytics_contract` 归还 `ANALYTICS.14`、`test_local_d3_contract` 归还 `D3.15`；VISUAL.12 / WORKBENCH.13 的自有断言改为调用 `board_contract.view_contract_missing()`，行使可核对 Python 载体。实测 `scripts/evidence_strength.py --root .` 由 `fail 3` 变 `fail 0`（22 能力点、`DOC_LIFE.17` 仍为正常 na），三个待办已由 `work_panel.py close --apply --approved-by iczrac` 关闭。以下原始诊断作为**历史截面**保留，不回写。
 
 > **既有问题，非本次 A6 引入。** 2026-12-01 复跑 `bash scripts/check.sh --fast` 的「证据强度（shadow）」阶段仍报 fail；该阶段是**只读诊断，不阻断门禁**（门禁整体 PASS），但 A6 关联能力点的证据不能被说成已核对通过。
 
@@ -81,7 +83,7 @@
 2. **交付物落点（维持）**：留在 `feedback/A6-visual-model/`，不进方法资产、不触发整包升级；与系统看板第 8 视图「架构图」分工——后者是只读投影，前者是交付级产物。
 3. **是否纳入门禁（维持）**：按 `docs/24` 结论保持为展示投影；若要求机器校验图形，需另走 `goal-propose` → 人批准 → 证据契约变更。
 4. **W-TODO-001（已收口）**：基线确认后通过 `work_panel.py close --id W-TODO-001 --apply --approved-by iczrac` 关单，关闭依据为「三图按 v2 现状重算完成 + 基线经人确认」。控制塔执行镜不再显示该待办。
-5. **VISUAL.12 证据短板（另案，不影响本单关闭）**：详见 §四。三图不修复也不恶化该问题；`VISUAL.12` 与 `BOARD.11` / `WORKBENCH.13` 同根因，各自有独立 high 待办，转正需另走证据契约变更与人批准。
+5. **VISUAL.12 证据短板（已收口）**：详见 §四的收口结果。`VISUAL.12` 与 `BOARD.11` / `WORKBENCH.13` 三条同根因问题已于 2026-12-02 一并修复并关单；三图本身不修复也不恶化该问题。
 
 ---
 

@@ -103,7 +103,7 @@
           "name": "架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航",
           "domain": "VISUAL",
           "impl": ["scripts/board_contract.py", "templates/index.html.template"],
-          "tests": ["tests/views/test_board_views.py"],
+          "tests": ["tests/views/test_board_visual_views.py"],
           "test_records": ["docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md"]
         },
         {
@@ -111,7 +111,7 @@
           "name": "工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵",
           "domain": "WORKBENCH",
           "impl": ["scripts/board_contract.py", "templates/index.html.template"],
-          "tests": ["tests/views/test_board_views.py"],
+          "tests": ["tests/views/test_board_workbench_views.py"],
           "test_records": ["docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md"]
         },
         {
@@ -119,7 +119,7 @@
           "name": "可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if",
           "domain": "ANALYTICS",
           "impl": ["templates/build_capability_model.py", "scripts/ontology.py"],
-          "tests": ["tests/core/test_maturity_analytics.py", "tests/views/test_board_views.py"],
+          "tests": ["tests/core/test_maturity_analytics.py", "tests/views/test_board_analytics_views.py"],
           "test_records": ["docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md"]
         },
         {
@@ -128,7 +128,7 @@
           "domain": "D3",
           "impl": ["templates/build_capability_model.py", "templates/index.html.template",
                    "scripts/upgrade.py", "scripts/file_layout.py"],
-          "tests": ["tests/core/test_maturity_analytics.py", "tests/views/test_board_views.py",
+          "tests": ["tests/core/test_maturity_analytics.py", "tests/views/test_board_d3_views.py",
                     "tests/core/test_verify.py", "tests/meta/test_upgrade.py"],
           "test_records": ["docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md"]
         },

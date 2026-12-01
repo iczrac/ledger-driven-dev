@@ -54,6 +54,33 @@ ONTO_PLACEHOLDER = "const ONTO_TERMS = /*ONTO*/;\nlet ONTO_DATA = ONTO_TERMS;"
 ONTOLOGY_REL = "docs/generated/ONTOLOGY.json"
 STYLE_RE = re.compile(r"<style>(.*?)</style>", re.S)
 REQUIRED_IDS = ("stats", "legend", "list", "foot", "q")
+# v2.9.0 / v2.10.0 视图专属标记词表：把「哪些模板标记属于哪个视图契约」
+# 固化到可核对的 Python 载体。模板不在治理侧 SymbolIndex 的索引范围，
+# 只写模板会让证据强度 S2 判为「自有断言只落在不可核对载体」。
+VISUAL_NEEDLES = (
+    'data-v="design"', 'data-v="diagram"', 'data-v="flow"',
+    'const DESIGN_PRINCIPLES=[', 'function renderDesign(',
+    'function renderDiagram(', 'function renderFlow(',
+    'function flowData(', 'function bindJumps(',
+    'class="navgroup primary"', 'id="navtoggle"',
+    '<svg', "data-jump=\"'+esc(jump)+'\"", 'tabindex="0"',
+    '账本驱动的实时计数', '数据流 · 实时计数',
+)
+WORKBENCH_NEEDLES = (
+    "let view='workbench', query='';", 'let DATA_SOURCE=',
+    'class="focus-grid"', 'class="trustbar"', 'class="launchpad"',
+    'class="diagram-scroll"', '可信度', '下一轮队列', '入口矩阵',
+    'DATA_SOURCE', '账本路径', '命中节点将高亮',
+)
+def view_contract_missing(html: str, needles: tuple[str, ...]) -> list[str]:
+    """返回模板里缺失的视图标记；空列表=该视图契约成立。
+
+    由 VISUAL.12 / WORKBENCH.13 的自有断言调用：让「行使了哪个实现载体」
+    能被治理侧 SymbolIndex 追到 Python 本体，而不是只剩模板路径。
+    """
+    return [n for n in needles if n not in html]
+
+
 BACKUP_DIR = ".ledger-upgrade/backups"
 
 

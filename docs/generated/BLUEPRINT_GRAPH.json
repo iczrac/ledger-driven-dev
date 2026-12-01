@@ -1582,10 +1582,38 @@
       "meta": {}
     },
     {
+      "id": "component:tests/views/test_board_analytics_views.py",
+      "type": "component",
+      "label": "test_board_analytics_views.py",
+      "path": "tests/views/test_board_analytics_views.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/views/test_board_d3_views.py",
+      "type": "component",
+      "label": "test_board_d3_views.py",
+      "path": "tests/views/test_board_d3_views.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/views/test_board_views.py",
       "type": "component",
       "label": "test_board_views.py",
       "path": "tests/views/test_board_views.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/views/test_board_visual_views.py",
+      "type": "component",
+      "label": "test_board_visual_views.py",
+      "path": "tests/views/test_board_visual_views.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/views/test_board_workbench_views.py",
+      "type": "component",
+      "label": "test_board_workbench_views.py",
+      "path": "tests/views/test_board_workbench_views.py",
       "meta": {}
     },
     {
@@ -3413,6 +3441,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/views/test_board_analytics_views.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_board_d3_views.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/views/test_board_views.py",
       "to": "component:scripts/board_contract.py",
       "kind": "depends"
@@ -3424,6 +3462,26 @@
     },
     {
       "from": "component:tests/views/test_board_views.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_board_visual_views.py",
+      "to": "component:scripts/board_contract.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_board_visual_views.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_board_workbench_views.py",
+      "to": "component:scripts/board_contract.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/views/test_board_workbench_views.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -4494,7 +4552,27 @@
     },
     {
       "from": "module:tests/views",
+      "to": "component:tests/views/test_board_analytics_views.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
+      "to": "component:tests/views/test_board_d3_views.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
       "to": "component:tests/views/test_board_views.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
+      "to": "component:tests/views/test_board_visual_views.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/views",
+      "to": "component:tests/views/test_board_workbench_views.py",
       "kind": "contains"
     },
     {

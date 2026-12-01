@@ -33,7 +33,9 @@ _spec = importlib.util.spec_from_file_location("_es_authoritative", AUTHORITATIV
 es = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(es)
 
-KNOWN_FAIL = {
+# 历史三条红灯（2026-12-01）：已按证据归属拆分收口。
+# 保留为回归基线——它们必须保持 pass，防止撞车/错领断言复发。
+KNOWN_FIXED = {
     "METHOD.GOV.BOARD.11",
     "METHOD.GOV.VISUAL.12",
     "METHOD.GOV.WORKBENCH.13",
@@ -235,7 +237,7 @@ class FixtureTest(unittest.TestCase):
 
 
 class RealRepoTest(unittest.TestCase):
-    """权威口径 + 已知三条真阳性 + 零误伤（诊断版不阻断，只报事实）。"""
+    """权威口径 + 历史三条红灯已收口 + 零误伤（诊断版不阻断，只报事实）。"""
 
     def test_real_repo_uses_authoritative_scannability(self):
         registry = json.loads((ROOT / "governance" / "registry.json").read_text(encoding="utf-8"))
@@ -244,20 +246,24 @@ class RealRepoTest(unittest.TestCase):
         self.assertEqual({r["scannability_source"] for r in rows}, {"authoritative"},
                          "真实仓必须走 binding_advisory.SymbolIndex 口径，不得用 .py 形态兜底")
 
-    def test_real_repo_flags_exactly_the_known_three(self):
+    def test_real_repo_has_zero_failed_green_lights(self):
         registry = json.loads((ROOT / "governance" / "registry.json").read_text(encoding="utf-8"))
         rows = es.evaluate(ROOT, registry)
         failed = {r["code"] for r in rows if r["verdict"] == "fail"}
-        self.assertEqual(failed, KNOWN_FAIL,
-                         "误伤或漏报：诊断版的真阳性集合必须是已知的三条")
+        self.assertEqual(failed, set(),
+                         "历史三条红灯已收口；若再出 fail，必须是新问题而不是旧账复发")
+        by_code = {r["code"]: r for r in rows}
+        for code in KNOWN_FIXED:
+            self.assertEqual(by_code[code]["verdict"], "pass", code)
         self.assertGreaterEqual(sum(1 for r in rows if r["verdict"] != "na"), 20)
 
-    def test_cli_reports_fail_but_does_not_touch_gate(self):
+    def test_cli_reports_zero_fail_and_does_not_touch_gate(self):
         proc = subprocess.run([sys.executable, str(AUTHORITATIVE), "--root", str(ROOT)],
                               capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 1, "诊断 CLI 用 exit 1 表示有 fail，供人读")
+        self.assertEqual(proc.returncode, 0, "诊断 CLI 用 exit 1 表示有 fail；当前应为零")
         self.assertIn("合计：", proc.stdout)
-        for code in KNOWN_FAIL:
+        self.assertIn("fail 0 个", proc.stdout)
+        for code in KNOWN_FIXED:
             self.assertIn(code, proc.stdout)
         self.assertNotIn("[EVID-STRENGTH]", proc.stdout,
                          "前缀由 check.sh 的 shadow 阶段加，判据本体不得自称门禁输出")
