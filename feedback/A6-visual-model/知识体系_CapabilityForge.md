@@ -1,12 +1,14 @@
 # CapabilityForge 双仓治理工程 · 知识体系（KSB）
 
 > 生成方式：按 KSB v3.6 规范，从两仓 `DECISION_LEDGER.json` 真实能力点自动抽取；
-> 输入材料：两仓账本（22+31 能力点）、`DESIGN-GOALS-SPEC-2026-12-01.md`、`DESIGN-FIRST-PRINCIPLES-2026-11-27.md`，满足 §2.2 材料约束。
+> 建模基线：v2 实施现状（2026-12-02 iczrac 确认）；骨架来源：11-27 原方案（v2 §3.1 保留）。
+
+> 输入材料：两仓账本（22+31 能力点）、`DESIGN-GOALS-SPEC-v2-2026-12-01.md`、`DESIGN-GOALS-SPEC-2026-12-01.md`、`DESIGN-FIRST-PRINCIPLES-2026-11-27.md`，满足 §2.2 材料约束。
 
 ## 〇、领域边界界定（§2.3 强制）
 
 - **领域**：CapabilityForge 双仓治理工程
-- **核心定义**：以 DECISION_LEDGER 为单一事实源、以 S1–S6 六步为骨架、以 T1/T2/T3 为触发器的 Agent 编程治理方法体系，覆盖 ledger 方法仓与 julia 执行仓。
+- **核心定义**：以 DECISION_LEDGER 为单一事实源、以 S1–S6 六步为骨架、以 T1/T2/T3 为触发器、以 v2 控制塔为一屏视图的 Agent 编程治理方法体系，覆盖 ledger 方法仓与 julia 执行仓。
 - **包含**：六步骨架 S1–S6、三触发器 T1/T2/T3、13 附加模组 A1–A13、34 条三态不变量、L0–L5 能力等级、agent_gateway 授权、rebuild_all 全链派生、经验闭环、看板与控制塔投影
 - **不包含**：通用软件工程全流程（如敏捷/Scrum 仪式）、纯前端可视化框架教程、与账本无关的业务领域建模
 - **前置依赖**：JSON / Git 基础、Python CLI、fail-closed 与 CAS 概念
@@ -56,8 +58,8 @@ Agent Friendly Cli、Codebase Reverse、Consulting Html Ppt、Decision Gates、D
 | L0 | 规划中 | 1 |
 | L1 | 契约已定 | 0 |
 | L2 | 代码已落地 | 0 |
-| L3 | 单测覆盖 | 31 |
-| L4 | 运行验证 | 0 |
+| L3 | 单测覆盖 | 0 |
+| L4 | 运行验证 | 31 |
 | L5 | 生产闭环 | 21 |
 
 ## 三、最底层知识：知识网络

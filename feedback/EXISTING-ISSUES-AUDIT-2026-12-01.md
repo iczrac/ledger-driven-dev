@@ -9,6 +9,8 @@
 > **状态更新（2026-12-01 23:58）**：第 3 项已修复——`rebuild_all.py` 的产证脚本路径改为唯一宣告的候选列表（`scripts/run_tests.py` → `governance/run_tests.py`），S0 前置与 S3 执行共用同一次解析。实测 `rebuild_all --target julia-dev-squad --check --json` 由 exit 1 变 exit 0（S0 ran、S3/S5 skipped），主仓全链重算 exit 0、全链一致。第 4、5 项仍未处理。
 >
 > **状态更新（2026-12-02 00:22）**：第 4 项已完成——`rebuild_docs.py --target . --with-blueprint --force` 从账本 + registry 重算 6 份派生文档，`--check` 由 `hand_edited=6 / mismatch=6` 变全 0；差异为正常事实源同步（新增 `METHOD.GOV.GATE.22`、能力 21→22、决策 15→16）。完整 `check.sh` exit 0、`rebuild_all --check` exit 0。第 5 项（doc_lifecycle 215 条 shadow）仍未处理，与第 4 项是两条独立链，本次未受影响。
+>
+> **状态更新（2026-12-02 01:05）**：第 6 项口径已定——iczrac 裁决 **julia 维持 `test_results=opt-out`**，不改账本、不撤销已批准声明、不接目标编排；控制塔 `na=5 > 2` 与偏离度 1 如实保留，仅在本文补明 5 项 `na` 的真实含义（详见 §二.6）。第 4 项同日收口；第 5 项仍是唯一未处理的既有问题。
 
 ## 一、结论速览
 
@@ -95,6 +97,21 @@ counts: checked=6, hand_edited=6, mismatch=6, missing=0, not_applicable=0
 - 升级后（2026-12-01 晚重生成系统看板）：`na_over_budget=1`（`invariant_na=5`，含 L-6 两条正常 na）、`stale_derived=0`、`deviation=1`；`goals_total=1 / goals_aligned=1`、`evidence_fail=0`、`drift=0`、`out_of_envelope=0`。
 - 信封 `not_declared`、人工结论 `not_recorded`，均为 v2 草案已标明的未接入项。
 
+**2026-12-02 口径裁决（iczrac）：维持 opt-out，不追绿。** julia 账本 `governance_meta.projection_policy.test_results = "opt-out"` 是 `approved_by: iczrac` 的既有声明（理由：刻意不投影节点测试结果，证据能力以 declared/activation 明示，健康分 `test_pass_rate` 保持 n/a）。据此：
+
+| # | 不变量 | 状态 | 性质 | 说明 |
+|---|---|---|---|---|
+| 33 | `lesson_candidates_distinct` | na | 无可判对象 | julia `lessons.candidates=[]`，L-6 判据对空候选明确跳过 |
+| 34 | `lesson_actionable` | na | 无可判对象 | 同上；有真实候选后才可判 pass/fail |
+| 24 | `test_results_binding_valid` | na | 声明退出 | opt-out 下无 `test_results` 投影，无绑定可对账；若声明退出却仍有投影会 fail |
+| 31 | `analytics_test_results_detail_valid` | na | 声明退出 | 同上；若恢复投影却未同步重算能力模型会 fail-closed |
+| 30 | `goal_loop_valid` | na | 旧账本未启用 | julia `goals.items=[]`，目标编排未启用；主 ledger 已启用并通过 `G-CLOSE-LOOP-01` |
+
+- 控制塔按数量计（`NA_BUDGET_LIMIT=2`），`5 > 2` → `na_over_budget=1`，这是**如实投影，不是失败**，也不是 julia 门禁红。
+- 不撤销 opt-out、不接目标编排：前者会改变 julia「刻意不投影、健康分 n/a」的设计口径，后者单独做（`na` 5→4）仍超预算，二者都属价值取舍，需人批准；本次人已明确选择不追绿。
+- 不为降偏离度改 `na` 预算规则或删判据——那会掩盖真实口径，违背诚实披露纪律。偏离度 1 作为**已知且已裁决的保留项**留在控制塔。
+- 若要改变此口径，唯一入口是 iczrac 重新批准 `projection_policy` 变更，随后 `work_panel sync-tests` 写回投影、重算能力模型、重生成系统看板；不得手改账本或看板。
+
 ## 三、已排除，不算问题
 
 - `test_real_ledger_codes_match_namespace_rule`：唯一跳过用例，条件是「主仓账本不在预期路径（当前仓库即为主仓时属正常）」，按设计跳过。
@@ -111,5 +128,6 @@ counts: checked=6, hand_edited=6, mismatch=6, missing=0, not_applicable=0
 4. 若要修 §二.4：用 `rebuild_docs.py --force` 从事实源重算，不要手改生成物；先确认这 6 份是否仍需存在。
 5. §二.3 已修复，不必再为跨仓入口假失败单独立项；后续若新增下游项目布局，只需在 `TOOL_RUN_TESTS_CANDIDATES` 追加路径，不要在各阶段另写硬编码。
 6. §二.4 已修复，不必再问「这 6 份是否仍需存在」——`docs/15` 已规定存在即必须可复算，重算即可；后续派生文档漂移统一用 `rebuild_docs.py --with-blueprint --force`，不要手改 `docs/generated/*`。
+7. §二.6 已裁决：维持 julia `test_results` opt-out，偏离度 1 作为已知保留项；不要再为「把 na 降到 2」反复拍板，也不得为追绿改判据或预算规则。
 
 > 本文件只记录与建议，不替人做裁决；所有「未标」项均未改动账本、权威源、门禁配置或看板。

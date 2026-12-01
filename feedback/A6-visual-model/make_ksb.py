@@ -4,6 +4,7 @@
 依据 visual-model/KSB_V4.md（文件标 v3.6，CC BY 4.0，PJZer0/visual-model）。
 知识节点 = 两仓账本真实能力点 53 个（ledger 22 + julia 31），
 外加真实的 6 阶段 / 3 触发 / 13 附加模组 / L0-L5 等级；不编造知识点。
+建模基线：v2 实施现状（2026-12-02 iczrac 确认）；骨架仍来自 11-27 原方案（v2 §3.1 保留）。
 先做 §2.3 领域边界界定，再生成 knowledge_graph.json + 知识文档 + 四图。
 只读生成，不触碰账本/门禁。
 """
@@ -22,10 +23,10 @@ PALETTE = {
     "bg": {"light": "#f7f8fa", "dark": "#0f1420"},
 }
 
-# §2.3 领域边界界定（输入材料 = 两仓账本 + v1.1 规范 + 11-27 原方案，满足 §2.2 ≥3 权威材料）
+# §2.3 领域边界界定（输入材料 = 两仓账本 + v2 实施现状 + 11-27 原方案骨架，满足 §2.2 ≥3 权威材料）
 DOMAIN = {
     "field": "CapabilityForge 双仓治理工程",
-    "definition": "以 DECISION_LEDGER 为单一事实源、以 S1–S6 六步为骨架、以 T1/T2/T3 为触发器的 Agent 编程治理方法体系，覆盖 ledger 方法仓与 julia 执行仓。",
+    "definition": "以 DECISION_LEDGER 为单一事实源、以 S1–S6 六步为骨架、以 T1/T2/T3 为触发器、以 v2 控制塔为一屏视图的 Agent 编程治理方法体系，覆盖 ledger 方法仓与 julia 执行仓。",
     "include": ["六步骨架 S1–S6", "三触发器 T1/T2/T3", "13 附加模组 A1–A13",
                 "34 条三态不变量", "L0–L5 能力等级", "agent_gateway 授权",
                 "rebuild_all 全链派生", "经验闭环", "看板与控制塔投影"],
@@ -135,7 +136,8 @@ def knowledge_md(g):
     a = L.append
     a("# CapabilityForge 双仓治理工程 · 知识体系（KSB）\n")
     a("> 生成方式：按 KSB v3.6 规范，从两仓 `DECISION_LEDGER.json` 真实能力点自动抽取；")
-    a("> 输入材料：两仓账本（22+31 能力点）、`DESIGN-GOALS-SPEC-2026-12-01.md`、`DESIGN-FIRST-PRINCIPLES-2026-11-27.md`，满足 §2.2 材料约束。\n")
+    a("> 建模基线：v2 实施现状（2026-12-02 iczrac 确认）；骨架来源：11-27 原方案（v2 §3.1 保留）。\n")
+    a("> 输入材料：两仓账本（22+31 能力点）、`DESIGN-GOALS-SPEC-v2-2026-12-01.md`、`DESIGN-GOALS-SPEC-2026-12-01.md`、`DESIGN-FIRST-PRINCIPLES-2026-11-27.md`，满足 §2.2 材料约束。\n")
     a("## 〇、领域边界界定（§2.3 强制）\n")
     a(f"- **领域**：{DOMAIN['field']}")
     a(f"- **核心定义**：{DOMAIN['definition']}")

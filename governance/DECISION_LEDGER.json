@@ -35613,7 +35613,7 @@
       "id": "W-TODO-001",
       "kind": "todo",
       "scope": "PROJECT",
-      "status": "open",
+      "status": "done",
       "severity": "med",
       "title": "A6 交付级架构图（SBR/MBSE/KSB）待补",
       "detail": "系统看板已落地只读架构图（事实源→生成器→投影→视图＋系统→项目→模块拓扑），但原方案 A6 要求的交付级建模产物（SBR/MBSE/KSB 图）尚未完成，单列待办跟进。",
@@ -35627,7 +35627,10 @@
           "kind": "path",
           "value": "feedback/DESIGN-FIRST-PRINCIPLES-2026-11-27.md"
         }
-      ]
+      ],
+      "closed_by": "iczrac",
+      "closed_at": "2026-12-02T01:03:32+08:00",
+      "resolution": "2026-12-02 iczrac 确认 A6 建模基线换为 v2 实施现状；三图与事实基座按新基线重算并全部自检通过"
     }
   ],
   "governance_meta": {

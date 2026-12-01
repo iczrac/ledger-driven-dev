@@ -14,7 +14,7 @@ NODES = [
     ("human", "人 / 批准者", "外部环境 · 定目标 · 验结果", 60, 150, 190, 92, "#F5F5F5", "#757575"),
     ("intent", "复述门 intent.json", "输入处理 · 8 道校验 · contract_files", 330, 150, 230, 92, "#E3F2FD", "#1976D2"),
     ("gateway", "agent_gateway 网关", "控制 · 9 角色 · 28 动作 · CAS+人批准", 640, 150, 240, 92, "#F3E5F5", "#7B1FA2"),
-    ("ledger", "DECISION_LEDGER.json", "存储 · 单一事实源 · 读19/写12 调用者", 950, 150, 250, 92, "#FFF9C4", "#F9A825"),
+    ("ledger", "DECISION_LEDGER.json", "存储 · 单一事实源 · 读16/写9 调用者", 950, 150, 250, 92, "#FFF9C4", "#F9A825"),
     ("rebuild", "rebuild_all 全链", "核心处理 · S0–S8 九阶段 · 34/34 不变量", 640, 430, 250, 92, "#E8F5E9", "#388E3C"),
     ("verify", "verify_ledger 门禁", "核心处理 · 三副本逐字一致 · 三态不变量", 950, 430, 250, 92, "#E8F5E9", "#388E3C"),
     ("board", "项目看板 + 系统看板", "输出 · 8 视图 · 控制塔 · 只读投影", 640, 690, 250, 92, "#FFE0B2", "#E65100"),
@@ -33,7 +33,7 @@ EDGES = [
     ("ledger", "board", "投影（EMBED / control）", "data", 0, False),
     ("julia", "gateway", "执行请求（code/claim）", "data", 0, False),
     ("gateway", "julia", "许可 + 任务卡经验", "control", 22, False),
-    ("ledger", "rebuild", "读真相 (load_ledger ×19)", "feedback", 30, False),
+    ("ledger", "rebuild", "读真相 (load_ledger ×16)", "feedback", 30, False),
 ]
 
 FLOW = {
@@ -111,7 +111,7 @@ def build_svg() -> str:
     a('</defs>')
     a('<rect width="1600" height="900" fill="url(#bg)"/>')
     a('<text x="40" y="52" font-size="26" font-weight="700" fill="#1a2233">CapabilityForge · 系统结构-行为-关系图（SBR）</text>')
-    a('<text x="40" y="80" font-size="14" fill="#5b6780">结构=组件 · 行为=接口/功能 · 关系=数据流/控制流/反馈流 ｜ 事实源：A6-FACTS.md ｜ 1600×900</text>')
+    a('<text x="40" y="80" font-size="14" fill="#5b6780">结构=组件 · 行为=接口/功能 · 关系=数据流/控制流/反馈流 ｜ 基线：v2 实施现状（2026-12-02） ｜ 事实源：A6-FACTS.md ｜ 1600×900</text>')
     # 层次带
     for y, label in [(115, "外部环境 / 输入处理层"), (395, "核心处理层"), (655, "输出 / 执行层")]:
         a(f'<text x="24" y="{y}" font-size="12" fill="#8a94a8" transform="rotate(-90 24 {y})">{esc(label)}</text>')

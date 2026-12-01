@@ -1,7 +1,7 @@
 {
   "domain": {
     "field": "CapabilityForge 双仓治理工程",
-    "definition": "以 DECISION_LEDGER 为单一事实源、以 S1–S6 六步为骨架、以 T1/T2/T3 为触发器的 Agent 编程治理方法体系，覆盖 ledger 方法仓与 julia 执行仓。",
+    "definition": "以 DECISION_LEDGER 为单一事实源、以 S1–S6 六步为骨架、以 T1/T2/T3 为触发器、以 v2 控制塔为一屏视图的 Agent 编程治理方法体系，覆盖 ledger 方法仓与 julia 执行仓。",
     "include": [
       "六步骨架 S1–S6",
       "三触发器 T1/T2/T3",
@@ -505,7 +505,7 @@
       "name": "Julia（团队主理人/总编排）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -514,7 +514,7 @@
       "name": "Ed（决策顾问/裁决）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -523,7 +523,7 @@
       "name": "Luca（ledger 联络官）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -532,7 +532,7 @@
       "name": "Remy（产品经理）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -541,7 +541,7 @@
       "name": "Archie（架构师）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -550,7 +550,7 @@
       "name": "Mark（工程师）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -559,7 +559,7 @@
       "name": "Vera（QA 工程师）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -568,7 +568,7 @@
       "name": "Tracey（逆向工程师）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -577,7 +577,7 @@
       "name": "Della（交付设计师）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -586,7 +586,7 @@
       "name": "Knox（知识策展人）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -595,7 +595,7 @@
       "name": "Ship（发布工程师）",
       "branch": "JULIA.TEAM",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -604,7 +604,7 @@
       "name": "Agent Friendly Cli",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -613,7 +613,7 @@
       "name": "Codebase Reverse",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -622,7 +622,7 @@
       "name": "Consulting Html Ppt",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -631,7 +631,7 @@
       "name": "Decision Gates",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -640,7 +640,7 @@
       "name": "Deep Diff Review",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -649,7 +649,7 @@
       "name": "Ledger Bridge",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -658,7 +658,7 @@
       "name": "Llm Knowledge Base",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -667,7 +667,7 @@
       "name": "Okf Consume",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -676,7 +676,7 @@
       "name": "Okf Format",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -685,7 +685,7 @@
       "name": "Okf Generate",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -694,7 +694,7 @@
       "name": "Ontology Driven Dev",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -703,7 +703,7 @@
       "name": "Ontology Modeling",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -712,7 +712,7 @@
       "name": "Pstack Parallel Review",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -721,7 +721,7 @@
       "name": "Pstack Playbooks",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -730,7 +730,7 @@
       "name": "Pstack Principles",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -739,7 +739,7 @@
       "name": "Pstack Verification",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -748,7 +748,7 @@
       "name": "Self Evolution",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -757,7 +757,7 @@
       "name": "Structured Orchestration",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -766,7 +766,7 @@
       "name": "Visual Model",
       "branch": "JULIA.SKILL",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     },
@@ -775,7 +775,7 @@
       "name": "Build Dist（四平台发行唯一生产者）",
       "branch": "JULIA.INFRA",
       "kind": "capability",
-      "level": "L3",
+      "level": "L4",
       "tier": "verified",
       "source": "julia-dev-squad/DECISION_LEDGER.json"
     }
@@ -1188,7 +1188,7 @@
     },
     {
       "source": "JULIA.TEAM.GOV.01",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1198,7 +1198,7 @@
     },
     {
       "source": "JULIA.TEAM.GOV.02",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1208,7 +1208,7 @@
     },
     {
       "source": "JULIA.TEAM.GOV.03",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1218,7 +1218,7 @@
     },
     {
       "source": "JULIA.TEAM.REQ.04",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1228,7 +1228,7 @@
     },
     {
       "source": "JULIA.TEAM.ARCH.05",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1238,7 +1238,7 @@
     },
     {
       "source": "JULIA.TEAM.ENG.06",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1248,7 +1248,7 @@
     },
     {
       "source": "JULIA.TEAM.QA.07",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1258,7 +1258,7 @@
     },
     {
       "source": "JULIA.TEAM.REV.08",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1268,7 +1268,7 @@
     },
     {
       "source": "JULIA.TEAM.DSG.09",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1278,7 +1278,7 @@
     },
     {
       "source": "JULIA.TEAM.KMS.10",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1288,7 +1288,7 @@
     },
     {
       "source": "JULIA.TEAM.REL.11",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1298,7 +1298,7 @@
     },
     {
       "source": "JULIA.SKILL.AGENTFRIENDLYCLI.01",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1308,7 +1308,7 @@
     },
     {
       "source": "JULIA.SKILL.CODEBASEREVERSE.02",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1318,7 +1318,7 @@
     },
     {
       "source": "JULIA.SKILL.CONSULTINGHTMLPPT.03",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1328,7 +1328,7 @@
     },
     {
       "source": "JULIA.SKILL.DECISIONGATES.04",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1338,7 +1338,7 @@
     },
     {
       "source": "JULIA.SKILL.DEEPDIFFREVIEW.05",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1348,7 +1348,7 @@
     },
     {
       "source": "JULIA.SKILL.LEDGERBRIDGE.06",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1358,7 +1358,7 @@
     },
     {
       "source": "JULIA.SKILL.LLMKNOWLEDGEBASE.07",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1368,7 +1368,7 @@
     },
     {
       "source": "JULIA.SKILL.OKFCONSUME.08",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1378,7 +1378,7 @@
     },
     {
       "source": "JULIA.SKILL.OKFFORMAT.09",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1388,7 +1388,7 @@
     },
     {
       "source": "JULIA.SKILL.OKFGENERATE.10",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1398,7 +1398,7 @@
     },
     {
       "source": "JULIA.SKILL.ONTOLOGYDRIVENDEV.11",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1408,7 +1408,7 @@
     },
     {
       "source": "JULIA.SKILL.ONTOLOGYMODELING.12",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1418,7 +1418,7 @@
     },
     {
       "source": "JULIA.SKILL.PSTACKPARALLELREVIEW.13",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1428,7 +1428,7 @@
     },
     {
       "source": "JULIA.SKILL.PSTACKPLAYBOOKS.14",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1438,7 +1438,7 @@
     },
     {
       "source": "JULIA.SKILL.PSTACKPRINCIPLES.15",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1448,7 +1448,7 @@
     },
     {
       "source": "JULIA.SKILL.PSTACKVERIFICATION.16",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1458,7 +1458,7 @@
     },
     {
       "source": "JULIA.SKILL.SELFEVOLUTION.17",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1468,7 +1468,7 @@
     },
     {
       "source": "JULIA.SKILL.STRUCTUREDORCHESTRATION.18",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1478,7 +1478,7 @@
     },
     {
       "source": "JULIA.SKILL.VISUALMODEL.19",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1488,7 +1488,7 @@
     },
     {
       "source": "JULIA.INFRA.DIST.01",
-      "target": "N-L3",
+      "target": "N-L4",
       "type": "depends"
     },
     {
@@ -1510,7 +1510,7 @@
     "by_level": {
       "L5": 21,
       "L0": 1,
-      "L3": 31
+      "L4": 31
     }
   }
 }
