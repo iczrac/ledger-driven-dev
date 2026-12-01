@@ -3,17 +3,19 @@
 > 目的：回答「除了已写进 A6 交付清单的 `METHOD.GOV.VISUAL.12`，还有没有别的既有问题没标上」。
 > 范围：ledger-driven-dev 与 julia-dev-squad；证据为 2026-12-01 当晚实跑的门禁、账本校验、全链检查与看板投影。
 > 本文件是**只读盘点**，不改账本、不改权威源、不升版、不修问题。标注「未标」指未写进 `feedback/A6-visual-model/index.md`，不等于整个项目从未记录。
+>
+> **状态更新（2026-12-01 23:35）**：第 2 项已按人批准完成升级（详见 `feedback/JULIA-UPGRADE-RUNBOOK-2026-12-01.md` §七）；第 6 项 `stale_derived` 归零、`na` 由 4 变 5（L-6 两条已启用且为正常 na），偏离度 2 → 1。第 3、4、5 项仍未处理。
 
 ## 一、结论速览
 
 | # | 问题 | 门禁影响 | A6 清单状态 | 项目其他记录 |
 |---|---|---|---|---|
 | 1 | `EVID-STRENGTH` 三能力点证据 fail（BOARD.11 / VISUAL.12 / WORKBENCH.13） | shadow，不阻断 | VISUAL.12 已标；另两条只在诊断摘录中出现 | `GOAL-REFRESH` §证据真实性、账本 3 个 high 待办 |
-| 2 | julia 方法版本仍 2.29.0，ledger 已 2.30.0；7 个工具副本待同步，`verify_ledger.py` 缺 L-6 | julia 自身 check 全绿，但升级计划 `noop=false`、需批准 | **未标** | 此前记忆与 `upgrade.py plan` 可见，未入 A6 清单 |
+| 2 | julia 方法版本仍 2.29.0，ledger 已 2.30.0；7 个工具副本待同步，`verify_ledger.py` 缺 L-6 | julia 自身 check 全绿，但升级计划 `noop=false`、需批准 | **未标** | **已解决**：iczrac 批准，`afe4fdc` 升级到 2.30.0 并重取证 |
 | 3 | `rebuild_all --target julia-dev-squad --check` exit 1（S0 前置不满足） | 跨仓全链检查失败，julia 自带 check 全绿 | **未标** | 未见于 A6 清单 |
 | 4 | 6 份 `docs/generated/*` 派生文档报 `hand-edited` / `mismatch`，不在 rebuild_all S8 覆盖内 | shadow，不阻断 | **未标** | `docs/15-文件架构.md` 定义了判据，但未记当前 6 份漂移 |
 | 5 | 文档生命周期 shadow 债务 215 条（orphan 27 / suspect 24 / uncovered 53 / obligation_missing 69 / stale_unknown 42） | shadow，不阻断；`DOC_STRICT=1` 才会升为阻断 | **未标** | `check.sh` 每轮打印汇总，未入 A6 清单 |
-| 6 | 控制塔 `na_over_budget=1`、`stale_derived=1`（julia），偏离度 2 | 只读投影，不替代红线 | 前文答复已说明，A6 清单未列 | 系统看板控制塔可见 |
+| 6 | 控制塔 `na_over_budget=1`、`stale_derived=1`（julia），偏离度 2 | 只读投影，不替代红线 | 前文答复已说明，A6 清单未列 | **部分解决**：`stale_derived=0`，`na=5 > 2`（L-6 正常 na），偏离度 1 |
 
 ## 二、逐条证据
 
@@ -40,7 +42,8 @@
 - `M3-tool-sync` 列出 7 个工具副本待同步；写集 16 个文件，含 `governance/verify_ledger.py`、账本、看板、专家/技能副本与资产摘要。
 - 直证：`templates/verify_ledger.py` 与 `ledger-driven-dev/governance/verify_ledger.py` 均为 1501 行、sha256 `e9de65f6…`；`julia-dev-squad/governance/verify_ledger.py` 只有 1465 行、sha256 `4a835da5…`。差异正是 L-6 两条判据 `lesson_candidates_distinct` / `lesson_actionable`。
 - 后果：julia 账本 `28/32 pass + 4 na`，其中 `test_results_binding_valid`、`analytics_test_results_detail_valid` 为已声明 opt-out，`goal_loop_valid` 为旧账本未启用目标编排，`test_record_evidence_valid` 为范围内无记录。`na` 不是 fail，但控制塔按预算判 `na=4 > 2`。
-- 需要人批准一次升级，再重算能力模型与取证；本轮未执行。
+- 需要人批准一次升级，再重算能力模型与取证。
+- **已解决（2026-12-01 晚）**：经 iczrac 批准执行 `upgrade apply`（backup `20261201T153203Z-1b233059`），重跑测试与严格证据能力模型后，`upgrade verify` 12/12 pass、`board match=true`、资产/本体检查通过、`check.sh` 全绿；`verify_ledger` 变为 29 pass + 5 na + 0 fail（L-6 两条为正常 na）。提交 `afe4fdc`，未 push。完整命令与执行记录见 `feedback/JULIA-UPGRADE-RUNBOOK-2026-12-01.md`。
 
 ### 3. 跨仓全链检查入口不一致
 
@@ -82,9 +85,8 @@ counts: checked=6, hand_edited=6, mismatch=6, missing=0, not_applicable=0
 
 实跑：从 `SYSTEM_DATA.control` 读取：
 
-- `na_over_budget=1`：julia `invariant_na=4`，超过预算 2（成因见 §二.2）。
-- `stale_derived=1`：julia 派生状态 `aging/stale`。
-- `deviation=2`；`goals_total=1 / goals_aligned=1`、`evidence_fail=0`、`drift=0`、`out_of_envelope=0`。
+- 升级前：`na_over_budget=1`（julia `invariant_na=4`）、`stale_derived=1`、`deviation=2`。
+- 升级后（2026-12-01 晚重生成系统看板）：`na_over_budget=1`（`invariant_na=5`，含 L-6 两条正常 na）、`stale_derived=0`、`deviation=1`；`goals_total=1 / goals_aligned=1`、`evidence_fail=0`、`drift=0`、`out_of_envelope=0`。
 - 信封 `not_declared`、人工结论 `not_recorded`，均为 v2 草案已标明的未接入项。
 
 ## 三、已排除，不算问题
@@ -92,14 +94,14 @@ counts: checked=6, hand_edited=6, mismatch=6, missing=0, not_applicable=0
 - `test_real_ledger_codes_match_namespace_rule`：唯一跳过用例，条件是「主仓账本不在预期路径（当前仓库即为主仓时属正常）」，按设计跳过。
 - `check.sh` 中 6 行 `[FAIL] 目标目录不存在：…/repo/nope`：负向路径测试打印，外层 `[PASS] 测试`，不是失败。
 - A6 三图使用 CDN、KSB 文件名 V4 内容 v3.6：都已在 `A6-visual-model/index.md` §二/§三明示。
-- 本地 6 个提交未 push：操作状态，不是设计或证据缺陷。
+- 本地提交尚未 push：操作状态，不是设计或证据缺陷。
 - `governance/system.html` 位于父目录、不在 ledger git 仓：生成物，由生成器复现，已在前文说明。
 
 ## 四、建议的标记动作
 
 1. 在 `A6-visual-model/index.md` §四补一句：另两条同根因 fail（BOARD.11 / WORKBENCH.13）各有 high 待办，A6 只关心 VISUAL.12 这条关联。
 2. 将 §二.2～§二.5 作为项目级既有问题另行立项；它们不属于 A6 交付物，不应混进 A6 的完成判据。
-3. 若要修 §二.2：走 `upgrade.py --target ../julia-dev-squad apply --approved-by <人>`（M6/M7 需批准），再重算能力模型/取证；不要直接手改 `verify_ledger.py` 副本。
+3. §二.2 已按 iczrac 批准处理完成（提交 `afe4fdc`），命令与执行记录见 `feedback/JULIA-UPGRADE-RUNBOOK-2026-12-01.md`；不要再手改 `verify_ledger.py` 副本。
 4. 若要修 §二.4：用 `rebuild_docs.py --force` 从事实源重算，不要手改生成物；先确认这 6 份是否仍需存在。
 
 > 本文件只记录与建议，不替人做裁决；所有「未标」项均未改动账本、权威源、门禁配置或看板。
