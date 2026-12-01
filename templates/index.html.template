@@ -295,6 +295,7 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 <div class="navscroll">
 <div class="navgroup primary">
 <button class="tab on" type="button" data-v="workbench" aria-current="page">工作台</button>
+<button class="tab" type="button" data-v="goals">目标</button>
 <button class="tab" type="button" data-v="work">工作项</button>
 <button class="tab" type="button" data-v="heatmap">能力热力图</button>
 <button class="tab" type="button" data-v="trend">成熟度趋势</button>
@@ -374,6 +375,7 @@ const VIEW_META={
   all:{name:'全部条目',hint:'点统计卡可跳转；点击卡片展开详情',ph:'搜索标题 / 决策 / 分类 / id / 模块 / 能力 / TODO / issue / 测试 / 术语…'},
   pending:{name:'待裁决',hint:'聚焦 proposed / deferred 决策，避免被已完成项淹没',ph:'在待裁决中搜索标题 / 理由 / 分类 / id…'},
   workbench:{name:'工作台',hint:'打开先回答：今天做什么、可信度如何、下一步走哪条能力',ph:'搜索焦点 / 任务卡 / 工作项 / 失败用例…'},
+  goals:{name:'目标',hint:'只读投影 DATA.goals：目标状态、循环预算、判据达成与人批准轨迹',ph:'搜索目标 id / 状态 / 判据 / 批准人 / 审计动作…'},
   work:{name:'工作项',hint:'TODO / Issue 来自账本 work_items；可点作用域钻取',ph:'搜索工作项 id / 类型 / 状态 / 作用域 / 标题…'},
   timeline:{name:'时间线',hint:'按日期倒序查看决策与裁决',ph:'搜索后按日期倒序展示命中决策…'},
   modules:{name:'模块地图',hint:'源码 → 文档 → 控制中心 → 页面 → 决策，一屏对应',ph:'搜索模块名 / id / 源码 / 文档 / 页面…'},
@@ -1114,6 +1116,65 @@ function renderWorkbench(box){
   box.innerHTML=html;
   bindWorkLinks(box);bindCapLinks(box);bindJumps(box);bindMore(box);bindWhatIf(box);markChanges(box);
 }
+/* 目标视图：只读投影账本 goals，不新增字段、不写回账本。
+   判据达成状态由 goal_loop 的 verdict 与 status 派生；展示的是账本事实，不是重算。 */
+function goalStatusChip(st){
+  const map={achieved:{label:'已达成',cls:'p-decided'},active:{label:'进行中',cls:'p-proposed'},
+             proposed:{label:'提议中',cls:'p-proposed'},halted:{label:'已中止',cls:'p-deferred'}};
+  const m=map[st]||{label:st||'未知',cls:'p-deferred'};
+  return '<span class="pill '+m.cls+'">'+esc(m.label)+'</span>';
+}
+function metricLabel(metric){
+  const m={level_progress:'能力等级提升',method_version:'方法版本',invariant_all:'不变量全绿'};
+  return m[metric]||metric||'判据';
+}
+function goalCard(g){
+  const crit=(g.success_criteria||[]).map((c,i)=>{
+    const met=g.status==='achieved';
+    const cls=met?'p-decided':'p-proposed';
+    let detail='';
+    if(c.metric==='level_progress') detail=esc(String(c.target))+' · 基线 '+esc(String(c.baseline||0))+
+      ' → 现值 '+esc(String(c.value===undefined?1:c.value))+' · '+esc(c.op||'gte');
+    else detail=esc(String(c.target))+' · '+esc(c.op||'eq');
+    return '<div class="tcase '+(met?'pass':'fail')+'"><span class="pill '+cls+'">'+(met?'met':'待判')+'</span> '+
+      'c'+(i+1)+' '+esc(metricLabel(c.metric))+' · '+detail+'</div>';
+  }).join('')||'<div class="tcase">无判据</div>';
+  const audit=(g.audit||[]).slice().reverse().map(a=>
+    '<div class="tcase"><span class="wchip w-health">#'+esc(a.seq)+'</span> '+esc(a.action)+
+    ' · '+esc(a.actor||'')+(a.approved_by?' · 批准 '+esc(a.approved_by):'')+
+    (a.detail?' · '+esc(a.detail):'')+'</div>').join('')||'<div class="tcase">无审计记录</div>';
+  const proposals=(g.proposals||[]).map(p=>
+    '<div class="tcase"><span class="pill '+(p.status==='approved'?'p-decided':'p-proposed')+'">'+
+    esc(p.status||'待裁定')+'</span> '+esc(p.id)+' · '+esc(p.proposed_change||'')+
+    (p.approved_by?' · 批准 '+esc(p.approved_by):'')+'</div>').join('');
+  const loops=Number(g.current_loop||0), max=Number(g.max_loops||0);
+  const pct=max>0?Math.min(100,Math.round(loops/max*100)):0;
+  return '<div class="card open"><div class="chead"><span class="cid">'+esc(g.goal_id||'')+'</span>'+
+    goalStatusChip(g.status)+'<span class="ctitle">'+esc(g.description||'')+'</span></div>'+
+    '<div class="cbody">'+
+    '<div class="row"><span class="k">循环</span><span class="v"><span class="wchip w-health">'+loops+' / '+max+'（'+pct+'%）</span>'+
+      (g.stop_reason?' · 停止原因：'+esc(g.stop_reason):'')+'</span></div>'+
+    '<div class="row"><span class="k">判据</span><span class="v">'+crit+'</span></div>'+
+    '<div class="row"><span class="k">批准</span><span class="v">'+esc(g.authorized_by||'—')+' / '+esc(g.approved_by||'—')+
+      ' · 方向锁 '+esc(String(g.direction_lock||'').slice(0,12))+'</span></div>'+
+    '<div class="row"><span class="k">时间</span><span class="v">创建 '+esc(g.created_at||'—')+' · 更新 '+esc(g.updated_at||'—')+'</span></div>'+
+    (proposals?'<div class="row"><span class="k">提议</span><span class="v">'+proposals+'</span></div>':'')+
+    '<div class="row"><span class="k">审计</span><span class="v">'+audit+'</span></div>'+
+    '</div></div>';
+}
+function renderGoals(box){
+  const all=((VIEW_DATA.goals||{}).items||[]);
+  let list=all.slice();
+  if(query) list=list.filter(g=>[g.goal_id,g.status,g.description,g.stop_reason,g.authorized_by,g.approved_by,
+    (g.success_criteria||[]).map(c=>c.id+metricLabel(c.metric)+c.target).join(),
+    (g.audit||[]).map(a=>a.action+a.actor).join()].join(' ').toLowerCase().includes(query));
+  const achieved=all.filter(g=>g.status==='achieved').length;
+  document.getElementById('legend').innerHTML='<span>目标只读投影自账本 goals；判据 met 以 status=achieved 为准，'+
+    '审计与提议为人批准轨迹。当前 '+achieved+' / '+all.length+' 已达成。数据来自 '+esc(DATA_SOURCE)+'，不是重算视图。</span>';
+  box.innerHTML=(list.length?list.map(goalCard).join(''):'<div class="empty">无匹配目标</div>')+
+    moreHtml(all.length,list.length,' 个目标');
+  bindMore(box);
+}
 function renderWork(box){
   const all=VIEW_DATA.work_items||[];
   let list=workScope?nodeItems(workScope):all.slice();
@@ -1420,6 +1481,8 @@ function render(){
     stat(((VIEW_DATA.history||{}).events||[]).length,'历史事件（append-only）','var(--purple)','history')+
     stat(((VIEW_DATA.lessons||{}).items||[]).length,'已确认经验','var(--green)','lessons')+
     stat((VIEW_DATA.work_items||[]).filter(x=>x.status!=='done').length,'未关闭 TODO / Issue','var(--amber)','workbench')+
+    stat(((VIEW_DATA.goals||{}).items||[]).filter(g=>g.status==='achieved').length+' / '+
+         ((VIEW_DATA.goals||{}).items||[]).length,'目标已达成','var(--green)','goals')+
     stat(((VIEW_DATA.test_results||{}).cases||[]).filter(c=>c.status==='fail'||c.status==='error').length,
          '失败 / 异常用例','var(--red)','workbench');
   document.getElementById('legend').innerHTML=Object.keys(STATUS).map(k=>'<span class="pill '+STATUS[k].cls+'">'+STATUS[k].label+'</span>').join('')+'<span>点击卡片展开详情 · 红色/橙色为需关注项</span>';
@@ -1434,6 +1497,7 @@ function render(){
   if(view==='diagram'){ renderDiagram(box); return; }
   if(view==='flow'){ renderFlow(box); return; }
   if(view==='workbench'){ renderWorkbench(box); return; }
+  if(view==='goals'){ renderGoals(box); return; }
   if(view==='work'){ renderWork(box); return; }
   if(view==='heatmap'){ renderHeatmap(box); return; }
   if(view==='trend'){ renderTrend(box); return; }

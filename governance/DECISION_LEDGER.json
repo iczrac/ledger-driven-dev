@@ -35166,6 +35166,22 @@
         "risk": "medium",
         "assets_digest": "1a98100e2cd30640",
         "board_skeleton": "c2a20142d1c41c18"
+      },
+      {
+        "seq": 51,
+        "at": "2026-12-01T10:50:22Z",
+        "action": "apply",
+        "from": "2.30.0",
+        "to": "2.30.0",
+        "approved_by": "iczrac",
+        "migrations": [
+          "M5-method-assets",
+          "M6-board-skeleton"
+        ],
+        "backup": "20261201T105022Z-1caf6451",
+        "risk": "medium",
+        "assets_digest": "08c0fd68793d1f20",
+        "board_skeleton": "ab4d4c6974778d29"
       }
     ],
     "tools": {
@@ -35186,8 +35202,8 @@
     },
     "method_assets": {
       "algorithm": "sha256-files-v1",
-      "digest": "1a98100e2cd30640aa55dc5d4a3b571cbe3149c8aa86e4d12431717734a73e15",
-      "installable_digest": "915b214799f80af731aa51ab5f9060c149650d1aab5b1bf0c3e41718ac9136c7",
+      "digest": "08c0fd68793d1f20af2ca5baf14909d7c7343c381b60609424d5b51db57c89db",
+      "installable_digest": "ea8edd7dae40262bfea1f003d2438f5814feaab275faf6f02eeaf8d26e448e3c",
       "installable_groups": [
         "experts",
         "skills",
@@ -35207,7 +35223,7 @@
     },
     "ontology_digest": "bc97d9f8c8f6208f1278e85c5207fd1f923a107afd52e291a00ac9760ebf8080",
     "board_skeleton": {
-      "digest": "c2a20142d1c41c18bdaa096f1a29740b8ee632d30aef2a4b2a9688190eec89d2",
+      "digest": "ab4d4c6974778d29511f8c403f3448877fc13e3efe280ca52437c8af67c64f03",
       "source": "templates/index.html.template",
       "note": "去 EMBED 后的骨架 sha256；禁止在项目内自定义版面"
     },
