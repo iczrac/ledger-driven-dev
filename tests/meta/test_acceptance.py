@@ -6,6 +6,7 @@
 from __future__ import annotations
 MODULE_ID = "meta"
 
+import ast
 import json
 import re
 import shutil
@@ -23,8 +24,22 @@ from acceptance import (AXIS_KEYS, TOKEN, build, check_derived, classify,  # noq
                         historical, l5_contract_doc, no_regression_guard,
                         roadmap_consistency, scan_literals, to_int)
 
+def declared_invariant_count() -> int:
+    """独立从权威源抽取不变量条数：测试不再手抄 32/33 造成第二事实源。"""
+    tree = ast.parse((ROOT / "templates" / "verify_ledger.py").read_text(encoding="utf-8"))
+    fn = next(n for n in tree.body
+              if isinstance(n, ast.FunctionDef) and n.name == "verify")
+    ids = {c.args[0].value for c in ast.walk(fn)
+           if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
+           and c.func.id == "add" and c.args
+           and isinstance(c.args[0], ast.Constant)
+           and isinstance(c.args[0].value, str)}
+    return len(ids)
+
+
 EXPECT = {"axis": 7, "pre_steps": 1, "post_steps": 19,
-          "verify_checks": 12, "gate_criteria": 9, "invariants": 32}
+          "verify_checks": 12, "gate_criteria": 9,
+          "invariants": declared_invariant_count()}
 
 
 def source_version() -> str:
@@ -49,7 +64,7 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual(c["version"], source_version())
         self.assertEqual(len(c["verify_ids"]), 12)
         self.assertEqual(len(c["gate_ids"]), 9)
-        self.assertEqual(len(c["invariant_ids"]), 32)
+        self.assertEqual(len(c["invariant_ids"]), declared_invariant_count())
         self.assertIn("verify_ledger.py", c["basis"])
         self.assertEqual(len(AXIS_KEYS), 7)
         src = (ROOT / "scripts" / "upgrade.py").read_text(encoding="utf-8")
@@ -96,7 +111,7 @@ class ConstantsTest(unittest.TestCase):
             (root / "templates" / "verify_ledger.py").write_text(mutated, encoding="utf-8")
 
             c = constants(root)
-            self.assertEqual(c["expect"]["invariants"], 33)
+            self.assertEqual(c["expect"]["invariants"], declared_invariant_count() + 1)
             self.assertIn("fixture_extra", c["invariant_ids"])
 
     def test_invariant_ids_only_come_from_verify_function(self):
@@ -116,7 +131,7 @@ class ConstantsTest(unittest.TestCase):
             (root / "templates" / "verify_ledger.py").write_text(mutated, encoding="utf-8")
 
             c = constants(root)
-            self.assertEqual(c["expect"]["invariants"], 32)
+            self.assertEqual(c["expect"]["invariants"], declared_invariant_count())
             self.assertNotIn("fixture_outside", c["invariant_ids"])
 
     def test_chinese_and_arabic_numerals(self):
@@ -165,7 +180,7 @@ class LiteralScanTest(unittest.TestCase):
         """回归：README 的「30 条不变量」必须被 literal_drift 点名，不再因「条」不在词表而漏网。"""
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            self._mini(root, "verify_ledger.py 机器化 32 条不变量\n")
+            self._mini(root, f"verify_ledger.py 机器化 {EXPECT['invariants']} 条不变量\n")
             self.assertEqual(scan_literals(root, EXPECT)["drift_count"], 0)
             self._mini(root, (root / "docs" / "01-test.md").read_text(encoding="utf-8")
                        + "\n旧文档仍写 30 条不变量\n")
@@ -173,7 +188,7 @@ class LiteralScanTest(unittest.TestCase):
             self.assertEqual(r["drift_count"], 1, r["drifts"])
             self.assertEqual(r["drifts"][0]["kind"], "invariants")
             self.assertEqual(r["drifts"][0]["actual"], 30)
-            self.assertEqual(r["drifts"][0]["expected"], 32)
+            self.assertEqual(r["drifts"][0]["expected"], EXPECT["invariants"])
 
     def test_historical_statements_are_review_not_failure(self):
         with tempfile.TemporaryDirectory() as td:

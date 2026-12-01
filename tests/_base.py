@@ -21,6 +21,19 @@ for extra in (ROOT / "scripts", ROOT / "templates", GOV):
 from board_path import resolve as board_resolve  # noqa: E402
 
 
+def declared_check_count() -> int:
+    """从验证器 verify() 的 add() 调用点派生条数，避免测试手抄 32/34。"""
+    import ast
+    tree = ast.parse(VERIFIER.read_text(encoding="utf-8"))
+    fn = next(n for n in tree.body
+              if isinstance(n, ast.FunctionDef) and n.name == "verify")
+    return len({c.args[0].value for c in ast.walk(fn)
+                if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
+                and c.func.id == "add" and c.args
+                and isinstance(c.args[0], ast.Constant)
+                and isinstance(c.args[0].value, str)})
+
+
 def load_ledger() -> dict:
     return json.loads((GOV / "DECISION_LEDGER.json").read_text())
 

@@ -32,6 +32,8 @@ import json
 import sys
 from pathlib import Path
 
+from contract_files import contract_surface as _contract_surface
+
 SCHEMA = "intent-restate/0"
 
 # 合法意图分类（对齐 route_expert.INTENT_PATTERNS 的 key）
@@ -188,6 +190,30 @@ def validate(intent: dict, registry: dict, ledger: dict) -> dict:
     }
 
 
+def attach_contract_surface(result: dict, target: Path, intent: dict) -> dict:
+    """把 T2-a 机械判准挂到复述门结论上（不写盘、不改既有 checks）。
+
+    - ``contract_surface`` 是顶层证据块，不进 checks、不影响 verdict；
+    - 只有 intent **显式声明** ``requires_architecture`` 时才比对：声明与
+      机械重算不一致 -> need_clarification（tampering 防护，对齐原方案）。
+      旧 schema/0 的 intent 没有该字段 -> 结论与退出码完全不变。
+    """
+    surface = _contract_surface(Path(target), intent.get("write_scope") or [])
+    result["contract_surface"] = surface
+    declared = intent.get("requires_architecture")
+    if isinstance(declared, bool) and declared != surface["touches"]:
+        result["checks"].append({
+            "id": "architecture_recomputed",
+            "status": "need_clarification",
+            "reason": (f"requires_architecture={declared} 与 T2-a 机械重算="
+                       f"{surface['touches']} 不一致（命中 {surface['contract_hits']}）"),
+            "fix": "以 contract_files.expand_scopes() 的重算结果为准，修正声明后重跑",
+        })
+        if result["verdict"] == "allow":
+            result["verdict"] = "need_clarification"
+    return result
+
+
 def gate(target: Path, intent_file: Path) -> dict:
     """供 route_expert 等编排层调用的便捷入口：读三份 JSON -> validate 结论。
 
@@ -202,7 +228,9 @@ def gate(target: Path, intent_file: Path) -> dict:
             {"id": "inputs_exist", "status": "reject",
              "reason": "缺少输入文件：" + ", ".join(missing), "fix": "补齐后重试"}],
             "evidence": {}, "recomputed": True}
-    return validate(load_json(ip), load_json(rp), load_json(lp))
+    intent = load_json(ip)
+    result = validate(intent, load_json(rp), load_json(lp))
+    return attach_contract_surface(result, Path(target), intent)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -223,12 +251,15 @@ def main(argv: list[str] | None = None) -> int:
     intent = load_json(Path(args.intent_file))
     registry = load_json(registry_path)
     ledger = load_json(ledger_path)
-    result = validate(intent, registry, ledger)
+    result = attach_contract_surface(validate(intent, registry, ledger), target, intent)
 
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(f"verdict: {result['verdict']}")
+        surface = result["contract_surface"]
+        print(f"  T2-a: {'命中' if surface['touches'] else '未命中'}"
+              f"（{', '.join(surface['contract_hits']) or '无契约档'}）")
         for c in result["checks"]:
             mark = {"pass": "OK", "need_clarification": "ASK", "reject": "REJ"}[c["status"]]
             print(f"  [{mark}] {c['id']}: {c['reason']}")

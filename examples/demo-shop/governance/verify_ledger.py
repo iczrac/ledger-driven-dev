@@ -51,6 +51,10 @@
 32. test_record_evidence_valid：L4 测试记录必须真实存在且与当前测试报告对得上——
     声明真实性 / source_digest 对账（旧记录回退 source_sha256）/ 用例真实性 /
     时间序，四路并重（详见下方「测试记录证据有效性」；旧格式记录判 na）
+33. lesson_candidates_distinct：同源候选（相同 source_events + kind）不得超过 1 条；
+    没有可判定的同源字段 = 未启用（na），同源重复 = fail（L-6）。
+    缺 source_events 的候选不参与同源判定——那是 L-5 的生产端缺口，不由 L-6 代判
+34. lesson_actionable：每条候选必含非空 next_action；候选集合为空 = 未启用（na）（L-6）
 
 三态语义
 --------
@@ -816,6 +820,38 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
             if s not in seqs:
                 cand_errors.append(f"{c.get('id')}: 事件 {s} 不存在")
     add("lesson_candidates_dedup", not cand_errors, f"错误={cand_errors[:5]}")
+
+    # 33/34. L-6 机械判准：同源唯一性 + 可执行性。
+    # 三态对齐 C6：没有候选 / 没有任何可判定的同源字段 = 未启用（na）；
+    # 同源重复 = fail。缺 source_events 的候选是 L-5 的生产端缺口（规则 3
+    # 的 superseded_decision 恒无事件），不由 L-6 代判 fail——每条不变量只管
+    # 自己那件事，否则会把上游未修的问题误记成下游的红灯。
+    if not candidates:
+        add("lesson_candidates_distinct", True, "未提供候选，跳过", status="na")
+        add("lesson_actionable", True, "未提供候选，跳过", status="na")
+    else:
+        groups: dict[tuple, int] = {}
+        skipped: list[str] = []
+        no_action: list[str] = []
+        for c in candidates:
+            cid = c.get("id") or "?"
+            if not str(c.get("next_action") or "").strip():
+                no_action.append(cid)
+            ev, kind = c.get("source_events"), c.get("kind")
+            if not isinstance(ev, list) or not ev or not isinstance(kind, str) or not kind:
+                skipped.append(cid)
+                continue
+            key = (tuple(sorted(str(x) for x in ev)), kind)
+            groups[key] = groups.get(key, 0) + 1
+        repeats = [list(k[0]) for k, n in groups.items() if n > 1]
+        if not groups:
+            add("lesson_candidates_distinct", True,
+                "无可判定同源字段，跳过", status="na")
+        else:
+            add("lesson_candidates_distinct", not repeats,
+                f"跳过={skipped[:5]} 同源重复={repeats[:5]}")
+        add("lesson_actionable", not no_action,
+            f"缺 next_action={no_action[:5]}")
 
     # 16. 任务卡引用的经验必须是已确认条目（否则 AI 会消费草稿结论）
     confirmed = {x.get("id") for x in items if x.get("status") == "confirmed"}

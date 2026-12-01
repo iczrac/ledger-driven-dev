@@ -1,6 +1,6 @@
 # 本体投影（generated，只读）
 
-schema `ledger-ontology/1` · digest `48e8be0cb5ce0b16a963f1a0ec7c1d7012bcb4d7db6f5e94bfb10377dbe2d3d7`
+schema `ledger-ontology/1` · digest `bc97d9f8c8f6208f1278e85c5207fd1f923a107afd52e291a00ac9760ebf8080`
 
 由 `python3 scripts/ontology.py build --apply --approved-by <人>` 从事实源渲染。
 **不是人工文档，也不是第二事实源**：删掉本文件后 build 可逐字节复原。
@@ -103,9 +103,9 @@ schema `ledger-ontology/1` · digest `48e8be0cb5ce0b16a963f1a0ec7c1d7012bcb4d7db
 | G3 | Kleene K3：含 Unknown 不得派生 pass | `three_valued` |
 | G4 | append-only：只取代不删除 | `append_only` |
 
-账本不变量 32 条：
+账本不变量 34 条：
 
-`analytics_d3_projection_valid` `analytics_maturity_valid` `analytics_test_results_detail_valid` `binding_issues_derived` `board_embed_synced` `completion_matches_level` `component_paths_exist` `decision_refs_valid` `doc_paths_exist` `encoding_format` `encoding_unique` `entry_ids_unique` `evidence_tier_valid` `goal_loop_valid` `history_chain_consistent` `history_current_matches` `history_event_fingerprints` `history_state_encoding` `installed_assets_binding` `lesson_candidates_dedup` `lessons_valid` `next_action_present` `queue_lessons_confirmed` `registry_impls_exist` `supersede_chain_consistent` `test_record_evidence_valid` `test_results_binding_valid` `verified_tier_not_premature` `verified_tier_traceable` `work_item_refs_valid` `work_items_owned` `work_items_valid`
+`analytics_d3_projection_valid` `analytics_maturity_valid` `analytics_test_results_detail_valid` `binding_issues_derived` `board_embed_synced` `completion_matches_level` `component_paths_exist` `decision_refs_valid` `doc_paths_exist` `encoding_format` `encoding_unique` `entry_ids_unique` `evidence_tier_valid` `goal_loop_valid` `history_chain_consistent` `history_current_matches` `history_event_fingerprints` `history_state_encoding` `installed_assets_binding` `lesson_actionable` `lesson_candidates_dedup` `lesson_candidates_distinct` `lessons_valid` `next_action_present` `queue_lessons_confirmed` `registry_impls_exist` `supersede_chain_consistent` `test_record_evidence_valid` `test_results_binding_valid` `verified_tier_not_premature` `verified_tier_traceable` `work_item_refs_valid` `work_items_owned` `work_items_valid`
 
 ## 来源绑定
 
@@ -113,11 +113,11 @@ schema `ledger-ontology/1` · digest `48e8be0cb5ce0b16a963f1a0ec7c1d7012bcb4d7db
 |---|---|---|
 | `docs/STANDARD.md` | ubiquitous_language | `cac4b3f7b49cc214…` |
 | `scripts/work_panel.py` | value_domains | `11477ea37d6c63f8…` |
-| `scripts/scenario_matrix.py` | value_domains | `1696978e1d5f699f…` |
+| `scripts/scenario_matrix.py` | value_domains | `95c9b571a01c1aa3…` |
 | `scripts/ledger_feedback.py` | value_domains | `f51cf2b8d37dfd4c…` |
-| `scripts/agent_gateway.py` | value_domains | `2056ef9ab85e7e70…` |
+| `scripts/agent_gateway.py` | value_domains | `71eb0c5199e648a2…` |
 | `templates/build_capability_model.py` | value_domains | `203d081119a0193a…` |
-| `templates/verify_ledger.py` | axioms | `4a835da531f96df0…` |
+| `templates/verify_ledger.py` | axioms | `e9de65f67abc0aab…` |
 | `blueprint/graph.py` | entity_types | `cf351f2c91664bc4…` |
 
 漂移条目：0

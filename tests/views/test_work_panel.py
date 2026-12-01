@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import DEMO, ROOT, demo_copy
+from _base import DEMO, ROOT, declared_check_count, demo_copy
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from ledger_io import load_ledger, write_ledger  # noqa: E402
@@ -121,7 +121,7 @@ class WorkPanelTest(unittest.TestCase):
                                capture_output=True, text=True)
             payload = json.loads(p.stdout)
             self.assertEqual(payload["failed"], 0, payload["checks"])
-            self.assertEqual(len(payload["checks"]), 32)
+            self.assertEqual(len(payload["checks"]), declared_check_count())
             self.assertTrue(any(c["id"] == "test_results_binding_valid"
                                 for c in payload["checks"]))
 

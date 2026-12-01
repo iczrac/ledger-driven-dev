@@ -1,5 +1,6 @@
 """校验器自身可信：正向全通过 + 负向注入必须被抓到。"""
 MODULE_ID = "core"
+import ast
 import copy
 import json
 import subprocess
@@ -12,6 +13,18 @@ from build_capability_model import apply_analytics  # n/a 变更后必须重算�
 from ledger_io import write_ledger
 
 
+def declared_check_count() -> int:
+    """从校验器 verify() 的 add() 调用点派生条数，不再手抄 32/34。"""
+    tree = ast.parse(VERIFIER.read_text(encoding="utf-8"))
+    fn = next(n for n in tree.body
+              if isinstance(n, ast.FunctionDef) and n.name == "verify")
+    return len({c.args[0].value for c in ast.walk(fn)
+                if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
+                and c.func.id == "add" and c.args
+                and isinstance(c.args[0], ast.Constant)
+                and isinstance(c.args[0].value, str)})
+
+
 class VerifyTest(unittest.TestCase):
     def test_clean_ledger_passes_all_checks(self):
         with demo_copy() as (root, ledger, reg, board):
@@ -19,7 +32,7 @@ class VerifyTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             payload = json.loads(result.stdout)
             self.assertEqual(payload["failed"], 0)
-            self.assertEqual(len(payload["checks"]), 32)  # 含分析层、D3、目标编排、健康明细与测试记录证据
+            self.assertEqual(len(payload["checks"]), declared_check_count())  # 含分析层、D3、目标编排、健康明细与测试记录证据
 
     def _corrupt_and_check(self, mutate, expected_check):
         with demo_copy() as (root, ledger, reg, board):
@@ -292,7 +305,8 @@ class TristateTest(unittest.TestCase):
             self.assertEqual(row["status"], "na")
             self.assertFalse(row["ok"])
             self.assertEqual(payload["na"], 5)  # 测试投影 + 健康明细 + 资产 + 目标编排 + 测试记录证据
-            self.assertEqual(payload["passed"], 27)  # 32 总检查 - 5 na
+            self.assertEqual(payload["passed"],
+                             len(payload["checks"]) - payload["na"])
             self.assertEqual(payload["failed"], 0)
             self.assertFalse(payload["all_active"])
 

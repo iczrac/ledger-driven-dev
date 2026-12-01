@@ -2,6 +2,7 @@
 from __future__ import annotations
 MODULE_ID = "meta"
 
+import ast
 import json
 import subprocess
 import sys
@@ -15,6 +16,18 @@ from ledger_feedback import check_rows  # noqa: E402
 from ontology import (OUT_JSON, OUT_MD, build, check, emit_md,  # noqa: E402
                       expected_digest, observations_for, source_refs,
                       target_violations)
+
+
+def declared_invariant_count() -> int:
+    """不变量条数从权威源派生，测试不再手抄 32/34。"""
+    tree = ast.parse((ROOT / "templates" / "verify_ledger.py").read_text(encoding="utf-8"))
+    fn = next(n for n in tree.body
+              if isinstance(n, ast.FunctionDef) and n.name == "verify")
+    return len({c.args[0].value for c in ast.walk(fn)
+                if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
+                and c.func.id == "add" and c.args
+                and isinstance(c.args[0], ast.Constant)
+                and isinstance(c.args[0].value, str)})
 
 
 def inject(ledger_path: Path, mutate) -> Path:
@@ -47,7 +60,7 @@ class OntologyTest(unittest.TestCase):
         for d in onto["value_domains"]:
             if d["observed_ref"]:
                 self.assertEqual(d["observed_values"], d["values"], d["id"])
-        self.assertEqual(len(onto["invariant_ids"]), 32)
+        self.assertEqual(len(onto["invariant_ids"]), declared_invariant_count())
 
     def test_polyseme_is_disambiguated_not_unified(self):
         onto = build(ROOT)

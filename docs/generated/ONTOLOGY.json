@@ -16,7 +16,7 @@
     {
       "path": "scripts/scenario_matrix.py",
       "role": "value_domains",
-      "sha256": "1696978e1d5f699f18911afaf3839742babde5b43cc1339ca5cdece8c4c58dd8"
+      "sha256": "95c9b571a01c1aa3b6f2a553889676dbff241c514b14fd1d5cd0f53fee58ca2f"
     },
     {
       "path": "scripts/ledger_feedback.py",
@@ -26,7 +26,7 @@
     {
       "path": "scripts/agent_gateway.py",
       "role": "value_domains",
-      "sha256": "2056ef9ab85e7e703092c4cfd518b3081a0d8933357af888144ecaad4766d375"
+      "sha256": "71eb0c5199e648a2d49c3a15fdef882e2cfe112cbdedff6bdc99e4fa91a9e239"
     },
     {
       "path": "templates/build_capability_model.py",
@@ -36,7 +36,7 @@
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "4a835da531f96df06ba42bb33c98e07a3dc3db9ba2eaab0d5f3b5b71d5d0f1be"
+      "sha256": "e9de65f67abc0aab5f4326e3a6fd5b28ce8460fa827b27be614ceb69db46f859"
     },
     {
       "path": "blueprint/graph.py",
@@ -786,7 +786,9 @@
     "history_event_fingerprints",
     "history_state_encoding",
     "installed_assets_binding",
+    "lesson_actionable",
     "lesson_candidates_dedup",
+    "lesson_candidates_distinct",
     "lessons_valid",
     "next_action_present",
     "queue_lessons_confirmed",
@@ -806,10 +808,10 @@
     "entity_types": 18,
     "value_domains": 18,
     "relations": 8,
-    "axioms": 39,
+    "axioms": 41,
     "source_files": 8,
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "48e8be0cb5ce0b16a963f1a0ec7c1d7012bcb4d7db6f5e94bfb10377dbe2d3d7"
+  "ontology_digest": "bc97d9f8c8f6208f1278e85c5207fd1f923a107afd52e291a00ac9760ebf8080"
 }

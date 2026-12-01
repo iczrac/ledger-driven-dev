@@ -651,6 +651,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/contract_files.py",
+      "type": "component",
+      "label": "contract_files.py",
+      "path": "scripts/contract_files.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/discover_project.py",
       "type": "component",
       "label": "discover_project.py",
@@ -1057,6 +1064,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/core/test_lesson_invariants.py",
+      "type": "component",
+      "label": "test_lesson_invariants.py",
+      "path": "tests/core/test_lesson_invariants.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/core/test_maturity_analytics.py",
       "type": "component",
       "label": "test_maturity_analytics.py",
@@ -1285,6 +1299,13 @@
       "type": "component",
       "label": "__init__.py",
       "path": "tests/routing/__init__.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_contract_files.py",
+      "type": "component",
+      "label": "test_contract_files.py",
+      "path": "tests/routing/test_contract_files.py",
       "meta": {}
     },
     {
@@ -2373,6 +2394,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/intent_restate.py",
+      "to": "component:scripts/contract_files.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/ledger_feedback.py",
       "to": "component:scripts/board_path.py",
       "kind": "depends"
@@ -2649,6 +2675,11 @@
     },
     {
       "from": "component:tests/core/test_lesson_handoff.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_lesson_invariants.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -2944,6 +2975,21 @@
     },
     {
       "from": "component:tests/meta/test_upgrade.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_contract_files.py",
+      "to": "component:scripts/contract_files.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_contract_files.py",
+      "to": "component:scripts/intent_restate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_contract_files.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -3699,6 +3745,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/contract_files.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/discover_project.py",
       "kind": "contains"
     },
@@ -4029,6 +4080,11 @@
     },
     {
       "from": "module:tests/core",
+      "to": "component:tests/core/test_lesson_invariants.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
       "to": "component:tests/core/test_maturity_analytics.py",
       "kind": "contains"
     },
@@ -4190,6 +4246,11 @@
     {
       "from": "module:tests/routing",
       "to": "component:tests/routing/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_contract_files.py",
       "kind": "contains"
     },
     {
