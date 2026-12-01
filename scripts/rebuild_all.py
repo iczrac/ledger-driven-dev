@@ -167,7 +167,13 @@ BLUEPRINT_OUTPUTS: tuple[tuple[str, str, str], ...] = (
 # 工具在目標倉裡的相對路徑（優先用目標倉自己的；缺則該階段 n/a）。
 TOOL_ONTOLOGY = "scripts/ontology.py"
 TOOL_UPGRADE = "scripts/upgrade.py"
-TOOL_RUN_TESTS = "scripts/run_tests.py"
+# 产证脚本的唯一宣告点：方法论仓在 scripts/，下游项目仓在 governance/。
+# S0 前置与 S3 执行必须共用这份解析结果，不能各写一份路径——否则又回到
+# 「检查说脚本存在、执行却用错路径」的假绿/假失败分叉（2026-12-01 实测）。
+TOOL_RUN_TESTS_CANDIDATES: tuple[str, ...] = (
+    "scripts/run_tests.py",
+    "governance/run_tests.py",
+)
 TOOL_GEN_RECORDS = "scripts/gen_test_records.py"
 TOOL_WORK_PANEL = "scripts/work_panel.py"
 TOOL_BUILD_MODEL = "governance/build_capability_model.py"
@@ -709,6 +715,23 @@ class Context:
         tool = self.tool(rel)
         return [sys.executable, str(tool)] if tool else []
 
+    def run_tests(self) -> tuple[str, Path] | None:
+        """按目標倉布局解析产证脚本，返回 ``(相对路径, 绝对路径)``。
+
+        候選順序即優先級：方法論倉的 ``scripts/run_tests.py`` 優先，下游倉的
+        ``governance/run_tests.py`` 次之。两处都存在时取前者，保证主仓行为不变。
+        """
+        for rel in TOOL_RUN_TESTS_CANDIDATES:
+            path = self.target / rel
+            if path.is_file():
+                return rel, path
+        return None
+
+    def py_run_tests(self) -> list[str]:
+        """产证脚本的 ``[python3, 脚本]`` 前缀；缺脚本回空列表（S0 会拦）。"""
+        found = self.run_tests()
+        return [sys.executable, str(found[1])] if found else []
+
 
 def _result(status: str, reason: str, evidence: dict | None = None,
             criteria_ok: bool | None = None, writes: list[str] | None = None,
@@ -798,7 +821,12 @@ class S0Precheck(Stage):
         else:
             evidence["test_files"] = len(tests)
 
-        for rel in (TOOL_RUN_TESTS, TOOL_VERIFY_LEDGER, TOOL_BUILD_MODEL):
+        found = ctx.run_tests()
+        if found is None:
+            problems.append("缺少必需脚本：" + " 或 ".join(TOOL_RUN_TESTS_CANDIDATES))
+        else:
+            evidence["run_tests"] = found[0]
+        for rel in (TOOL_VERIFY_LEDGER, TOOL_BUILD_MODEL):
             if not (target / rel).is_file():
                 problems.append(f"缺少必需脚本：{rel}")
 
@@ -1015,9 +1043,9 @@ class S3Evidence(Stage):
     estimate_s = STAGE_ESTIMATE_S["S3"]
 
     def planned_commands(self, ctx: Context) -> list[list[str]]:
-        return [ctx.py(TOOL_RUN_TESTS) + ["--dir", TEST_DIR_REL, "--top", ".",
-                                          "--out", "<TMP>/test_report.json",
-                                          "--label", "project"]]
+        return [ctx.py_run_tests() + ["--dir", TEST_DIR_REL, "--top", ".",
+                                      "--out", "<TMP>/test_report.json",
+                                      "--label", "project"]]
 
     def planned_writes(self, ctx: Context) -> list[str]:
         return [REPORT_REL, ".ledger-upgrade/backups/rebuild_all-*/test_report.json"]
@@ -1122,8 +1150,8 @@ class S3Evidence(Stage):
         root = ctx.target
         tmpdir = Path(tempfile.mkdtemp(prefix="rebuild_all_"))
         report_tmp = _report_tmp_path(root)
-        cmd = ctx.py(TOOL_RUN_TESTS) + ["--dir", TEST_DIR_REL, "--top", ".",
-                                         "--out", str(report_tmp), "--label", "project"]
+        cmd = ctx.py_run_tests() + ["--dir", TEST_DIR_REL, "--top", ".",
+                                    "--out", str(report_tmp), "--label", "project"]
         writes: list[str] = []
         try:
             before_map = {r["path"]: r["sha256"] for r in compute_binding_map(root)}

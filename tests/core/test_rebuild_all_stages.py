@@ -334,6 +334,49 @@ class RebuildAllStagesTest(unittest.TestCase):
         self.assertEqual(result["status"], "needs_run")
         self.assertEqual(result["evidence"]["added"], ["tests/test_new.py"])
 
+    # ---- 1b. 跨仓脚本布局 ----
+    def test_s0_accepts_governance_run_tests_layout(self):
+        """下游项目仓的产证脚本在 governance/ → S0 前置必须齐备。"""
+        script = self.root / "scripts" / "run_tests.py"
+        target = self.root / "governance" / "run_tests.py"
+        target.write_text(script.read_text(encoding="utf-8"), encoding="utf-8")
+        script.unlink()
+
+        result = rebuild_all.S0Precheck().evaluate(self._context())
+        self.assertEqual(result["status"], "ran")
+        self.assertEqual(result["evidence"]["run_tests"], "governance/run_tests.py")
+        self.assertNotIn("缺少必需脚本", result["reason"])
+
+    def test_s0_prefers_scripts_layout_when_both_exist(self):
+        """两种布局并存 → 取方法论仓路径，主仓行为不变。"""
+        _write(self.root / "governance" / "run_tests.py", "# stub\n")
+        result = rebuild_all.S0Precheck().evaluate(self._context())
+        self.assertEqual(result["status"], "ran")
+        self.assertEqual(result["evidence"]["run_tests"], "scripts/run_tests.py")
+
+    def test_s0_names_both_candidates_when_script_missing(self):
+        """两个候选都不存在 → 前置原因必须点名两种布局，不能只报旧路径。"""
+        (self.root / "scripts" / "run_tests.py").unlink()
+        result = rebuild_all.S0Precheck().evaluate(self._context())
+        self.assertEqual(result["status"], "precondition")
+        self.assertIn("scripts/run_tests.py", result["reason"])
+        self.assertIn("governance/run_tests.py", result["reason"])
+
+    def test_s3_executes_resolved_governance_run_tests(self):
+        """产证实际执行的必须是解析后的 governance/run_tests.py。"""
+        script = self.root / "scripts" / "run_tests.py"
+        target = self.root / "governance" / "run_tests.py"
+        target.write_text(script.read_text(encoding="utf-8"), encoding="utf-8")
+        script.unlink()
+        self.repo.tamper_report_digest()  # 强制 S3 真正执行而不是跳过
+
+        runner = self._runner(report_builder=lambda: _make_report(self.root))
+        result = rebuild_all.S3Evidence().execute(self._context(runner=runner))
+        calls = [c for c in runner.calls if "run_tests.py" in " ".join(c)]
+        self.assertTrue(calls, "产证没有执行 run_tests.py")
+        self.assertIn(str(target), calls[0])
+        self.assertEqual(result["status"], "ran")
+
     # ---- 2. 产证自证 ----
     def test_s3_invalidates_when_source_changes_during_evidence(self):
         """產證期間源碼變了 → 作廢、不落盤、報出差異文件清單。"""

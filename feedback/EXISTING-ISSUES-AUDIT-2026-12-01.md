@@ -5,6 +5,8 @@
 > 本文件是**只读盘点**，不改账本、不改权威源、不升版、不修问题。标注「未标」指未写进 `feedback/A6-visual-model/index.md`，不等于整个项目从未记录。
 >
 > **状态更新（2026-12-01 23:35）**：第 2 项已按人批准完成升级（详见 `feedback/JULIA-UPGRADE-RUNBOOK-2026-12-01.md` §七）；第 6 项 `stale_derived` 归零、`na` 由 4 变 5（L-6 两条已启用且为正常 na），偏离度 2 → 1。第 3、4、5 项仍未处理。
+>
+> **状态更新（2026-12-01 23:58）**：第 3 项已修复——`rebuild_all.py` 的产证脚本路径改为唯一宣告的候选列表（`scripts/run_tests.py` → `governance/run_tests.py`），S0 前置与 S3 执行共用同一次解析。实测 `rebuild_all --target julia-dev-squad --check --json` 由 exit 1 变 exit 0（S0 ran、S3/S5 skipped），主仓全链重算 exit 0、全链一致。第 4、5 项仍未处理。
 
 ## 一、结论速览
 
@@ -12,7 +14,7 @@
 |---|---|---|---|---|
 | 1 | `EVID-STRENGTH` 三能力点证据 fail（BOARD.11 / VISUAL.12 / WORKBENCH.13） | shadow，不阻断 | VISUAL.12 已标；另两条只在诊断摘录中出现 | `GOAL-REFRESH` §证据真实性、账本 3 个 high 待办 |
 | 2 | julia 方法版本仍 2.29.0，ledger 已 2.30.0；7 个工具副本待同步，`verify_ledger.py` 缺 L-6 | julia 自身 check 全绿，但升级计划 `noop=false`、需批准 | **未标** | **已解决**：iczrac 批准，`afe4fdc` 升级到 2.30.0 并重取证 |
-| 3 | `rebuild_all --target julia-dev-squad --check` exit 1（S0 前置不满足） | 跨仓全链检查失败，julia 自带 check 全绿 | **未标** | 未见于 A6 清单 |
+| 3 | `rebuild_all --target julia-dev-squad --check` exit 1（S0 前置不满足） | 跨仓全链检查失败，julia 自带 check 全绿 | **未标** | **已修复**：跨仓 `--check` exit 0；主仓全链重算 exit 0，4 条新测试覆盖两种布局 |
 | 4 | 6 份 `docs/generated/*` 派生文档报 `hand-edited` / `mismatch`，不在 rebuild_all S8 覆盖内 | shadow，不阻断 | **未标** | `docs/15-文件架构.md` 定义了判据，但未记当前 6 份漂移 |
 | 5 | 文档生命周期 shadow 债务 215 条（orphan 27 / suspect 24 / uncovered 53 / obligation_missing 69 / stale_unknown 42） | shadow，不阻断；`DOC_STRICT=1` 才会升为阻断 | **未标** | `check.sh` 每轮打印汇总，未入 A6 清单 |
 | 6 | 控制塔 `na_over_budget=1`、`stale_derived=1`（julia），偏离度 2 | 只读投影，不替代红线 | 前文答复已说明，A6 清单未列 | **部分解决**：`stale_derived=0`，`na=5 > 2`（L-6 正常 na），偏离度 1 |
@@ -53,6 +55,7 @@
 - 实情：julia 的产证脚本在 `governance/run_tests.py`（存在且可用），而 rebuild_all 常量 `TOOL_RUN_TESTS = "scripts/run_tests.py"` 写死为方法论仓布局。
 - 对照：`bash julia-dev-squad/scripts/check.sh` 全绿（规范自查 / Knox / 单元测试 / 账本 / 模型复算）。
 - 这是**跨仓检查口径差异**，不是 julia 门禁失败；但用统一入口扫双项目时会得到假失败，容易误判。
+- **已修复（2026-12-01 晚）**：`scripts/rebuild_all.py` 把 `TOOL_RUN_TESTS` 单常量改为唯一宣告点 `TOOL_RUN_TESTS_CANDIDATES = ("scripts/run_tests.py", "governance/run_tests.py")`，`Context.run_tests()` 按目标仓解析，S0 前置与 S3 执行共用同一次结果；两布局并存时优先 `scripts/`，主仓行为不变。`tests/core/test_rebuild_all_stages.py` 补 4 例（governance 布局前置、并存优先级、双缺失点名、S3 实执行路径）。实测跨仓 `--check` exit 0（S0 ran / S3 skipped / S5 skipped）；主仓按 `rebuild_all --approved-by iczrac` 全链重算 exit 0，1404 用例（1403 pass + 1 已知 skip）· 34 pass + 0 na + 0 fail。
 
 ### 4. 六份派生文档漂移（shadow）
 
@@ -103,5 +106,6 @@ counts: checked=6, hand_edited=6, mismatch=6, missing=0, not_applicable=0
 2. 将 §二.2～§二.5 作为项目级既有问题另行立项；它们不属于 A6 交付物，不应混进 A6 的完成判据。
 3. §二.2 已按 iczrac 批准处理完成（提交 `afe4fdc`），命令与执行记录见 `feedback/JULIA-UPGRADE-RUNBOOK-2026-12-01.md`；不要再手改 `verify_ledger.py` 副本。
 4. 若要修 §二.4：用 `rebuild_docs.py --force` 从事实源重算，不要手改生成物；先确认这 6 份是否仍需存在。
+5. §二.3 已修复，不必再为跨仓入口假失败单独立项；后续若新增下游项目布局，只需在 `TOOL_RUN_TESTS_CANDIDATES` 追加路径，不要在各阶段另写硬编码。
 
 > 本文件只记录与建议，不替人做裁决；所有「未标」项均未改动账本、权威源、门禁配置或看板。
