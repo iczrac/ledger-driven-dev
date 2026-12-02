@@ -82,7 +82,7 @@
     {
       "id": "capability:METHOD.GOV.DOCLIFE.17",
       "type": "capability",
-      "label": "文档信任硬门（已声明、待人工批准升硬门；尚无证据，不计入完成度）",
+      "label": "文档信任硬门（契约已定、实现已具；待人工批准升硬门）",
       "path": null,
       "meta": {
         "code": "METHOD.GOV.DOCLIFE.17",
@@ -1938,6 +1938,11 @@
     {
       "from": "capability:METHOD.GOV.D3.15",
       "to": "component:templates/build_capability_model.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.DOCLIFE.17",
+      "to": "component:scripts/doc_lifecycle.py",
       "kind": "contains"
     },
     {

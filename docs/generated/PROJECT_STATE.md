@@ -22,7 +22,7 @@
 | METHOD.GOV.ANALYTICS.14 | 可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if | L5 | declared | no_target |
 | METHOD.GOV.D3.15 | 本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动 | L5 | verified | no_target |
 | METHOD.GOV.RUNTIME.16 | 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排 | L5 | verified | no_target |
-| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（已声明、待人工批准升硬门；尚无证据，不计入完成度） | L0 | declared | L1 |
+| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（契约已定、实现已具；待人工批准升硬门） | L2 | declared | L3 |
 | METHOD.GOV.PLAN.18 | 规划入口（一句人话 → 执行清单） | L5 | verified | no_target |
 | METHOD.GOV.BLUEPRINT.19 | 架构图纸引擎（四层图 / 影响传导 / 解析模板） | L5 | verified | no_target |
 | METHOD.GOV.EVIDENCE.20 | 证据账本（原始依据层 / 过期检测） | L5 | verified | no_target |
@@ -75,7 +75,7 @@
 
 | 编码 | 动作 | 等级 | 目标等级 |
 |---|---|---|---|
-| METHOD.GOV.DOCLIFE.17 | contracts/ 目录有契约文件 | L0 | L1 |
+| METHOD.GOV.DOCLIFE.17 | tests/unit/ 有对应测试 | L2 | L3 |
 
 ## 文档生命周期指标口径
 
@@ -92,6 +92,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 65 | change | 无结构化变更 |
 | 66 | change | evidence_changes=4 |
 | 67 | change | 无结构化变更 |
+| 68 | change | completion_delta=1, evidence_changes=1, level_transitions=1 |

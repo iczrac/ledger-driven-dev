@@ -142,12 +142,12 @@
         },
         {
           "code": "METHOD.GOV.DOCLIFE.17",
-          "name": "文档信任硬门（已声明、待人工批准升硬门；尚无证据，不计入完成度）",
+          "name": "文档信任硬门（契约已定、实现已具；待人工批准升硬门）",
           "domain": "DOCLIFE",
           "committed": true,
           "target_level": "L5",
           "depends_on": [],
-          "impl": [],
+          "impl": ["docs/15-文件架构.md", "skills/doc-lifecycle/SKILL.md", "scripts/doc_lifecycle.py"],
           "tests": []
         },
         {
