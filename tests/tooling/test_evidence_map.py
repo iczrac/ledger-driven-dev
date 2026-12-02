@@ -50,12 +50,17 @@ _ORIGINAL_EVALUATE = None
 
 
 def _injected_red_rows() -> list[dict]:
-    """基于真实诊断行合成三红灯，保留证据图闭环的负向证明。"""
+    """基于真实诊断行合成三红灯 + 一个未启用模块，保留证据图闭环的负向证明。
+
+    idle 卡必须自造：真实仓全部能力启用后不再有 idle 行，若靠现状提供，
+    渲染层的「默认折叠未启用模块」分支就会随项目推进失去覆盖。
+    """
     global _ORIGINAL_EVALUATE
     if _ORIGINAL_EVALUATE is None:
         from evidence_strength import evaluate as probe
         _ORIGINAL_EVALUATE = probe
     rows = copy.deepcopy(_ORIGINAL_EVALUATE(REPO_ROOT, REGISTRY))
+    idle_injected = False
     for row in rows:
         if row["code"] in FAIL_CODES:
             row["verdict"] = "fail"
@@ -63,6 +68,13 @@ def _injected_red_rows() -> list[dict]:
             row["s1_detail"] = "合成红灯：证据撞车"
             row["s2_detail"] = "合成红灯：载体不可核对"
             row["s3_detail"] = "合成红灯：断言错领"
+        elif not idle_injected:
+            row["verdict"] = "na"
+            row["s1"] = row["s2"] = row["s3"] = "na"
+            row["s1_detail"] = "合成未启用：判据未触发"
+            row["s2_detail"] = "合成未启用：判据未触发"
+            row["s3_detail"] = "合成未启用：判据未触发"
+            idle_injected = True
     return rows
 
 
@@ -211,9 +223,12 @@ class EvidenceMapFalseGreenTest(unittest.TestCase):
 
     def test_check_catches_tampered_health(self):
         m = _build()
-        m["rows"][0]["health"] = "solid"
+        row = m["rows"][0]
+        want = HEALTH_OF[row["verdict"]][0]
+        # 篡改成一个与判定必然对不上的档位：不能依赖「第一行恰好是红灯」。
+        row["health"] = next(h for h in ("solid", "attention", "idle") if h != want)
         problems = check_evidence_map(m)
-        self.assertTrue(any("健康档" in p or "摘要" in p for p in problems))
+        self.assertTrue(any("健康档" in p for p in problems))
 
     def test_check_catches_missing_check(self):
         m = _build()

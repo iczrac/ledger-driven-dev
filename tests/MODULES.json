@@ -74,6 +74,7 @@
       ],
       "files": [
         "tests/routing/test_doc_contracts.py",
+        "tests/routing/test_doc_lifecycle_core.py",
         "tests/routing/test_doc_lifecycle_skill.py",
         "tests/routing/test_doc_routing.py",
         "tests/routing/test_expert_run.py",

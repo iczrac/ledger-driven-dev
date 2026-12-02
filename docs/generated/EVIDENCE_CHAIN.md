@@ -6,8 +6,8 @@
 ## 图纸概况
 
 - 图纸 schema：`blueprint-graph/1`
-- 节点：系统 1 / 模块 26 / 组件 198 / 能力点 22
-- 边：contains 281 / depends 293
+- 节点：系统 1 / 模块 26 / 组件 199 / 能力点 22
+- 边：contains 282 / depends 295
 - 数据源：`python3 -m blueprint.cli scan --root . --registry governance/registry.json`
 
 ## 能力点 → 实现载体 → 证据
@@ -30,7 +30,7 @@
 | METHOD.GOV.ANALYTICS.14 | 可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if | L5/declared | `templates/build_capability_model.py`, `scripts/ontology.py` | `scripts/ontology.py`, `templates/build_capability_model.py` | `tests/core/test_maturity_analytics.py`, `tests/views/test_board_analytics_views.py` | `docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md` | D-008, D-009, D-013 |
 | METHOD.GOV.D3.15 | 本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动 | L5/verified | `templates/build_capability_model.py`, `templates/index.html.template`, `scripts/upgrade.py`, `scripts/file_layout.py` | `scripts/file_layout.py`, `scripts/upgrade.py`, `templates/build_capability_model.py` | `tests/core/test_maturity_analytics.py`, `tests/views/test_board_d3_views.py`, `tests/core/test_verify.py`, `tests/meta/test_upgrade.py` | `docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md` | D-009 |
 | METHOD.GOV.RUNTIME.16 | 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排 | L5/verified | `scripts/runtime_signals.py`, `templates/build_capability_model.py` | `scripts/runtime_signals.py`, `templates/build_capability_model.py` | `tests/core/test_runtime_signals.py` | `docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md` | D-012, D-014 |
-| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（契约已定、实现已具；待人工批准升硬门） | L2/declared | `docs/15-文件架构.md`, `skills/doc-lifecycle/SKILL.md`, `scripts/doc_lifecycle.py` | `scripts/doc_lifecycle.py` | — | — | — |
+| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门） | L5/verified | `docs/15-文件架构.md`, `skills/doc-lifecycle/SKILL.md`, `scripts/doc_lifecycle.py` | `scripts/doc_lifecycle.py` | `tests/routing/test_doc_lifecycle_core.py`, `tests/routing/test_doc_lifecycle_skill.py` | `docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md` | — |
 | METHOD.GOV.PLAN.18 | 规划入口（一句人话 → 执行清单） | L5/verified | `planner/plan.py`, `planner/match.py`, `planner/cli.py` | `planner/cli.py`, `planner/match.py`, `planner/plan.py` | `tests/tooling/test_planner_plan.py` | `docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md` | D-016 |
 | METHOD.GOV.BLUEPRINT.19 | 架构图纸引擎（四层图 / 影响传导 / 解析模板） | L5/verified | `blueprint/graph.py`, `blueprint/render.py`, `blueprint/template.py`, `blueprint/cli.py` | `blueprint/cli.py`, `blueprint/graph.py`, `blueprint/render.py`, `blueprint/template.py` | `tests/tooling/test_blueprint_graph.py` | `docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md` | D-016 |
 | METHOD.GOV.EVIDENCE.20 | 证据账本（原始依据层 / 过期检测） | L5/verified | `evidence/ledger.py`, `evidence/cli.py` | `evidence/cli.py`, `evidence/ledger.py` | `tests/tooling/test_evidence_ledger.py` | `docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md` | D-012, D-016 |

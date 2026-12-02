@@ -82,7 +82,7 @@
     {
       "id": "capability:METHOD.GOV.DOCLIFE.17",
       "type": "capability",
-      "label": "文档信任硬门（契约已定、实现已具；待人工批准升硬门）",
+      "label": "文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门）",
       "path": null,
       "meta": {
         "code": "METHOD.GOV.DOCLIFE.17",
@@ -1334,6 +1334,13 @@
       "type": "component",
       "label": "test_doc_contracts.py",
       "path": "tests/routing/test_doc_contracts.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_doc_lifecycle_core.py",
+      "type": "component",
+      "label": "test_doc_lifecycle_core.py",
+      "path": "tests/routing/test_doc_lifecycle_core.py",
       "meta": {}
     },
     {
@@ -3071,6 +3078,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/routing/test_doc_lifecycle_core.py",
+      "to": "component:scripts/doc_lifecycle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_doc_lifecycle_core.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/routing/test_doc_lifecycle_skill.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
@@ -4378,6 +4395,11 @@
     {
       "from": "module:tests/routing",
       "to": "component:tests/routing/test_doc_contracts.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_doc_lifecycle_core.py",
       "kind": "contains"
     },
     {

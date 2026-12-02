@@ -142,13 +142,14 @@
         },
         {
           "code": "METHOD.GOV.DOCLIFE.17",
-          "name": "文档信任硬门（契约已定、实现已具；待人工批准升硬门）",
+          "name": "文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门）",
           "domain": "DOCLIFE",
           "committed": true,
           "target_level": "L5",
           "depends_on": [],
           "impl": ["docs/15-文件架构.md", "skills/doc-lifecycle/SKILL.md", "scripts/doc_lifecycle.py"],
-          "tests": []
+          "tests": ["tests/routing/test_doc_lifecycle_core.py", "tests/routing/test_doc_lifecycle_skill.py"],
+          "test_records": ["docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md"]
         },
         {
           "name": "规划入口（一句人话 → 执行清单）",
