@@ -62,6 +62,8 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;font-si
 .drawer-bar{position:sticky;top:-24px;background:#fff;padding:0 0 10px;margin:0 0 4px;border-bottom:1px solid var(--line);z-index:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .drawer-bar input{flex:1;min-width:180px}.mode-novice .stat{cursor:default}
 .section{border-top:1px solid var(--line);margin-top:16px;padding-top:6px}
+.guide{font-size:12px;color:var(--mut);background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--purple);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.guide b{color:var(--purple);font-weight:500}
 </style>
 </head>
 <body>
@@ -86,6 +88,7 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;font-si
   <select id="tier" aria-label="证据层级筛选"><option value="">全部证据层</option><option value="verified">verified</option><option value="declared">declared</option></select>
   <select id="level" aria-label="等级筛选"><option value="">全部等级</option><option value="0">L0</option><option value="1">L1</option><option value="2">L2</option><option value="3">L3</option><option value="4">L4</option><option value="5">L5</option></select>
 </div>
+<div class="guide" id="guide" aria-live="polite"></div>
 <div class="layer" id="layer"><b>系统</b><span>CapabilityForge</span><span>→ 项目（各开发仓）</span><span>→ 模块</span><span>→ 能力点（证据分层）</span></div>
 <main id="main">
   <section id="view-overview"></section>
@@ -125,6 +128,21 @@ function evidenceText(e){if(!e)return '—';if(Array.isArray(e))return e.join(',
 function statCard(n,l,view){return '<div class="stat" data-go="'+view+'"><div class="n">'+esc(n)+'</div><div class="l">'+esc(l)+'</div></div>';}
 let view='overview',mode='standard';
 const VIEWS=['overview','projects','matrix','compat','timeline','sources','arch','control'];
+const VIEW_CN={overview:'系统总览',projects:'项目与模块',matrix:'能力矩阵',compat:'组合兼容',timeline:'时间趋势',sources:'数据来源',arch:'架构图',control:'控制塔'};
+// 每个视图一句话说清「先看什么」；随视图和筛选实时更新，避免只看数字不知道下一步。
+const GUIDE={
+  overview:'先看顶部 6 个数字：verified 覆盖（能不能信）、组合锚/阻断（能不能升）、目标偏离度（要不要关注）；点数字直达对应视图。',
+  projects:'按 项目 → 模块 → 能力点 展开；用证据层/等级筛选缩小范围，「项目账本 →」进入决策与工作项抽屉。',
+  matrix:'模块 × L0–L5 分布，随搜索与筛选实时统计；verified 列是可执行证据数，不是手绘进度。',
+  compat:'先看阻断数；升级提供方之前核对最低版本 vs 实测版本与下方升级影响面。',
+  timeline:'看 verified 覆盖趋势与停滞标记；观察点是系统内最新账本时刻，不用机器当前时间。',
+  sources:'这里列事实源路径与重生成命令；系统看板只读投影，账本仍是唯一事实源。',
+  arch:'事实源 → 生成器 → 投影 → 视图；数字全部由当前数据派生，节点不新增事实源。',
+  control:'先看「偏离度构成」五项红灯，再看四镜；红灯是导航信号不是判决，须回项目卡片核对来源。'};
+function renderGuide(){var q=document.getElementById('q').value.trim(),t=document.getElementById('tier').value,l=document.getElementById('level').value,bits=[];
+  if(q)bits.push('搜索「'+q+'」');if(t)bits.push('证据层='+t);if(l)bits.push('等级=L'+l);
+  var f=bits.length?' <b>当前筛选：</b>'+esc(bits.join(' · '))+'（结果已过滤，不代表全量）':'';
+  document.getElementById('guide').innerHTML='<b>'+esc(VIEW_CN[view]||view)+'：</b>'+esc(GUIDE[view]||'')+f;}
 const COMPAT_CN={ok:'满足',below_anchor:'版本过低',repo_missing:'兄弟仓缺失',bad_config:'配置不完整',version_unreadable:'版本读不到',version_not_found:'找不到版本',version_unparsable:'版本无法比较'};
 const STALE_CN={fresh:'近期有更新',aging:'需要关注',stale:'长期未动',no_events:'无历史记录',unknown:'无法判断'};
 const PERSONA_HINT={novice:'门外汉视角：只看能不能信、有没有停滞、组合是否兼容，以及下一步做什么。',standard:'标准视角：完整工作台，可筛选证据层与等级并展开项目树。',expert:'专家视角：额外显示绑定状态、证据路径、骨架摘要与事件明细。'};
@@ -204,7 +222,7 @@ function renderTimeline(){const q=document.getElementById('q').value.trim();
 function renderSources(){const d=DATA.meta||{},rows=DATA.projects.map(p=>'<tr><td>'+esc(p.code)+'</td><td>'+esc(p.title)+'</td><td>'+esc(p.ledger)+'</td><td>'+esc(p.board)+'</td><td>'+esc(p.version||'—')+'</td>'+(mode==='expert'?'<td>'+esc((p.history||{}).events||0)+'</td>':'')+'</tr>').join('');
   document.getElementById('view-sources').innerHTML='<h2>数据来源</h2><div class="meta">系统看板只做投影；各项目账本仍是唯一事实源。骨架摘要 '+esc(d.skeleton_digest||'—')+'</div>'+
     '<table><thead><tr><th>项目码</th><th>名称</th><th>账本</th><th>看板</th><th>版本</th>'+(mode==='expert'?'<th>事件数</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<div class="hint">重生成：<code>python3 ledger-driven-dev/scripts/build_system_board.py --system-root .. --apply</code> · 校验：<code>... check</code></div>';}
+    '<div class="hint">重生成：<code>python3 ledger-driven-dev/scripts/build_system_board.py --system-root .. --apply --approved-by &lt;批准人&gt;</code> · 校验：<code>python3 ledger-driven-dev/scripts/build_system_board.py check</code></div>';}
 function projectByDir(dir){return (DATA.projects||[]).find(p=>p.dir===dir);}
 let drillDir='',drillQ='';
 function copyText(text,btn){const done=()=>{btn.textContent='已复制 ✓';setTimeout(()=>{btn.textContent='复制账本路径';},1500);};
@@ -264,14 +282,19 @@ function renderArch(){var ps=DATA.projects||[],ctl=DATA.control||{},cm=DATA.comp
   var caps=ps.reduce(function(a,p){return a+(p.modules||[]).reduce(function(x,m){return x+(m.caps||[]).length;},0);},0);
   var dec=ps.reduce(function(a,p){return a+(((p.detail||{}).decisions)||[]).length;},0);
   var anchors=(cm.anchors||[]).length;
-  var ev=ps.reduce(function(a,p){var e=p.evidence||{};return a+(e.passed||0)+(e.failed||0)+(e.na||0);},0);
+  // 证据计数取控制塔投影（system-board-data/4 的项目层没有 evidence 字段）；
+  // 不变量单独从验证包取，避免把「护栏判定数」误标成「测试用例数」。
+  var crows=ctl.projects||[];
+  var verdict=crows.reduce(function(a,r){var e=r.evidence||{};return a+(e.passed||0)+(e.failed||0)+(e.na||0);},0);
+  var inv=crows.reduce(function(a,r){var e=(((r.verification_packet||{}).evidence||{}).invariants)||{};
+    return a+(e.passed||0)+(e.failed||0)+(e.na||0);},0);
   var s='';
   s+=archNode(20,40,170,62,'决策账本','唯一写入点',dec+' 条','source');
   s+=archNode(20,130,170,62,'能力模型','generator 重算',caps+' 点','source');
   s+=archNode(20,220,170,62,'spec_check','组合兼容锚',anchors+' 锚','source');
-  s+=archNode(20,310,170,62,'测试报告','证据判定',ev+' 例','source');
+  s+=archNode(20,310,170,62,'测试报告','证据判定',verdict+' 项判定','source');
   s+=archNode(255,40,170,62,'build_capability_model','证据→完成度',caps+' 点','gen');
-  s+=archNode(255,130,170,62,'verify_ledger','三态不变量',ev+' 项','gen');
+  s+=archNode(255,130,170,62,'verify_ledger','三态不变量',inv+' 条','gen');
   s+=archNode(255,220,170,62,'build_system_board','系统投影','1 份','gen');
   s+=archNode(255,310,170,62,'ontology.py','本体投影','—','gen');
   s+=archNode(490,70,170,62,'EMBED','项目看板内嵌',dec+' 条','proj');
@@ -350,9 +373,10 @@ function renderControl(){var c=DATA.control||{},cs=c.summary||{},rows=c.projects
   document.getElementById('view-control').innerHTML='<h2>控制塔：目标对齐 · 执行 · 证据 · 结果验证 · 异常</h2>'+
     '<div class="meta">只读派生视图，由各项目账本与既有校验脚本重算；判据 met 以目标 status=achieved 为准。偏离度仅用于导航，不替代任何单条红线。观察点 '+esc((DATA.meta||{}).as_of||'—')+'。</div>'+
     '<div class="ctl-kpis">'+kpis+'</div>'+
-    '<div class="card"><h3>偏离度构成 · 五项独立红灯</h3>'+controlDeviationBars(cs)+'</div>'+
+    '<div class="card"><h3>偏离度构成 · 五项独立红灯</h3>'+controlDeviationBars(cs)+
+      '<div class="hint">红灯是导航信号，不是判决：每一项都要回到下方项目卡片核对来源。已由人裁决保留的口径（如 julia 的 test_results opt-out）仍会计入这里，按账本裁决记录判断，不要为把数字变绿而改判据。</div></div>'+
     mirrors+(cards||'<div class="empty">无项目数据</div>');}
-function render(){renderStats();VIEWS.forEach(v=>{document.getElementById('view-'+v).hidden=v!==view;});
+function render(){renderGuide();renderStats();VIEWS.forEach(v=>{document.getElementById('view-'+v).hidden=v!==view;});
   if(view==='overview')renderOverview();else if(view==='projects')renderProjects();else if(view==='matrix')renderMatrix();
   else if(view==='compat')renderCompat();else if(view==='timeline')renderTimeline();
   else if(view==='arch')renderArch();else if(view==='control')renderControl();else renderSources();}
