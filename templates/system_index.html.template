@@ -345,9 +345,10 @@ function renderControl(){var c=DATA.control||{},cs=c.summary||{},rows=c.projects
     var goals=(r.goal_alignment||[]).map(controlAlignmentHtml).join('')||'<li class="meta">无目标</li>';
     var tasks=(r.active_tasks||[]).map(function(t){return '<li class="meta">'+esc(t.id||'—')+' · '+esc(t.title||'')+'</li>';}).join('')||'<li class="meta">无在跑任务</li>';
     var exc=(r.exceptions||[]).map(function(e){return '<li class="meta"><span class="chip r">'+esc(e.severity||'—')+'</span>'+esc(e.id||'—')+' · '+esc(e.title||'')+'</li>';}).join('')||'<li class="meta">无异常</li>';
-    var ev=r.evidence||{},nb=r.na_budget||{},en=r.envelope||{};
+    var ev=r.evidence||{},nb=r.na_budget||{},en=r.envelope||{},est=r.evidence_strength||{};
     return '<article class="card"><h3>'+esc(r.title||r.code||'—')+' <span class="chip">'+esc(r.code||r.dir||'—')+'</span><span class="chip '+(r.deviation?'r':'v')+'">偏离 '+esc(r.deviation||0)+'</span></h3>'+
       '<div class="meta">证据 '+esc(ev.source||'—')+' · pass '+esc(ev.passed||0)+' / fail '+esc(ev.failed||0)+' / na '+esc(nb.used||0)+'（上限 '+esc(nb.limit||0)+'） · 信封 '+esc(r.envelope_status||'—')+(en.enforced_by_gateway?'（网关已执行）':'（网关未执行）')+'</div>'+
+      '<div class="meta">证据强度（shadow）'+esc(est.source||'—')+' · '+esc(est.total||0)+' 点 · pass '+esc(est.pass||0)+' / fail '+esc(est.fail||0)+' / na '+esc(est.na||0)+(est.available?'':'（诊断不可用）')+'</div>'+
       '<div class="section"><h3>目标镜 / 目标对齐</h3><ul>'+goals+'</ul></div>'+
       '<div class="section"><h3>执行镜</h3><ul>'+tasks+'</ul></div>'+
       '<div class="section"><h3>证据镜与偏离分项</h3><div class="meta">'+controlParts(r.components)+'</div></div>'+
@@ -360,6 +361,9 @@ function renderControl(){var c=DATA.control||{},cs=c.summary||{},rows=c.projects
   var evF=rows.reduce(function(a,r){return a+((r.evidence||{}).failed||0);},0);
   var evN=rows.reduce(function(a,r){return a+((r.na_budget||{}).used||0);},0);
   var evL=rows.reduce(function(a,r){return a+((r.na_budget||{}).limit||0);},0);
+  var esP=rows.reduce(function(a,r){return a+((r.evidence_strength||{}).pass||0);},0);
+  var esF=rows.reduce(function(a,r){return a+((r.evidence_strength||{}).fail||0);},0);
+  var esT=rows.reduce(function(a,r){return a+((r.evidence_strength||{}).total||0);},0);
   var kpis=ctlKpi('目标偏离度',cs.deviation||0,cs.deviation?'d':'v',cs.deviation?'需关注':'正常')+
     ctlKpi('目标对齐',(cs.goals_aligned||0)+' / '+(cs.goals_total||0),cs.goals_attention?'d':'v',cs.goals_attention?'有需关注':'全对齐')+
     ctlKpi('na 预算',(evN)+' / '+(evL),evN>evL?'r':'v',evN>evL?'超预算':'预算内')+
@@ -367,7 +371,7 @@ function renderControl(){var c=DATA.control||{},cs=c.summary||{},rows=c.projects
   var mirrors='<div class="card"><h3>四镜状态 · 只读投影</h3><div class="ctl-mirrors">'+
     '<div><span class="chip '+(cs.goals_attention?'d':'v')+'">目标镜</span><div class="meta">'+esc(cs.goals_aligned||0)+' 对齐 · '+esc(cs.goals_attention||0)+' 需关注</div>'+ctlBar(cs.goals_aligned||0,cs.goals_total||0)+'</div>'+
     '<div><span class="chip">执行镜</span><div class="meta">'+esc(execN)+' 在跑任务</div></div>'+
-    '<div><span class="chip '+(evF||evN>evL?'d':'v')+'">证据镜</span><div class="meta">'+esc(evP)+' pass · '+esc(evF)+' fail · '+esc(evN)+' na</div></div>'+
+    '<div><span class="chip '+((evF||esF||evN>evL)?'d':'v')+'">证据镜</span><div class="meta">'+esc(evP)+' pass · '+esc(evF)+' fail · '+esc(evN)+' na<br>证据强度（shadow）'+esc(esP)+' / '+esc(esT)+' pass'+(esF?' · '+esc(esF)+' fail':'')+'</div></div>'+
     '<div><span class="chip '+(excN?'r':'v')+'">异常镜</span><div class="meta">'+esc(excN)+' 红项</div></div></div>'+
     '<div class="meta">信封未声明且网关未执行；结果验证包人工结论未记录，不伪造签署。</div></div>';
   document.getElementById('view-control').innerHTML='<h2>控制塔：目标对齐 · 执行 · 证据 · 结果验证 · 异常</h2>'+

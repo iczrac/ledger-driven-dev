@@ -329,6 +329,36 @@ def _verify_snapshot(system_root: Path, child: str) -> dict:
         return fallback
 
 
+def _evidence_strength_snapshot(system_root: Path, child: str) -> dict:
+    """证据强度只读投影：调用 ledger 权威探针，失败降级 unavailable，不造数。
+
+    与 verify_ledger 证据镜并列但语义不同：这里是「证据是否撑得起能力等级」的
+    shadow 诊断（S1/S2/S3），不进 deviation 红灯——诊断可见，但不冒充判决书。
+    """
+    root = Path(system_root) / child
+    script = Path(__file__).resolve().parent / "evidence_strength.py"
+    fallback = {"source": "unavailable", "total": 0, "pass": 0, "fail": 0,
+                "na": 0, "available": False}
+    if not script.is_file():
+        return fallback
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--root", str(root), "--json"],
+            capture_output=True, text=True, timeout=60,
+        )
+        rows = json.loads(proc.stdout)
+        return {
+            "source": "evidence_strength",
+            "total": len(rows),
+            "pass": sum(1 for r in rows if r.get("verdict") == "pass"),
+            "fail": sum(1 for r in rows if r.get("verdict") == "fail"),
+            "na": sum(1 for r in rows if r.get("verdict") == "na"),
+            "available": True,
+        }
+    except (ValueError, TypeError, subprocess.SubprocessError, OSError):
+        return fallback
+
+
 def control_projection(system_root: Path, ledgers: dict[str, dict], projects: list[dict]) -> dict:
     """控制塔投影：只读账本与既有校验脚本输出，零时间戳、零机器当前时间。"""
     by_dir = {p.get("dir"): p for p in projects}
@@ -376,6 +406,7 @@ def control_projection(system_root: Path, ledgers: dict[str, dict], projects: li
                               "title": w.get("title", "")} for w in active],
             "exceptions": exceptions,
             "evidence": evidence,
+            "evidence_strength": _evidence_strength_snapshot(system_root, name),
             "na_budget": na_budget,
             "derived_status": derived_status,
             "envelope": envelope,
@@ -488,7 +519,9 @@ def build_data(system_root: Path, method_root: Path = METHOD_ROOT) -> dict:
             "skeleton_digest": skeleton_digest(template_text(method_root)),
             "as_of": max([p.get("last_updated", "") for p in projects] or ["—"]),
             "source": ("各项目 governance/DECISION_LEDGER.json → capability_model / history / goals；"
-                       "governance/verify_ledger.py → 证据计数；spec_check.json → compat"),
+                       "governance/verify_ledger.py → 证据计数；"
+                       "ledger evidence_strength.py → 证据强度诊断（shadow，不阻断）；"
+                       "spec_check.json → compat"),
         },
         "projects": projects,
         "compat": compat_projection(root, ledgers),

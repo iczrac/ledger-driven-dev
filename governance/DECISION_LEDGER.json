@@ -41482,6 +41482,21 @@
         "risk": "medium",
         "assets_digest": "9b9def7d4535a519",
         "board_skeleton": "ab4d4c6974778d29"
+      },
+      {
+        "seq": 59,
+        "at": "2026-12-02T16:57:18Z",
+        "action": "apply",
+        "from": "2.30.0",
+        "to": "2.30.0",
+        "approved_by": "iczrac",
+        "migrations": [
+          "M5-method-assets"
+        ],
+        "backup": "20261202T165717Z-6c96cbf6",
+        "risk": "low",
+        "assets_digest": "8c712d347eb9dd3e",
+        "board_skeleton": "ab4d4c6974778d29"
       }
     ],
     "tools": {
@@ -41502,8 +41517,8 @@
     },
     "method_assets": {
       "algorithm": "sha256-files-v1",
-      "digest": "9b9def7d4535a5198563f3d6a33940f876f7456a5c4bbeff897ab590f1e1f0cb",
-      "installable_digest": "670346f7fd6a6f770081759dcb949720c65097b9d24686e21f90a03ad08ca59b",
+      "digest": "8c712d347eb9dd3eeecdb545aeacf74f4d0cba444cadc93aaeb1964ea6325460",
+      "installable_digest": "a12762de43c885fa0fe2dd4339b25e21f4cf079b68c7e122c528fcbcd4909c2b",
       "installable_groups": [
         "experts",
         "skills",
