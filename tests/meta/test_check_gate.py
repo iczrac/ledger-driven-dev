@@ -2,14 +2,15 @@
 
 为什么
 ----
-全量门禁 `bash scripts/check.sh` 改造前实测约 4250s（≈71 分钟），其中「测试」
-阶段约 4200s（占 95%+）——当时把套件按「双口径」跑了两遍（`unittest discover`
-一遍 + `run_tests.py` 一遍）。现只跑一次 `run_tests.py`（报告是证据源），
+全量门禁 `bash scripts/check.sh` 2026-12-02 实测约 35s。测试阶段不再执行用例：
+复用 `rebuild_all` S3 产出的 `governance/test_report.json`（label=project），
+实时重算 tests/ 的 path→sha256 与聚合摘要（报告陈旧即红），
 `TestLoader().discover` 只建 suite 做枚举核对（文件集合相等 + 用例数相等）。
-实施中途每改一点就跑一次全量不现实，因此加一档「快检」（`--fast`），
-把中途验证压到 100s 级。降本后的全量耗时待主理人复测，旧数字只是改造前口径。
+历史：曾把套件按「双口径」跑两遍（`unittest discover` + `run_tests.py`），
+后改为单跑一遍，最后改为复用 S3 报告；每轮降本后都重新实测回填成本常量。
+「快检」（`--fast`）现与全量同价，保留的是语义边界（非提交依据），不是速度差。
 
-（这两个数字是 QA 实测值，随仓库规模变化；成本估算以实测为准。）
+（这个数字是 QA 实测值，随仓库规模变化；成本估算以实测为准。）
 
 纪律
 ----
@@ -199,10 +200,11 @@ class FastModeTest(unittest.TestCase):
         self.assertNotIn("stage_sync", fast_broken)
 
     def test_fast_skips_exactly_the_expensive_stage(self):
-        """「比全量快」的结构性证明：被跳过的正是跑全量用例的那一关。
+        """快检与全量同价后，本断言守的是结构边界而非速度：跳过有且只有 stage_tests。
 
-        执行口径改为单次后，识别特征从「双口径执行」扩展为「执行 + 枚举」：
-        `run_tests.py` 只 call 一次，`TestLoader().discover` 只建 suite 不跑。
+        历史上它是全量用例那一关；现在它只读 S3 报告 + 实时摘要复算 + 枚举核对，
+        识别特征仍是 `TestLoader().discover` 只建 suite 不跑。阶段表若把别的阶段
+        也标成 fast=0，或把 stage_tests 标成 fast=1，都会在这里判红。
         """
         text = _read()
         rows = _parse_table(text)
@@ -596,23 +598,31 @@ class RebuildAllStageTest(unittest.TestCase):
 
 
 class StageTestsBodyTest(unittest.TestCase):
-    """stage_tests 的降本语义：一次执行 + 枚举核对，且不得自称「双口径都绿」。"""
+    """stage_tests 的降本语义：复用 S3 报告 + 实时摘要复算 + 枚举核对。"""
 
     def setUp(self):
         self.text = _read()
         self.body = _function_def(self.text, "stage_tests")
 
-    def test_exactly_one_execution_and_enumeration_only(self):
-        self.assertEqual(self.body.count("scripts/run_tests.py"), 1,
-                         "run_tests.py 必须且只能执行一次（它是报告/证据源）")
+    def test_reuses_s3_report_and_recomputes_binding(self):
+        self.assertIn("governance/test_report.json", self.body,
+                      "必须复用 rebuild_all S3 的权威报告")
+        self.assertIn("label') == 'project'", self.body,
+                      "必须确认报告来自 S3，不是别的执行口径")
+        self.assertNotIn("scripts/run_tests.py", self.body,
+                         "测试阶段不得再执行 run_tests.py（那是 S3 的职责）")
+        self.assertIn("compute_binding_map", self.body,
+                      "必须实时复算测试文件绑定，否则陈旧报告会假绿")
+        self.assertIn("aggregate_digest", self.body,
+                      "必须复算聚合摘要并与报告比对")
+        self.assertIn("assert r['overall'] == 'pass'", self.body,
+                      "复用报告仍必须判 pass")
         self.assertIn("TestLoader().discover", self.body,
-                      "第二口径必须降级为只建 suite 的枚举")
+                      "第二口径仍要做枚举核对")
         self.assertNotIn("-m unittest discover", self.body,
                          "不得再跑第二遍完整用例")
         self.assertNotIn("runner.run", self.body,
                          "枚举阶段不得执行测试")
-        self.assertIn("assert r['overall'] == 'pass'", self.body,
-                      "唯一一次执行仍必须判 pass")
 
     def test_enumeration_guards_set_and_count_not_subset(self):
         self.assertIn("assert enumerated == inputs", self.body,
@@ -624,12 +634,12 @@ class StageTestsBodyTest(unittest.TestCase):
         for weak in ("issubset", "only_discover <= inputs", "only_report <= inputs"):
             self.assertNotIn(weak, self.body, f"保护强度被放宽为：{weak}")
 
-    def test_display_name_says_enumeration_not_dual_green(self):
+    def test_display_name_says_reuse_not_dual_green(self):
         note_line = next(line for line in self.body.splitlines()
                          if line.strip().startswith("note '"))
-        for token in ("单次执行", "枚举核对", "文件集相等", "用例数相等"):
+        for token in ("复用", "实时摘要复算", "枚举核对"):
             self.assertIn(token, note_line, f"阶段显示名没说清现在守的是：{token}")
-        for stale in ("双口径", "都绿", "两个装载器"):
+        for stale in ("双口径", "都绿", "两个装载器", "单次执行"):
             self.assertNotIn(stale, note_line, f"阶段显示名仍在宣称旧语义：{stale}")
 
     def test_shadow_stage_never_changes_exit_code(self):

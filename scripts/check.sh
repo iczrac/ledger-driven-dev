@@ -26,23 +26,28 @@ if [ "$MODE" = "--fast" ]; then MODE=all; fi
 # 门禁耗时（QA 实测值，机器空载）。**唯一来源**：--help 与快检横幅都从这里取，
 # 免得两处各写一个数字、某天只改一处（过期的成本数字会让下一个人的估算建立在
 # 错误前提上——这比数字本身不准更糟）。
-# 实测口径（改造前）：全量约 4250s（≈71 分钟），其中「测试」阶段约 4200s（占 95%+）——
-# 当时把本仓用例套件按「双口径」跑了两遍（unittest discover + run_tests.py）。
-# 现已改为**只跑一次**（run_tests.py 产报告），另一口径只建 suite 做枚举核对；
-# 降本后的全量耗时待主理人复测，下面的数字保留改造前口径，不得当成新承诺。
+# 实测口径（2026-12-02，连续复测：全量 35s/36s，快检 35s）：
+#   历经「双口径两遍 → 单跑一遍」两轮降本后，现在复用 rebuild_all S3 的
+#   governance/test_report.json（label=project），
+#     测试阶段不再执行用例，只做三件事：实时复算 tests/ 的 path→sha256 与聚合摘要
+#     （陈旧即红）、discover 文件集/用例数枚举核对、报告断言（schema/overall/声明数）。
+#   前置：须先跑 rebuild_all 产证；测试文件变更后不重算，本阶段判红而非假绿。
+#   快检与全量现已同价（跳过的那一段几乎零成本）；「快检非提交依据」是语义纪律，
+#   不是速度差——提交前仍必须跑全量。
 # 数字随仓库规模变化，成本估算**以实测为准**，别把这里当承诺。
-FULL_GATE_COST="约 4250s（≈71 分钟）"
-FAST_GATE_COST="约 100s"
+FULL_GATE_COST="约 35s（<1 分钟）"
+FAST_GATE_COST="约 35s（<1 分钟）"
 
 # ---------------------------------------------------------------- 阶段表
 # 顶层阶段表（唯一事实源）：每行 "显示名|阶段函数|快检是否包含(1/0)|汇总短名"
 #
 # 纪律：新增 / 删除 / 重排阶段只改这一张表。--fast 由本表过滤得出，
 # 绝不另写第二份阶段清单——两份清单必然漂移，而这正是门禁要防的病。
-# 「快检是否包含」目前只有 stage_tests 是 0：它是全量用例那一关（改造前实测占
-# 全量门禁 95% 以上——全量约 4250s，这一步约 4200s，当时把套件按「双口径」跑了两遍；
-# 现在只跑 run_tests.py 一次，另一口径只做枚举+计数）。其余阶段（模板/示例同步、
-# 看板 EMBED、文档内链等契约检查）全在快检内——它们不是「可以省的部分」。
+# 「快检是否包含」目前只有 stage_tests 是 0：历史原因是它独占全量时间。现在它
+# 只读 rebuild_all S3 报告并实时核对摘要，已不再是时间大头；仍留在全量专属，
+# 是为保持「快检=中途反馈、全量=提交依据」的语义边界。
+# 其余阶段（模板/示例同步、看板 EMBED、文档内链等契约检查）全在快检内——它们不是
+# 「可以省的部分」。
 STAGE_TABLE=(
   "测试|stage_tests|0|测试"
   "测试架构|stage_test_modules|1|测试架构"
@@ -106,22 +111,24 @@ pass(){ printf '[PASS] %s\n' "$1"; }
 fail(){ printf '[FAIL] %s — %s\n' "$1" "$2"; FAILURES=$((FAILURES+1)); }
 
 stage_tests(){
-  note '单元测试（run_tests.py 单次执行 + discover 枚举核对：文件集相等 + 用例数相等）'
-  local tmp report
-  tmp="$(mktemp -d)"
-  report="$tmp/repo-tests.json"
-  # 唯一一次**执行**：run_tests.py 产出报告（证据源）。
-  python3 scripts/run_tests.py --dir tests --top . --out "$report" --label repo >/dev/null \
-    || { rm -rf "$tmp"; return 1; }
-  # 第二口径降级为**枚举**：TestLoader().discover 只建 suite，不跑任何用例。
-  # 本阶段守的是「两套发现口径仍指向同一批文件、同一个用例数」，
-  # 不是「两个装载器都绿」——用例是否通过，由上面那一次执行说了算。
+  note '单元测试（复用 rebuild_all S3 报告 + 实时摘要复算 + discover 枚举核对）'
+  local report rc
+  report="governance/test_report.json"
+  # 报告是 rebuild_all S3 的权威产物（label=project），本阶段不再重跑这 1416 条用例。
+  # 但**绝不信任陈旧报告**：下面用 rebuild_all 同源摘要函数实时重算 tests/ 目录，
+  # 逐项比对 path→sha256 与聚合摘要——任一测试文件增/删/改都判红。
+  # discover 枚举核对保留，继续守两套发现口径的文件集与用例数相等。
+  if [ ! -f "$report" ]; then
+    echo "  缺少权威报告 $report：请先跑 python3 scripts/rebuild_all.py --target . --approved-by <批准人>"
+    return 1
+  fi
   python3 - "$report" <<'PY'
 import json, sys, unittest
 from pathlib import Path
 
 r = json.load(open(sys.argv[1]))
 assert r['schema'] == 'ledger-test-report/1', '报告 schema 错误'
+assert r.get('label') == 'project', '报告不是 rebuild_all S3 产出的权威报告（label != project）'
 assert r['overall'] == 'pass', '仓库自身测试未全过'
 assert r['summary']['total'] >= 170, '用例数异常'
 m = json.load(open('tests/MODULES.json'))
@@ -130,6 +137,24 @@ inputs_list = r['evidence_binding']['inputs']
 inputs = {i['path'] for i in inputs_list}
 assert len(inputs) == len(inputs_list), '报告输入文件有重复路径'
 assert len(inputs) == declared, '测试架构清单与发现口径不一致'
+
+# 实时复算绑定：与 rebuild_all S3 共用同一份摘要实现（唯一算法来源）。
+# 主判据用 (path→sha256) 映射相等，比只比聚合摘要更强：同时覆盖内容与文件集合。
+sys.path.insert(0, 'scripts')
+from rebuild_all import aggregate_digest, compute_binding_map
+live_rows = compute_binding_map(Path('.'))  # 已按 parts 元组排序，与报告同源
+live = {i['path']: i['sha256'] for i in live_rows}
+reported = {i['path']: i['sha256'] for i in inputs_list}
+if live != reported:
+    added = sorted(set(live) - set(reported))
+    removed = sorted(set(reported) - set(live))
+    changed = sorted(p for p in set(live) & set(reported) if live[p] != reported[p])
+    raise AssertionError(
+        f'测试文件与报告绑定不一致：新增={added[:5]} 删除={removed[:5]} 变更={changed[:5]}')
+assert r['evidence_binding']['algorithm'] == 'sha256-files-v1', '报告摘要算法漂移'
+live_digest = aggregate_digest(live_rows)
+assert live_digest == r['evidence_binding']['source_digest'], (
+    f'报告摘要陈旧：报告={r["evidence_binding"]["source_digest"]} 实时={live_digest}')
 
 
 def leaves(suite):
@@ -160,10 +185,10 @@ assert enumerated == inputs, (
 assert len(cases) == r['summary']['total'], (
     f'枚举用例数 {len(cases)} != 报告用例数 {r["summary"]["total"]}')
 print(f"  仓库测试 {r['summary']['passed']}/{r['summary']['total']} passed · "
-      f"单次执行 · 枚举核对 {len(enumerated)} 文件集合相等 / {len(cases)} 用例数相等")
+      f"复用 S3 报告 · 摘要实时复算 {live_digest} 一致 · "
+      f"枚举核对 {len(enumerated)} 文件集合相等 / {len(cases)} 用例数相等")
 PY
-  local rc=$?
-  rm -rf "$tmp"
+  rc=$?
   return $rc
 }
 stage_test_modules(){
@@ -727,8 +752,9 @@ elif [ "$MODE" = "--help" ]; then
   echo ""
   echo "耗时（实测值，随仓库规模变化，成本估算以实测为准）："
   echo "  快检 --fast   $FAST_GATE_COST"
-  echo "  全量          ${FULL_GATE_COST}（改造前实测口径：当时「测试」阶段约 4200s，把套件按双口径跑了两遍；"
-  echo "                现在只跑一次 + 枚举核对，降本后耗时待复测）"
+  echo "  全量          ${FULL_GATE_COST}（测试阶段复用 rebuild_all S3 报告，不重跑用例；"
+  echo "                实时复算摘要 + 枚举核对，报告陈旧会判红；先跑 rebuild_all 产证）"
+  echo "  快检与全量现已同价；「快检非提交依据」是语义纪律，提交前仍必须跑全量。"
 else
   if [ "$FAST" -eq 1 ]; then
     printf '\n== 快检模式（--fast）==\n'
