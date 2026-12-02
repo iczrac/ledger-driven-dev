@@ -745,7 +745,7 @@ elif [ "$MODE" = "--only-doc-lifecycle" ]; then
   run '文档生命周期（shadow）' stage_doc_lifecycle
 elif [ "$MODE" = "--help" ]; then
   echo "用法: bash scripts/check.sh [all|--strict|--fast|--only-idempotence|--only-doc-lifecycle|--help]"
-  echo "  --fast  中途快检：阶段表里跳过「测试」（全量用例那一关），其余阶段全跑，${FAST_GATE_COST}"
+  echo "  --fast  中途快检：阶段表里跳过「测试」（S3 报告核对那一关），其余阶段全跑，${FAST_GATE_COST}"
   echo "          【中途快检，非提交依據】提交前必须再跑一次全量 bash scripts/check.sh"
   echo "  --strict  把文档生命周期 shadow 告警升为阻断（须人工批准后使用）"
   echo "  「证据强度（shadow）」为只读诊断：只打印 [EVID-STRENGTH]，不改变退出码。"
@@ -755,6 +755,9 @@ elif [ "$MODE" = "--help" ]; then
   echo "  全量          ${FULL_GATE_COST}（测试阶段复用 rebuild_all S3 报告，不重跑用例；"
   echo "                实时复算摘要 + 枚举核对，报告陈旧会判红；先跑 rebuild_all 产证）"
   echo "  快检与全量现已同价；「快检非提交依据」是语义纪律，提交前仍必须跑全量。"
+  # --help 只输出帮助，不落到下面的汇总打印：那行「质量门禁全绿」只有真的
+  # 跑过阶段表才有意义，凭空打印会把帮助输出读成「门禁已通过」。
+  exit 0
 else
   if [ "$FAST" -eq 1 ]; then
     printf '\n== 快检模式（--fast）==\n'
