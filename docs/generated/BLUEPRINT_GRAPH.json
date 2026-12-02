@@ -2448,6 +2448,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/gen_test_records.py",
+      "to": "component:scripts/evidence_strength.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/goal_loop.py",
       "to": "component:scripts/goal_ledger.py",
       "kind": "depends"

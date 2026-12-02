@@ -274,15 +274,35 @@ def parse_test_module(path: Path, root: Path) -> dict:
 # ---------------------------------------------------------------- 归属
 
 
-def assign_owner(case_short: str, markers: dict[str, str]) -> str | None:
-    """把断言归给某个能力点：**最晚出现的标记优先**（更专门的主题词赢）。
+def assign_owner(case_short: str, markers: dict[str, str],
+                 impl_tags: dict[str, tuple[str, ...]] | None = None) -> str | None:
+    """把断言归给某个能力点：先按 impl 文件名的专属标签精确归属，再退领域标记。
 
-    方法名形如 ``test_<主语>_<修饰>_<性质>``：主语是上位领域（board），
-    修饰才是真正的主题（visual / workbench / assets）。所以按**出现位置最靠后**
-    的领域标记归属；同位置再比长度。找不到任何标记 ⇒ 无主断言。
+    两路口径各有适用结构，缺一会把「共享测试档 + 独立契约方法」误判成串号：
+
+    * **精确路**：能力点声明了 ``src/contracts/doc_<tag>.py`` 这类专属实现时，
+      方法名中的 ``doc_<tag>`` 与 impl 一一对应，直接归属。标签比领域标记更专门，
+      且能区分同 domain 的多个能力点（如 GOV.01 / GOV.02 / GOV.03）。
+    * **领域路**（原逻辑）：方法名形如 ``test_<主语>_<修饰>_<性质>``，按**出现位置
+      最靠后**的领域标记归属；同位置再比长度。用于没有专属 impl 标签的项目
+      （如最小样例的 alpha_impl.py）——这条路保留逐字相同证据判 fail 的红线。
+
+    两路都找不到 ⇒ 无主断言。精确路优先，只有它无命中时才退领域路。
     """
     low = case_short.lower()
-    best: tuple[int, int, str] | None = None
+    if impl_tags:
+        best: tuple[int, str] | None = None
+        for code, tags in impl_tags.items():
+            for tag in tags:
+                pos = low.rfind(tag)
+                if pos < 0:
+                    continue
+                cand = (len(tag), code)      # 标签越长越专门
+                if best is None or cand > best:
+                    best = cand
+        if best is not None:
+            return best[1]
+    best_mark: tuple[int, int, str] | None = None
     for code, marker in markers.items():
         if not marker:
             continue
@@ -290,9 +310,27 @@ def assign_owner(case_short: str, markers: dict[str, str]) -> str | None:
         if pos < 0:
             continue
         cand = (pos, len(marker), code)
-        if best is None or cand[:2] > best[:2]:
-            best = cand
-    return best[2] if best else None
+        if best_mark is None or cand[:2] > best_mark[:2]:
+            best_mark = cand
+    return best_mark[2] if best_mark else None
+
+
+_IMPL_TAG_RE = re.compile(r"doc_([a-z0-9_]+)\.py$", re.I)
+
+
+def impl_tags_of(caps: list[dict]) -> dict[str, tuple[str, ...]]:
+    """从能力点声明的 impl 提取专属契约标签（doc_<tag>.py → tag）。
+
+    只对形如 ``**/doc_<tag>.py`` 的专属实现生效；`scripts/alpha_impl.py`
+    之类没有该形态，返回空 ⇒ 退回领域路，不改变既有判据语义。
+    """
+    out: dict[str, tuple[str, ...]] = {}
+    for c in caps:
+        tags = tuple(sorted({m.group(1).lower() for imp in c.get("impl", [])
+                             if (m := _IMPL_TAG_RE.search(imp))}))
+        if tags:
+            out[c["code"]] = tags
+    return out
 
 
 # ---------------------------------------------------------------- 判定
@@ -302,12 +340,23 @@ def evaluate(root: Path, registry: dict) -> list[dict]:
     caps = load_caps(registry)
     markers = {c["code"]: str(c.get("domain") or "").strip().lower() for c in caps}
 
-    sys.path.insert(0, str(root / "templates"))
-    try:
-        from binding_advisory import SymbolIndex  # type: ignore
-        sym_idx = SymbolIndex(root, None)
-    except Exception:                                    # pragma: no cover
-        sym_idx = None
+    # binding_advisory 的权威实现随方法资产安装：ledger 在 templates/，下游项目
+    # （如 julia-dev-squad）没有 templates/，但治理侧有 governance/ 副本。
+    # 按候选路径查找（与 rebuild_all 的 TOOL_RUN_TESTS_CANDIDATES 同纪律），
+    # 任一处有可用实现即加载；全都没有才退 fallback。不能写死单一路径——
+    # 否则跨仓诊断可能因安装形态不同退化成 .py 形态兜底，把真实断言误判成无主。
+    sym_idx = None
+    for candidate in ("templates", "governance"):
+        cand_dir = root / candidate
+        if not (cand_dir / "binding_advisory.py").is_file():
+            continue
+        sys.path.insert(0, str(cand_dir))
+        try:
+            from binding_advisory import SymbolIndex  # type: ignore
+            sym_idx = SymbolIndex(root, None)
+            break
+        except Exception:                                # pragma: no cover
+            continue
     # 可核对载体 = 治理证据模型（SymbolIndex）能索引到��文件。
     # 这是治理侧自己的边界（AST 符号级解析只看 .py），不是另造一套规则：
     # 声明了但索引不到的载体，在证据链里只以「路径」形式存在——
@@ -356,9 +405,10 @@ def evaluate(root: Path, registry: dict) -> list[dict]:
         raw_cases[c["code"]] = sorted(set(got))
 
     owner_of: dict[str, str | None] = {}
+    tags = impl_tags_of(caps)
     for code, ids in raw_cases.items():
         for cid in ids:
-            owner_of[cid] = assign_owner(short_name(cid), markers)
+            owner_of[cid] = assign_owner(short_name(cid), markers, tags)
 
     tests_key = {c["code"]: frozenset(c["tests"]) for c in caps}
     competitors = {c["code"]: [o["code"] for o in caps

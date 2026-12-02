@@ -96,6 +96,11 @@ sys.path.insert(0, str(ROOT / "templates"))
 # 编码契约只有一份：registry_codec 是唯一 codec（见 governance/registry_codec.py 头注）。
 from registry_codec import cap_code as codec_cap_code  # noqa: E402
 from registry_codec import normalize_projects  # noqa: E402
+# 用例归属判据只实现一次（evidence_strength），本脚本复用而不另写第二套。
+# 共享测试档（多个能力声明同一测试文件）时按归属拆分 cases，避免每份记录
+# 都列全部用例 → 证据集合逐字相同 → 证据强度 S1/S3 全红。
+from evidence_strength import assign_owner, impl_tags_of  # noqa: E402
+from evidence_strength import short_name  # noqa: E402
 
 RECORD_SCHEMA = "ledger-test-record/1"
 REPORT_SCHEMA = "ledger-test-report/1"
@@ -269,15 +274,63 @@ def iter_registry_caps(registry: dict) -> list[dict]:
                     "test_record_dir": project.get("test_record_dir", "docs/test_records"),
                     "tests": [str(t) for t in (cap.get("tests") or [])],
                     "declared_records": [str(t) for t in (cap.get("test_records") or [])],
+                    # impl 供共享测试档归属用（doc_XX 专属标签）；与 code 同源于
+                    # 同一条 registry cap，避免另起一套显式 code 映射导致错位。
+                    "impl": [str(x) for x in (cap.get("impl") or [])],
                 })
     return caps
 
 
 # --------------------------------------------------------------- 记录渲染
 
+def shared_file_case_owners(registry: dict, cases_by_file: dict[str, list[str]],
+                            gen_caps: list[dict] | None = None,
+                            ) -> dict[str, dict[str, list[str]]]:
+    """共享测试档的用例归属表：{测试文件: {cap_code: [该 cap 的用例]}}。
+
+    只对「被 2 个及以上能力声明」的测试文件生效；独占文件返回空表，调用方
+    维持原来的「文件里全部 pass 用例」语义（ledger 22 个能力都是独占，零影响）。
+
+    能力身份一律用 gen 的 ``iter_registry_caps`` 口径（``codec_cap_code``），
+    不借 evidence_strength 的 cap 推导——两条 codec 在「显式 code」的能力上
+    可能不同，混用会把独占文件误判成共享（已踩：UPGRADE/ANALYTICS/D3）。
+    impl 专属标签仍从 registry 原始 cap 取，归属算法复用 assign_owner。
+    """
+    caps = gen_caps if gen_caps is not None else iter_registry_caps(registry)
+    declared: dict[str, set[str]] = {}
+    for c in caps:
+        for path in c["tests"]:
+            declared.setdefault(path, set()).add(c["code"])
+    if not any(len(codes) >= 2 for codes in declared.values()):
+        return {}                      # 无共享测试档：零开销、零语义变化
+    # 只拆「整个项目都以共享测试档声明」的结构（如 julia：31 能力共享 1 档）。
+    # 部分共享（ledger：22 能力中仅 3 档被 2 个能力共享，其余独占）保持原口径：
+    # 其证据集合已由独占档保证独特，拆分反而改变已验证的记录内容。
+    shared_codes = {code for codes in declared.values() if len(codes) >= 2
+                    for code in codes}
+    if shared_codes != {c["code"] for c in caps}:
+        return {}
+    # impl 与 code 同源于 iter_registry_caps 的每条 cap，按同一条记录取；
+    # 不另建「显式 code → impl」映射（很多项目 cap 无显式 code，靠 codec 生成）。
+    tags = impl_tags_of(caps)
+    markers = {c["code"]: str(c.get("domain") or "").strip().lower() for c in caps}
+    out: dict[str, dict[str, list[str]]] = {}
+    for path, codes in declared.items():
+        if len(codes) < 2:
+            continue
+        buckets: dict[str, list[str]] = {code: [] for code in codes}
+        for cid in cases_by_file.get(path, []):
+            owner = assign_owner(short_name(cid), markers, tags)
+            if owner in buckets:
+                buckets[owner].append(cid)
+        out[path] = {code: ids for code, ids in buckets.items() if ids}
+    return out
+
+
 def render_record(cap: dict, cases_by_file: dict[str, list[str]],
                   counts_by_file: dict[str, dict[str, int]],
-                  report_meta: dict, report_rel: str) -> str:
+                  report_meta: dict, report_rel: str,
+                  cases_override: list[str] | None = None) -> str:
     """把一个能力点的真实通过用例渲染成机器可解析的测试记录。
 
     字段口径（护栏按此解析）：
@@ -290,9 +343,10 @@ def render_record(cap: dict, cases_by_file: dict[str, list[str]],
       结果             真实通过用例数 + "passed"
     """
     covered = list(cap["tests"])
-    cases: list[str] = []
-    for path in covered:
-        cases.extend(cases_by_file.get(path, []))
+    cases: list[str] = list(cases_override) if cases_override is not None else []
+    if cases_override is None:
+        for path in covered:
+            cases.extend(cases_by_file.get(path, []))
     uncovered = [p for p in covered if not cases_by_file.get(p)]
 
     lines: list[str] = []
@@ -482,10 +536,11 @@ def build_plan(root: Path, registry_path: Path, report_path: Path) -> dict:
     }
     cases_by_file = passed_cases_by_file(report)
     counts_by_file = case_counts_by_file(report)
+    caps = iter_registry_caps(registry)
+    shared = shared_file_case_owners(registry, cases_by_file, caps)
 
     plan: list[dict] = []
     skipped: list[dict] = []
-    caps = iter_registry_caps(registry)
     for cap in caps:
         proj_root = (root / cap["project_root"]).resolve()
         rel_path = Path(cap["test_record_dir"]) / f"{cap['code']}{RECORD_SUFFIX}"
@@ -520,12 +575,32 @@ def build_plan(root: Path, registry_path: Path, report_path: Path) -> dict:
             plan.append(entry)
             continue
         cases = []
+        shared_cases: list[str] = []
+        has_shared = False
         for path in cap["tests"]:
-            cases.extend(cases_by_file.get(path, []))
+            if path in shared:
+                has_shared = True
+                shared_cases.extend(shared[path].get(cap["code"], []))
+            else:
+                cases.extend(cases_by_file.get(path, []))
+        # 共享测试档且本能力分不到任何用例 → 不臆造证据：不出记录、明确跳过。
+        # 这是 fail-closed：宁可点名缺口，也不把别人的用例塞进本能力凑数。
+        if has_shared and not shared_cases:
+            entry["has_record"] = False
+            entry["cases"] = []
+            entry["skip_reasons"] = ["共享测试档中无归属到本能力的通过用例"]
+            skipped.append({"code": cap["code"], "name": cap["name"],
+                            "reason": entry["skip_reasons"][0],
+                            "details": entry["skip_reasons"],
+                            "keeps_old_record": bool(cap["declared_records"])})
+            plan.append(entry)
+            continue
+        cases = cases + shared_cases
         entry["has_record"] = True
         entry["cases"] = cases
         entry["content"] = render_record(cap, cases_by_file, counts_by_file,
-                                         report_meta, report_rel)
+                                         report_meta, report_rel,
+                                         cases_override=cases if has_shared else None)
         plan.append(entry)
     return {"plan": plan, "skipped": skipped,
             "report_meta": report_meta, "report_rel": report_rel,
