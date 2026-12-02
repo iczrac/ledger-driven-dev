@@ -1356,13 +1356,33 @@ def build_lesson_candidates(ledger: dict, events: list[dict],
                     "event_window": list(seqs),
                 })
 
-    # 规则 3：决策被取代——原判断为何失效值得沉淀
+    # 规则 3：决策被取代——原判断为何失效值得沉淀。
+    # source_events 从历史 state_digest 反查：取取代者首次进入任一能力点
+    # dec 引用的事件 seq。指纹本就含 dec，故该事件必然真实存在；查不到才
+    # 留空，由 L-6 按「无可判定字段」判 na——不编造事件、不改 L-6 判据。
+    # 注意 cid 只由 (kind, sig) 决定，补 source_events 不动稳定 id 与去重。
+    def _source_events_for_decision(decision_id: str) -> list[int]:
+        seen = False
+        for ev in events:
+            digest = ev.get("state_digest") or {}
+            present = any(
+                decision_id in (row.get("dec") or [])
+                for row in digest.values() if isinstance(row, dict)
+            )
+            if present and not seen:
+                seq = ev.get("seq")
+                if isinstance(seq, int) and not isinstance(seq, bool):
+                    return [seq]
+            seen = present
+        return []
+
     for e in ledger.get("entries", []):
         if e.get("supersedes"):
             add("superseded_decision", e.get("id", ""),
                 f"决策 {e.get('id')} 取代了 {e.get('supersedes')}；"
                 f"应沉淀原判断失效的原因，避免同类误判再次发生。",
-                [], {"decisions": [e.get("id"), e.get("supersedes")]},
+                _source_events_for_decision(e.get("id", "")),
+                {"decisions": [e.get("id"), e.get("supersedes")]},
                 affected_capabilities=[e.get("id", "")],
                 next_action=(
                     f"对比决策 {e.get('supersedes')} 与取代它的 {e.get('id')}："

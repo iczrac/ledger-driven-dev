@@ -33,8 +33,8 @@ class LessonInvariantTest(unittest.TestCase):
     def _rows(self, ctx, mutate=None):
         root, ledger, reg, board = ctx
         d = json.loads(ledger.read_text())
-        # demo 的 superseded_decision 候选没有 source_events（L-5 待修的结构性问题）；
-        # 这里用一个真实存在的 seq 补齐，使夹具只检验 L-6 本身。
+        # demo 是历史快照，其 superseded_decision 候选仍带旧的空 source_events。
+        # 这里补真实 seq 只为隔离 L-6 判定；生产端反查另由合成夹具测试覆盖。
         seq = d["history"]["events"][0]["seq"]
         for c in d["lessons"]["candidates"]:
             if not c.get("source_events"):
@@ -46,6 +46,49 @@ class LessonInvariantTest(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         payload = json.loads(out.stdout)
         return {c["id"]: c for c in payload["checks"]}, payload
+
+    def test_superseded_candidate_points_to_real_event(self):
+        """L-5 缺口已补：生产端从 state_digest 反查真实 seq，不靠夹具补。"""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("bcm", ROOT / "governance" / "build_capability_model.py")
+        bcm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bcm)
+
+        def state(decisions):
+            return {"C.ONE": {"dec": list(decisions)}}
+
+        events = [
+            {"seq": 1, "state_digest": state(["D-001"])},
+            {"seq": 2, "state_digest": state(["D-001"])},
+            {"seq": 3, "state_digest": state(["D-001", "D-002"])},
+            {"seq": 4, "state_digest": state(["D-001", "D-002"])},
+        ]
+        ledger = {"entries": [
+            {"id": "D-002", "supersedes": "D-001"},
+            {"id": "D-009", "supersedes": "D-008"},
+        ]}
+        cands = bcm.build_lesson_candidates(ledger, events, {"projects": []})
+        by_kind = [c for c in cands if c["kind"] == "superseded_decision"]
+        self.assertEqual(len(by_kind), 2)
+        found = [c for c in by_kind if "D-002" in c["reason"]][0]
+        missing = [c for c in by_kind if "D-009" in c["reason"]][0]
+        self.assertEqual(found["source_events"], [3], "应指向 D-002 首次入账事件")
+        self.assertEqual(missing["source_events"], [],
+                         "查无真实事件时留空，由 L-6 判 na，不编造")
+
+    def test_l5_fix_keeps_stable_candidate_id(self):
+        """补 source_events 不改 cid：稳定 id 只由 (kind, sig) 决定。"""
+        import hashlib
+        cid = "LC-" + hashlib.sha1(
+            ("superseded_decision" + ":" + "D-002").encode("utf-8")).hexdigest()[:6].upper()
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("bcm2", ROOT / "governance" / "build_capability_model.py")
+        bcm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bcm)
+        events = [{"seq": 3, "state_digest": {"C.ONE": {"dec": ["D-002"]}}}]
+        cands = bcm.build_lesson_candidates(
+            {"entries": [{"id": "D-002", "supersedes": "D-001"}]}, events, {"projects": []})
+        self.assertEqual(cands[0]["id"], cid)
 
     def test_present_candidates_pass_both(self):
         with demo_copy() as ctx:

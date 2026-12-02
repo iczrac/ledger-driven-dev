@@ -31,7 +31,7 @@
     {
       "path": "templates/build_capability_model.py",
       "role": "value_domains",
-      "sha256": "203d081119a0193a1d897eff9f942d38823f29413e20e743a3c0a069f8e475d1"
+      "sha256": "64a37e2f7d4d718efc960838bb7fbf0e324dcfb9eb8e7ff748c3bb9c789f5a0e"
     },
     {
       "path": "templates/verify_ledger.py",
@@ -813,5 +813,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "bc97d9f8c8f6208f1278e85c5207fd1f923a107afd52e291a00ac9760ebf8080"
+  "ontology_digest": "402734083dee351958ef8993d8f0b9906da9dfb25bc8a795c33c4cee9187cf8b"
 }

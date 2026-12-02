@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.PANEL.03
 - cap_name: 节点工作台
 - source_report: governance/test_report.json
-- source_digest: fb01d27ed28d8419
-- source_sha256: a2beb1d00311aa6620827e018f4c8e7a37b2be8067fff503a0ef04e2dcb1b8f2
-- report_generated_at: 2026-12-02 18:06 HKT
-- generated_at: 2026-12-02T18:06:00+08:00
+- source_digest: 93770e47b6c3c97a
+- source_sha256: a80e082f4a405840d1b26d5f6a646cb900760226388e3a672647b30fba11e100
+- report_generated_at: 2026-12-02 22:07 HKT
+- generated_at: 2026-12-02T22:07:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_work_panel.py"]
 - 声明未覆盖: []
 - 结果: 16 passed
-- cases: ["_lld_test_work_panel_60914.CloseConditionTest.test_close_requires_resolution_when_condition_present", "_lld_test_work_panel_60914.CloseConditionTest.test_declared_capability_allows_open", "_lld_test_work_panel_60914.CloseConditionTest.test_file_exists_uses_project_root", "_lld_test_work_panel_60914.CloseConditionTest.test_manual_never_auto_satisfied", "_lld_test_work_panel_60914.CloseConditionTest.test_unknown_kind_is_rejected", "_lld_test_work_panel_60914.CloseConditionTest.test_verified_capability_blocks_open", "_lld_test_work_panel_60914.ImportReportTest.test_dry_run_and_human_approval", "_lld_test_work_panel_60914.ImportReportTest.test_empty_report_never_green", "_lld_test_work_panel_60914.ImportReportTest.test_three_adapters_autodetect", "_lld_test_work_panel_60914.WorkPanelTest.test_add_and_close_require_approval_and_are_deterministic", "_lld_test_work_panel_60914.WorkPanelTest.test_node_summary_scopes_work_items", "_lld_test_work_panel_60914.WorkPanelTest.test_sync_tests_binding_and_24_invariants", "_lld_test_work_panel_60914.WorkPanelTest.test_sync_tests_respects_opt_out_declaration", "_lld_test_work_panel_60914.WorkPanelTest.test_tampered_projection_fails_verifier", "_lld_test_work_panel_60914.WorkPanelTest.test_validation_rejects_bad_scope_and_refs", "_lld_test_work_panel_60914.WorkPanelTest.test_work_panel_check_on_demo_is_clean"]
+- cases: ["_lld_test_work_panel_14252.CloseConditionTest.test_close_requires_resolution_when_condition_present", "_lld_test_work_panel_14252.CloseConditionTest.test_declared_capability_allows_open", "_lld_test_work_panel_14252.CloseConditionTest.test_file_exists_uses_project_root", "_lld_test_work_panel_14252.CloseConditionTest.test_manual_never_auto_satisfied", "_lld_test_work_panel_14252.CloseConditionTest.test_unknown_kind_is_rejected", "_lld_test_work_panel_14252.CloseConditionTest.test_verified_capability_blocks_open", "_lld_test_work_panel_14252.ImportReportTest.test_dry_run_and_human_approval", "_lld_test_work_panel_14252.ImportReportTest.test_empty_report_never_green", "_lld_test_work_panel_14252.ImportReportTest.test_three_adapters_autodetect", "_lld_test_work_panel_14252.WorkPanelTest.test_add_and_close_require_approval_and_are_deterministic", "_lld_test_work_panel_14252.WorkPanelTest.test_node_summary_scopes_work_items", "_lld_test_work_panel_14252.WorkPanelTest.test_sync_tests_binding_and_24_invariants", "_lld_test_work_panel_14252.WorkPanelTest.test_sync_tests_respects_opt_out_declaration", "_lld_test_work_panel_14252.WorkPanelTest.test_tampered_projection_fails_verifier", "_lld_test_work_panel_14252.WorkPanelTest.test_validation_rejects_bad_scope_and_refs", "_lld_test_work_panel_14252.WorkPanelTest.test_work_panel_check_on_demo_is_clean"]
 
 ## 覆盖明细
 

@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.UPGRADE.02
 - cap_name: 升级与迁移引擎
 - source_report: governance/test_report.json
-- source_digest: fb01d27ed28d8419
-- source_sha256: a2beb1d00311aa6620827e018f4c8e7a37b2be8067fff503a0ef04e2dcb1b8f2
-- report_generated_at: 2026-12-02 18:06 HKT
-- generated_at: 2026-12-02T18:06:00+08:00
+- source_digest: 93770e47b6c3c97a
+- source_sha256: a80e082f4a405840d1b26d5f6a646cb900760226388e3a672647b30fba11e100
+- report_generated_at: 2026-12-02 22:07 HKT
+- generated_at: 2026-12-02T22:07:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/meta/test_upgrade.py"]
 - 声明未覆盖: []
 - 结果: 20 passed
-- cases: ["_lld_test_upgrade_50937.ProjectionPolicyTest.test_codec_copies_agree", "_lld_test_upgrade_50937.ProjectionPolicyTest.test_opted_out_report_does_not_trigger_m8", "_lld_test_upgrade_50937.ProjectionPolicyTest.test_policy_change_preserves_fingerprint_and_history", "_lld_test_upgrade_50937.UpgradeTest.test_apply_is_approved_backed_up_and_verifiable", "_lld_test_upgrade_50937.UpgradeTest.test_apply_is_idempotent", "_lld_test_upgrade_50937.UpgradeTest.test_apply_requires_human_approval", "_lld_test_upgrade_50937.UpgradeTest.test_cli_apply_without_approval_is_rejected", "_lld_test_upgrade_50937.UpgradeTest.test_cli_plan_json_is_deterministic_and_leak_free", "_lld_test_upgrade_50937.UpgradeTest.test_definitions_selfcheck", "_lld_test_upgrade_50937.UpgradeTest.test_plan_detects_tool_drift", "_lld_test_upgrade_50937.UpgradeTest.test_plan_is_read_only_deterministic_and_leak_free", "_lld_test_upgrade_50937.UpgradeTest.test_rollback_restores_state_and_writes_receipt", "_lld_test_upgrade_50937.UpgradeTest.test_two_digit_minor_is_semver_not_string", "_lld_test_upgrade_50937.UpgradeTest.test_unsupported_version_and_frozen_block", "_lld_test_upgrade_50937.UpgradeTest.test_verify_flags_stale_evidence", "_lld_test_upgrade_50937.UpgradeV130Test.test_m8_writes_activation_placeholder_without_report", "_lld_test_upgrade_50937.UpgradeV130Test.test_plan_converges_without_test_report", "_lld_test_upgrade_50937.UpgradeV130Test.test_plan_reports_ontology_rebind_need", "_lld_test_upgrade_50937.UpgradeV130Test.test_post_upgrade_report_is_generated_in_target", "_lld_test_upgrade_50937.UpgradeV130Test.test_post_upgrade_steps_are_conditional"]
+- cases: ["_lld_test_upgrade_40901.ProjectionPolicyTest.test_codec_copies_agree", "_lld_test_upgrade_40901.ProjectionPolicyTest.test_opted_out_report_does_not_trigger_m8", "_lld_test_upgrade_40901.ProjectionPolicyTest.test_policy_change_preserves_fingerprint_and_history", "_lld_test_upgrade_40901.UpgradeTest.test_apply_is_approved_backed_up_and_verifiable", "_lld_test_upgrade_40901.UpgradeTest.test_apply_is_idempotent", "_lld_test_upgrade_40901.UpgradeTest.test_apply_requires_human_approval", "_lld_test_upgrade_40901.UpgradeTest.test_cli_apply_without_approval_is_rejected", "_lld_test_upgrade_40901.UpgradeTest.test_cli_plan_json_is_deterministic_and_leak_free", "_lld_test_upgrade_40901.UpgradeTest.test_definitions_selfcheck", "_lld_test_upgrade_40901.UpgradeTest.test_plan_detects_tool_drift", "_lld_test_upgrade_40901.UpgradeTest.test_plan_is_read_only_deterministic_and_leak_free", "_lld_test_upgrade_40901.UpgradeTest.test_rollback_restores_state_and_writes_receipt", "_lld_test_upgrade_40901.UpgradeTest.test_two_digit_minor_is_semver_not_string", "_lld_test_upgrade_40901.UpgradeTest.test_unsupported_version_and_frozen_block", "_lld_test_upgrade_40901.UpgradeTest.test_verify_flags_stale_evidence", "_lld_test_upgrade_40901.UpgradeV130Test.test_m8_writes_activation_placeholder_without_report", "_lld_test_upgrade_40901.UpgradeV130Test.test_plan_converges_without_test_report", "_lld_test_upgrade_40901.UpgradeV130Test.test_plan_reports_ontology_rebind_need", "_lld_test_upgrade_40901.UpgradeV130Test.test_post_upgrade_report_is_generated_in_target", "_lld_test_upgrade_40901.UpgradeV130Test.test_post_upgrade_steps_are_conditional"]
 
 ## 覆盖明细
 

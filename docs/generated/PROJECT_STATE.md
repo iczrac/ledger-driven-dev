@@ -92,6 +92,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 69 | change | completion_delta=1, evidence_changes=1, level_transitions=1 |
-| 70 | change | completion_delta=1, evidence_changes=1, level_transitions=1 |
 | 71 | change | 无结构化变更 |
+| 72 | change | 无结构化变更 |
+| 73 | change | 无结构化变更 |
