@@ -41466,13 +41466,29 @@
         "risk": "medium",
         "assets_digest": "b160923189fd6724",
         "board_skeleton": "ab4d4c6974778d29"
+      },
+      {
+        "seq": 58,
+        "at": "2026-12-02T14:38:23Z",
+        "action": "apply",
+        "from": "2.30.0",
+        "to": "2.30.0",
+        "approved_by": "iczrac",
+        "migrations": [
+          "M3-tool-sync",
+          "M5-method-assets"
+        ],
+        "backup": "20261202T143823Z-06592c46",
+        "risk": "medium",
+        "assets_digest": "9b9def7d4535a519",
+        "board_skeleton": "ab4d4c6974778d29"
       }
     ],
     "tools": {
       "governance/build_capability_model.py": "64a37e2f7d4d718efc960838bb7fbf0e324dcfb9eb8e7ff748c3bb9c789f5a0e",
       "governance/binding_advisory.py": "e5368433f594854857fff87002430ee692401ec4b7125168b7699cb00f1dde0b",
       "governance/derived_issues.py": "4ff4097765996071e256302f91439a9464a5203840d2df64fb5d93df6ea13a21",
-      "governance/verify_ledger.py": "e9de65f67abc0aab5f4326e3a6fd5b28ce8460fa827b27be614ceb69db46f859",
+      "governance/verify_ledger.py": "22af4bd3c64d65c19d3a9a37f3572a604b1f47b0fc76b23255f2ceb3eee4e068",
       "governance/registry_codec.py": "958ecad87b8a4743b1b8e5f4ca439c9a22c2fb818d586c6ef0e79739f293ab7a",
       "governance/run_tests.py": "80b687eab9f62cea607406efc7cb526809a30e1a2467ce88100638613a3669e7",
       "governance/board_path.py": "90c94e9463f7b1e87d6309fa67a73c82f2ec7aa5f409b65e6b24a668d7069c7a",
@@ -41486,8 +41502,8 @@
     },
     "method_assets": {
       "algorithm": "sha256-files-v1",
-      "digest": "b160923189fd6724f3d918c1a3a64ccd6334469b58c20fc1e33568456adb7cbf",
-      "installable_digest": "d158497b93cb83333e7bae7c53da445127e6918ef674519fd1702d1bbd9ced17",
+      "digest": "9b9def7d4535a5198563f3d6a33940f876f7456a5c4bbeff897ab590f1e1f0cb",
+      "installable_digest": "670346f7fd6a6f770081759dcb949720c65097b9d24686e21f90a03ad08ca59b",
       "installable_groups": [
         "experts",
         "skills",
@@ -41505,7 +41521,7 @@
       },
       "source": "方法论仓库 tag（权威源，不复制；只读副本由 M7 安装）"
     },
-    "ontology_digest": "402734083dee351958ef8993d8f0b9906da9dfb25bc8a795c33c4cee9187cf8b",
+    "ontology_digest": "7ca7818d4e0922b08e72d6940e68b3c0e9e9cc5931650c47d825c059ed7bcfae",
     "board_skeleton": {
       "digest": "ab4d4c6974778d29511f8c403f3448877fc13e3efe280ca52437c8af67c64f03",
       "source": "templates/index.html.template",

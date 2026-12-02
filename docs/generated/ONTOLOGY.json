@@ -36,7 +36,7 @@
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "e9de65f67abc0aab5f4326e3a6fd5b28ce8460fa827b27be614ceb69db46f859"
+      "sha256": "22af4bd3c64d65c19d3a9a37f3572a604b1f47b0fc76b23255f2ceb3eee4e068"
     },
     {
       "path": "blueprint/graph.py",
@@ -813,5 +813,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "402734083dee351958ef8993d8f0b9906da9dfb25bc8a795c33c4cee9187cf8b"
+  "ontology_digest": "7ca7818d4e0922b08e72d6940e68b3c0e9e9cc5931650c47d825c059ed7bcfae"
 }

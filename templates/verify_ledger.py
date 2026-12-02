@@ -823,9 +823,10 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
 
     # 33/34. L-6 机械判准：同源唯一性 + 可执行性。
     # 三态对齐 C6：没有候选 / 没有任何可判定的同源字段 = 未启用（na）；
-    # 同源重复 = fail。缺 source_events 的候选是 L-5 的生产端缺口（规则 3
-    # 的 superseded_decision 恒无事件），不由 L-6 代判 fail——每条不变量只管
-    # 自己那件事，否则会把上游未修的问题误记成下游的红灯。
+    # 同源重复 = fail。缺 source_events 的候选不参与同源判定——L-5 生产端
+    # 已从历史 state_digest 反查取代决策的事件 seq；查不到真实事件时仍留空，
+    # 由本判据记 na，不编造、不代判 fail——每条不变量只管自己那件事，
+    # 否则会把上游缺口误记成下游的红灯。
     if not candidates:
         add("lesson_candidates_distinct", True, "未提供候选，跳过", status="na")
         add("lesson_actionable", True, "未提供候选，跳过", status="na")
