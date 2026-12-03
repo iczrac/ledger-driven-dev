@@ -13,7 +13,7 @@
 :focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 h1{font-size:22px;font-weight:600;margin:0 0 4px}.sub{font-size:12px;color:var(--mut);margin-bottom:22px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);padding:10px;position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
-.navscroll{display:flex;gap:6px;align-items:center;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:2px}
+.navscroll{display:flex;gap:6px;align-items:center;flex:1 1 auto;min-width:0;flex-wrap:wrap;padding:2px}
 .tab{font-family:inherit;font-size:13px;line-height:1.4;padding:7px 13px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;color:var(--mut);white-space:nowrap;transition:border-color .15s,color .15s,background .15s,transform .15s}
 .tab:hover{border-color:var(--purple);color:var(--purple)}.tab:active{transform:translateY(1px)}.tab.on,.tab[aria-current="page"]{background:var(--purple);color:#fff;border-color:var(--purple)}
 .search-wrap{position:relative;flex:0 1 320px;min-width:200px;display:flex;align-items:center}
@@ -26,9 +26,12 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 .ctx-chip{display:inline-flex;gap:5px;align-items:center;padding:2px 7px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--purple)}
 .ctx-clear{border:0;background:transparent;color:var(--mut);cursor:pointer;padding:0 2px;font-size:13px;line-height:1}
 .ctx-clear:hover{color:var(--red)}.ctx-actions{margin-left:auto;display:flex;gap:6px}
-.navgroup{display:flex;gap:6px;align-items:center}
-.navgroup.more{display:none}
-.bar.expanded .navgroup.more{display:flex}
+.navgroup{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* 更多视图用同栏下拉网格，不再靠横向滚动藏命令；窄屏自动变两列。 */
+.navgroup.more{display:none;flex:1 1 100%;order:9;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;padding:10px 2px 2px;margin-top:4px;border-top:1px dashed var(--line)}
+.bar.expanded .navgroup.more{display:grid}
+.navgroup.more .tab{text-align:center;white-space:normal}
+.navmore-title{grid-column:1/-1;font-size:11px;color:var(--mut);letter-spacing:.04em;padding-left:2px}
 .navtoggle{font-family:inherit;font-size:12px;padding:7px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--soft);color:var(--mut);cursor:pointer;white-space:nowrap}
 .navtoggle:hover{border-color:var(--purple);color:var(--purple)}
 .bar.expanded .navtoggle{background:var(--purple);color:#fff;border-style:solid}
@@ -257,7 +260,9 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
   h1{font-size:20px}
   .bar{position:sticky;top:0;padding:8px;border-radius:10px}
   .navscroll{order:1;flex-basis:100%;padding-bottom:4px}
-  .search-wrap{order:2;flex-basis:100%;min-width:0}
+  .navtoggle{order:2}
+  .search-wrap{order:3;flex-basis:100%;min-width:0}
+  .navgroup.more{order:4;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .stat{padding:11px 12px}.stat .n{font-size:22px}
   .card,.mod,.witem{padding:13px 14px}
@@ -304,7 +309,10 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 <button class="tab" type="button" data-v="capability">能力地图</button>
 <button class="tab" type="button" data-v="pending">待裁决</button>
 </div>
-<div class="navgroup more" id="navmore">
+</div>
+<button class="navtoggle" id="navtoggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="navmore">更多视图 ▾</button>
+<div class="navgroup more" id="navmore" role="group" aria-label="更多视图" aria-hidden="true">
+<span class="navmore-title">更多视图 · 点选后自动收起</span>
 <button class="tab" type="button" data-v="all">全部条目</button>
 <button class="tab" type="button" data-v="timeline">时间线</button>
 <button class="tab" type="button" data-v="modules">模块地图</button>
@@ -315,8 +323,6 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 <button class="tab" type="button" data-v="history">演进历史</button>
 <button class="tab" type="button" data-v="lessons">经验库</button>
 <button class="tab" type="button" data-v="glossary">术语与实现</button>
-</div>
-<button class="navtoggle" id="navtoggle" type="button" aria-expanded="false" aria-controls="navmore">更多视图 ▾</button>
 </div>
 <div class="search-wrap">
 <input class="search" id="q" type="search" aria-label="搜索看板" placeholder="搜索标题 / 决策 / 分类 / id / 模块 / 能力 / TODO / issue / 测试 / 术语…">
@@ -1214,8 +1220,8 @@ function setView(v){
     if(t.setAttribute) on?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current');
     else if(t.removeAttribute && !on) t.removeAttribute('aria-current');
   });
-  const more=document.getElementById('navmore');
-  if(more && more.querySelector && more.querySelector('.tab[data-v="'+v+'"]')) toggleNav(true);
+  // 点任意视图后收起下拉网格：无论来自主标签还是「更多视图」，都不留遮挡。
+  toggleNav(false);
   if(typeof window!=='undefined' && window.scrollTo) window.scrollTo({top:0,behavior:'smooth'});
   render();
 }
@@ -1266,15 +1272,31 @@ function bindContext(box){
   };
 }
 function toggleNav(force){
-  const bar=document.getElementById('nav'), btn=document.getElementById('navtoggle');
+  const bar=document.getElementById('nav'), btn=document.getElementById('navtoggle'),
+        more=document.getElementById('navmore');
   if(!bar||!btn) return;
   const cur=bar.classList&&bar.classList.contains?bar.classList.contains('expanded'):false;
   const open=force===undefined?!cur:force;
   if(bar.classList){ if(open)bar.classList.add('expanded');else bar.classList.remove('expanded'); }
   if(btn.setAttribute) btn.setAttribute('aria-expanded',open?'true':'false');
+  if(more&&more.setAttribute) more.setAttribute('aria-hidden',open?'false':'true');
   btn.textContent=open?'收起视图 ▴':'更多视图 ▾';
 }
-function bindNavToggle(){const b=document.getElementById('navtoggle');if(b)b.onclick=()=>toggleNav();}
+function bindNavToggle(){
+  const b=document.getElementById('navtoggle');
+  if(b) b.onclick=ev=>{if(ev&&ev.stopPropagation)ev.stopPropagation();toggleNav();};
+  // 点外部或按 Esc 自动收起，避免下拉网格遮住内容。
+  if(typeof document!=='undefined'&&document.addEventListener){
+    document.addEventListener('click',ev=>{
+      const bar=document.getElementById('nav');
+      if(!bar||!bar.classList||!bar.classList.contains('expanded'))return;
+      const t=ev&&ev.target;
+      if(t&&bar.contains&&bar.contains(t))return;
+      toggleNav(false);
+    });
+    document.addEventListener('keydown',ev=>{if(ev&&ev.key==='Escape')toggleNav(false);});
+  }
+}
 function bindJumps(box){
   if(!box) return;
   const go=el=>{const v=el&&el.dataset?el.dataset.jump:null;if(v)setView(v);};

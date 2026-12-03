@@ -73,6 +73,25 @@ class BoardViewsTest(unittest.TestCase):
         ):
             self.assertIn(needle, html, needle)
 
+    def test_nav_tabs_never_require_horizontal_scroll(self):
+        """导航便籤一律换行 / 下拉网格可达，不靠左右滑动藏命令。"""
+        html = TEMPLATE.read_text(encoding="utf-8")
+        style = re.search(r"<style>(.*?)</style>", html, re.S).group(1)
+        navscroll = re.search(r"\.navscroll\{([^}]*)\}", style).group(1)
+        self.assertNotIn("overflow-x", navscroll)
+        self.assertIn("flex-wrap:wrap", navscroll)
+        self.assertIn(".bar.expanded .navgroup.more{display:grid}", style)
+        self.assertIn("grid-template-columns:repeat(auto-fit,minmax(132px,1fr))", style)
+        # 下拉网格是 bar 的同级面板，不再塞进会横向滚动的 navscroll。
+        start = html.index('<div class="navscroll">')
+        toggle = html.index('id="navtoggle"')
+        self.assertNotIn('id="navmore"', html[start:toggle])
+        self.assertLess(toggle, html.index('id="navmore"'))
+        js = script_text()
+        self.assertIn("toggleNav(false);", js)
+        self.assertIn("ev.key==='Escape'", js)
+        self.assertIn("bar.contains(t)", js)
+
     def test_work_views_degrade_without_data(self):
         """用最小 DOM stub 在 Node 里真实执行模板 JS，证明空账本不报错。"""
         if not _has_node():
