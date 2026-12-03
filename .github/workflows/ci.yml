@@ -4,24 +4,74 @@ on:
   push:
   pull_request:
 
+# 分层设计（2026-12-03）
+# ---------------------------------------------------------------------------
+# 单一权威版本（3.13）负责「产证 + 完整门禁」：先在 CI 运行环境内重算权威报告，
+# 使报告的 env.python / env.os 指纹与当前运行时同源，再跑全量 check.sh。
+# 其余版本（3.10/3.11/3.12）跑 --fast：跳过绑定报告 env 的测试阶段，其余全部分层照跑，
+# 作为跨版本兼容验证——它们不是产证依据，权威版本的完整门禁才是。
+#
+# 为什么这样分层：
+#   - 报告是本地生成的（env 记录生成时的 python/os），check.sh 的测试阶段要求它与
+#     当前运行时精确等值。四个 matrix 版本 + Ubuntu 不可能同时等于同一份报告的环境，
+#     硬让四个版本都跑完整门禁必然全红（2026-11-27 起连续失败的根因之一）。
+#   - 单一版本在 CI 内重算报告 → env 自洽 → 完整门禁真实全绿；其余版本验证代码在
+#     各 Python 版本能编译、能跑全部契约分层，不重复产证（产证只允许一个事实源）。
+#
+# 每个 checkout 都用 fetch-depth: 0：spec_check 的 release_tag 判据要读 git tag，
+# actions/checkout 默认 depth=1 不带 tag，浅克隆下必然判 missing_tag（根因之二）。
 jobs:
-  guard:
-    name: 质量门禁 (Python ${{ matrix.python-version }})
+  evidence:
+    name: 权威门禁与产证 (Python 3.13)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: CI 环境重算权威报告（env 指纹与当前运行时同源）
+        run: python3 scripts/rebuild_all.py --target . --approved-by ci --force
+
+      - name: 统一门禁（本地同款 · 含测试阶段 env 指纹）
+        run: bash scripts/check.sh
+
+      - name: 看板 JS 语法
+        run: |
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'scripts')
+          from board_path import resolve
+          html = resolve('examples/demo-shop').read_text()
+          js = html.split('<script>')[1].split('</script>')[0]
+          open('/tmp/ledger_board.js', 'w').write(js)
+          PY
+          node --check /tmp/ledger_board.js
+
+      - name: 健康度 Python/JS 等价（T4 · 独立 node 步骤）
+        run: python3 tests/tools/compare_health_equivalence.py
+
+  matrix:
+    name: 跨版本分层验证 (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
-
+        python-version: ["3.10", "3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: 统一门禁（本地同款）
-        run: bash scripts/check.sh
+      - name: 统一门禁快检（跳过报告 env 指纹关，其余分层全跑）
+        run: bash scripts/check.sh --fast
 
       - name: 看板 JS 语法
         run: |

@@ -1246,6 +1246,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_ci_workflow.py",
+      "type": "component",
+      "label": "test_ci_workflow.py",
+      "path": "tests/meta/test_ci_workflow.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_doc_architecture.py",
       "type": "component",
       "label": "test_doc_architecture.py",
@@ -2983,6 +2990,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_ci_workflow.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_doc_architecture.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
@@ -4430,6 +4442,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_check_gate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_ci_workflow.py",
       "kind": "contains"
     },
     {

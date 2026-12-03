@@ -13,12 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # spec_check 的 release_tag 判据要读 git tag；tag push 触发时仍需完整历史，
+          # 默认 depth=1 只取当前提交、可能不带 tag 元数据，故显式拉全。
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
-      - name: 发布前门禁（与 CI 同款）
+      - name: CI 环境重算权威报告（env 指纹与当前运行时同源）
+        run: python3 scripts/rebuild_all.py --target . --approved-by ci --force
+
+      - name: 发布前门禁（与 CI 权威版本同款）
         run: bash scripts/check.sh
 
       - name: 打包可分发归档
@@ -34,4 +41,5 @@ jobs:
           generate_release_notes: true
           body: |
             账本驱动开发：方法论 + 可复用模板 + 专家与技能 + 脱敏示例。
-            发布前已通过统一门禁：617 个标准库测试（双发现口径）、测试架构映射、31 条账本不变量、60 场景矩阵、31 条目文件布局、升级与多 Agent 接入端到端、专家/技能只读副本与节点工作台契约、幂等、同步与脱敏检查。
+            发布前已通过统一门禁（bash scripts/check.sh 全绿）：双发现口径测试、测试架构映射、账本三态不变量、场景矩阵、文件布局、升级与多 Agent 接入端到端、专家/技能只读副本与节点工作台契约、幂等、同步与脱敏检查。
+            具体数字以同版本 governance/test_report.json 与验收契约为准，不在发布文案里手抄易漂移的计数。

@@ -109,6 +109,7 @@
         "tests/meta/test_acceptance_fraction.py",
         "tests/meta/test_agent_gateway.py",
         "tests/meta/test_check_gate.py",
+        "tests/meta/test_ci_workflow.py",
         "tests/meta/test_doc_architecture.py",
         "tests/meta/test_doc_execution_chain.py",
         "tests/meta/test_doc_gate_truthfulness.py",
