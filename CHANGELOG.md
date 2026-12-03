@@ -2,6 +2,22 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [Unreleased] - 2026-12-03
+
+三处「自证失真」修正（基线 v2.30.0）：
+
+- **第一性原理**：门禁显示的每个数字都必须从被描述的那个事实源派生。一旦人抄写数字，抄写点就成了第二事实源；事实源变了而抄写点没变，门禁依然全绿——这种「看着自洽其实撒谎」比没有门禁更危险。同理，测试结论必须绑定环境指纹：没有 Python / OS / git sha / 依赖清单的报告，无法判断「同一份报告」来自何处。
+- **实测代价**：不变量条数在 commit `1f61258` 由 32 增至 34 时只改了 `docs/08` 的标题与末节，check.sh 五处、`docs/08` 正文与 `evidence_strength` 文档字符串全部漏改；修前 `literal_drift` 命中 **0/129**（词表只认紧跟「不变量」三字、扫描范围不含 check.sh 与子目录技能），扩面后在同一份旧文本上实测命中 **10** 处。干净 clone 首次跑全量测试，12 个「零写入」用例被导入生成的 `__pycache__/*.pyc` 误判为红，另有 3 条因检出目录名变化而假红；本机全量测试实跑 **816 秒**、门禁全量 36.42 秒 / 84 个 PASS。新增固定种子抽样重跑以换取「报告不会永远正确」，代价是门禁多跑一批用例（条数可用 `LEDGER_SAMPLE_TESTS` 调整）。
+- **不变量条数唯一派生**：check.sh 启动时从 `acceptance.constants()` 取条数并用于阶段表短名与全部文案；docs/08、CONTRIBUTING、相关文档与技能说明不再抄数，改引用派生点。literal_drift 词表纳入「三态不变量 / 护栏 / 检查」及语境词，扫描范围纳入 `scripts/check.sh` 与 `skills/**/SKILL.md`；新增 9 条负向测试，篡改任一处为 33 必须点名文件与行号。
+- **测试自密封**：快照排除 `__pycache__` / `.pytest_cache` / `*.pyc`，`run_tests.py` 在入口设置 `sys.dont_write_bytecode` 并向子进程传递；dogfood 看板路径改为显式取实际存在的看板，platform_contract 的 slug 断言改用注入夹具，`tests/MODULES.json` 随之同步。新增连跑两次结果一致的回归。
+- **全绿新定义与抽样**：报告新增 `env` / `generated_at` / `method_version`；门禁三判据为「报告与源码摘要一致 + 报告 itself 全绿 + 环境指纹匹配」，git sha 仅作溯源、不要求等于当前 HEAD；按可复现种子抽样重跑默认 50 条。docs/08 与 README 同步口径。
+- **边界**：未改 registry 条目、未把文档批量置 current、未填 stale_after 占位值、未改 feedback/；文档债只给方案待人工批准。
+
+方案 A（owner 按目录批次批准，人工拍板后执行）：
+
+- **第一性原理**：owner 是「谁负责」的声明，不是「已核验」的背书；两者写进同一个字段，就等于用一次批量操作伪造了 44 篇文档的信任。因此新增 `batch-owner` 写入口只允许写 owner/role（与真实审阅日），结构性地拒绝 status/verified/source_hash/covers 字段；未登记文档按 draft 登记，24 篇 suspect 原样保留，current 计数恒为 0。
+- **实测代价**：三批 44 篇（A1 根文档 38 / A2 派生 5 / A3 现场记录 1）各留一份逐篇 sha256 规格与签名理由进历史链；执行前门禁 orphan=28 / obligation_missing=70 / stale_unknown=42 / suspect=24，执行后 orphan=26 / obligation_missing=31 / stale_unknown=5 / suspect=24。剩余 26 篇孤儿为 `docs/test_records/*` 与 4 篇派生，属决策②范围，未在本次批量置 current 或填占位日期；8 条新增测试锁定 fail-closed 与幂等。
+
 ## [2.30.0] - 2026-12-01
 
 派生物同代纪律（图系 + 确认门 + 全链重算入口 + 证据强度）：

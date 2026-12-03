@@ -103,6 +103,7 @@ class PureContractTest(unittest.TestCase):
 
     def test_classify_routes_derived_plan_rationale_reference(self):
         self.assertEqual(_classify("docs/generated/PROJECT_STATE.md", ""), "derived")
+        self.assertEqual(_classify("docs/test_records/METHOD.X_TEST_RECORD.md", ""), "derived")
         self.assertEqual(_classify("docs/plans/x_PLAN.md", ""), "plan")
         self.assertEqual(_classify("docs/15-文件架构.md", ""), "rationale")
         self.assertEqual(_classify("misc.md", ""), "reference")

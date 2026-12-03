@@ -254,10 +254,18 @@ def _snapshot(root: Path) -> dict:
 
     刻意**不含** ``.git/``：入口的 flock 锁文件住在 ``<target>/.git/`` 里，
     它不进 git index、不改 .gitignore，本就不算「对仓库的写入」。
+
+    同样排除 ``__pycache__`` / ``.pytest_cache`` / ``*.pyc``：那是 Python
+    导入副产物，不是被测入口的写入。干净 clone 首次导入会在两次快照之间
+    生成它们，旧口径把 12 个「零写入」用例误判成红（与生产端
+    ``rebuild_all.snapshot_tree`` 的排除口径对齐）。
     """
     out: dict = {}
     for path in sorted(root.rglob("*"), key=lambda p: tuple(p.parts)):
         if not path.is_file() or ".git" in path.parts:
+            continue
+        if "__pycache__" in path.parts or ".pytest_cache" in path.parts \
+                or path.suffix == ".pyc":
             continue
         stat = path.stat()
         out[path.relative_to(root).as_posix()] = (

@@ -15,6 +15,20 @@ BOARD_NAME="$(python3 scripts/board_path.py --target . --filename)"
 FAILURES=0
 DOC_STRICT=0
 FAST=0
+# 不变量条数的唯一派生点：与验收契约 acceptance.constants() 共用同一 AST 口径
+# （templates/verify_ledger.py::verify() 内 add() 去重 id）。下文所有对外文案
+# 必须引用本变量，禁止手抄数字——手抄正是 32/34 漂移的根因。
+INVARIANTS="$(python3 - <<'PY'
+import sys
+sys.path.insert(0, 'scripts')
+from acceptance import constants
+print(constants()['expect']['invariants'])
+PY
+)"
+if ! [[ "$INVARIANTS" =~ ^[0-9]+$ ]] || [ "$INVARIANTS" -lt 1 ]; then
+  printf '[FAIL] 无法从校验器派生不变量条数（得到 %s）\n' "$INVARIANTS"
+  exit 1
+fi
 for arg in "$@"; do
   if [ "$arg" = "--strict" ]; then DOC_STRICT=1; fi
   if [ "$arg" = "--fast" ]; then FAST=1; fi
@@ -52,7 +66,7 @@ STAGE_TABLE=(
   "测试|stage_tests|0|测试"
   "测试架构|stage_test_modules|1|测试架构"
   "证据分层|stage_evidence|1|证据分层"
-  "账本校验|stage_verify|1|32 条三态不变量"
+  "账本校验|stage_verify|1|${INVARIANTS} 条三态不变量"
   "主账本自校验|stage_verify_main|1|主账本自校验"
   "场景矩阵|stage_scenarios|1|场景矩阵"
   "文件布局|stage_layout|1|文件布局"
@@ -111,26 +125,49 @@ pass(){ printf '[PASS] %s\n' "$1"; }
 fail(){ printf '[FAIL] %s — %s\n' "$1" "$2"; FAILURES=$((FAILURES+1)); }
 
 stage_tests(){
-  note '单元测试（复用 rebuild_all S3 报告 + 实时摘要复算 + discover 枚举核对）'
+  note '单元测试（复用权威报告 · 实时摘要复算 · 枚举核对 · 环境指纹 · 可复现抽样重跑）'
   local report rc
   report="governance/test_report.json"
-  # 报告是 rebuild_all S3 的权威产物（label=project），本阶段不再重跑这 1416 条用例。
-  # 但**绝不信任陈旧报告**：下面用 rebuild_all 同源摘要函数实时重算 tests/ 目录，
-  # 逐项比对 path→sha256 与聚合摘要——任一测试文件增/删/改都判红。
-  # discover 枚举核对保留，继续守两套发现口径的文件集与用例数相等。
+  # 「全绿」的新定义（三者缺一即不可采信）：
+  #   1) 报告与源码摘要一致（实时复算 path→sha256 与聚合摘要）；
+  #   2) 报告 itself 全绿（overall=pass、零 fail/error/load_error）；
+  #   3) 环境指纹匹配（python/os 与当前运行时一致、git sha 与 method_version 在册）。
+  # 不再重跑全部用例，但按可复现种子抽样重跑，防止「报告永远正确」。
   if [ ! -f "$report" ]; then
     echo "  缺少权威报告 $report：请先跑 python3 scripts/rebuild_all.py --target . --approved-by <批准人>"
     return 1
   fi
   python3 - "$report" <<'PY'
-import json, sys, unittest
+import io, json, os, platform, random, re, sys, unittest
 from pathlib import Path
+
+# 本阶段也不写 .pyc，避免抽样重跑把「零写入」判据弄脏。
+sys.dont_write_bytecode = True
+os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
 
 r = json.load(open(sys.argv[1]))
 assert r['schema'] == 'ledger-test-report/1', '报告 schema 错误'
 assert r.get('label') == 'project', '报告不是 rebuild_all S3 产出的权威报告（label != project）'
+# (2) 报告 itself 全绿：不只是 overall 字面量，结构里的失败计数也得是零。
 assert r['overall'] == 'pass', '仓库自身测试未全过'
+assert not r.get('load_errors'), f"报告有加载错误：{r.get('load_errors')[:3]}"
+assert r['summary']['failed'] == 0 and r['summary']['errors'] == 0, '报告内部有 fail/error'
 assert r['summary']['total'] >= 170, '用例数异常'
+# (3) 环境指纹：python/os 与当前运行时一致；git sha 只作溯源（提交前生成天然
+# 不等于当前 HEAD），但必须是 40 位十六进制。method_version 从 upgrade.py AST 派生。
+env = r.get('env') or {}
+assert env.get('python') == platform.python_version(), (
+    f"报告 python 与当前不一致：{env.get('python')} vs {platform.python_version()}")
+assert env.get('os') == platform.platform(), (
+    f"报告 OS 与当前不一致：{env.get('os')} vs {platform.platform()}")
+assert re.fullmatch(r'[0-9a-f]{40}', str(env.get('git_sha', ''))), '报告缺有效 git sha'
+assert isinstance(env.get('dependencies'), list), '报告缺依赖清单'
+assert env.get('bytecode_writes_disabled') is True, '报告不是自密封环境产出'
+assert r.get('generated_at'), '报告缺 generated_at'
+sys.path.insert(0, 'scripts')
+from acceptance import constants
+assert r.get('method_version') == constants()['version'], (
+    f"报告 method_version 漂移：{r.get('method_version')}")
 m = json.load(open('tests/MODULES.json'))
 declared = sum(len(x['files']) for x in m['modules'])
 inputs_list = r['evidence_binding']['inputs']
@@ -184,9 +221,33 @@ assert enumerated == inputs, (
     f'枚举与报告文件集合不等：discover-only={only_discover[:5]} report-only={only_report[:5]}')
 assert len(cases) == r['summary']['total'], (
     f'枚举用例数 {len(cases)} != 报告用例数 {r["summary"]["total"]}')
+
+# (4) 可复现抽样重跑：报告不可能「永远正确」。按固定种子从报告用例集合里
+# 抽 N 条真实执行；种子/条数写进输出，同一版本任何机器抽到同一批。
+# 用 (file, class, method) 做键，不依赖 run_tests 的合成模块名。
+# 下限 1：抽样是防「报告永远正确」的硬要求，不许用 0 把它关掉。
+N = max(1, int(os.environ.get('LEDGER_SAMPLE_TESTS', '50')))
+SEED = os.environ.get('LEDGER_SAMPLE_SEED', '20261203')
+by_key = {}
+for case in cases:
+    mod = sys.modules.get(type(case).__module__)
+    rel = Path(mod.__file__).resolve().relative_to(root).as_posix()
+    by_key[(rel, type(case).__name__, case._testMethodName)] = case
+reported_keys = {(c['file'], *c['id'].split('.')[-2:]) for c in r['cases']}
+keys = sorted(set(by_key) & reported_keys)
+assert len(keys) == len(cases), (
+    f'报告用例与枚举用例无法一一对应：{len(keys)} != {len(cases)}')
+sample = random.Random(SEED).sample(keys, min(N, len(keys)))
+buf = io.StringIO()
+res = unittest.TextTestRunner(stream=buf, verbosity=0).run(
+    unittest.TestSuite(by_key[k] for k in sample))
+if not res.wasSuccessful():
+    bad = [f'{t}' for t, _ in list(res.failures) + list(res.errors)]
+    raise AssertionError(f'抽样重跑未全过（seed={SEED}）：{bad[:5]}')
 print(f"  仓库测试 {r['summary']['passed']}/{r['summary']['total']} passed · "
-      f"复用 S3 报告 · 摘要实时复算 {live_digest} 一致 · "
-      f"枚举核对 {len(enumerated)} 文件集合相等 / {len(cases)} 用例数相等")
+      f"摘要实时复算 {live_digest} 一致 · 枚举核对 {len(enumerated)} 文件 / {len(cases)} 用例相等 · "
+      f"抽样重跑 {len(sample)}/{len(keys)} 全过（seed={SEED}）· "
+      f"env python={env['python']} os={env['os']} git={env['git_sha'][:8]}")
 PY
   rc=$?
   return $rc
@@ -264,14 +325,14 @@ PY
   return $rc
 }
 stage_verify(){
-  note '账本不变量（32 条 · pass / fail / na 三态）'
+  note "账本不变量（${INVARIANTS} 条 · pass / fail / na 三态）"
   python3 "$DEMO/verify_ledger.py" --root . \
     --registry "$DEMO/registry.json" \
     --ledger "$DEMO/DECISION_LEDGER.json" \
     --board "$BOARD_DEMO" --strict
 }
 stage_verify_main(){
-  note '主账本自校验（governance/DECISION_LEDGER.json · 32 条三态）'
+  note "主账本自校验（governance/DECISION_LEDGER.json · ${INVARIANTS} 条三态）"
   python3 governance/verify_ledger.py --root . --strict
 }
 snapshot(){
@@ -497,7 +558,7 @@ stage_upgrade_access(){
     --board "$gov/$BOARD_DEMO_NAME" --strict >/dev/null \
     || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
-  echo '  升级计划/备份/复验、第七轴本体绑定、可用资产、节点工作台、注册批准、写入审计、默认拒绝、32 条三态不变量均通过'
+  echo "  升级计划/备份/复验、第七轴本体绑定、可用资产、节点工作台、注册批准、写入审计、默认拒绝、${INVARIANTS} 条三态不变量均通过"
 }
 stage_contracts(){
   note '资产 / 看板骨架 / 规模预算 / 节点工作台契约'
@@ -630,7 +691,7 @@ if isinstance(entry_code, bool) or not isinstance(entry_code, int):
 precond_stages = [s for s in stages if s.get("status") == "precondition"]
 unevaluable = max(precondition, len(precond_stages), 1 if entry_code == 1 else 0)
 
-# 「复评后仍不一致」：账本自己的 32 条不变量破了。这不是「待办」——
+# 「复评后仍不一致」：账本自身的不变量破了（条数见 INVARIANTS 派生点）。这不是「待办」——
 # 事实源没变、是派生物本身算错了（重算修不好它）。两个独立来源，
 # 都来自入口的只读评估：
 #   a) 阶段证据里的 guardrails_all_ok（阶段级，最直接）

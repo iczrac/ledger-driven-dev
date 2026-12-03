@@ -75,6 +75,11 @@ SCAN_GLOBS = (
     "experts/*/EXPERT.md",
     "skills/*/SKILL.md",
     "scripts/*.py",
+    # v2.30.0 漏检面：门禁脚本本身（阶段表短名）与子目录下的技能说明也写过
+    # 权威条数，却不在扫描范围里。两条必须并入，否则「修好了数字」只是把
+    # 漏检窗口挪了个位置。
+    "scripts/check.sh",
+    "skills/**/SKILL.md",
 )
 # 检测器自身含期望数字，豁免以避免自指。
 EXEMPT_FILES = {"scripts/acceptance.py"}
@@ -323,9 +328,21 @@ def classify(line: str, m: re.Match) -> tuple[str, int] | None:
             return None
         if re.search(r"第\s*(?:\d+\s*[/\-–]\s*)*$", line[:m.start()]):
             return None
-        if not re.match(r"(?:账本|的)?不变量", line[m.end():]):
-            return None
-        return ("invariants", n)
+        after = line[m.end():]
+        before = line[max(0, m.start() - 60):m.start()]
+        if re.match(r"(?:账本|的)?不变量", after):
+            return ("invariants", n)
+        # v2.30.0 漏检：同一条权威计数还写作「N 条三态不变量」「N 条 · pass/fail/na」、
+        # 「N 条护栏」「N 条检查」。旧词表只认紧跟单位的「不变量」，于是这四类
+        # 全部隐形——check.sh 五处、evidence_strength 文档字符串与技能说明都漏了。
+        if re.match(r"(?:三态|账本)?(?:不变量|护栏)", after):
+            return ("invariants", n)
+        if re.search(r"账本.{0,16}(?:校验|不变量)|verify_ledger|不变量|护栏", before):
+            return ("invariants", n)
+        if re.match(r"(?:三态)?(?:检查|`?\[?PASS)", after) and re.search(
+                r"账本|verify_ledger", before):
+            return ("invariants", n)
+        return None
     return None
 
 

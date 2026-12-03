@@ -1,0 +1,32 @@
+{
+  "schema": "doc-owner-batch/1",
+  "batch": "A2-generated",
+  "reason": "方案A按目录批次人工批准：A2-generated；owner=iczrac，role 由 kind 预设；手写文档审阅日 2027-06-03（真实日期，非占位）；derived 的 stale_after 待决策②；不写 current，24 篇 suspect 原样保留。",
+  "scope": [
+    {
+      "path": "docs/generated/FILE_LAYOUT.md",
+      "owner": "iczrac",
+      "role": "ledger-steward"
+    },
+    {
+      "path": "docs/generated/ONTOLOGY.md",
+      "owner": "iczrac",
+      "role": "ledger-steward"
+    },
+    {
+      "path": "docs/generated/PROJECT_STATE.md",
+      "owner": "iczrac",
+      "role": "ledger-steward"
+    },
+    {
+      "path": "docs/generated/SCENARIO_MATRIX.md",
+      "owner": "iczrac",
+      "role": "ledger-steward"
+    },
+    {
+      "path": "docs/generated/TEST_MODULES.md",
+      "owner": "iczrac",
+      "role": "ledger-steward"
+    }
+  ]
+}

@@ -58,8 +58,11 @@ def _slice(text: str, start: str, end: str | None = None) -> str:
 
 # 既有阶段的汇总短名（历史事实，v2.29.0 时的 18 个阶段，顺序不得被改动）。
 # 新增阶段只允许**追加在末尾**——增量改动不得插队或改写既有输出。
+# v2.30.0 起短名本身引用 check.sh 的派生变量；测试不抄数字，只锁住
+# 「短名必须走派生点」这条结构事实（另有测试断言该变量确实来自校验器）。
+INV_SUMMARY = "${INVARIANTS} 条三态不变量"
 LEGACY_STAGE_SUMMARY = [
-    "测试", "测试架构", "证据分层", "32 条三态不变量", "主账本自校验",
+    "测试", "测试架构", "证据分层", INV_SUMMARY, "主账本自校验",
     "场景矩阵", "文件布局", "文档生命周期（shadow）", "升级与接入",
     "资产与工作台契约", "幂等", "同步", "反向回流", "本体层",
     "卫生（脱敏+文档链接）", "规范自查", "验收契约", "前置条件",
@@ -171,7 +174,7 @@ class StageTableTest(unittest.TestCase):
         self.assertEqual([r[3] for r in rows][:len(LEGACY_STAGE_SUMMARY)],
                          LEGACY_STAGE_SUMMARY,
                          "既有阶段的汇总短名与顺序不得被增量改动打乱")
-        self.assertIn("32 条三态不变量", summary)
+        self.assertIn(INV_SUMMARY, summary)
         self.assertIn("卫生（脱敏+文档链接）", summary)
 
 

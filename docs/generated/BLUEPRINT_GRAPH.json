@@ -1239,6 +1239,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_doc_owner_batch.py",
+      "type": "component",
+      "label": "test_doc_owner_batch.py",
+      "path": "tests/meta/test_doc_owner_batch.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_dogfood.py",
       "type": "component",
       "label": "test_dogfood.py",
@@ -1250,6 +1257,13 @@
       "type": "component",
       "label": "test_feedback.py",
       "path": "tests/meta/test_feedback.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_invariant_literal_drift.py",
+      "type": "component",
+      "label": "test_invariant_literal_drift.py",
+      "path": "tests/meta/test_invariant_literal_drift.py",
       "meta": {}
     },
     {
@@ -1306,6 +1320,13 @@
       "type": "component",
       "label": "test_system_board.py",
       "path": "tests/meta/test_system_board.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_test_hermetic.py",
+      "type": "component",
+      "label": "test_test_hermetic.py",
+      "path": "tests/meta/test_test_hermetic.py",
       "meta": {}
     },
     {
@@ -2928,6 +2949,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_doc_owner_batch.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_dogfood.py",
       "to": "component:scripts/upgrade.py",
       "kind": "depends"
@@ -2944,6 +2970,16 @@
     },
     {
       "from": "component:tests/meta/test_feedback.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_invariant_literal_drift.py",
+      "to": "component:scripts/acceptance.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_invariant_literal_drift.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -3045,6 +3081,11 @@
     {
       "from": "component:tests/meta/test_system_board.py",
       "to": "component:scripts/build_system_board.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_test_hermetic.py",
+      "to": "component:tests/_base.py",
       "kind": "depends"
     },
     {
@@ -4334,12 +4375,22 @@
     },
     {
       "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_owner_batch.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
       "to": "component:tests/meta/test_dogfood.py",
       "kind": "contains"
     },
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_feedback.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_invariant_literal_drift.py",
       "kind": "contains"
     },
     {
@@ -4380,6 +4431,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_system_board.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_test_hermetic.py",
       "kind": "contains"
     },
     {

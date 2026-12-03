@@ -112,17 +112,20 @@
         "tests/meta/test_doc_architecture.py",
         "tests/meta/test_doc_execution_chain.py",
         "tests/meta/test_doc_gate_truthfulness.py",
+        "tests/meta/test_doc_owner_batch.py",
         "tests/meta/test_dogfood.py",
         "tests/meta/test_feedback.py",
+        "tests/meta/test_invariant_literal_drift.py",
         "tests/meta/test_layout.py",
         "tests/meta/test_lifecycle.py",
         "tests/meta/test_ontology.py",
         "tests/meta/test_platform_contract.py",
-        "tests/meta/test_upgrade.py",
+        "tests/meta/test_schema_registry.py",
         "tests/meta/test_spec_check.py",
         "tests/meta/test_spec_gate.py",
-        "tests/meta/test_schema_registry.py",
-        "tests/meta/test_system_board.py"
+        "tests/meta/test_system_board.py",
+        "tests/meta/test_test_hermetic.py",
+        "tests/meta/test_upgrade.py"
       ]
     },
     {

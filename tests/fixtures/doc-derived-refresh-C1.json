@@ -1,0 +1,100 @@
+{
+  "schema": "doc-derived-refresh/1",
+  "batch": "C1-derived-refresh",
+  "reason": "生成器重跑后刷新 31 篇 C′ 派生文档的可复算正文摘要；只写 source_hash，不改状态/信任/覆盖/人工义务。",
+  "scope": [
+    {
+      "path": "docs/generated/CAPABILITY_INDEX.md"
+    },
+    {
+      "path": "docs/generated/EVIDENCE_CHAIN.md"
+    },
+    {
+      "path": "docs/generated/FILE_LAYOUT.md"
+    },
+    {
+      "path": "docs/generated/MODULE_MAP.md"
+    },
+    {
+      "path": "docs/generated/ONTOLOGY.md"
+    },
+    {
+      "path": "docs/generated/PROJECT_BRIEF.md"
+    },
+    {
+      "path": "docs/generated/PROJECT_STATE.md"
+    },
+    {
+      "path": "docs/generated/SCENARIO_MATRIX.md"
+    },
+    {
+      "path": "docs/generated/TEST_MODULES.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md"
+    }
+  ]
+}

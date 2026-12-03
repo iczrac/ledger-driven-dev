@@ -18,6 +18,9 @@
       "schema": "ledger-test-report/1",
       "label": "unit",
       "generated_at": "YYYY-MM-DD HH:MM HKT",
+      "method_version": "2.30.0",
+      "env": {"python": "...", "os": "...", "git_sha": "...",
+              "dependencies": [], "bytecode_writes_disabled": true},
       "test_dir": "tests",
       "command": "unittest discover -s tests",
       "summary": {"total": 30, "passed": 30, "failed": 0, "errors": 0, "skipped": 0},
@@ -39,10 +42,70 @@ import argparse
 import hashlib
 import io
 import json
+import os
+import platform
+import subprocess
+import sys
 import time
 import unittest
 from datetime import datetime
 from pathlib import Path
+
+
+def _env_fingerprint(root: Path) -> dict:
+    """同一份报告来自何种环境：Python / OS / git sha / 第三方依赖清单。
+
+    只收可复算、可比对的事实；不收机器名、用户名与绝对路径，避免报告把
+    本机隐私写进账本。git sha 是溯源信息（报告通常在提交前生成，故与当前
+    HEAD 天然可能不同），门禁不要求它相等，只要求它存在且是 40 位十六进制。
+    """
+    try:
+        cp = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root,
+                            capture_output=True, text=True, timeout=10)
+        sha = cp.stdout.strip() if cp.returncode == 0 else "unknown"
+    except (OSError, subprocess.SubprocessError):
+        sha = "unknown"
+    std = set(getattr(sys, "stdlib_module_names", ()))
+    deps: set[str] = set()
+    for name, mod in list(sys.modules.items()):
+        top = name.split(".")[0]
+        if not top or top.startswith("_") or top in std:
+            continue
+        loc = str(getattr(mod, "__file__", "") or "")
+        if "site-packages" in loc or "dist-packages" in loc:
+            deps.add(top)
+    return {
+        "python": platform.python_version(),
+        "os": platform.platform(),
+        "git_sha": sha,
+        "dependencies": sorted(deps),
+        "dependency_policy": "stdlib-only" if not deps else "third-party-present",
+        "bytecode_writes_disabled": bool(sys.dont_write_bytecode),
+    }
+
+
+def _method_version(root: Path) -> str | None:
+    """方法版本只从 upgrade.py 的 AST 读取，不 import、不抄第二份常量。"""
+    import ast
+    for cand in (root / "scripts" / "upgrade.py", root / "upgrade.py"):
+        if not cand.is_file():
+            continue
+        try:
+            tree = ast.parse(cand.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError):
+            continue
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                targets = [t.id for t in node.targets if isinstance(t, ast.Name)]
+                val = node.value
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                targets = [node.target.id]
+                val = node.value
+            else:
+                continue
+            if "METHOD_VERSION" in targets and isinstance(val, ast.Constant):
+                return str(val.value)
+    return None
 
 
 class _Recorder(unittest.TextTestResult):
@@ -103,9 +166,12 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
     """
     test_dir = test_dir.resolve()
     top_dir = (top_dir or test_dir.parent).resolve()
+    # 测试自密封：本进程与所有子进程都不写 .pyc。快照类测试用文件系统
+    # 前后对比判「零写入」，导入时悄悄生成的 __pycache__ 会把它误判成写入。
+    sys.dont_write_bytecode = True
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     # 保证 top_dir 在 sys.path：测试常用「from src.xxx import ...」这类项目根导入
     import importlib.util
-    import sys
     # 注入 import 根与测试目录本身：前者支持「from src.xxx」，后者支持「from _base」
     for p in (top_dir, test_dir, test_dir.parent):
         if str(p) not in sys.path:
@@ -200,6 +266,8 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
     return {
         "schema": "ledger-test-report/1",
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M HKT"),
+        "method_version": _method_version(top_dir),
+        "env": _env_fingerprint(top_dir),
         "test_dir": test_dir_display,
         "command": f"unittest load from {test_dir.name}",
         "load_errors": load_errors,

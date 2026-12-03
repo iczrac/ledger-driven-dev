@@ -1,0 +1,14 @@
+{
+  "schema": "doc-owner-batch/1",
+  "batch": "A3-footprints",
+  "reason": "方案A按目录批次人工批准：A3-footprints；owner=iczrac，role 由 kind 预设；手写文档审阅日 2027-06-03（真实日期，非占位）；derived 的 stale_after 待决策②；不写 current，24 篇 suspect 原样保留。",
+  "scope": [
+    {
+      "path": "docs/footprints/footprint-20261129-gate-confirm.md",
+      "owner": "iczrac",
+      "role": "release-steward",
+      "stale_after": "2027-06-03",
+      "kind": "record"
+    }
+  ]
+}

@@ -240,7 +240,13 @@ class BoardPathTest(unittest.TestCase):
     def test_canonical_names_of_four_boards(self):
         import board_path as bp
         self.assertEqual(bp.canonical_filename(ROOT.parent), "system.html")
-        self.assertEqual(bp.canonical_filename(ROOT), "ledger-driven-dev.html")
+        # 规范名由项目目录名（GitHub slug）派生，不由「本仓今天叫这个名字」
+        # 硬编码；否则把仓库拷到 /tmp/q 做隔离验证就会假红。
+        self.assertEqual(bp.canonical_filename(ROOT), ROOT.name + ".html")
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Path(td) / "ledger-driven-dev"
+            (fixture / "governance").mkdir(parents=True)
+            self.assertEqual(bp.canonical_filename(fixture), "ledger-driven-dev.html")
         self.assertEqual(bp.canonical_filename(ROOT.parent / "julia-dev-squad"),
                          "julia-dev-squad.html")
         self.assertEqual(bp.canonical_filename(DEMO), "demo-shop.html")

@@ -21,6 +21,22 @@ for extra in (ROOT / "scripts", ROOT / "templates", GOV):
 from board_path import resolve as board_resolve  # noqa: E402
 
 
+def existing_board(gov: Path) -> Path:
+    """测试注入用：取治理目录里实际存在的看板，不依赖当前检出目录名。
+
+    生产解析器按「项目目录名 + .html」给规范名（GitHub slug 是一等身份），
+    这是对的；但把方法仓拷到 ``/tmp/q`` 做隔离验证时目录名变了，文件却仍叫
+    ``ledger-driven-dev.html``。测试要验的是看板内容，不是检出目录名。
+    """
+    resolved = board_resolve(gov)
+    if resolved.is_file():
+        return resolved
+    candidates = sorted(p for p in Path(gov).glob("*.html") if p.is_file())
+    if len(candidates) == 1:
+        return candidates[0]
+    raise FileNotFoundError(f"治理目录下看板不唯一或缺失：{gov} · {candidates}")
+
+
 def declared_check_count() -> int:
     """从验证器 verify() 的 add() 调用点派生条数，避免测试手抄 32/34。"""
     import ast

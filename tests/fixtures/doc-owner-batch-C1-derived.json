@@ -1,0 +1,240 @@
+{
+  "schema": "doc-owner-batch/2",
+  "batch": "C1-derived",
+  "reason": "方案 C′ dry-run：26 篇派生孤儿 + 5 篇已登记派生文档；owner=iczrac，role 按生成器族预设；staleness_policy=source_hash，不填日期、不写 current/verified；24 篇 suspect 原样保留。",
+  "policy": {
+    "owner": "iczrac",
+    "staleness_policy": "source_hash",
+    "writable_fields": [
+      "owner",
+      "role",
+      "staleness_policy"
+    ],
+    "forbidden_fields": [
+      "status",
+      "verified",
+      "source_hash",
+      "covers",
+      "generated_from"
+    ]
+  },
+  "scope": [
+    {
+      "path": "docs/generated/CAPABILITY_INDEX.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/generated/EVIDENCE_CHAIN.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/generated/FILE_LAYOUT.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/generated/MODULE_MAP.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/generated/ONTOLOGY.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/generated/PROJECT_BRIEF.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/generated/PROJECT_STATE.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/generated/SCENARIO_MATRIX.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/generated/TEST_MODULES.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+      "owner": "iczrac",
+      "role": "evidence-auditor",
+      "kind": "derived",
+      "staleness_policy": "source_hash"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "doc-cover-batch/1",
+  "batch": "C1-generated-covers",
+  "reason": "方案 C′ 收口：4 篇 generated 派生文档的覆盖契约按生成器归属人工指定；只写 covers.codes/decisions，不改 owner/role/过期语义/信任字段。",
+  "scope": [
+    {
+      "path": "docs/generated/FILE_LAYOUT.md",
+      "codes": ["METHOD.GOV.LAYOUT.04"],
+      "decisions": []
+    },
+    {
+      "path": "docs/generated/ONTOLOGY.md",
+      "codes": ["METHOD.GOV.ANALYTICS.14"],
+      "decisions": []
+    },
+    {
+      "path": "docs/generated/PROJECT_BRIEF.md",
+      "codes": ["METHOD.GOV.ANNOT.10"],
+      "decisions": []
+    },
+    {
+      "path": "docs/generated/TEST_MODULES.md",
+      "codes": ["METHOD.GOV.TESTMAP.06"],
+      "decisions": []
+    }
+  ]
+}

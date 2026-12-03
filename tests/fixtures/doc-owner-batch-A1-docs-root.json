@@ -1,0 +1,235 @@
+{
+  "schema": "doc-owner-batch/1",
+  "batch": "A1-docs-root",
+  "reason": "方案A按目录批次人工批准：A1-docs-root；owner=iczrac，role 由 kind 预设；手写文档审阅日 2027-06-03（真实日期，非占位）；derived 的 stale_after 待决策②；不写 current，24 篇 suspect 原样保留。",
+  "scope": [
+    {
+      "path": "docs/01-问题与原则.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/02-决策账本.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/03-编码与成熟度.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/04-嵌套组件与文档索引.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/05-循环协议.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/06-落地指南.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/07-反模式与边界.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/08-可信性校验.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/09-历史与经验.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/10-AI集成.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/11-证据分层.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/12-专家路由.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/13-可追溯性.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/14-场景矩阵.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/15-文件架构.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/16-升级与迁移.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/17-多Agent接入控制.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/18-规模化与版面契约.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/19-专家与技能可用.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/20-测试架构与模块映射.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/21-节点工作台与看板视图.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/22-反向回流.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/23-本体投影.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/24-复述门.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/25-专家团自动编排.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/26-来源投影与完成定义.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/27-自举闭环.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/28-看板体验.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/29-架构图与数据流.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/30-工作台视角.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/31-可视化分析层.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/32-本地D3可视化.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/33-目标编排监督者.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/34-运行时风险入口.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/35-投影新鲜度不变量.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/36-风险下降判据.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/37-派生物同代与图系判据.md",
+      "owner": "iczrac",
+      "role": "ledger-steward",
+      "stale_after": "2027-06-03"
+    },
+    {
+      "path": "docs/STANDARD.md",
+      "owner": "iczrac",
+      "role": "goal-orchestrator",
+      "stale_after": "2027-06-03"
+    }
+  ]
+}
