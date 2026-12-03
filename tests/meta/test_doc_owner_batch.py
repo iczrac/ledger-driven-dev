@@ -356,6 +356,28 @@ class DocCoverBatchTest(unittest.TestCase):
             self.assertFalse(item["path"].startswith("docs/generated/"))
             self.assertTrue(item["codes"] or item["decisions"])
 
+    def test_real_cover_spec_removes_placeholder_codes(self):
+        sp = ROOT / "tests" / "fixtures" / "doc-cover-batch-A1-placeholder10.json"
+        self.assertTrue(sp.is_file(), f"缺少批次规格 {sp}")
+        data = json.loads(sp.read_text(encoding="utf-8"))
+        self.assertEqual(data["schema"], "doc-cover-batch/1")
+        self.assertEqual(len(data["scope"]), 10)
+        prefixes = ("DEMO.", "X.Y.Z.", "MYPROJ.", "NOT.", "FAKE.")
+        for item in data["scope"]:
+            self.assertTrue((ROOT / item["path"]).is_file(), item["path"])
+            self.assertTrue(item["codes"])
+            for code in item["codes"]:
+                self.assertTrue(code.startswith("METHOD.GOV."), code)
+                self.assertFalse(code.startswith(prefixes), code)
+        led = json.loads((ROOT / "governance" / "DECISION_LEDGER.json").read_text(
+            encoding="utf-8"))
+        reg = led["docs"]["registry"]
+        for item in data["scope"]:
+            covers = reg[item["path"]]["covers"]
+            self.assertEqual(sorted(covers["codes"]), sorted(item["codes"]), item["path"])
+            self.assertEqual(sorted(covers["decisions"]), sorted(item["decisions"]),
+                             item["path"])
+
 
 class DocDerivedRefreshTest(unittest.TestCase):
     PATH = "docs/test_records/METHOD.TEST.01_TEST_RECORD.md"

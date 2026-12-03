@@ -1,0 +1,57 @@
+{
+  "schema": "doc-cover-batch/1",
+  "batch": "A1-placeholder-covers-correction",
+  "reason": "扫描发现 registry covers 中仍有 10 篇携带 DEMO/MYPROJ/X.Y.Z 示例编码；统一按正文主题校正为真实能力编码与决策编号，只写 covers.codes/decisions，不改 owner/role/过期语义/信任字段。",
+  "scope": [
+    {
+      "path": "docs/03-编码与成熟度.md",
+      "codes": ["METHOD.GOV.BLUEPRINT.19", "METHOD.GOV.ANALYTICS.14"],
+      "decisions": ["D-006", "D-008"]
+    },
+    {
+      "path": "docs/05-循环协议.md",
+      "codes": ["METHOD.GOV.REBUILD.21", "METHOD.GOV.GATE.22", "METHOD.GOV.EVIDENCE.20", "METHOD.GOV.ORCH.09"],
+      "decisions": ["D-003", "D-016"]
+    },
+    {
+      "path": "docs/09-历史与经验.md",
+      "codes": ["METHOD.GOV.EVIDENCE.20", "METHOD.GOV.FEEDBACK.01", "METHOD.GOV.ORCH.09"],
+      "decisions": ["D-002", "D-003", "D-011"]
+    },
+    {
+      "path": "docs/13-可追溯性.md",
+      "codes": ["METHOD.GOV.BLUEPRINT.19", "METHOD.GOV.ANNOT.10", "METHOD.GOV.EVIDENCE.20", "METHOD.GOV.ORCH.09"],
+      "decisions": ["D-003", "D-016"]
+    },
+    {
+      "path": "docs/14-场景矩阵.md",
+      "codes": ["METHOD.GOV.GATE.22", "METHOD.GOV.EVIDENCE.20", "METHOD.GOV.UPGRADE.02", "METHOD.GOV.REBUILD.21"],
+      "decisions": ["D-016"]
+    },
+    {
+      "path": "docs/15-文件架构.md",
+      "codes": ["METHOD.GOV.LAYOUT.04", "METHOD.GOV.DOCLIFE.17", "METHOD.GOV.REBUILD.21"],
+      "decisions": ["D-016"]
+    },
+    {
+      "path": "docs/17-多Agent接入控制.md",
+      "codes": ["METHOD.GOV.GATE.22", "METHOD.GOV.ORCH.09", "METHOD.GOV.PLAN.18"],
+      "decisions": ["D-003", "D-010"]
+    },
+    {
+      "path": "docs/21-节点工作台与看板视图.md",
+      "codes": ["METHOD.GOV.WORKBENCH.13", "METHOD.GOV.BOARD.11", "METHOD.GOV.PANEL.03", "METHOD.GOV.VISUAL.12"],
+      "decisions": ["D-005", "D-007", "D-016"]
+    },
+    {
+      "path": "docs/STANDARD.md",
+      "codes": ["METHOD.GOV.DOCLIFE.17", "METHOD.GOV.LAYOUT.04", "METHOD.GOV.ANNOT.10"],
+      "decisions": ["D-016"]
+    },
+    {
+      "path": "docs/generated/SCENARIO_MATRIX.md",
+      "codes": ["METHOD.GOV.GATE.22", "METHOD.GOV.EVIDENCE.20", "METHOD.GOV.REBUILD.21"],
+      "decisions": ["D-016"]
+    }
+  ]
+}

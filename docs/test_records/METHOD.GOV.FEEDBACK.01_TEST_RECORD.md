@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.FEEDBACK.01
 - cap_name: 反向回流观察通道
 - source_report: governance/test_report.json
-- source_digest: 033da3bb24f6dae7
-- source_sha256: 11ed206d3792ba982b469d592cdc7118b6f01aa9a975c8e0574c068eeca919de
-- report_generated_at: 2026-12-03 18:50 HKT
-- generated_at: 2026-12-03T18:50:00+08:00
+- source_digest: d5a071a981acb2dd
+- source_sha256: b278d79af2b566f2322b5b83ab2d74d567e6d241ae92c50168ee2952032af9b3
+- report_generated_at: 2026-12-03 19:14 HKT
+- generated_at: 2026-12-03T19:14:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/meta/test_feedback.py"]
 - 声明未覆盖: []
 - 结果: 13 passed
-- cases: ["_lld_test_feedback_54799.AppendOnlyTest.test_existing_row_wins_over_fresh_open_row", "_lld_test_feedback_54799.AppendOnlyTest.test_export_creates_file_when_absent", "_lld_test_feedback_54799.AppendOnlyTest.test_export_preserves_closed_evidence_and_is_idempotent", "_lld_test_feedback_54799.AppendOnlyTest.test_merge_is_idempotent_and_order_stable", "_lld_test_feedback_54799.ClosureTest.test_artifact_ref_must_exist", "_lld_test_feedback_54799.ClosureTest.test_closed_without_disposition_fails_then_passes", "_lld_test_feedback_54799.ClosureTest.test_fingerprint_blocks_manual_edit", "_lld_test_feedback_54799.ClosureTest.test_triage_requires_artifact_for_four_products", "_lld_test_feedback_54799.ClosureTest.test_wontfix_needs_reason_but_no_artifact", "_lld_test_feedback_54799.ExportTest.test_read_only_and_idempotent", "_lld_test_feedback_54799.ExportTest.test_redact_is_data_driven_not_hardcoded", "_lld_test_feedback_54799.ExportTest.test_version_gap_and_legacy_verifier_are_observations", "_lld_test_feedback_54799.ExportTest.test_write_requires_human_approval"]
+- cases: ["_lld_test_feedback_11088.AppendOnlyTest.test_existing_row_wins_over_fresh_open_row", "_lld_test_feedback_11088.AppendOnlyTest.test_export_creates_file_when_absent", "_lld_test_feedback_11088.AppendOnlyTest.test_export_preserves_closed_evidence_and_is_idempotent", "_lld_test_feedback_11088.AppendOnlyTest.test_merge_is_idempotent_and_order_stable", "_lld_test_feedback_11088.ClosureTest.test_artifact_ref_must_exist", "_lld_test_feedback_11088.ClosureTest.test_closed_without_disposition_fails_then_passes", "_lld_test_feedback_11088.ClosureTest.test_fingerprint_blocks_manual_edit", "_lld_test_feedback_11088.ClosureTest.test_triage_requires_artifact_for_four_products", "_lld_test_feedback_11088.ClosureTest.test_wontfix_needs_reason_but_no_artifact", "_lld_test_feedback_11088.ExportTest.test_read_only_and_idempotent", "_lld_test_feedback_11088.ExportTest.test_redact_is_data_driven_not_hardcoded", "_lld_test_feedback_11088.ExportTest.test_version_gap_and_legacy_verifier_are_observations", "_lld_test_feedback_11088.ExportTest.test_write_requires_human_approval"]
 
 ## 覆盖明细
 
