@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""统一 CLI 的机读能力清单生成器（第 1 层：清单 + 一致性，不建 dispatcher）。
+"""统一 CLI 的机读能力清单生成器（派生层；dispatcher 只读本清单）。
 
 为什么需要它
 ------------
@@ -44,7 +44,7 @@ from pathlib import Path
 SCHEMA = "cli-manifest/1"
 ROOT = Path(__file__).resolve().parents[1]
 SCAN_DIRS = ("scripts", "governance")
-EXCLUDED_DIRS = frozenset({"templates", ".ledger-upgrade", "examples", "tests", "docs"})
+EXCLUDED_DIRS = frozenset({"templates", ".ledger-upgrade", "examples", "tests", "docs", "ledger_cli"})
 OUTPUT = "cli_manifest.json"
 
 # 写盘调用：只认明确改文件的 API，避免把 json.dumps / str.replace / list.copy
@@ -207,7 +207,7 @@ def _scan(root: Path) -> list[dict]:
                 "supports_json": supports_json,
                 "writes": writes,
                 "summary": summary,
-                "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+                "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
                 "source_digest": digest,
                 "anchor_fields": sorted(anchors),
             })

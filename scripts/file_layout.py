@@ -410,6 +410,9 @@ NOT_IN_TARGET: list[dict] = [
     dict(path="cli_manifest.json", reason="方法论仓库自身的统一 CLI 机读能力清单：由 "
          "scripts/gen_cli_manifest.py 从 scripts/*.py + governance/*.py 的 AST 派生，"
          "幂等且可被 --check 核对；不是被治理项目的文件，故不进治理骨架，也不得手改。"),
+    dict(path="ledger_cli/、ledger", reason="方法论仓库自身的统一 CLI 分发层：只读取 "
+         "cli_manifest.json 并透传子脚本参数与退出码，不实现治理逻辑、不进被治理项目；"
+         "命令能力仍以清单为唯一事实源。"),
     dict(path="examples/、.github/workflows/、CHANGELOG.md、RELEASE_CHECKLIST.md",
          reason="示例、CI 与发布资产，属于方法论仓库。"),
     dict(path="全仓 .git/", reason="git 元数据；trace_git.py 只读取证，不写入、不重写历史。"),

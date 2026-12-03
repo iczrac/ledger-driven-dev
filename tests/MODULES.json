@@ -199,7 +199,9 @@
       "scripts/work_item.py",
       "scripts/board_embed.py",
       "scripts/gen_cli_manifest.py",
-      "cli_manifest.json"
+      "cli_manifest.json",
+      "ledger_cli/cli.py",
+      "ledger"
     ],
       "files": [
         "tests/tooling/test_board_embed.py",

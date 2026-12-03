@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""统一 CLI 可执行入口：等价于 python -m ledger_cli。
+
+只负责找包并转交 argv；命令清单、参数透传与退出码语义都在 ledger_cli/cli.py。
+"""
+from __future__ import annotations
+
+import sys
+
+from ledger_cli.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

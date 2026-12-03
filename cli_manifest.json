@@ -3,7 +3,7 @@
     {
       "anchor_fields": [],
       "command": "acceptance",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/acceptance.py",
       "source": "scripts",
       "source_digest": "4a190f29d28a239a",
@@ -15,7 +15,7 @@
     {
       "anchor_fields": [],
       "command": "agent_gateway",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/agent_gateway.py",
       "source": "scripts",
       "source_digest": "71eb0c5199e648a2",
@@ -27,7 +27,7 @@
     {
       "anchor_fields": [],
       "command": "architect_from_docs",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/architect_from_docs.py",
       "source": "scripts",
       "source_digest": "9f06714425d3a9c6",
@@ -39,7 +39,7 @@
     {
       "anchor_fields": [],
       "command": "asset_bundle",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/asset_bundle.py",
       "source": "scripts",
       "source_digest": "f3c5739a089e0c57",
@@ -51,7 +51,7 @@
     {
       "anchor_fields": [],
       "command": "board_contract",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/board_contract.py",
       "source": "scripts",
       "source_digest": "0bca598f6fd0f851",
@@ -63,7 +63,7 @@
     {
       "anchor_fields": [],
       "command": "board_path",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/board_path.py",
       "source": "scripts",
       "source_digest": "90c94e9463f7b1e8",
@@ -75,7 +75,7 @@
     {
       "anchor_fields": [],
       "command": "build_system_board",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/build_system_board.py",
       "source": "scripts",
       "source_digest": "bd330cb05342793b",
@@ -87,7 +87,7 @@
     {
       "anchor_fields": [],
       "command": "code_index",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/code_index.py",
       "source": "scripts",
       "source_digest": "5af9b1131d557778",
@@ -99,7 +99,7 @@
     {
       "anchor_fields": [],
       "command": "compare_graphs",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/compare_graphs.py",
       "source": "scripts",
       "source_digest": "23d46d14aa47c2a5",
@@ -111,7 +111,7 @@
     {
       "anchor_fields": [],
       "command": "contract_files",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/contract_files.py",
       "source": "scripts",
       "source_digest": "a879d02fd6b3c3d9",
@@ -123,7 +123,7 @@
     {
       "anchor_fields": [],
       "command": "discover_project",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/discover_project.py",
       "source": "scripts",
       "source_digest": "5e902d69b15612d0",
@@ -135,7 +135,7 @@
     {
       "anchor_fields": [],
       "command": "doc_lifecycle",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/doc_lifecycle.py",
       "source": "scripts",
       "source_digest": "f1363ab77ddee3db",
@@ -147,7 +147,7 @@
     {
       "anchor_fields": [],
       "command": "evidence_strength",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/evidence_strength.py",
       "source": "scripts",
       "source_digest": "a1ac3095dadc735e",
@@ -159,7 +159,7 @@
     {
       "anchor_fields": [],
       "command": "expert_run",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/expert_run.py",
       "source": "scripts",
       "source_digest": "a6911681dfdfcc42",
@@ -171,10 +171,10 @@
     {
       "anchor_fields": [],
       "command": "file_layout",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/file_layout.py",
       "source": "scripts",
-      "source_digest": "f648b5756a5352ad",
+      "source_digest": "575b806aa2f55ffd",
       "summary": "被治理项目「引入方案后」文件布局的单一事实源。",
       "supports_json": true,
       "tier": "primary",
@@ -183,11 +183,11 @@
     {
       "anchor_fields": [],
       "command": "gen_cli_manifest",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/gen_cli_manifest.py",
       "source": "scripts",
-      "source_digest": "63ef008d43cd558f",
-      "summary": "统一 CLI 的机读能力清单生成器（第 1 层：清单 + 一致性，不建 dispatcher）。",
+      "source_digest": "bb1f6445ce9e73a6",
+      "summary": "统一 CLI 的机读能力清单生成器（派生层；dispatcher 只读本清单）。",
       "supports_json": true,
       "tier": "primary",
       "writes": true
@@ -195,7 +195,7 @@
     {
       "anchor_fields": [],
       "command": "gen_test_records",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/gen_test_records.py",
       "source": "scripts",
       "source_digest": "54094eee7a6da6c3",
@@ -207,7 +207,7 @@
     {
       "anchor_fields": [],
       "command": "goal_loop",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/goal_loop.py",
       "source": "scripts",
       "source_digest": "82c5012c5db3cce0",
@@ -219,7 +219,7 @@
     {
       "anchor_fields": [],
       "command": "governance_board_path",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "governance/board_path.py",
       "source": "governance",
       "source_digest": "90c94e9463f7b1e8",
@@ -231,7 +231,7 @@
     {
       "anchor_fields": [],
       "command": "governance_build_capability_model",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "governance/build_capability_model.py",
       "source": "governance",
       "source_digest": "64a37e2f7d4d718e",
@@ -243,7 +243,7 @@
     {
       "anchor_fields": [],
       "command": "governance_run_tests",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "governance/run_tests.py",
       "source": "governance",
       "source_digest": "1336438bda0a1121",
@@ -255,7 +255,7 @@
     {
       "anchor_fields": [],
       "command": "governance_verify_ledger",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "governance/verify_ledger.py",
       "source": "governance",
       "source_digest": "22af4bd3c64d65c1",
@@ -267,7 +267,7 @@
     {
       "anchor_fields": [],
       "command": "init_project",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/init_project.py",
       "source": "scripts",
       "source_digest": "39a0981227cfeadf",
@@ -279,7 +279,7 @@
     {
       "anchor_fields": [],
       "command": "intent_confirm",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/intent_confirm.py",
       "source": "scripts",
       "source_digest": "5d8f39a1758eb783",
@@ -291,7 +291,7 @@
     {
       "anchor_fields": [],
       "command": "intent_restate",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/intent_restate.py",
       "source": "scripts",
       "source_digest": "7dd4f17a73250254",
@@ -303,7 +303,7 @@
     {
       "anchor_fields": [],
       "command": "ledger_decide",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ledger_decide.py",
       "source": "scripts",
       "source_digest": "603f517fd333d9dd",
@@ -315,7 +315,7 @@
     {
       "anchor_fields": [],
       "command": "ledger_feedback",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ledger_feedback.py",
       "source": "scripts",
       "source_digest": "f51cf2b8d37dfd4c",
@@ -327,7 +327,7 @@
     {
       "anchor_fields": [],
       "command": "ledger_lesson",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ledger_lesson.py",
       "source": "scripts",
       "source_digest": "b29508b9afc17809",
@@ -339,7 +339,7 @@
     {
       "anchor_fields": [],
       "command": "lifecycle",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/lifecycle.py",
       "source": "scripts",
       "source_digest": "8e8286ead304c09c",
@@ -351,7 +351,7 @@
     {
       "anchor_fields": [],
       "command": "method_assets",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/method_assets.py",
       "source": "scripts",
       "source_digest": "24d9216b79adf78d",
@@ -363,7 +363,7 @@
     {
       "anchor_fields": [],
       "command": "ontology",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ontology.py",
       "source": "scripts",
       "source_digest": "7bbb7f94e4d73731",
@@ -375,7 +375,7 @@
     {
       "anchor_fields": [],
       "command": "ontology_probe",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ontology_probe.py",
       "source": "scripts",
       "source_digest": "3007ce40df5efdd8",
@@ -387,7 +387,7 @@
     {
       "anchor_fields": [],
       "command": "provenance_view",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/provenance_view.py",
       "source": "scripts",
       "source_digest": "347458195670dead",
@@ -399,7 +399,7 @@
     {
       "anchor_fields": [],
       "command": "rebuild_all",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/rebuild_all.py",
       "source": "scripts",
       "source_digest": "b81c11b46d86d79c",
@@ -411,7 +411,7 @@
     {
       "anchor_fields": [],
       "command": "rebuild_docs",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/rebuild_docs.py",
       "source": "scripts",
       "source_digest": "61076f635ed23fa0",
@@ -423,7 +423,7 @@
     {
       "anchor_fields": [],
       "command": "route_expert",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/route_expert.py",
       "source": "scripts",
       "source_digest": "76af2cf3be5cc53f",
@@ -435,7 +435,7 @@
     {
       "anchor_fields": [],
       "command": "run_tests",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/run_tests.py",
       "source": "scripts",
       "source_digest": "1336438bda0a1121",
@@ -447,7 +447,7 @@
     {
       "anchor_fields": [],
       "command": "scale_budget",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/scale_budget.py",
       "source": "scripts",
       "source_digest": "9a0b3763d81ebc8b",
@@ -459,7 +459,7 @@
     {
       "anchor_fields": [],
       "command": "scale_probe",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/scale_probe.py",
       "source": "scripts",
       "source_digest": "185f7fc9631a45bc",
@@ -471,7 +471,7 @@
     {
       "anchor_fields": [],
       "command": "scenario_guard",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/scenario_guard.py",
       "source": "scripts",
       "source_digest": "799f4f100c0a2802",
@@ -483,7 +483,7 @@
     {
       "anchor_fields": [],
       "command": "scenario_matrix",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/scenario_matrix.py",
       "source": "scripts",
       "source_digest": "95c9b571a01c1aa3",
@@ -495,7 +495,7 @@
     {
       "anchor_fields": [],
       "command": "spec_check",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/spec_check.py",
       "source": "scripts",
       "source_digest": "289f96413e54afce",
@@ -507,7 +507,7 @@
     {
       "anchor_fields": [],
       "command": "test_modules",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/test_modules.py",
       "source": "scripts",
       "source_digest": "219b8755418d04d1",
@@ -519,7 +519,7 @@
     {
       "anchor_fields": [],
       "command": "trace_git",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/trace_git.py",
       "source": "scripts",
       "source_digest": "322f5aa023605934",
@@ -531,7 +531,7 @@
     {
       "anchor_fields": [],
       "command": "upgrade",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/upgrade.py",
       "source": "scripts",
       "source_digest": "9443909f131ceb10",
@@ -543,7 +543,7 @@
     {
       "anchor_fields": [],
       "command": "work_panel",
-      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；第 1 层不重映射",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/work_panel.py",
       "source": "scripts",
       "source_digest": "11477ea37d6c63f8",
@@ -558,6 +558,7 @@
     ".ledger-upgrade",
     "docs",
     "examples",
+    "ledger_cli",
     "templates",
     "tests"
   ],

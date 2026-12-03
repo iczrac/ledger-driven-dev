@@ -522,20 +522,32 @@ stage_cli_manifest(){
   #   (a) 每个 command 的 script 真实存在；
   #   (b) supports_json=true 的脚本，其 --help 确实列出 --json；
   #   (c) 每个带 main() 的脚本要么在 commands，要么在 excluded 并写明原因；
-  #   (d) 清单自身与源码派生逐字节一致（--check 幂等）；第 2 层 ledger --list 接入后
-  #       改为直接比对 CLI 输出与本清单，届时把判据搬过去，不在这里留第二份清单；
+  #   (d) 清单自身与源码派生逐字节一致（--check 幂等），且 ledger --list --json /
+  #       ./ledger --list --json 与本清单逐字节一致（CLI 不另抄一份命令表）；
   #   (e) 静态门：ledger_cli/ 不得 import 领域模块（只允许 subprocess/runpy），
-  #       防 CLI 变成第二事实源；目录尚未引入时空过（vacuous pass）。
-  note 'CLI 清单一致性（清单 ↔ 脚本 / --json 实证 / 静态防第二事实源）'
+  #       防 CLI 变成第二事实源；
+  #   (f) 分发实证：ledger board_path --help 由子脚本回答，governance 命令在列表可见。
+  note 'CLI 清单与分发一致性（清单 ↔ 脚本 / dispatcher / --json 实证 / 静态防第二事实源）'
   python3 scripts/gen_cli_manifest.py --check --target . || return 1
   python3 - <<'PY'
 import json, subprocess, sys
 from pathlib import Path
 
 mf = Path('cli_manifest.json')
-data = json.loads(mf.read_text(encoding='utf-8'))
+manifest_text = mf.read_text(encoding='utf-8')
+data = json.loads(manifest_text)
 rows = data['commands']
 errs = []
+
+
+def run_cli(*argv, executable=None):
+    cmd = ([executable] if executable else [sys.executable, '-m', 'ledger_cli']) + list(argv)
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+    except subprocess.TimeoutExpired:
+        return None
+    except OSError:
+        return None
 for r in rows:
     p = Path(r['script'])
     if not p.is_file():
@@ -567,9 +579,28 @@ for d in ('scripts', 'governance'):
 for rel, reason in excluded.items():
     if not reason.strip():
         errs.append(f"(c) excluded 条目 {rel} 未写明原因")
-# (e) 静态门：只查 ledger_cli/ 目录；当前第 1 层不创建它，空过。
+
+# (d) dispatcher 的 JSON 输出必须与清单逐字节一致；不维护第二份命令表。
+cli_json = run_cli('--list', '--json')
+if cli_json is None:
+    errs.append("(d) ledger --list --json 不可用或超时")
+elif cli_json.returncode != 0:
+    errs.append(f"(d) ledger --list --json 退出 {cli_json.returncode}：{cli_json.stderr.strip()[:120]}")
+elif cli_json.stdout != manifest_text:
+    errs.append("(d) ledger --list --json 与 cli_manifest.json 不一致")
+wrapper_json = run_cli('--list', '--json', executable='./ledger')
+if wrapper_json is None:
+    errs.append("(d) ./ledger --list --json 不可用或超时")
+elif wrapper_json.returncode != 0:
+    errs.append(f"(d) ./ledger --list --json 退出 {wrapper_json.returncode}")
+elif wrapper_json.stdout != manifest_text:
+    errs.append("(d) ./ledger --list --json 与 cli_manifest.json 不一致")
+
+# (e) 静态门：ledger_cli/ 只准标准库 + subprocess，不得 import 领域模块。
 cli_dir = Path('ledger_cli')
-if cli_dir.is_dir():
+if not cli_dir.is_dir():
+    errs.append("(e) ledger_cli/ 分发层缺失")
+else:
     banned = ('verify_ledger', 'build_capability_model', 'ledger_io', 'doc_lifecycle',
               'evidence_strength', 'acceptance', 'rebuild_all')
     for src in cli_dir.rglob('*.py'):
@@ -577,6 +608,18 @@ if cli_dir.is_dir():
             s = line.strip()
             if s.startswith(('import ', 'from ')) and any(b in s for b in banned):
                 errs.append(f"(e) {src}:{i} 领域模块导入：{s}")
+
+# (f) 分发实证：列表看得到 governance 副本，--help 由子脚本自己回答。
+cli_human = run_cli('--list')
+if cli_human is None or cli_human.returncode != 0:
+    errs.append("(f) ledger --list 不可用")
+elif 'governance_verify_ledger' not in cli_human.stdout:
+    errs.append("(f) ledger --list 未列出 governance_verify_ledger")
+smoke = run_cli('board_path', '--help')
+if smoke is None or smoke.returncode != 0:
+    errs.append("(f) ledger board_path --help 分发失败")
+elif '看板路径解析层' not in smoke.stdout:
+    errs.append("(f) ledger board_path --help 未由子脚本回答")
 if errs:
     for e in errs[:15]:
         print(f'  [CLI-MANIFEST] {e}')
@@ -585,7 +628,7 @@ if errs:
     raise SystemExit(1)
 print(f"  [CLI-MANIFEST] {len(rows)} 条命令 / "
       f"{sum(1 for r in rows if r['supports_json'])} 条支持 --json / "
-      f"脚本存在性与 --help 实证通过 / 领域导入 0")
+      f"脚本存在性与 --help 实证通过 / dispatcher 与清单逐字节一致 / 领域导入 0")
 PY
   return $?
 }
