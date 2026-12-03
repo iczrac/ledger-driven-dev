@@ -1,0 +1,52 @@
+{
+  "schema": "doc-cover-batch/1",
+  "batch": "A1-suspect-uncovered9-covers",
+  "reason": "A1 手写 suspect 中仍有 9 篇缺覆盖契约；按文档主题人工指定 covers.codes/decisions，只写覆盖字段，不改 owner/role/过期语义/信任字段。",
+  "scope": [
+    {
+      "path": "docs/08-可信性校验.md",
+      "codes": ["METHOD.GOV.EVIDENCE.20", "METHOD.GOV.DOCLIFE.17", "METHOD.GOV.GATE.22"],
+      "decisions": ["D-013", "D-016"]
+    },
+    {
+      "path": "docs/10-AI集成.md",
+      "codes": ["METHOD.GOV.RESTATE.08", "METHOD.GOV.ORCH.09", "METHOD.GOV.PLAN.18"],
+      "decisions": ["D-002", "D-003"]
+    },
+    {
+      "path": "docs/11-证据分层.md",
+      "codes": ["METHOD.GOV.EVIDENCE.20", "METHOD.GOV.TESTMAP.06", "METHOD.GOV.REBUILD.21"],
+      "decisions": ["D-016"]
+    },
+    {
+      "path": "docs/16-升级与迁移.md",
+      "codes": ["METHOD.GOV.UPGRADE.02", "METHOD.GOV.ASSETS.05", "METHOD.GOV.REBUILD.21"],
+      "decisions": ["D-016"]
+    },
+    {
+      "path": "docs/18-规模化与版面契约.md",
+      "codes": ["METHOD.GOV.LAYOUT.04", "METHOD.GOV.ASSETS.05", "METHOD.GOV.BLUEPRINT.19"],
+      "decisions": ["D-016"]
+    },
+    {
+      "path": "docs/23-本体投影.md",
+      "codes": ["METHOD.GOV.ANALYTICS.14", "METHOD.GOV.VISUAL.12", "METHOD.GOV.BLUEPRINT.19"],
+      "decisions": ["D-006", "D-016"]
+    },
+    {
+      "path": "docs/26-来源投影与完成定义.md",
+      "codes": ["METHOD.GOV.ANNOT.10", "METHOD.GOV.EVIDENCE.20", "METHOD.GOV.DOCLIFE.17"],
+      "decisions": ["D-004"]
+    },
+    {
+      "path": "docs/31-可视化分析层.md",
+      "codes": ["METHOD.GOV.ANALYTICS.14", "METHOD.GOV.D3.15", "METHOD.GOV.WORKBENCH.13", "METHOD.GOV.BOARD.11"],
+      "decisions": ["D-008", "D-009"]
+    },
+    {
+      "path": "docs/35-投影新鲜度不变量.md",
+      "codes": ["METHOD.GOV.EVIDENCE.20", "METHOD.GOV.REBUILD.21", "METHOD.GOV.DOCLIFE.17"],
+      "decisions": ["D-013", "D-016"]
+    }
+  ]
+}

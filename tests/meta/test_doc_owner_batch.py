@@ -1,5 +1,6 @@
 """方案 A：按目录批次批准 owner/role 的执行链与 fail-closed 契约。"""
 MODULE_ID = "meta"
+import hashlib
 import json
 import subprocess
 import sys
@@ -11,6 +12,10 @@ from _base import ROOT
 
 SCRIPTS = ROOT / "scripts"
 _KEEP: list[tempfile.TemporaryDirectory] = []
+
+
+def sha16(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
 def run(script: str, *args: str) -> subprocess.CompletedProcess:
@@ -89,6 +94,23 @@ def refresh(root: Path, sp: Path, **kw) -> subprocess.CompletedProcess:
             "--signed-by", kw.get("signed_by", "iczrac"),
             "--approved-by", kw.get("approved_by", "iczrac"),
             "--reason", kw.get("reason", "生成器已重跑，刷新派生摘要")]
+    if kw.get("dry_run"):
+        args.append("--dry-run")
+    return run("doc_lifecycle.py", *args)
+
+
+def rebind_spec(root: Path, entries: list[dict], batch: str = "A1-rebind") -> Path:
+    p = root / "rebind.json"
+    p.write_text(json.dumps({"schema": "doc-sourcehash-rebind/1", "batch": batch,
+                             "scope": entries}, ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def rebind(root: Path, sp: Path, **kw) -> subprocess.CompletedProcess:
+    args = ["batch-rebind", "--target", str(root), "--spec-file", str(sp),
+            "--signed-by", kw.get("signed_by", "iczrac"),
+            "--approved-by", kw.get("approved_by", "iczrac"),
+            "--reason", kw.get("reason", "已批准正文摘要重绑")]
     if kw.get("dry_run"):
         args.append("--dry-run")
     return run("doc_lifecycle.py", *args)
@@ -323,6 +345,17 @@ class DocCoverBatchTest(unittest.TestCase):
             self.assertTrue(item["path"].startswith("docs/generated/"))
             self.assertTrue(item["codes"] or item["decisions"])
 
+    def test_real_cover_spec_matches_suspect_uncovered_nine(self):
+        sp = ROOT / "tests" / "fixtures" / "doc-cover-batch-A1-suspect-uncovered9.json"
+        self.assertTrue(sp.is_file(), f"缺少批次规格 {sp}")
+        data = json.loads(sp.read_text(encoding="utf-8"))
+        self.assertEqual(data["schema"], "doc-cover-batch/1")
+        self.assertEqual(len(data["scope"]), 9)
+        for item in data["scope"]:
+            self.assertTrue((ROOT / item["path"]).is_file(), item["path"])
+            self.assertFalse(item["path"].startswith("docs/generated/"))
+            self.assertTrue(item["codes"] or item["decisions"])
+
 
 class DocDerivedRefreshTest(unittest.TestCase):
     PATH = "docs/test_records/METHOD.TEST.01_TEST_RECORD.md"
@@ -377,6 +410,128 @@ class DocDerivedRefreshTest(unittest.TestCase):
                          [i["path"] for i in expected["scope"]])
         for item in data["scope"]:
             self.assertTrue((ROOT / item["path"]).is_file(), item["path"])
+
+
+class DocSourceHashRebindTest(unittest.TestCase):
+    PATH = "docs/plans/T_PLAN.md"
+
+    def save(self, root: Path, data: dict) -> None:
+        (root / "governance" / "DECISION_LEDGER.json").write_text(
+            json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def approved_tiny(self) -> Path:
+        root = tiny()
+        run("doc_lifecycle.py", "seed", "--target", str(root),
+            "--approved-by", "tester", "--json")
+        entry = {"path": self.PATH, "owner": "iczrac",
+                 "role": "goal-orchestrator", "stale_after": "2027-06-03"}
+        proc = approve(root, spec(root, [entry]))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        data = ledger(root)
+        data["docs"]["registry"][self.PATH]["source_hash"] = "0000000000000000"
+        self.save(root, data)
+        return root
+
+    def current_hash(self, root: Path) -> str:
+        return sha16((root / self.PATH).read_text(encoding="utf-8"))
+
+    def test_rebinds_only_source_hash_with_approval_proof(self):
+        root = self.approved_tiny()
+        before = ledger(root)["docs"]["registry"][self.PATH]
+        proc = rebind(root, rebind_spec(root, [{"path": self.PATH,
+                                                "source_hash": self.current_hash(root)}]))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["status"], "approved")
+        after = ledger(root)["docs"]["registry"][self.PATH]
+        self.assertEqual(after["source_hash"], self.current_hash(root))
+        for key in before:
+            if key != "source_hash":
+                self.assertEqual(after[key], before[key], key)
+        checked = json.loads(run("doc_lifecycle.py", "check", "--target", str(root),
+                                 "--json").stdout)
+        self.assertNotIn("suspect", {i["status"] for i in checked["issues"]
+                                     if i["path"] == self.PATH})
+
+    def test_missing_approval_proof_fails_closed(self):
+        root = tiny()
+        run("doc_lifecycle.py", "seed", "--target", str(root),
+            "--approved-by", "tester", "--json")
+        data = ledger(root)
+        data["docs"]["registry"][self.PATH]["source_hash"] = "0000000000000000"
+        self.save(root, data)
+        proc = rebind(root, rebind_spec(root, [{"path": self.PATH,
+                                                "source_hash": self.current_hash(root)}]))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("缺少已签名人工批准", json.loads(proc.stdout)["reason"])
+
+    def test_wrong_hash_and_forbidden_fields_fail_closed(self):
+        root = self.approved_tiny()
+        bad = rebind(root, rebind_spec(root, [{"path": self.PATH,
+                                               "source_hash": "1111111111111111"}]))
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("期望摘要与当前正文不一致", json.loads(bad.stdout)["reason"])
+        polluted = rebind(root, rebind_spec(root, [
+            {"path": self.PATH, "source_hash": self.current_hash(root),
+             "status": "current"}]))
+        self.assertNotEqual(polluted.returncode, 0)
+        self.assertIn("不得携带非重绑字段", json.loads(polluted.stdout)["reason"])
+
+    def test_derived_document_rejected(self):
+        root = derived_tiny()
+        run("doc_lifecycle.py", "seed", "--target", str(root),
+            "--approved-by", "tester", "--json")
+        path = "docs/test_records/METHOD.TEST.01_TEST_RECORD.md"
+        entry = {"path": path, "owner": "iczrac",
+                 "role": "evidence-auditor", "kind": "derived",
+                 "staleness_policy": "source_hash"}
+        proc = approve(root, spec(root, [entry], schema="doc-owner-batch/2"))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        data = ledger(root)
+        data["docs"]["registry"][path]["source_hash"] = "0000000000000000"
+        self.save(root, data)
+        digest = sha16((root / path).read_text(encoding="utf-8"))
+        proc = rebind(root, rebind_spec(root, [{"path": path, "source_hash": digest}]))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("派生文档请用 batch-refresh", json.loads(proc.stdout)["reason"])
+
+    def test_dry_run_is_read_only_and_second_run_is_noop(self):
+        root = self.approved_tiny()
+        ledger_path = root / "governance" / "DECISION_LEDGER.json"
+        before = ledger_path.read_bytes()
+        sp = rebind_spec(root, [{"path": self.PATH,
+                                 "source_hash": self.current_hash(root)}])
+        dry = rebind(root, sp, dry_run=True)
+        self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
+        data = json.loads(dry.stdout)
+        self.assertEqual(data["status"], "dry-run")
+        self.assertEqual(data["projected_gate"]["counts"].get("suspect", 0), 0)
+        self.assertEqual(ledger_path.read_bytes(), before)
+        first = rebind(root, sp)
+        self.assertEqual(json.loads(first.stdout)["status"], "approved")
+        again = rebind(root, sp)
+        self.assertEqual(json.loads(again.stdout)["status"], "noop")
+
+    def test_real_rebind_spec_matches_approved_a1_scope(self):
+        sp = ROOT / "tests" / "fixtures" / "doc-sourcehash-rebind-A1-suspect19.json"
+        self.assertTrue(sp.is_file(), f"缺少批次规格 {sp}")
+        data = json.loads(sp.read_text(encoding="utf-8"))
+        self.assertEqual(data["schema"], "doc-sourcehash-rebind/1")
+        self.assertEqual(len(data["scope"]), 19)
+        led = json.loads((ROOT / "governance" / "DECISION_LEDGER.json").read_text(
+            encoding="utf-8"))
+        approved = set()
+        for event in led["history"]["events"]:
+            if event.get("type") != "doc_registry_owner_batch":
+                continue
+            for item in (event.get("changes") or {}).get("scope") or []:
+                if isinstance(item, dict) and item.get("path") and item.get("source_hash"):
+                    approved.add((item["path"], item["source_hash"]))
+        for item in data["scope"]:
+            path = item["path"]
+            self.assertTrue((ROOT / path).is_file(), path)
+            digest = sha16((ROOT / path).read_text(encoding="utf-8"))
+            self.assertEqual(item["source_hash"], digest, path)
+            self.assertIn((path, digest), approved, path)
 
 
 if __name__ == "__main__":

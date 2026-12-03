@@ -33,9 +33,10 @@
     python3 scripts/doc_lifecycle.py batch-owner --target P --spec-file F --signed-by <人> --approved-by <人> --reason <r> [--dry-run] [--json]
     python3 scripts/doc_lifecycle.py batch-cover --target P --spec-file F --signed-by <人> --approved-by <人> --reason <r> [--dry-run] [--json]
     python3 scripts/doc_lifecycle.py batch-refresh --target P --spec-file F --signed-by <人> --approved-by <人> --reason <r> [--dry-run] [--json]
+    python3 scripts/doc_lifecycle.py batch-rebind --target P --spec-file F --signed-by <人> --approved-by <人> --reason <r> [--dry-run] [--json]
 
 退出码：0 全部通过；1 存在 suspect/stale/incomplete/unreadable；2 输入错误。
-`gate` 默认只告警（exit 0），`--strict` 才阻断；`seed` / `approve` / `batch-owner` / `batch-cover` / `batch-refresh` 写入账本并进历史链。
+`gate` 默认只告警（exit 0），`--strict` 才阻断；`seed` / `approve` / `batch-owner` / `batch-cover` / `batch-refresh` / `batch-rebind` 写入账本并进历史链。
 
 `batch-owner` 是第一性原理下的**按目录批次人工批准**：只写 owner / role 与过期语义字段
 （date 型写真实 stale_after，source_hash 型写 staleness_policy），结构性地不写 status /
@@ -53,6 +54,10 @@ current，也不是免人工签名。
 `batch-refresh` 只面向 `staleness_policy=source_hash` 的派生文档：生成器重跑后，把
 registry 的 `source_hash` 刷新到新的可复算正文摘要；不改 status / verified / covers /
 owner / role / 过期语义。签名理由是「生成器已重跑」的转录，不是把人写文档批量 clear。
+
+`batch-rebind` 面向手写文档：当当前正文 sha256 与既有人工批准事件 scope 完全一致、
+但 registry 仍留着旧摘要时，只重绑 source_hash 以消除机械 suspect；不改 status /
+verified / covers / owner / role / 过期语义。它不能把未获人工背书的正文洗成已核验。
 """
 from __future__ import annotations
 
@@ -69,6 +74,7 @@ BATCH_SPEC_SCHEMA = "doc-owner-batch/1"
 BATCH_SPEC_SCHEMA_V2 = "doc-owner-batch/2"
 COVER_BATCH_SPEC_SCHEMA = "doc-cover-batch/1"
 REFRESH_BATCH_SPEC_SCHEMA = "doc-derived-refresh/1"
+REBIND_BATCH_SPEC_SCHEMA = "doc-sourcehash-rebind/1"
 VALID_BATCH_SCHEMAS = {BATCH_SPEC_SCHEMA, BATCH_SPEC_SCHEMA_V2}
 VALID_STALENESS_POLICIES = {"date", "source_hash"}
 PLACEHOLDER = "<!-- 待人工填写 -->"
@@ -646,6 +652,119 @@ def batch_refresh(root: Path, spec_path: str, signed_by: str, approved_by: str,
             "signed_by": signed_by, "approved_by": approved_by, "reason": reason}
 
 
+def batch_rebind(root: Path, spec_path: str, signed_by: str, approved_by: str,
+                 reason: str, dry_run: bool = False) -> dict:
+    """手写文档的摘要重绑：必须有既有人工批准事件证明当前正文已被背书。
+
+    只写 source_hash；结构性地不碰 status / verified / covers / owner / role /
+    过期语义。与 batch-refresh 的区别是：后者面向生成器副本，前者面向人写正文，
+    且必须逐篇证明「当前正文 hash」曾出现在带签名的人工批准 scope 中。
+    """
+    cmd = {"schema": SCHEMA, "command": "batch-rebind"}
+    if not signed_by.strip() or not approved_by.strip() or not reason.strip():
+        return {**cmd, "status": "error",
+                "reason": "批次批准必须同时给出 --signed-by / --approved-by / --reason"}
+    try:
+        spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {**cmd, "status": "error", "reason": f"规格文件不可读：{exc}"}
+    if not isinstance(spec, dict) or spec.get("schema") != REBIND_BATCH_SPEC_SCHEMA:
+        return {**cmd, "status": "error",
+                "reason": f"规格 schema 必须为 {REBIND_BATCH_SPEC_SCHEMA}"}
+    batch = str(spec.get("batch") or "").strip()
+    scope = spec.get("scope")
+    if not batch or not isinstance(scope, list) or not scope:
+        return {**cmd, "status": "error", "reason": "规格必须给出非空 batch 与 scope[]"}
+    forbidden = {"status", "verified", "covers", "owner", "role",
+                 "stale_after", "staleness_policy", "generated_from"}
+    hash_re = re.compile(r"^[0-9a-f]{16}$")
+    seen: set[str] = set()
+    resolved: list[dict] = []
+    for item in scope:
+        if not isinstance(item, dict):
+            return {**cmd, "status": "error", "reason": "scope 条目必须是对象"}
+        bad = forbidden & set(item)
+        if bad:
+            return {**cmd, "status": "error",
+                    "reason": f"scope 条目不得携带非重绑字段：{sorted(bad)}"}
+        path = str(item.get("path") or "")
+        if not path.startswith("docs/") or ".." in Path(path).parts or path in seen:
+            return {**cmd, "status": "error",
+                    "reason": f"非法或重复 scope 路径：{path or '<空>'}"}
+        seen.add(path)
+        p = root / path
+        if not p.is_file():
+            return {**cmd, "status": "error", "reason": f"文档不存在：{path}"}
+        expected = str(item.get("source_hash") or "").strip()
+        if not hash_re.fullmatch(expected):
+            return {**cmd, "status": "error",
+                    "reason": f"source_hash 必须为 16 位小写 sha256：{path}"}
+        try:
+            actual = _sha(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            return {**cmd, "status": "error", "reason": f"文档不可读：{path}"}
+        if actual != expected:
+            return {**cmd, "status": "error",
+                    "reason": f"期望摘要与当前正文不一致：{path} -> {actual}"}
+        resolved.append({"path": path, "source_hash": actual})
+
+    ledger = _load_ledger(root)
+    reg = (ledger.get("docs", {}) or {}).get("registry", {}) or {}
+    approved: set[tuple[str, str]] = set()
+    for event in (ledger.get("history", {}) or {}).get("events", []):
+        if event.get("type") != "doc_registry_owner_batch":
+            continue
+        changes = event.get("changes") or {}
+        if not changes.get("signed_by") or not changes.get("approved_by"):
+            continue
+        for item in changes.get("scope") or []:
+            if isinstance(item, dict) and item.get("path") and item.get("source_hash"):
+                approved.add((str(item["path"]), str(item["source_hash"])))
+
+    modified: list[str] = []
+    for entry in resolved:
+        meta = reg.get(entry["path"])
+        if not isinstance(meta, dict):
+            return {**cmd, "status": "error",
+                    "reason": f"文档未登记，不能只重绑摘要：{entry['path']}"}
+        if str(meta.get("kind", "")).lower() == "derived":
+            return {**cmd, "status": "error",
+                    "reason": f"派生文档请用 batch-refresh：{entry['path']}"}
+        if (entry["path"], entry["source_hash"]) not in approved:
+            return {**cmd, "status": "error",
+                    "reason": f"当前正文缺少已签名人工批准 scope 证明：{entry['path']}"}
+        new = dict(meta)
+        new["source_hash"] = entry["source_hash"]
+        if new != meta:
+            modified.append(entry["path"])
+            reg[entry["path"]] = new
+    if not modified:
+        return {**cmd, "status": "noop", "batch": batch, "scope": len(resolved),
+                "reason": "摘要已一致，未写账本、未追加历史事件"}
+
+    ledger.setdefault("docs", {})["registry"] = reg
+    if dry_run:
+        projected = gate(root, registry=reg)
+        return {**cmd, "status": "dry-run", "batch": batch, "scope": len(resolved),
+                "modified": len(modified), "signed_by": signed_by,
+                "approved_by": approved_by, "reason": reason,
+                "projected_gate": {
+                    "status": projected["status"], "counts": projected["counts"],
+                    "metrics": projected["metrics"],
+                }}
+    _history_append(ledger, "doc_registry_sourcehash_rebind", {
+        "approved_by": approved_by, "signed_by": signed_by,
+        "role": "ledger-steward", "batch": batch, "reason": reason,
+        "scope": [{"path": e["path"], "source_hash": e["source_hash"]} for e in resolved],
+        "writable_fields": ["source_hash"], "modified": modified, "current_count": 0,
+        "note": "手写正文的已批准摘要重绑；不改状态、信任、覆盖与人工义务",
+    })
+    _save_ledger(root, ledger)
+    return {**cmd, "status": "approved", "batch": batch, "scope": len(resolved),
+            "modified": len(modified), "signed_by": signed_by,
+            "approved_by": approved_by, "reason": reason}
+
+
 def gate(root: Path, strict: bool = False, as_of: object = None,
          registry: dict | None = None) -> dict:
     """统一门禁节：默认 warn 不阻断；--strict 才让退出码非 0。"""
@@ -933,7 +1052,8 @@ def main(argv: list[str] | None = None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["scaffold", "lint", "mark-stale",
                                         "clear-suspect", "check", "gate", "seed", "approve",
-                                        "batch-owner", "batch-cover", "batch-refresh"])
+                                        "batch-owner", "batch-cover", "batch-refresh",
+                                        "batch-rebind"])
     ap.add_argument("--target", default=".", help="项目根目录")
     ap.add_argument("--doc", help="文档相对路径")
     ap.add_argument("--kind", help="骨架类型：plan/rationale/reference/record")
@@ -942,8 +1062,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--approved-by", default="", help="ledger-steward 批准人")
     ap.add_argument("--status", default="", help="approve 的目标状态（仅 current）")
     ap.add_argument("--source-hash", default="", help="批准 current 时可复算的正文摘要")
-    ap.add_argument("--spec-file", default="", help="batch-owner / batch-cover / batch-refresh 的规格文件路径")
-    ap.add_argument("--dry-run", action="store_true", help="batch-owner 只预演不写账本")
+    ap.add_argument("--spec-file", default="", help="batch-owner / batch-cover / batch-refresh / batch-rebind 的规格文件路径")
+    ap.add_argument("--dry-run", action="store_true", help="批次命令只预演不写账本")
     ap.add_argument("--as-of", default="", help="过期判定基准日 YYYY-MM-DD；缺省从账本 last_updated 派生")
     ap.add_argument("--strict", action="store_true", help="gate 遇告警时阻断（默认只告警）")
     ap.add_argument("--json", action="store_true", help="输出 JSON")
@@ -968,6 +1088,8 @@ def main(argv: list[str] | None = None) -> int:
                                            args.approved_by, args.reason, args.dry_run),
         "batch-refresh": lambda: batch_refresh(root, args.spec_file, args.signed_by,
                                                args.approved_by, args.reason, args.dry_run),
+        "batch-rebind": lambda: batch_rebind(root, args.spec_file, args.signed_by,
+                                             args.approved_by, args.reason, args.dry_run),
     }[args.command]
     result = fn()
     if args.json:
