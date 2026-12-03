@@ -407,6 +407,9 @@ NOT_IN_TARGET: list[dict] = [
     dict(path="docs/NN-方法论文档、docs/STANDARD.md", reason="方法论文档，属于本仓库而非被治理项目。"),
     dict(path="docs/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md",
          reason="本仓库的机器渲染矩阵；目标项目只会得到 docs/generated/ 下那 5 份项目级文档。"),
+    dict(path="cli_manifest.json", reason="方法论仓库自身的统一 CLI 机读能力清单：由 "
+         "scripts/gen_cli_manifest.py 从 scripts/*.py + governance/*.py 的 AST 派生，"
+         "幂等且可被 --check 核对；不是被治理项目的文件，故不进治理骨架，也不得手改。"),
     dict(path="examples/、.github/workflows/、CHANGELOG.md、RELEASE_CHECKLIST.md",
          reason="示例、CI 与发布资产，属于方法论仓库。"),
     dict(path="全仓 .git/", reason="git 元数据；trace_git.py 只读取证，不写入、不重写历史。"),

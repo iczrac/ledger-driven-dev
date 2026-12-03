@@ -714,6 +714,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/gen_cli_manifest.py",
+      "type": "component",
+      "label": "gen_cli_manifest.py",
+      "path": "scripts/gen_cli_manifest.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/gen_test_records.py",
       "type": "component",
       "label": "gen_test_records.py",
@@ -1467,6 +1474,13 @@
       "type": "component",
       "label": "test_board_embed.py",
       "path": "tests/tooling/test_board_embed.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_cli_manifest.py",
+      "type": "component",
+      "label": "test_cli_manifest.py",
+      "path": "tests/tooling/test_cli_manifest.py",
       "meta": {}
     },
     {
@@ -3319,6 +3333,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_cli_manifest.py",
+      "to": "component:scripts/file_layout.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_data_flow.py",
       "to": "component:blueprint/cli.py",
       "kind": "depends"
@@ -3960,6 +3979,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/gen_cli_manifest.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/gen_test_records.py",
       "kind": "contains"
     },
@@ -4536,6 +4560,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_board_embed.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_cli_manifest.py",
       "kind": "contains"
     },
     {

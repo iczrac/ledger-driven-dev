@@ -82,6 +82,7 @@ STAGE_TABLE=(
   "验收契约|stage_acceptance|1|验收契约"
   "前置条件|stage_preconditions|1|前置条件"
   "全链一致性|stage_rebuild_all|1|全链一致性"
+  "CLI 清单一致性|stage_cli_manifest|1|CLI 清单一致性"
   "证据强度（shadow）|stage_evidence_strength|1|证据强度（shadow）"
 )
 
@@ -513,6 +514,80 @@ else:
 PY
   rm -rf "$tmp"
   return 0
+}
+
+stage_cli_manifest(){
+  # CLI 清单一致性：构建工具的机械事实，不是账本不变量——所以只在此节判，
+  # 不进 verify_ledger 的 N 条三态门。默认 hard fail。
+  #   (a) 每个 command 的 script 真实存在；
+  #   (b) supports_json=true 的脚本，其 --help 确实列出 --json；
+  #   (c) 每个带 main() 的脚本要么在 commands，要么在 excluded 并写明原因；
+  #   (d) 清单自身与源码派生逐字节一致（--check 幂等）；第 2 层 ledger --list 接入后
+  #       改为直接比对 CLI 输出与本清单，届时把判据搬过去，不在这里留第二份清单；
+  #   (e) 静态门：ledger_cli/ 不得 import 领域模块（只允许 subprocess/runpy），
+  #       防 CLI 变成第二事实源；目录尚未引入时空过（vacuous pass）。
+  note 'CLI 清单一致性（清单 ↔ 脚本 / --json 实证 / 静态防第二事实源）'
+  python3 scripts/gen_cli_manifest.py --check --target . || return 1
+  python3 - <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+
+mf = Path('cli_manifest.json')
+data = json.loads(mf.read_text(encoding='utf-8'))
+rows = data['commands']
+errs = []
+for r in rows:
+    p = Path(r['script'])
+    if not p.is_file():
+        errs.append(f"(a) {r['command']} 的脚本不存在：{r['script']}")
+        continue
+    if r['supports_json']:
+        try:
+            help_out = subprocess.run([sys.executable, str(p), '--help'],
+                                      capture_output=True, text=True, timeout=20).stdout
+        except subprocess.TimeoutExpired:
+            errs.append(f"(b) {r['script']} --help 超时")
+            continue
+        if '--json' not in help_out:
+            errs.append(f"(b) {r['script']} 声明 supports_json=true，但 --help 无 --json")
+covered = {r['script'] for r in rows}
+excluded = {e['script']: e.get('reason', '') for e in data.get('excluded', [])}
+for d in ('scripts', 'governance'):
+    for p in sorted(Path(d).glob('*.py')):
+        try:
+            text = p.read_text(encoding='utf-8')
+        except OSError:
+            continue
+        if 'def main' not in text:
+            continue
+        rel = str(p)
+        if rel in covered or rel in excluded:
+            continue
+        errs.append(f"(c) 带 main() 的 {rel} 既不在 commands 也不在 excluded")
+for rel, reason in excluded.items():
+    if not reason.strip():
+        errs.append(f"(c) excluded 条目 {rel} 未写明原因")
+# (e) 静态门：只查 ledger_cli/ 目录；当前第 1 层不创建它，空过。
+cli_dir = Path('ledger_cli')
+if cli_dir.is_dir():
+    banned = ('verify_ledger', 'build_capability_model', 'ledger_io', 'doc_lifecycle',
+              'evidence_strength', 'acceptance', 'rebuild_all')
+    for src in cli_dir.rglob('*.py'):
+        for i, line in enumerate(src.read_text(encoding='utf-8').splitlines(), 1):
+            s = line.strip()
+            if s.startswith(('import ', 'from ')) and any(b in s for b in banned):
+                errs.append(f"(e) {src}:{i} 领域模块导入：{s}")
+if errs:
+    for e in errs[:15]:
+        print(f'  [CLI-MANIFEST] {e}')
+    if len(errs) > 15:
+        print(f'  [CLI-MANIFEST] ...另有 {len(errs) - 15} 条')
+    raise SystemExit(1)
+print(f"  [CLI-MANIFEST] {len(rows)} 条命令 / "
+      f"{sum(1 for r in rows if r['supports_json'])} 条支持 --json / "
+      f"脚本存在性与 --help 实证通过 / 领域导入 0")
+PY
+  return $?
 }
 
 stage_upgrade_access(){

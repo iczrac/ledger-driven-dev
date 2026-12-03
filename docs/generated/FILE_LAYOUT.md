@@ -89,6 +89,7 @@
 | `scripts/、templates/、tests/` | 方法论自身的工具、模板与测试；只有 3 个脚本副本落到 governance/。 |
 | `docs/NN-方法论文档、docs/STANDARD.md` | 方法论文档，属于本仓库而非被治理项目。 |
 | `docs/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md` | 本仓库的机器渲染矩阵；目标项目只会得到 docs/generated/ 下那 5 份项目级文档。 |
+| `cli_manifest.json` | 方法论仓库自身的统一 CLI 机读能力清单：由 scripts/gen_cli_manifest.py 从 scripts/*.py + governance/*.py 的 AST 派生，幂等且可被 --check 核对；不是被治理项目的文件，故不进治理骨架，也不得手改。 |
 | `examples/、.github/workflows/、CHANGELOG.md、RELEASE_CHECKLIST.md` | 示例、CI 与发布资产，属于方法论仓库。 |
 | `全仓 .git/` | git 元数据；trace_git.py 只读取证，不写入、不重写历史。 |
 

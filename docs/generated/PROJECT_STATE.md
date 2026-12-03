@@ -69,7 +69,9 @@
 | docs/34-运行时风险入口.md | status=draft 待人工复核 |
 | docs/35-投影新鲜度不变量.md | status=draft 待人工复核 |
 | docs/36-风险下降判据.md | status=draft 待人工复核 |
+| docs/37-派生物同代与图系判据.md | status=draft 待人工复核 |
 | docs/STANDARD.md | status=draft 待人工复核 |
+| docs/footprints/footprint-20261129-gate-confirm.md | status=draft 待人工复核 |
 
 ## next_queue（前 5 条）
 
@@ -83,15 +85,15 @@
 
 | 指标 | 判据 | 已判 | 计数 |
 |---|---|---|---|
-| 覆盖完整 | covers.codes / covers.decisions 非空 | 42 | 26（真实覆盖 16/42） |
-| 义务已声明 | owner / role / stale_after 已填写 | 42 | 42 |
-| 过期 | _stale_after_expired(value, as_of=2026-12-02) | 0 | 0 |
-| 无法判过期 | _stale_after_expired(...) == unknown | 42 | 42 |
+| 覆盖完整 | covers.codes / covers.decisions 非空 | 70 | 15（真实覆盖 55/70） |
+| 义务已声明 | owner / role / stale_after 已填写 | 70 | 31 |
+| 过期 | _stale_after_expired(value, as_of=2026-12-03) | 39 | 0 |
+| 无法判过期 | _stale_after_expired(...) == unknown | 70 | 31 |
 
 ## 最近变更
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 71 | change | 无结构化变更 |
-| 72 | change | 无结构化变更 |
-| 73 | change | 无结构化变更 |
+| 92 | doc_registry_cover_batch | approved_by=1, batch=1, modified=10, note=1, reason=1, role=1, scope=10, signed_by=1, writable_fields=1 |
+| 93 | change | 无结构化变更 |
+| 94 | change | 无结构化变更 |
