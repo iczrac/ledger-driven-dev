@@ -686,6 +686,15 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **派生文档去留**：五份 `docs/generated/` 派生文档全部保持 `presence=on-demand`；`PROJECT_STATE.md` 不改为 required，删除后落入 `not_applicable`，手改落入 `hand-edited`；不为了让检查通过而提交其余四份。
 - [x] **同步点**：`skills/ledger-verify`、`skills/doc-lifecycle`、`docs/08`、`docs/STANDARD`、`docs/10`、`docs/15`、`README` 与本节使用同一组硬门指标；新增三项回归测试锁定口径。
 
+## v2.33.0 发布检查（目标版本轨迹图）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.33.0`，`spec_check.json version.canonical=2.33.0`；本地 tag `v2.33.0` 与版本锚同 commit。
+- [x] **权威链**：`upgrade.py plan → apply --approved-by iczrac` 收口（M4/M5/M6）；主看板由权威模板重建，demo 看板 `board_contract normalize --apply` 同步。
+- [x] **派生链**：`GOAL_WINDOW.timeline` 由 `goal_window.py` 纯函数投影，四份副本逐字节一致；`rebuild_all`、`rebuild_docs.py`、`gen_cli_manifest.py` 各自归零。
+- [x] **机器判据**：`test_dogfood` 锁定贴轴确定性与下钻锚点；`GOAL_WINDOW_NEEDLES` 绑定 `gw-track` 渲染实现；模板脚本通过 `node --check`。
+- [x] **边界**：事件按时间戳就近贴轴，不推断因果、不改账本事实；图注显式声明「时间相邻不等于因果断言」。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.33.0` tag 已推送；版本轨迹图在 HTML 看板可点可达。
+
 ## v2.32.0 发布检查（目标对齐窗口）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.32.0`，`spec_check.json version.canonical=2.32.0`；本地 tag `v2.32.0` 与版本锚同 commit。

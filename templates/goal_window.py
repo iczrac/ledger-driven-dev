@@ -44,6 +44,15 @@ GOAL_WINDOW_RE = re.compile(
 GOAL_PLACEHOLDER = "const GOAL_WINDOW = /*GOAL*/;\nlet GOAL_DATA = GOAL_WINDOW;"
 _VERSION_RE = re.compile(r"^## \[([^\]]+)\]\s*-\s*(\d{4}-\d{2}-\d{2})\s*$")
 
+# v2.33.0：审计事件按动作类型下钻到既有卡片；这只是导航映射，不是新事实。
+_EVENT_ANCHORS = {
+    "create": "gw-origin",
+    "propose": "gw-decisions",
+    "approve-change": "gw-decisions",
+    "advance": "gw-goal",
+    "achieve": "gw-goal",
+}
+
 
 def dumps_for_script(data: dict) -> str:
     """JSON 内联到 <script> 的安全写法：避免文本里的 `</script>` 截断脚本。"""
@@ -191,6 +200,56 @@ def versions_projection(path: Path) -> list[dict]:
     return out
 
 
+def timeline_projection(goals: list, versions: list, decisions: list | None = None) -> dict:
+    """把目标审计事件按时间戳就近贴到 CHANGELOG 版本轴（只读派生）。
+
+    纪律：
+    * 事件来自 goals[].audit（账本事实），版本来自 CHANGELOG（已有投影）；
+    * 「就近贴轴」只是按 ``event.at`` 日期落段，不推断因果、不改账本；
+    * 配图节点也只引用已有的 intent / 目标 / 判据 id，不生成新结论。
+    """
+    axis = sorted(
+        ({"version": v.get("version") or "", "date": v.get("date") or "",
+          "summary": v.get("summary") or "", "relevant": bool(v.get("relevant"))}
+         for v in versions if isinstance(v, dict)),
+        key=lambda v: (v["date"], v["version"]),
+    )
+    events: list[dict] = []
+    for g in goals:
+        if not isinstance(g, dict):
+            continue
+        gid = g.get("goal_id") or ""
+        for a in g.get("audit") or []:
+            if not isinstance(a, dict):
+                continue
+            at = str(a.get("at") or "")
+            day = at[:10]
+            hit = ""
+            for v in axis:
+                if v["date"] and v["date"] <= day:
+                    hit = v["version"]
+                else:
+                    break
+            action = str(a.get("action") or "")
+            events.append({
+                "goal_id": gid, "seq": a.get("seq"), "at": at,
+                "action": action, "actor": a.get("actor") or "",
+                "detail": _clip(a.get("detail", "")),
+                "version": hit,
+                "anchor": _EVENT_ANCHORS.get(action, "gw-goal"),
+            })
+    events.sort(key=lambda e: (e["at"], int(e["seq"] or 0)))
+    decs = [{"id": d.get("id"), "date": d.get("date"),
+             "title": d.get("title") or ""}
+            for d in (decisions or []) if isinstance(d, dict)]
+    return {
+        "axis": axis,
+        "events": events,
+        "decisions": decs,
+        "policy": "事件按时间戳就近贴轴；时间相邻不等于因果断言。",
+    }
+
+
 def alignment_checks(intent: dict, goals: dict) -> list[dict]:
     """比较已有事实，输出「意图 ↔ 目标」的对齐状态；不写账本。"""
     items = goals.get("items") or []
@@ -233,6 +292,9 @@ def build_goal_window(target_root: Path, ledger: dict) -> dict:
         "blueprints": intent.get("blueprints") or [],
         "confirmation": intent.get("confirmation") or {},
     }
+    versions = versions_projection(changelog_path)
+    goal_items = goals.get("items") or []
+    decisions = decisions_projection(ledger)
     return {
         "schema": SCHEMA,
         "sources": [
@@ -244,9 +306,10 @@ def build_goal_window(target_root: Path, ledger: dict) -> dict:
         "alignment": alignment_checks(intent, goals),
         "intent": intent_payload,
         "baseline": baseline_projection(baseline_path),
-        "goals": goals.get("items") or [],
-        "decisions": decisions_projection(ledger),
-        "versions": versions_projection(changelog_path),
+        "goals": goal_items,
+        "decisions": decisions,
+        "versions": versions,
+        "timeline": timeline_projection(goal_items, versions, decisions),
         "ledger_last_updated": ledger.get("last_updated", ""),
         "method_version": (ledger.get("governance_meta") or {}).get("method_version", ""),
     }

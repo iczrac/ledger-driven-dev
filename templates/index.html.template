@@ -136,6 +136,13 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 .gw-toggle{font-family:inherit;font-size:12px;color:var(--purple);cursor:pointer;border:0;background:transparent;padding:2px 4px;border-radius:6px}
 .gw-toggle:hover{background:var(--pp)}
 .gw-more{margin-top:8px}
+/* v2.33.0 目标版本轨迹：事件贴轴 + 事实配图，同坐标下钻，不改账本。 */
+.gw-track{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;background:var(--bg)}
+.gw-track .gw-track-hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.gw-track .gw-track-hd b{font-size:14px}
+.gw-track svg{width:100%;height:auto;display:block}
+.gw-track [data-gw-anchor]{cursor:pointer}
+.gw-track .gw-track-note{font-size:11px;color:var(--mut);margin-top:6px}
 .tree{margin-top:4px}.tkids{margin-left:14px;border-left:1px dashed var(--line);padding-left:10px}
 .tnode{font-size:12px;margin:2px 0}.tnode>summary{cursor:pointer;list-style:none;padding:2px 4px;border-radius:6px;color:var(--purple)}
 .tnode>summary::-webkit-details-marker{display:none}.tnode>summary:hover{background:var(--soft)}
@@ -1305,12 +1312,55 @@ function gwVersionHtml(versions,q){
   return '<div class="gw-sec" id="gw-versions">版本轨迹（'+(rel.length||vs.length)+' 条与目标线相关）</div>'+
     '<div class="gw-card"><ul class="gw-list">'+(rel.length?rel.slice(0,12).map(card).join(''):vs.slice(0,12).map(card).join(''))+'</ul>'+all+'</div>';
 }
+function gwTrackHtml(gw,q){
+  const tl=gw.timeline||{};
+  const axis=tl.axis||[], events=tl.events||[];
+  const hit=x=>gwHit(x,q);
+  const evs=events.filter(e=>hit(e));
+  if(!axis.length&&!evs.length) return '';
+  const W=920,H=250,L=70,R=W-40,AXIS_Y=176;
+  const shown=axis.filter(v=>hit(v)||evs.some(e=>e.version===v.version));
+  const list=shown.length?shown:axis.slice(0,6);
+  const xAt=v=>list.length===1?((L+R)/2):(L+(R-L)*(list.indexOf(v))/Math.max(1,list.length-1));
+  const esc2=esc;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="目标版本轨迹：事件按时间戳贴到版本轴">';
+  s+='<defs><marker id="gw-track-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--purple)"/></marker></defs>';
+  s+='<line x1="'+L+'" y1="'+AXIS_Y+'" x2="'+(R+10)+'" y2="'+AXIS_Y+'" stroke="var(--line)" stroke-width="1" marker-end="url(#gw-track-arrow)"/>';
+  list.forEach(v=>{
+    const x=xAt(v);
+    s+='<circle data-gw-anchor="gw-versions" cx="'+x+'" cy="'+AXIS_Y+'" r="10" fill="var(--soft)" stroke="var(--purple)" stroke-width="1"><title>'+esc2(v.version+' · '+v.date+' · '+(v.summary||''))+'</title></circle>';
+    s+='<text x="'+x+'" y="'+(AXIS_Y+24)+'" text-anchor="middle" font-size="12" fill="var(--purple)">'+esc2(v.version)+'</text>';
+    s+='<text x="'+x+'" y="'+(AXIS_Y+40)+'" text-anchor="middle" font-size="10" fill="var(--mut)">'+esc2(v.date)+'</text>';
+  });
+  const lanes={};
+  evs.forEach(e=>{
+    const v=list.find(x=>x.version===e.version);
+    if(!v) return;
+    const x=xAt(v), k=e.version||'?';
+    const n=lanes[k]||0; lanes[k]=n+1;
+    const y=AXIS_Y-46-(n%3)*26;
+    s+='<line class="leader" x1="'+x+'" y1="'+(y+8)+'" x2="'+x+'" y2="'+(AXIS_Y-12)+'" stroke="var(--line)" stroke-width="0.5" stroke-dasharray="3 3"/>';
+    s+='<circle data-gw-anchor="'+esc2(e.anchor||'gw-goal')+'" cx="'+x+'" cy="'+y+'" r="7" fill="var(--pp)" stroke="var(--purple)" stroke-width="1"><title>'+esc2(e.action+' · '+(e.at||'')+' · '+(e.detail||''))+'</title></circle>';
+    s+='<text x="'+(x+11)+'" y="'+(y+3)+'" font-size="11" fill="var(--ink)">'+esc2(e.action)+'</text>';
+  });
+  const goals=gw.goals||[], g0=goals[0]||{};
+  const crit=(g0.success_criteria||[]).length, aud=(g0.audit||[]).length;
+  const bx=R-232,by=22;
+  s+='<rect x="'+bx+'" y="'+by+'" width="222" height="62" rx="8" fill="var(--soft)" stroke="var(--line)" stroke-width="1"/>';
+  s+='<text x="'+(bx+10)+'" y="'+(by+19)+'" font-size="12" fill="var(--purple)">配图 · 目标事实快照</text>';
+  s+='<text x="'+(bx+10)+'" y="'+(by+38)+'" font-size="11" fill="var(--ink)">'+esc2(g0.goal_id||'无目标')+' · 判据 '+crit+' · 审计 '+aud+'</text>';
+  s+='<text x="'+(bx+10)+'" y="'+(by+54)+'" font-size="10" fill="var(--mut)">节点全部来自账本，点击下钻；不写账本</text>';
+  s+='</svg>';
+  return '<div class="gw-track" id="gw-track"><div class="gw-track-hd"><b>目标版本轨迹</b>'+
+    '<span class="gw-meta">'+evs.length+' 个目标事件 · '+list.length+' 个版本节点</span></div>'+s+
+    '<div class="gw-track-note">'+esc2(tl.policy||'事件按时间戳就近贴轴；时间相邻不等于因果断言。')+'</div></div>';
+}
 function renderGoalAlign(box){
   const gw=GOAL_DATA||{};
   const q=(query||'').toLowerCase();
   const intent=gw.intent||{}, baseline=gw.baseline||{};
   const flow=[['gw-origin','原始意图'],['gw-baseline','设计基线'],['gw-goal','目标编排'],
-              ['gw-decisions','决策链'],['gw-versions','版本轨迹']]
+              ['gw-decisions','决策链'],['gw-track','版本轨迹图'],['gw-versions','版本轨迹']]
     .map(x=>'<button class="gw-step" type="button" data-gw-anchor="'+x[0]+'">'+x[1]+' ↓</button>').join('');
   const parts=[
     '<div class="specbox"><b>目标对齐窗口</b> · 只读投影，不新增账本事实。'+
@@ -1318,6 +1368,7 @@ function renderGoalAlign(box){
       '<button class="gw-toggle" type="button" id="gw-view-goals">查看当前目标视图 →</button></div>',
     '<div class="gw-flow">'+flow+'</div>',
     gwCheckHtml(gw.alignment),
+    gwTrackHtml(gw,q),
     gwIntentHtml(intent,q),
     gwBaselineHtml(baseline,q),
     gwGoalHtml(gw.goals||[],q),
@@ -1325,7 +1376,7 @@ function renderGoalAlign(box){
     gwVersionHtml(gw.versions||[],q),
     gwSourceHtml(gw.sources)
   ];
-  const shown=parts.slice(3,8).filter(Boolean).length;
+  const shown=parts.slice(3,9).filter(Boolean).length;
   box.innerHTML=parts.join('')+(q&&!shown?'<div class="empty">没有匹配的目标对齐记录</div>':'');
   document.getElementById('legend').innerHTML='<span>数据来自 '+esc(DATA_SOURCE)+' 与目标对齐数据段；'+
     '每个来源带路径与 sha256，展开卡片可看提议理由、审计与决策依据。点击顶部步骤可跳转。</span>';

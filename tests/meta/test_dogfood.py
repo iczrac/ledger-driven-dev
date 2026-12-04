@@ -106,6 +106,19 @@ class SelfHostingGoalWindow(unittest.TestCase):
         self.assertTrue(all(c["ok"] for c in data["alignment"]),
                         "方法仓原始意图与 targets.goals 不对齐")
 
+    def test_timeline_is_deterministic_and_anchored(self):
+        """v2.33.0：事件贴轴可复算、下钻锚点落在既有卡片，不造新事实。"""
+        data = build_goal_window(ROOT, self._ledger())
+        tl = data["timeline"]
+        self.assertEqual(tl, build_goal_window(ROOT, self._ledger())["timeline"],
+                         "贴轴投影非确定性")
+        self.assertTrue(tl["axis"] and tl["events"], "版本轴或目标事件为空")
+        self.assertTrue(all(e["version"] for e in tl["events"]), "存在未贴轴事件")
+        self.assertTrue(all(e["anchor"] in {"gw-origin", "gw-decisions", "gw-goal"}
+                            for e in tl["events"]), "存在无效下钻锚点")
+        self.assertEqual([e["seq"] for e in tl["events"]],
+                         sorted(e["seq"] for e in tl["events"]), "事件未按时间排序")
+
 
 if __name__ == "__main__":
     unittest.main()
