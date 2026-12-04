@@ -94,6 +94,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 92 | doc_registry_cover_batch | approved_by=1, batch=1, modified=10, note=1, reason=1, role=1, scope=10, signed_by=1, writable_fields=1 |
-| 93 | change | 无结构化变更 |
 | 94 | change | 无结构化变更 |
+| 95 | change | 无结构化变更 |
+| 96 | change | 无结构化变更 |

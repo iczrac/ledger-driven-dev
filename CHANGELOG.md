@@ -2,7 +2,9 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
-## [Unreleased] - 2026-12-03
+## [2.31.0] - 2026-12-04
+
+发版 v2.31.0：把 v2.30.0 之后累积的产证口径、文档债、CLI 清单化与 CI 分层一并发出。
 
 三处「自证失真」修正（基线 v2.30.0）：
 
@@ -17,6 +19,19 @@
 
 - **第一性原理**：owner 是「谁负责」的声明，不是「已核验」的背书；两者写进同一个字段，就等于用一次批量操作伪造了 44 篇文档的信任。因此新增 `batch-owner` 写入口只允许写 owner/role（与真实审阅日），结构性地拒绝 status/verified/source_hash/covers 字段；未登记文档按 draft 登记，24 篇 suspect 原样保留，current 计数恒为 0。
 - **实测代价**：三批 44 篇（A1 根文档 38 / A2 派生 5 / A3 现场记录 1）各留一份逐篇 sha256 规格与签名理由进历史链；执行前门禁 orphan=28 / obligation_missing=70 / stale_unknown=42 / suspect=24，执行后 orphan=26 / obligation_missing=31 / stale_unknown=5 / suspect=24。剩余 26 篇孤儿为 `docs/test_records/*` 与 4 篇派生，属决策②范围，未在本次批量置 current 或填占位日期；8 条新增测试锁定 fail-closed 与幂等。
+
+统一 CLI 与机读清单（第 1 层 + 第 2 层）：
+
+- **第一性原理**：命令清单若靠人抄，就与硬编码不变量同一失败模式；唯一事实源必须能从权威源逐字节派生，dispatcher 只是薄壳，不重写治理逻辑。
+- **第 1 层**：`gen_cli_manifest.py` 从 `scripts/*.py` 与 `governance/*.py` 的 AST 派生 `cli_manifest.json`，登记命令、`--json` 支持与写盘/只读语义；`check.sh` 新增一致性阶段，清单漂移即 fail。
+- **第 2 层**：`ledger_cli/` + `./ledger` 按清单透传参数与退出码，禁止 import 领域模块；新增密封测试锁住 wrapper parity、help 与静态领域导入门禁。
+- **边界**：第 3 层 pip 打包与 MCP 不在本版范围。
+
+看板导航与 CI 产证：
+
+- **导航体验**：标签改为自动换行的网格，溢出视图收进「更多」下拉，支持点选/外部点击/Esc 收起；不再要求左右滑动。
+- **CI 分层**：`evidence` 单版本在 CI 内强制重算报告后跑完整门禁，`matrix` 多版本只跑 `--fast`；所有 checkout 取完整历史，`release_tag` 判据不再被浅克隆误伤。
+- **证据强度跨仓口径**：共享测试档支持消除 julia 侧假红；看板影子诊断常态可见；源码侧防复发断言接入门禁。
 
 ## [2.30.0] - 2026-12-01
 

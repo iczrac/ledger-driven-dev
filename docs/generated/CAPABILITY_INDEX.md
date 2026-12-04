@@ -5,7 +5,7 @@
 | 编码 | 等级 | 证据 | 文档 | 测试 | 代码 | 决策 |
 |---|---|---|---|---|---|---|
 | METHOD.GOV.FEEDBACK.01 | L5/verified | 反向回流观察通道 | `docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md` | `docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md`, `tests/meta/test_feedback.py` | `scripts/ledger_feedback.py` | D-002, D-003, D-004, D-005, D-006, D-007, D-008, D-009 |
-| METHOD.GOV.UPGRADE.02 | L5/verified | 升级与迁移引擎 | `docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md` | `docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md`, `tests/meta/test_upgrade.py` | `scripts/upgrade.py` | D-009, D-010 |
+| METHOD.GOV.UPGRADE.02 | L5/verified | 升级与迁移引擎 | `docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md` | `docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md`, `tests/meta/test_upgrade.py` | `scripts/upgrade.py` | D-009, D-010, D-017 |
 | METHOD.GOV.PANEL.03 | L5/verified | 节点工作台 | `docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md` | `docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md`, `tests/views/test_work_panel.py` | `scripts/work_panel.py` | — |
 | METHOD.GOV.LAYOUT.04 | L5/verified | 文件布局契约 | `docs/generated/FILE_LAYOUT.md`, `docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md` | `docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md`, `tests/meta/test_layout.py` | `scripts/file_layout.py` | D-009 |
 | METHOD.GOV.ASSETS.05 | L5/verified | 方法资产清单 | `docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md` | `docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md`, `tests/meta/test_platform_contract.py` | `scripts/method_assets.py` | — |

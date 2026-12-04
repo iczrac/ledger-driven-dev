@@ -686,6 +686,15 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **派生文档去留**：五份 `docs/generated/` 派生文档全部保持 `presence=on-demand`；`PROJECT_STATE.md` 不改为 required，删除后落入 `not_applicable`，手改落入 `hand-edited`；不为了让检查通过而提交其余四份。
 - [x] **同步点**：`skills/ledger-verify`、`skills/doc-lifecycle`、`docs/08`、`docs/STANDARD`、`docs/10`、`docs/15`、`README` 与本节使用同一组硬门指标；新增三项回归测试锁定口径。
 
+## v2.31.0 发布检查（CLI 清单化 / 产证口径 / CI 分层）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.31.0`，`spec_check.json version.canonical=2.31.0`；本地 tag `v2.31.0` 与版本锚同 commit。
+- [x] **权威链**：`upgrade.py plan → apply --approved-by iczrac → verify` 收口；`method_assets` / `installed_assets` / `ontology_digest` 按生成器重算，不手改摘要。
+- [x] **派生链**：`rebuild_all --force`、`rebuild_docs.py --with-blueprint --force`、`gen_cli_manifest.py` 各自归零；看板/图纸/测试记录/CLI 清单与事实源同代。
+- [x] **门禁**：`bash scripts/check.sh` 全绿；`spec_check --target .` 的 `release_tag` 认 `v2.31.0`。
+- [x] **发版决策**：经 `agent_gateway.py decide-release`（agent=`steward-30`，`--approved-by iczrac`）单写者写入，scope=METHOD、落地即 done。
+- [x] **推送边界**：`origin/main` 与本地一致；`v2.31.0` tag 已推送；julia 侧 `v1.10.22` 一并推送。
+
 ## Unreleased 发布硬项（防复发门禁）
 
 第一性原理：文档里写下的命令是**可执行主张**，必须绑定到真实产物；一致性校验只能证明「副本 = 源」，不能证明「源是真的」。以下每项都是可复算命令，不是勾选承诺；任一失败即不得升版本、不得打 tag / 发版。
