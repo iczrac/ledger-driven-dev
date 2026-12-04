@@ -154,6 +154,33 @@ class SelfHostingGoalWindow(unittest.TestCase):
         tl = timeline_projection(goals, versions)
         self.assertEqual([e["action"] for e in tl["events"]], ["advance", "achieve"])
 
+    def test_semver_prerelease_before_release(self):
+        """v2.35.0（P2 回归）：预发布版排在同名正式版之前，且不抛错。"""
+        versions = [
+            {"version": "2.10.0", "date": "2026-11-20", "summary": "正式"},
+            {"version": "2.10.0-rc.1", "date": "2026-11-20", "summary": "候选"},
+            {"version": "2.9.0", "date": "2026-11-20", "summary": "旧"},
+            {"version": "bad", "date": "2026-11-20", "summary": "脏数据"},
+        ]
+        tl = timeline_projection([], versions)
+        order = [v["version"] for v in tl["axis"]]
+        self.assertLess(order.index("2.10.0-rc.1"), order.index("2.10.0"),
+                        f"预发布版应排在正式版之前：{order}")
+        self.assertLess(order.index("2.9.0"), order.index("2.10.0-rc.1"),
+                        f"语义序错乱：{order}")
+
+    def test_views_are_real_generated_files(self):
+        """v2.35.0：第②层只投影 docs/generated 实存文件，不造视图、不嵌内容摘要。"""
+        data = build_goal_window(ROOT, self._ledger())
+        views = data["views"]
+        self.assertTrue(views, "方法仓应有实有 generated 视图")
+        for v in views:
+            self.assertTrue((ROOT / v["path"]).is_file(), f"投影了不存在的视图：{v['path']}")
+            self.assertTrue(v["path"].startswith("docs/generated/"), v["path"])
+            self.assertNotIn("sha256", v, "第②层不应嵌图内容摘要（S5/S8 顺序漂移）")
+        self.assertEqual([v["id"] for v in views], sorted(v["id"] for v in views),
+                         "视图清单顺序不稳定")
+
 
 if __name__ == "__main__":
     unittest.main()

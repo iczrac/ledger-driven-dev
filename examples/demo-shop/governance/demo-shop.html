@@ -136,7 +136,7 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 .gw-toggle{font-family:inherit;font-size:12px;color:var(--purple);cursor:pointer;border:0;background:transparent;padding:2px 4px;border-radius:6px}
 .gw-toggle:hover{background:var(--pp)}
 .gw-more{margin-top:8px}
-/* v2.34.0 目的—实现架构图：目的→实现→落地三层，节点下钻，不改账本。 */
+/* v2.35.0 目标对齐架构视图：目的→实有视图→落地三层，节点下钻/打开实有图，不改账本。 */
 .gw-arch{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;background:var(--bg)}
 .gw-arch .gw-track-hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
 .gw-arch .gw-track-hd b{font-size:14px}
@@ -390,7 +390,7 @@ const ONTO_TERMS = [{"term":"affected_axis","entities":["Observation"],"qualifie
 let ONTO_DATA = ONTO_TERMS;
 
 // 目标对齐窗口：由 board_contract 从 intent / 设计基线 / 账本 / CHANGELOG 派生注入。
-const GOAL_WINDOW = {"schema":"goal-window/1","sources":[{"label":"原始意图","path":"intent.json","exists":false,"sha256":null},{"label":"设计基线","path":"feedback/DESIGN-FIRST-PRINCIPLES-2026-11-27.md","exists":false,"sha256":null},{"label":"决策与账本","path":"governance/DECISION_LEDGER.json","exists":true,"sha256":"5d19bc4d20f7630986dbeff37fee7f8616d9837ecd4f6776603e32e6c1af4a08"},{"label":"版本轨迹","path":"CHANGELOG.md","exists":false,"sha256":null}],"alignment":[{"id":"description","label":"目标描述与 intent 原文一致","ok":false},{"id":"criteria","label":"判据与 intent 原文一致","ok":false},{"id":"direction_lock","label":"方向锁绑定 intent.goal_sha256","ok":false},{"id":"confirmation","label":"原始意图已经人确认","ok":false}],"intent":{"schema":null,"raw_intent":"","restatement":"","goal":{},"blueprints":[],"confirmation":{}},"baseline":{"title":"","date":"","sections":[]},"goals":[],"decisions":[{"id":"D-002","date":"2026-11-17","title":"定价服务暂不补单测","category":"范围裁决","scope":"DEMO","status":"superseded","supersedes":null,"decision":"定价服务保持 L2（有实现无单测），待业务规则稳定后再补。","rationale":"当时业务规则未稳定，决定暂缓；证据后来已实际补齐，保留原裁决并用取代链表达演进。","impact":null,"evidence":["examples/demo-shop/docs/plans/PRICING_ROADMAP.md"],"confidence":"medium"}],"versions":[],"timeline":{"axis":[],"events":[],"decisions":[{"id":"D-002","date":"2026-11-17","title":"定价服务暂不补单测"}],"policy":"事件按时间戳就近贴轴；时间相邻不等于因果断言。"},"ledger_last_updated":"2026-11-27 08:37 HKT","method_version":""};
+const GOAL_WINDOW = {"schema":"goal-window/1","sources":[{"label":"原始意图","path":"intent.json","exists":false,"sha256":null},{"label":"设计基线","path":"feedback/DESIGN-FIRST-PRINCIPLES-2026-11-27.md","exists":false,"sha256":null},{"label":"决策与账本","path":"governance/DECISION_LEDGER.json","exists":true,"sha256":"5d19bc4d20f7630986dbeff37fee7f8616d9837ecd4f6776603e32e6c1af4a08"},{"label":"版本轨迹","path":"CHANGELOG.md","exists":false,"sha256":null}],"alignment":[{"id":"description","label":"目标描述与 intent 原文一致","ok":false},{"id":"criteria","label":"判据与 intent 原文一致","ok":false},{"id":"direction_lock","label":"方向锁绑定 intent.goal_sha256","ok":false},{"id":"confirmation","label":"原始意图已经人确认","ok":false}],"intent":{"schema":null,"raw_intent":"","restatement":"","goal":{},"blueprints":[],"confirmation":{}},"baseline":{"title":"","date":"","sections":[]},"goals":[],"decisions":[{"id":"D-002","date":"2026-11-17","title":"定价服务暂不补单测","category":"范围裁决","scope":"DEMO","status":"superseded","supersedes":null,"decision":"定价服务保持 L2（有实现无单测），待业务规则稳定后再补。","rationale":"当时业务规则未稳定，决定暂缓；证据后来已实际补齐，保留原裁决并用取代链表达演进。","impact":null,"evidence":["examples/demo-shop/docs/plans/PRICING_ROADMAP.md"],"confidence":"medium"}],"versions":[],"views":[],"timeline":{"axis":[],"events":[],"decisions":[{"id":"D-002","date":"2026-11-17","title":"定价服务暂不补单测"}],"policy":"事件按时间戳就近贴轴；时间相邻不等于因果断言。"},"ledger_last_updated":"2026-11-27 08:37 HKT","method_version":""};
 let GOAL_DATA = GOAL_WINDOW;
 
 const STATUS = {
@@ -1313,54 +1313,57 @@ function gwVersionHtml(versions,q){
     '<div class="gw-card"><ul class="gw-list">'+(rel.length?rel.slice(0,12).map(card).join(''):vs.slice(0,12).map(card).join(''))+'</ul>'+all+'</div>';
 }
 function gwArchHtml(gw,q){
-  /* v2.34.0：从一维时间轴改为「目的 → 实现方案 → 落地追踪」三层架构图。
-     每个节点都来自 GOAL_WINDOW 已有投影，零新增事实源；版本列按语义序，
-     只画有事件的版本 + 首尾锚点，彻底消除 61 节点平铺重叠。 */
+  /* v2.35.0：目标对齐三层投影图（不是 C4 / 不是依赖架构图）。
+     ① 目的（意图/目标/判据） ② 系统实有视图（docs/generated 实存文件）
+     ③ 落地追踪（有事件的版本列，语义序）。三层都是既有数据的只读呈现，
+     层间是「从属/记录」的呈现顺序，不是依赖边，故不画箭头。 */
   const tl=gw.timeline||{}, axis=tl.axis||[], events=tl.events||[];
-  const intent=gw.intent||{}, blueprints=intent.blueprints||[], goals=gw.goals||[];
+  const intent=gw.intent||{}, goals=gw.goals||[], views=gw.views||[];
   const g0=goals[0]||{}, checks=gw.alignment||[];
   const hit=x=>gwHit(x,q);
   const evs=events.filter(e=>hit(e));
   const clip=(x,n)=>{const v=String(x==null?'':x);return v.length>n?v.slice(0,n)+'…':v;};
-  if(!axis.length&&!evs.length&&!blueprints.length) return '';
+  if(!axis.length&&!evs.length&&!views.length) return '';
   const W=920,H=448,esc2=esc;
-  const bpJump={goal:'gw-goal',map:'gw-baseline',evidence:'gw-decisions',work:'gw-goal'};
-  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="目的到实现到落地的三层架构图：节点均可下钻">';
-  s+='<defs><marker id="gw-arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b9b7d8"/></marker></defs>';
-  const down=(x,y1,y2)=>{s+='<path d="M'+x+' '+y1+' L'+x+' '+y2+'" stroke="#b9b7d8" stroke-width="1.2" marker-end="url(#gw-arch-arrow)"/>';};
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="目标对齐三层视图：目的、系统实有视图、落地追踪">';
   const band=(y,h,label,count)=>{
     s+='<rect x="14" y="'+y+'" width="'+(W-28)+'" height="'+h+'" rx="12" fill="var(--soft)" stroke="var(--line)" stroke-width="1"/>';
     s+='<text x="26" y="'+(y+18)+'" font-size="12" font-weight="600" fill="var(--purple)">'+esc2(label)+'</text>';
     if(count) s+='<text x="'+(W-26)+'" y="'+(y+18)+'" text-anchor="end" font-size="10" fill="var(--mut)">'+esc2(count)+'</text>';
   };
-  const node=(x,y,w,h,title,sub,anchor,tone)=>{
+  const node=(x,y,w,h,title,sub,act,tone)=>{
     const fills={a:['var(--pp)','var(--purple)'],b:['var(--bp)','var(--blue)'],c:['var(--gp)','var(--green)'],d:['var(--ap)','var(--amber)']};
     const c=fills[tone]||fills.a;
-    s+='<g data-gw-anchor="'+esc2(anchor)+'" role="button" tabindex="0" aria-label="'+esc2(title+' · 点击下钻')+'">';
+    s+='<g'+(act?' '+act:'')+'>';
     s+='<title>'+esc2(title+' · '+sub)+'</title>';
     s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="'+c[0]+'" stroke="'+c[1]+'" stroke-width="1"/>';
     s+='<text x="'+(x+9)+'" y="'+(y+16)+'" font-size="11" font-weight="600" fill="var(--ink)">'+esc2(clip(title,16))+'</text>';
     s+='<text x="'+(x+9)+'" y="'+(y+31)+'" font-size="10" fill="var(--mut)">'+esc2(clip(sub,20))+'</text></g>';
   };
-  band(14,84,'① 目的 · 为什么做 / 怎么算达成',
+  const drill='data-gw-anchor="';
+  band(14,84,'① 目的 · 当初为什么做 / 怎么算达成',
        checks.length+' 项对齐检查 '+(checks.every(c=>c.ok)?'全过':'有缺口'));
-  node(26,46,268,42,'原始意图',intent.restatement||intent.raw_intent||'—','gw-origin','a');
-  node(302,46,290,42,'目标 · '+(g0.goal_id||'—'),g0.description||'—','gw-goal','a');
-  node(600,46,294,42,'成功判据',((g0.success_criteria||[]).length)+' 条 · 全机读可复算','gw-goal','a');
-  down(W/2,98,118);
-  band(118,132,'② 实现方案 · 意图蓝图定义的图系（系统长什么样）',blueprints.length+' 张图');
-  const bpList=blueprints.filter(b=>hit(b)).slice(0,4);
-  if(bpList.length){
-    const gap=10,bw=(W-52-gap*3)/4;
-    bpList.forEach((b,i)=>{
-      node(26+i*(bw+gap),148,bw,88,b.name||b.id||'图',
-           (b.audience||'')+' · '+(b.question||''),
-           bpJump[b.id]||'gw-goal',['b','a','c','d'][i%4]);
+  node(26,46,268,42,'原始意图',intent.restatement||intent.raw_intent||'—',drill+'gw-origin" role="button" tabindex="0"','a');
+  node(302,46,290,42,'目标 · '+(g0.goal_id||'—'),g0.description||'—',drill+'gw-goal" role="button" tabindex="0"','a');
+  node(600,46,294,42,'成功判据',((g0.success_criteria||[]).length)+' 条 · 全机读可复算',drill+'gw-goal" role="button" tabindex="0"','a');
+  band(118,132,'② 系统实有视图 · docs/generated 实存图（点击打开真实文件）',
+       (views.filter(v=>hit(v)).length)+' / '+views.length+' 张');
+  const vList=views.filter(v=>hit(v)).slice(0,7);
+  if(vList.length){
+    const gap=8,cols=Math.min(vList.length,4),rows=Math.ceil(vList.length/cols);
+    const bw=(W-52-gap*(cols-1))/cols,bh=rows===1?88:40;
+    vList.forEach((v,i)=>{
+      const row=Math.floor(i/cols),col=i%cols;
+      const rowN=Math.min(cols,vList.length-row*cols);
+      const rowW=(W-52-gap*(rowN-1))/rowN;
+      const x=26+col*(rowW+gap),y=148+row*(bh+6);
+      const act='data-view-path="'+esc2(v.path)+'" role="button" tabindex="0"';
+      node(x,y,rowW,bh,v.label,v.exists?v.path:'文件缺失',act,['b','c','d','a'][i%4]);
     });
   }else{
-    s+='<text x="26" y="188" font-size="11" fill="var(--mut)">当前筛选无匹配的实现蓝图</text>';
+    s+='<text x="26" y="188" font-size="11" fill="var(--mut)">'+
+       (views.length?'当前筛选无匹配的实有视图':'系统无 docs/generated 视图（如实留空）')+'</text>';
   }
-  down(W/2,250,270);
   band(270,168,'③ 落地追踪 · 哪个版本发生了什么（语义版本序）',evs.length+' 个目标事件');
   const byVer={};
   evs.forEach(e=>{const k=e.version||'（早于首版）';(byVer[k]=byVer[k]||[]).push(e);});
@@ -1372,35 +1375,39 @@ function gwArchHtml(gw,q){
   }
   const axIdx=v=>axis.findIndex(a=>a.version===v);
   vers.sort((a,b)=>{const ia=axIdx(a),ib=axIdx(b);return (ia<0?-1:ia)-(ib<0?-1:ib);});
+  const totalVers=vers.length;
   vers=vers.slice(0,6);
+  const dropped=totalVers-vers.length;
   if(vers.length){
     const gap=8,colw=(W-52-gap*(vers.length-1))/vers.length;
     vers.forEach((v,i)=>{
       const x=26+i*(colw+gap), anchored=v!=='（早于首版）'&&axIdx(v)>=0;
+      const hasEvents=(byVer[v]||[]).length>0;
       s+='<rect x="'+x+'" y="300" width="'+colw+'" height="130" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1"/>';
-      s+='<g'+(anchored?' data-gw-anchor="gw-versions" role="button" tabindex="0"':'')+'>'+
+      s+='<g'+(anchored?' '+drill+'gw-versions" role="button" tabindex="0"':'')+'>'+
          '<title>'+esc2(v+(anchored?' · 版本轴锚点':' · 早于首个已发布版本'))+'</title>'+
          '<text x="'+(x+8)+'" y="318" font-size="12" font-weight="600" fill="var(--purple)">'+esc2(clip(v,16))+'</text></g>';
       const list=(byVer[v]||[]).slice(0,4);
       list.forEach((e,j)=>{
         const ey=332+j*22;
-        s+='<g data-gw-anchor="'+esc2(e.anchor||'gw-goal')+'" role="button" tabindex="0" aria-label="'+esc2(e.action+' · 点击下钻')+'">'+
+        s+='<g '+drill+esc2(e.anchor||'gw-goal')+'" role="button" tabindex="0" aria-label="'+esc2(e.action+' · 点击下钻')+'">'+
            '<title>'+esc2(e.action+' · '+(e.at||'')+' · '+(e.detail||''))+'</title>'+
            '<rect x="'+(x+6)+'" y="'+ey+'" width="'+(colw-12)+'" height="18" rx="5" fill="var(--pp)" stroke="var(--purple)" stroke-width="0.5"/>'+
            '<text x="'+(x+12)+'" y="'+(ey+13)+'" font-size="10" fill="var(--ink)">'+esc2(clip(e.action,14))+'</text></g>';
       });
       const extra=(byVer[v]||[]).length-list.length;
       if(extra>0) s+='<text x="'+(x+8)+'" y="424" font-size="9" fill="var(--mut)">+'+extra+' 事件</text>';
-      if(!(byVer[v]||[]).length) s+='<text x="'+(x+8)+'" y="345" font-size="10" fill="var(--mut)">首尾锚点 · 无事件</text>';
+      // P1 修复：没有事件的版本不再画「无事件」空框，留白即可。
     });
+    if(dropped>0) s+='<text x="26" y="444" font-size="9" fill="var(--mut)">另有 '+dropped+' 个版本列未显示（限 6 列）</text>';
   }else{
     s+='<text x="26" y="340" font-size="11" fill="var(--mut)">当前筛选无落地事件</text>';
   }
   s+='</svg>';
   const crit=(g0.success_criteria||[]).length,aud=(g0.audit||[]).length;
-  return '<div class="gw-arch" id="gw-arch"><div class="gw-track-hd"><b>目的—实现架构图</b>'+
+  return '<div class="gw-arch" id="gw-arch"><div class="gw-track-hd"><b>目标对齐架构视图</b>'+
     '<span class="gw-meta">'+(g0.goal_id||'无目标')+' · 判据 '+crit+' · 审计 '+aud+' · '+evs.length+' 事件</span></div>'+s+
-    '<div class="gw-track-note">三层均为已有投影的只读呈现，节点点击下钻，不写账本。'+
+    '<div class="gw-track-note">三层均为既有数据的只读呈现，节点点击下钻或打开实有视图，不写账本。'+
     esc2(tl.policy||'事件按时间戳就近贴轴；时间相邻不等于因果断言。')+'</div></div>';
 }
 function renderGoalAlign(box){
@@ -1429,8 +1436,26 @@ function renderGoalAlign(box){
   document.getElementById('legend').innerHTML='<span>数据来自 '+esc(DATA_SOURCE)+' 与目标对齐数据段；'+
     '每个来源带路径与 sha256，展开卡片可看提议理由、审计与决策依据。点击顶部步骤可跳转。</span>';
   box.querySelectorAll('[data-gw-anchor]').forEach(b=>b.onclick=()=>{
-    const t=document.getElementById(b.dataset.gwAnchor);
+    let id=b.dataset.gwAnchor, t=document.getElementById(id);
+    // P2 修复：目标卡片被搜索过滤时，清除搜索重试并如实提示，不再静默无反应。
+    if(!t){
+      const qi=document.getElementById('q');
+      if(qi&&qi.value){
+        qi.value='';
+        if(typeof qi.oninput==='function') qi.oninput({target:{value:''}});
+        t=document.getElementById(id);
+        if(t){
+          const lg=document.getElementById('legend');
+          if(lg) lg.innerHTML='<span>已清除搜索以显示下钻目标：'+esc(id)+'</span>';
+        }
+      }
+    }
     if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  // v2.35.0：第②层实有视图节点打开系统真实生成的 HTML（相对 governance 的父目录）。
+  box.querySelectorAll('[data-view-path]').forEach(b=>b.onclick=()=>{
+    const vp=b.dataset.viewPath;
+    if(vp) window.open(new URL('../'+vp,location.href).href,'_blank');
   });
   const jump=box.querySelector('#gw-view-goals');
   if(jump) jump.onclick=()=>setView('goals');

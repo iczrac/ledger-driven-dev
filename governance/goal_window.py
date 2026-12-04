@@ -46,13 +46,21 @@ _VERSION_RE = re.compile(r"^## \[([^\]]+)\]\s*-\s*(\d{4}-\d{2}-\d{2})\s*$")
 
 
 def _semver_key(version: str):
-    """版本号语义序 key：2.9.0 < 2.10.0 < 2.13.0（不再用字符串字典序）。
+    """版本号语义序 key：2.9.0 < 2.10.0 < 2.13.0，且 2.10.0-rc.1 < 2.10.0。
 
-    非数字段（如 rc/beta）降级为字符串比较，保证任意版本号都可排序、不抛错。
+    SemVer 纪律：带预发布段（-rc / -beta 等）的版本排在同名正式版之前；
+    核心号按数字逐段比较；非数字段降级为字符串比较，任意版本号都可排序、不抛错。
     这是排序规则修正，不引入新事实：输入仍是 CHANGELOG 已有版本号。
     """
-    parts = re.split(r"[.\-+]", str(version or ""))
-    return tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in parts)
+    raw = str(version or "").strip()
+    core = re.split(r"[-+]", raw, maxsplit=1)[0]
+    pre = re.search(r"-([0-9A-Za-z][0-9A-Za-z.\-]*)", raw)
+    nums = tuple(int(p) if p.isdigit() else 0 for p in re.split(r"\.", core)[:3])
+    nums = nums + (0,) * (3 - len(nums))
+    pre_key = tuple((0, int(x), "") if x.isdigit() else (1, 0, x)
+                    for x in re.split(r"[.\-]", pre.group(1)) if x) if pre else ()
+    # 第二维：正式版=1、预发布=0，保证 rc 排在同名正式版之前。
+    return (nums, 0 if pre else 1, pre_key)
 
 
 def _seq_num(value) -> int:
@@ -69,6 +77,21 @@ _EVENT_ANCHORS = {
     "approve-change": "gw-decisions",
     "advance": "gw-goal",
     "achieve": "gw-goal",
+}
+
+# v2.35.0：系统实有图的稳定显示名。这些只是「给文件名配一个可读标签」的
+# 展示口径，不是事实源；事实是 docs/generated/ 里真实存在的 .html 文件。
+# 不嵌图内容 sha256：图在 S8 生成、看板 GOAL_WINDOW 在 S5 注入，嵌内容摘要会
+# 造成「摘要→重嵌→账本再变→生成器再跑」永不收敛的漂移（与既有纪律一致）。
+_VIEWS_DIR = "docs/generated"
+_VIEW_LABELS = {
+    "ARCHITECTURE_MAP": "架构地图",
+    "BLUEPRINT_INDEX": "图系总览",
+    "DATA_FLOW": "数据流",
+    "EVIDENCE_MAP": "证据图",
+    "GOAL_SNAPSHOT": "目标快照",
+    "MODULE_ROW": "模块图",
+    "ONTOLOGY_MAP": "本体图",
 }
 
 
@@ -218,6 +241,30 @@ def versions_projection(path: Path) -> list[dict]:
     return out
 
 
+def views_projection(root: Path) -> list[dict]:
+    """系统实有视图：扫描 docs/generated/*.html 的实有文件清单（只读）。
+
+    纪律：
+    * 事实是文件的真实存在与路径，显示名是可复算的固定映射（_VIEW_LABELS）；
+    * 不读图内容、不嵌 sha256——图在 S8 才生成，看板 GOAL_WINDOW 在 S5 注入，
+      嵌内容摘要会引入「摘要→重嵌→生成器再跑」的永不收敛漂移；
+    * 文件名排序确定，重复执行逐字节一致；缺目录时如实返回空列表，不造数据。
+    """
+    folder = Path(root) / _VIEWS_DIR
+    if not folder.is_dir():
+        return []
+    out = []
+    for path in sorted(folder.glob("*.html"), key=lambda p: p.name):
+        stem = path.stem
+        out.append({
+            "id": stem,
+            "label": _VIEW_LABELS.get(stem, stem.replace("_", " ").title()),
+            "path": (_VIEWS_DIR + "/" + path.name),
+            "exists": path.is_file(),
+        })
+    return out
+
+
 def timeline_projection(goals: list, versions: list, decisions: list | None = None) -> dict:
     """把目标审计事件按时间戳就近贴到 CHANGELOG 版本轴（只读派生）。
 
@@ -327,6 +374,7 @@ def build_goal_window(target_root: Path, ledger: dict) -> dict:
         "goals": goal_items,
         "decisions": decisions,
         "versions": versions,
+        "views": views_projection(root),
         "timeline": timeline_projection(goal_items, versions, decisions),
         "ledger_last_updated": ledger.get("last_updated", ""),
         "method_version": (ledger.get("governance_meta") or {}).get("method_version", ""),

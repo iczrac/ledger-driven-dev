@@ -686,6 +686,15 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **派生文档去留**：五份 `docs/generated/` 派生文档全部保持 `presence=on-demand`；`PROJECT_STATE.md` 不改为 required，删除后落入 `not_applicable`，手改落入 `hand-edited`；不为了让检查通过而提交其余四份。
 - [x] **同步点**：`skills/ledger-verify`、`skills/doc-lifecycle`、`docs/08`、`docs/STANDARD`、`docs/10`、`docs/15`、`README` 与本节使用同一组硬门指标；新增三项回归测试锁定口径。
 
+## v2.35.0 发布检查（架构视图纠偏 + 搜索态 P1/P2）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.35.0`，`spec_check.json version.canonical=2.35.0`；本地 tag `v2.35.0` 与版本锚同 commit。
+- [x] **权威链**：第②层改接 `views_projection()` 实存 `docs/generated/*.html`（不再用 intent 愿望蓝图）；删装饰箭头、撤 C4 定位、正名「目标对齐架构视图」；bpJump 语义上移为投影映射；`upgrade.py apply --approved-by iczrac` 收口。
+- [x] **机器判据**：新增 3 条自举回归（预发布序 `test_semver_prerelease_before_release` / 实存视图 `test_views_are_real_generated_files` / bad-seq 容错）；`GOAL_WINDOW_NEEDLES` 绑定 `data-view-path` 与 `window.open(new URL(`；四份 goal_window.py 逐字节一致；`rebuild_all` / `rebuild_docs` / `gen_cli_manifest` 各自归零。
+- [x] **视觉与交互验收**：Chrome headless 实渲染三层清晰、②层 7 实有图排列整齐、③层无空框、装饰箭头 0；搜索 `2.13` 死锚点点击后自动清搜索且目标重现。
+- [x] **边界**：第②层只证明文件真实存在、不主张内容已审；不嵌图内容 sha256（避开 S5/S8 顺序漂移）；零新增账本事实源。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.35.0` tag 已推送；看板「目标对齐」页架构视图可点可达。
+
 ## v2.34.0 发布检查（目的—实现架构图 + P0/P1 修复）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.34.0`，`spec_check.json version.canonical=2.34.0`；本地 tag `v2.34.0` 与版本锚同 commit。
