@@ -101,7 +101,7 @@ SOURCE_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PLAN = "upgrade-plan/1"
 SCHEMA_APPLY = "upgrade-apply/1"
 SCHEMA_VERIFY = "upgrade-verify/1"
-METHOD_VERSION = "2.31.0"
+METHOD_VERSION = "2.32.0"
 
 
 def _version_tuple(value) -> tuple[int, ...]:
@@ -122,6 +122,8 @@ TOOLING: dict[str, str] = {
     "governance/registry_codec.py": "templates/registry_codec.py",
     "governance/run_tests.py": "scripts/run_tests.py",
     "governance/board_path.py": "templates/board_path.py",
+    # v2.32.0：目标对齐窗口投影器随生成器下发，治理副本不自造判断逻辑。
+    "governance/goal_window.py": "templates/goal_window.py",
     # v2.12.0：本地 D3 随方法版本下发，file:// 下不访问 CDN。
     "governance/vendor/d3.v7.min.js": "templates/vendor/d3.v7.min.js",
 }

@@ -20,10 +20,14 @@
 ``governance/build_capability_model.py`` 与 ``planner/cli.py work-items --apply``
 共用同一份实现，判定口径与失败行为一致。
 
+v2.32.0 起同一个同步点还负责刷新 ``GOAL_WINDOW`` 数据段：目标对齐窗口的
+来源摘要包含账本自身 sha256，若只同步 EMBED 就会停在写入前一代。
+
 纪律
 ----
 * 纯标准库、只写它被指派的那一个 HTML、不碰账本；
 * 找不到 EMBED 标记 → 抛 :class:`BoardEmbedError`（fail-closed，不静默跳过）；
+* GOAL_WINDOW 标记不存在时跳过刷新（兼容尚未升级的老看板），存在则必刷新；
 * 幂等：内容相同就写回同样的内容（不靠 ``html2 != html`` 判断成功）。
 """
 from __future__ import annotations
@@ -31,6 +35,8 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+
+from goal_window import GOAL_WINDOW_RE, build_goal_window, inject as inject_goal_window
 
 #: 看板里账本内嵌数据的标记：``const EMBED = {...};`` 后面紧跟 ``let DATA``。
 EMBED_PATTERN = r"const EMBED = \{.*?\};\nlet DATA"
@@ -67,6 +73,11 @@ def sync_board_embed(board_path: str | Path, ledger: dict) -> bool:
         lambda _m: "const EMBED = " + compact + ";\nlet DATA",
         html, count=1, flags=re.S,
     )
+    # 目标对齐数据段与账本同代：账本 sha256 本身就是它的来源摘要之一。
+    # 老看板尚未升级时没有该标记，跳过即可；新看板存在标记则必须刷新。
+    if GOAL_WINDOW_RE.search(html2):
+        html2 = inject_goal_window(
+            html2, build_goal_window(path.parent.parent, ledger))
     changed = html2 != html
     path.write_text(html2, encoding="utf-8")
     return changed

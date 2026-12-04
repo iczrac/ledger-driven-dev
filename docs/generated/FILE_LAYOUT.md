@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 41 · 引入后新增 36 项 · 账本内字段 12 项。
+> schema `file-layout/1` · 条目 42 · 引入后新增 37 项 · 账本内字段 12 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -50,6 +50,7 @@
 | `governance/registry.draft.json` | 草稿层 | 引入方案后新增 | 仅存量接入路径出现 | discover_project.py / 人 | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 存量项目盘点草稿，schema registry-draft/1。人工确认后才被 adopt 消费。　保护：只读发现 / 默认不覆盖 / 需人工精简。　注：草稿不是事实源；重复跑 discover 不会覆盖它。 |
 | `governance/ADOPTION_REPORT.md` | 草稿层 | 引入方案后新增 | 仅存量接入路径出现 | discover_project.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 人类可读的接入盘点报告：候选模块、能力点、置信度、风险与下一步。　保护：只读发现 / 截断与无测试告警。 |
 | `governance/build_capability_model.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 生成器副本：从 registry + 证据重算账本与看板。　保护：check.sh 模板/示例逐字节同步 / --no-generator 可跳过。　注：不要在目标项目里改这份副本；升级方法论后同步 templates/ 版本。 |
+| `governance/goal_window.py` | 工具层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | init_project.py / upgrade.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 目标对齐窗口投影器副本：从 intent / 设计基线 / 账本 / CHANGELOG 派生只读数据段。　保护：check.sh 模板/示例逐字节同步 / upgrade.py TOOLING 摘要一致。　注：不要在目标项目里改；方法仓升级后由 upgrade.py 同步。 |
 | `governance/verify_ledger.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 校验器副本：回答「账本内部坏没坏」。　保护：34 条不变量 / 模板同步。　注：与 scenario_guard.py 分工：后者回答「现在能不能动它」，未复制进目标项目。 |
 | `governance/registry_codec.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | registry schema/2 唯一编码与容器归一化契约，供生成器和校验器共同消费。　保护：唯一 code_namespace / cap_code / normalize_projects / iter_caps。　注：禁止在目标项目里改写；code 规则只在本方法的权威模板维护。 |
 | `governance/run_tests.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制 scripts/） | `bootstrap` | 禁 | 建议提交 git | 测试报告生成器副本，产出 governance/test_report.json。　保护：报告含源码绑定摘要。　注：工具副本之一：让项目脱离本仓库也能独立复算证据（v2.1.2 起共 5 个，v2.3.0 增至 6 个）。 |

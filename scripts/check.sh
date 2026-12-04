@@ -378,6 +378,7 @@ stage_sync(){
   cmp -s templates/verify_ledger.py "$DEMO/verify_ledger.py" || return 1
   cmp -s templates/registry_codec.py "$DEMO/registry_codec.py" || return 1
   cmp -s templates/board_path.py "$DEMO/board_path.py" || return 1
+  cmp -s templates/goal_window.py "$DEMO/goal_window.py" || return 1
   cmp -s templates/vendor/d3.v7.min.js "$DEMO/vendor/d3.v7.min.js" || return 1
   python3 - "$DEMO" "$BOARD_DEMO_NAME" <<'PY' || return 1
 import json, re, sys

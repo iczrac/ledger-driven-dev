@@ -254,7 +254,7 @@ def main() -> int:
     if not args.no_generator:
         for name in ("build_capability_model.py", "binding_advisory.py",
                      "derived_issues.py", "verify_ledger.py", "registry_codec.py",
-                     "board_path.py"):
+                     "board_path.py", "goal_window.py"):
             gen = gov / name
             if gen.exists() and not args.force:
                 print(f"跳过（已存在）: {gen}")

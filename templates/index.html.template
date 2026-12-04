@@ -114,6 +114,28 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 .evlink{font-size:10px;color:var(--blue);margin-top:3px;word-break:break-all;line-height:1.4}
 .specbox{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:12px;line-height:1.7}
 .specbox b{color:var(--purple)}
+/* 目标对齐窗口：五层证据链一屏可读，长内容用 details 渐进披露。 */
+.gw-flow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.gw-step{font-family:inherit;font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--purple);cursor:pointer}
+.gw-step:hover{border-color:var(--purple);background:var(--pp)}
+.gw-checks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.gw-check{font-size:11px;padding:3px 9px;border-radius:9px;border:1px solid var(--line);background:var(--gp);color:var(--green)}
+.gw-check.no{background:var(--rp);color:var(--red);border-color:#f0c9c9}
+.gw-sec{margin:18px 0 8px;padding-bottom:5px;border-bottom:1px dashed var(--line);font-size:14px;font-weight:600;color:var(--purple)}
+.gw-card{border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-bottom:10px;background:var(--bg)}
+.gw-card.major{border-left:3px solid var(--purple)}
+.gw-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.gw-head b{font-size:14px;font-weight:600;flex:1;min-width:180px}
+.gw-meta{font-size:11px;color:var(--mut)}
+.gw-body{font-size:13px;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+.gw-kv{margin:5px 0;font-size:12px}.gw-kv .k{color:var(--mut);display:inline-block;width:64px;vertical-align:top}.gw-kv .v{display:inline-block;width:calc(100% - 70px);vertical-align:top}
+.gw-list{margin:6px 0 0;padding-left:18px;font-size:12px}
+.gw-list li{margin:3px 0}
+.gw-source{font-size:11px;color:var(--mut);margin-top:8px;word-break:break-all}
+.gw-source code{font-family:monospace;background:var(--soft);padding:1px 5px;border-radius:4px;margin-right:6px}
+.gw-toggle{font-family:inherit;font-size:12px;color:var(--purple);cursor:pointer;border:0;background:transparent;padding:2px 4px;border-radius:6px}
+.gw-toggle:hover{background:var(--pp)}
+.gw-more{margin-top:8px}
 .tree{margin-top:4px}.tkids{margin-left:14px;border-left:1px dashed var(--line);padding-left:10px}
 .tnode{font-size:12px;margin:2px 0}.tnode>summary{cursor:pointer;list-style:none;padding:2px 4px;border-radius:6px;color:var(--purple)}
 .tnode>summary::-webkit-details-marker{display:none}.tnode>summary:hover{background:var(--soft)}
@@ -301,6 +323,7 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 <div class="navgroup primary">
 <button class="tab on" type="button" data-v="workbench" aria-current="page">工作台</button>
 <button class="tab" type="button" data-v="goals">目标</button>
+<button class="tab" type="button" data-v="goalalign">目标对齐</button>
 <button class="tab" type="button" data-v="work">工作项</button>
 <button class="tab" type="button" data-v="heatmap">能力热力图</button>
 <button class="tab" type="button" data-v="trend">成熟度趋势</button>
@@ -359,6 +382,10 @@ let VIEW_DATA = DATA;
 const ONTO_TERMS = [];
 let ONTO_DATA = ONTO_TERMS;
 
+// 目标对齐窗口：由 board_contract 从 intent / 设计基线 / 账本 / CHANGELOG 派生注入。
+const GOAL_WINDOW = {};
+let GOAL_DATA = GOAL_WINDOW;
+
 const STATUS = {
   decided:{label:'已裁决',cls:'p-decided'},
   done:{label:'已完成',cls:'p-done'},
@@ -382,6 +409,7 @@ const VIEW_META={
   pending:{name:'待裁决',hint:'聚焦 proposed / deferred 决策，避免被已完成项淹没',ph:'在待裁决中搜索标题 / 理由 / 分类 / id…'},
   workbench:{name:'工作台',hint:'打开先回答：今天做什么、可信度如何、下一步走哪条能力',ph:'搜索焦点 / 任务卡 / 工作项 / 失败用例…'},
   goals:{name:'目标',hint:'只读投影 DATA.goals：目标状态、循环预算、判据达成与人批准轨迹',ph:'搜索目标 id / 状态 / 判据 / 批准人 / 审计动作…'},
+  goalalign:{name:'目标对齐',hint:'原始意图 → 设计基线 → 目标编排 → 决策链 → 版本轨迹：按时间线回顾目标怎么来、怎么改',ph:'搜索意图 / 基线章节 / 目标 / 提议理由 / 决策 / 版本摘要…'},
   work:{name:'工作项',hint:'TODO / Issue 来自账本 work_items；可点作用域钻取',ph:'搜索工作项 id / 类型 / 状态 / 作用域 / 标题…'},
   timeline:{name:'时间线',hint:'按日期倒序查看决策与裁决',ph:'搜索后按日期倒序展示命中决策…'},
   modules:{name:'模块地图',hint:'源码 → 文档 → 控制中心 → 页面 → 决策，一屏对应',ph:'搜索模块名 / id / 源码 / 文档 / 页面…'},
@@ -1181,6 +1209,133 @@ function renderGoals(box){
     moreHtml(all.length,list.length,' 个目标');
   bindMore(box);
 }
+function gwHit(x,q){
+  if(!q) return true;
+  try{return JSON.stringify(x).toLowerCase().includes(q);}catch(_e){return false;}
+}
+function gwKv(k,v){
+  const s=Array.isArray(v)?v.join(' / '):(v==null?'—':String(v));
+  return '<div class="gw-kv"><span class="k">'+esc(k)+'</span><span class="v">'+esc(s)+'</span></div>';
+}
+function gwSourceHtml(list){
+  const src=(list||[]).map(s=>'<div class="gw-source"><code>'+esc(s.path||'')+'</code>'+
+    (s.exists?'':'<span class="pill p-proposed">源缺失</span> ')+
+    (s.sha256?esc(String(s.sha256).slice(0,12)):'无摘要')+'</div>').join('');
+  return '<div class="gw-sec">事实源与摘要</div>'+(src||'<div class="empty">无来源记录</div>');
+}
+function gwCheckHtml(checks){
+  const items=(checks||[]).map(c=>'<span class="gw-check'+(c.ok?'':' no')+'" title="'+esc(c.label)+'">'+
+    (c.ok?'✓ ':'✗ ')+esc(c.label)+'</span>').join('');
+  return '<div class="gw-checks">'+(items||'<span class="gw-check no">无可核对的对齐检查</span>')+'</div>';
+}
+function gwIntentHtml(intent,q){
+  if(!gwHit(intent,q)) return '';
+  const bp=(intent.blueprints||[]).map(b=>'<li><b>'+esc(b.name||b.id)+'</b> · '+esc(b.question||'')+'</li>').join('');
+  return '<div class="gw-sec" id="gw-origin">原始意图</div><div class="gw-card major">'+
+    '<div class="gw-head"><b>项目开工时到底要什么</b><span class="gw-meta">'+esc(intent.schema||'')+'</span></div>'+
+    '<div class="gw-body">'+esc(intent.raw_intent||'（源缺失）')+'</div>'+
+    '<details class="gw-more"><summary class="gw-toggle">展开复述、目标判据与四张图</summary>'+
+      '<div class="gw-body">'+esc(intent.restatement||'')+'</div>'+
+      gwKv('目标描述',(intent.goal||{}).description)+
+      '<ul class="gw-list">'+bp+'</ul>'+
+      gwKv('确认人',(intent.confirmation||{}).approved_by)+
+      gwKv('确认时间',(intent.confirmation||{}).at)+
+    '</details></div>';
+}
+function gwBaselineHtml(baseline,q){
+  const secs=(baseline.sections||[]).filter(s=>gwHit(s,q));
+  if(!secs.length) return '';
+  const body=secs.map(s=>'<div class="gw-card"><div class="gw-head"><b>'+esc(s.heading)+'</b></div>'+
+    (s.summary?'<div class="gw-body">'+esc(s.summary)+'</div>':'')+'</div>').join('');
+  return '<div class="gw-sec" id="gw-baseline">设计基线（'+esc(baseline.date||'日期未知')+'）</div>'+
+    '<div class="gw-card major"><div class="gw-head"><b>'+esc(baseline.title||'设计基线')+'</b></div>'+
+    '<div class="gw-meta">全文仍在权威文档；这里只投影章节首句，避免看板变成第二份设计文档。</div></div>'+
+    body;
+}
+function gwGoalHtml(goals,q){
+  const gs=goals.filter(g=>gwHit(g,q));
+  if(!gs.length) return '';
+  const cards=gs.map(g=>{
+    const crit=(g.success_criteria||[]).map(c=>'<li>'+esc(c.id)+' · '+esc(c.metric)+' '+esc(c.op||'')+
+      ' '+esc(String(c.target))+'（'+esc(String(c.baseline))+' → '+esc(String(c.value))+'）</li>').join('');
+    const props=(g.proposals||[]).map(p=>'<li><b>'+esc(p.id)+'</b> · '+esc(p.at||'')+' · '+esc(p.actor||'')+
+      ' → '+esc(p.status||'')+'（'+esc(p.approved_by||'未批准')+'）<br>'+esc(p.original_goal||'')+
+      '<br>提议：'+esc(p.proposed_change||'')+'<br>理由：'+esc(p.rationale||'')+
+      '<br>影响：'+esc(p.impact||'')+'</li>').join('');
+    const audit=(g.audit||[]).map(a=>'<li>'+esc(a.at||'')+' · '+esc(a.action||'')+' · '+esc(a.actor||'')+
+      ' · '+esc(a.detail||'')+'</li>').join('');
+    return '<div class="gw-card major" id="gw-goal"><div class="gw-head"><b>'+esc(g.goal_id)+'</b>'+
+      '<span class="pill '+((STATUS[g.status]||{}).cls||'p-proposed')+'">'+esc((STATUS[g.status]||{}).label||g.status||'')+'</span>'+
+      '<span class="gw-meta">'+esc(g.created_at||'')+' → '+esc(g.updated_at||'')+'</span></div>'+
+      '<div class="gw-body">'+esc(g.description||'')+'</div>'+
+      gwKv('循环',(g.current_loop||0)+' / '+(g.max_loops||0))+
+      gwKv('停止原因',g.stop_reason)+
+      gwKv('批准',(g.authorized_by||'—')+' / '+(g.approved_by||'—'))+
+      '<details class="gw-more"><summary class="gw-toggle">展开判据 / 提议 / 审计（'+
+        ((g.success_criteria||[]).length+(g.proposals||[]).length+(g.audit||[]).length)+'）</summary>'+
+        '<div class="subhead">判据</div><ul class="gw-list">'+crit+'</ul>'+
+        '<div class="subhead">提议（谁、何时、为什么、影响、谁批准）</div><ul class="gw-list">'+(props||'<li>无提议</li>')+'</ul>'+
+        '<div class="subhead">审计轨迹</div><ul class="gw-list">'+(audit||'<li>无审计</li>')+'</ul>'+
+      '</details></div>';
+  }).join('');
+  return '<div class="gw-sec">目标编排（'+gs.length+'）</div>'+cards;
+}
+function gwDecisionHtml(decs,q){
+  const ds=decs.filter(d=>gwHit(d,q));
+  if(!ds.length) return '';
+  const cards=ds.map(d=>{
+    const sup=Array.isArray(d.supersedes)?d.supersedes.join(','):(d.supersedes||'');
+    return '<div class="gw-card" id="gw-decision"><div class="gw-head"><b>'+esc(d.id)+' · '+esc(d.title||'')+'</b>'+
+      '<span class="gw-meta">'+esc(d.date||'')+' · '+esc(d.status||'')+'</span></div>'+
+      '<div class="gw-body">'+esc((d.decision||'').slice(0,300))+'</div>'+
+      (sup?'<div class="chain">取代链 → '+esc(sup)+'</div>':'')+
+      '<details class="gw-more"><summary class="gw-toggle">展开理由 / 影响 / 证据</summary>'+
+        gwKv('理由',d.rationale)+gwKv('影响',d.impact)+
+        gwKv('证据',(d.evidence||[]).join(', '))+
+      '</details></div>';
+  }).join('');
+  return '<div class="gw-sec" id="gw-decisions">决策链（'+ds.length+'）</div>'+cards;
+}
+function gwVersionHtml(versions,q){
+  const vs=versions.filter(v=>gwHit(v,q));
+  if(!vs.length) return '';
+  const card=v=>'<li><b>'+esc(v.version)+'</b> · '+esc(v.date)+' · '+esc(v.summary||'')+'</li>';
+  const rel=vs.filter(v=>v.relevant);
+  const all=vs.length>12?'<details class="gw-more"><summary class="gw-toggle">展开全部版本（'+vs.length+'）</summary><ul class="gw-list">'+vs.map(card).join('')+'</ul></details>':'';
+  return '<div class="gw-sec" id="gw-versions">版本轨迹（'+(rel.length||vs.length)+' 条与目标线相关）</div>'+
+    '<div class="gw-card"><ul class="gw-list">'+(rel.length?rel.slice(0,12).map(card).join(''):vs.slice(0,12).map(card).join(''))+'</ul>'+all+'</div>';
+}
+function renderGoalAlign(box){
+  const gw=GOAL_DATA||{};
+  const q=(query||'').toLowerCase();
+  const intent=gw.intent||{}, baseline=gw.baseline||{};
+  const flow=[['gw-origin','原始意图'],['gw-baseline','设计基线'],['gw-goal','目标编排'],
+              ['gw-decisions','决策链'],['gw-versions','版本轨迹']]
+    .map(x=>'<button class="gw-step" type="button" data-gw-anchor="'+x[0]+'">'+x[1]+' ↓</button>').join('');
+  const parts=[
+    '<div class="specbox"><b>目标对齐窗口</b> · 只读投影，不新增账本事实。'+
+      '回答「当初为什么做、目标怎么定、后来谁改了什么、哪个版本落地」。'+
+      '<button class="gw-toggle" type="button" id="gw-view-goals">查看当前目标视图 →</button></div>',
+    '<div class="gw-flow">'+flow+'</div>',
+    gwCheckHtml(gw.alignment),
+    gwIntentHtml(intent,q),
+    gwBaselineHtml(baseline,q),
+    gwGoalHtml(gw.goals||[],q),
+    gwDecisionHtml(gw.decisions||[],q),
+    gwVersionHtml(gw.versions||[],q),
+    gwSourceHtml(gw.sources)
+  ];
+  const shown=parts.slice(3,8).filter(Boolean).length;
+  box.innerHTML=parts.join('')+(q&&!shown?'<div class="empty">没有匹配的目标对齐记录</div>':'');
+  document.getElementById('legend').innerHTML='<span>数据来自 '+esc(DATA_SOURCE)+' 与目标对齐数据段；'+
+    '每个来源带路径与 sha256，展开卡片可看提议理由、审计与决策依据。点击顶部步骤可跳转。</span>';
+  box.querySelectorAll('[data-gw-anchor]').forEach(b=>b.onclick=()=>{
+    const t=document.getElementById(b.dataset.gwAnchor);
+    if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  const jump=box.querySelector('#gw-view-goals');
+  if(jump) jump.onclick=()=>setView('goals');
+}
 function renderWork(box){
   const all=VIEW_DATA.work_items||[];
   let list=workScope?nodeItems(workScope):all.slice();
@@ -1520,6 +1675,7 @@ function render(){
   if(view==='flow'){ renderFlow(box); return; }
   if(view==='workbench'){ renderWorkbench(box); return; }
   if(view==='goals'){ renderGoals(box); return; }
+  if(view==='goalalign'){ renderGoalAlign(box); return; }
   if(view==='work'){ renderWork(box); return; }
   if(view==='heatmap'){ renderHeatmap(box); return; }
   if(view==='trend'){ renderTrend(box); return; }

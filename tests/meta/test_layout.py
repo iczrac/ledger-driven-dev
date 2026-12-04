@@ -139,9 +139,10 @@ class LayoutDiffTest(unittest.TestCase):
             self.assertEqual(sorted(f.name for f in gov.iterdir() if f.is_file()),
                              sorted(["DECISION_LEDGER.json", "binding_advisory.py",
                                      "board_path.py", "build_capability_model.py",
-                                     "derived_issues.py", filename_for(root),
-                                     "registry.json", "registry_codec.py",
-                                     "run_tests.py", "verify_ledger.py"]))
+                                     "derived_issues.py", "goal_window.py",
+                                     filename_for(root), "registry.json",
+                                     "registry_codec.py", "run_tests.py",
+                                     "verify_ledger.py"]))
             d = diff(root)
             self.assertEqual(d["phase"], "skeleton")
             self.assertEqual(d["missing_required"], [])

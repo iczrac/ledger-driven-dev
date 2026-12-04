@@ -427,6 +427,13 @@
       "meta": {}
     },
     {
+      "id": "component:examples/demo-shop/governance/goal_window.py",
+      "type": "component",
+      "label": "goal_window.py",
+      "path": "examples/demo-shop/governance/goal_window.py",
+      "meta": {}
+    },
+    {
       "id": "component:examples/demo-shop/governance/registry_codec.py",
       "type": "component",
       "label": "registry_codec.py",
@@ -550,6 +557,13 @@
       "type": "component",
       "label": "derived_issues.py",
       "path": "governance/derived_issues.py",
+      "meta": {}
+    },
+    {
+      "id": "component:governance/goal_window.py",
+      "type": "component",
+      "label": "goal_window.py",
+      "path": "governance/goal_window.py",
       "meta": {}
     },
     {
@@ -760,6 +774,13 @@
       "type": "component",
       "label": "goal_loop.py",
       "path": "scripts/goal_loop.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/goal_window.py",
+      "type": "component",
+      "label": "goal_window.py",
+      "path": "scripts/goal_window.py",
       "meta": {}
     },
     {
@@ -984,6 +1005,13 @@
       "type": "component",
       "label": "derived_issues.py",
       "path": "templates/derived_issues.py",
+      "meta": {}
+    },
+    {
+      "id": "component:templates/goal_window.py",
+      "type": "component",
+      "label": "goal_window.py",
+      "path": "templates/goal_window.py",
       "meta": {}
     },
     {
@@ -2296,6 +2324,11 @@
     },
     {
       "from": "component:examples/demo-shop/governance/build_capability_model.py",
+      "to": "component:examples/demo-shop/governance/goal_window.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:examples/demo-shop/governance/build_capability_model.py",
       "to": "component:examples/demo-shop/governance/registry_codec.py",
       "kind": "depends"
     },
@@ -2357,6 +2390,11 @@
     {
       "from": "component:governance/build_capability_model.py",
       "to": "component:governance/derived_issues.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:governance/build_capability_model.py",
+      "to": "component:governance/goal_window.py",
       "kind": "depends"
     },
     {
@@ -2486,7 +2524,17 @@
     },
     {
       "from": "component:scripts/board_contract.py",
+      "to": "component:scripts/goal_window.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/board_contract.py",
       "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/board_embed.py",
+      "to": "component:scripts/goal_window.py",
       "kind": "depends"
     },
     {
@@ -2566,7 +2614,17 @@
     },
     {
       "from": "component:scripts/ledger_io.py",
+      "to": "component:scripts/board_embed.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_io.py",
       "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/lifecycle.py",
+      "to": "component:scripts/board_embed.py",
       "kind": "depends"
     },
     {
@@ -2722,6 +2780,11 @@
     {
       "from": "component:templates/build_capability_model.py",
       "to": "component:templates/derived_issues.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:templates/build_capability_model.py",
+      "to": "component:templates/goal_window.py",
       "kind": "depends"
     },
     {
@@ -3796,6 +3859,11 @@
     },
     {
       "from": "module:examples/demo-shop/governance",
+      "to": "component:examples/demo-shop/governance/goal_window.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:examples/demo-shop/governance",
       "to": "component:examples/demo-shop/governance/registry_codec.py",
       "kind": "contains"
     },
@@ -3907,6 +3975,11 @@
     {
       "from": "module:governance",
       "to": "component:governance/derived_issues.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:governance",
+      "to": "component:governance/goal_window.py",
       "kind": "contains"
     },
     {
@@ -4057,6 +4130,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/goal_loop.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/goal_window.py",
       "kind": "contains"
     },
     {
@@ -4217,6 +4295,11 @@
     {
       "from": "module:templates",
       "to": "component:templates/derived_issues.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:templates",
+      "to": "component:templates/goal_window.py",
       "kind": "contains"
     },
     {

@@ -16,6 +16,7 @@ from pathlib import Path
 from _base import ROOT, existing_board
 
 sys.path.insert(0, str(ROOT / "scripts"))
+from goal_window import build_goal_window  # noqa: E402
 from upgrade import METHOD_VERSION  # noqa: E402
 
 GOV = ROOT / "governance"
@@ -78,6 +79,32 @@ class SelfHostingBoardOntology(unittest.TestCase):
         want = {x["term"] for x in onto["ubiquitous_language"]}
         got = {x["term"] for x in terms}
         self.assertEqual(got, want, "看板本体术语与权威投影不一致")
+
+
+class SelfHostingGoalWindow(unittest.TestCase):
+    """v2.32.0：目标对齐数据段必须由权威源逐字节可复算。"""
+
+    def test_goal_window_matches_sources(self):
+        html = BOARD.read_text(encoding="utf-8")
+        m = re.search(r"const GOAL_WINDOW = (\{.*?\});\nlet GOAL_DATA", html, re.S)
+        self.assertIsNotNone(m, "看板缺 GOAL_WINDOW 内嵌数据")
+        got = json.loads(m.group(1))
+        want = build_goal_window(ROOT, self._ledger())
+        self.assertEqual(got, want, "目标对齐数据段与权威源不同代")
+
+    @staticmethod
+    def _ledger():
+        return json.loads(LEDGER.read_text(encoding="utf-8"))
+
+    def test_goal_window_sources_have_digests(self):
+        data = build_goal_window(ROOT, self._ledger())
+        by_path = {s["path"]: s for s in data["sources"]}
+        for rel in ("intent.json", "feedback/DESIGN-FIRST-PRINCIPLES-2026-11-27.md",
+                    "governance/DECISION_LEDGER.json", "CHANGELOG.md"):
+            self.assertTrue(by_path.get(rel, {}).get("exists"), f"缺目标对齐来源：{rel}")
+            self.assertEqual(len(by_path[rel]["sha256"]), 64, f"{rel} 摘要不完整")
+        self.assertTrue(all(c["ok"] for c in data["alignment"]),
+                        "方法仓原始意图与 targets.goals 不对齐")
 
 
 if __name__ == "__main__":

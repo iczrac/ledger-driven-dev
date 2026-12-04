@@ -57,6 +57,13 @@ except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
 
+# v2.32.0：目标对齐窗口投影器。治理副本与 method 侧共用同一实现。
+try:
+    from goal_window import GOAL_WINDOW_RE, build_goal_window, inject as inject_goal_window
+except ModuleNotFoundError:  # pragma: no cover - spec 加载路径
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from goal_window import GOAL_WINDOW_RE, build_goal_window, inject as inject_goal_window
+
 # 符号级证据绑定（v2.1.2 advisory → v2.2.0 硬门禁）。独立模块：生成器主体
 # 必须保持在模块大小硬限之下。硬门禁在 build() 内基于实际证据执行；
 # binding_advisory() 仍是旁路观察（读 registry 声明，供人审报告）。
@@ -2233,6 +2240,11 @@ def main() -> None:
             lambda _m: "const EMBED = " + compact + ";\nlet DATA",
             html, count=1, flags=re.S,
         )
+        # v2.32.0：GOAL_WINDOW 的来源摘要包含账本 sha256，必须与 EMBED 同代。
+        # 老看板尚无该数据段时跳过（等 upgrade 重建骨架），新看板必须刷新。
+        if GOAL_WINDOW_RE.search(html2):
+            root = Path(ledger_path).resolve().parent.parent
+            html2 = inject_goal_window(html2, build_goal_window(root, ledger))
         Path(board_path).write_text(html2)
         print("已同步账本与看板内嵌数据")
     else:

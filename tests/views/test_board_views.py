@@ -103,6 +103,8 @@ renderWorkbench(document.getElementById('list'));
 const a=document.getElementById('list').innerHTML;
 if(!a.includes('焦点队列')||!a.includes('下一轮队列')) throw new Error('工作台缺区块');
 if(!a.includes('可信度')||!a.includes('入口矩阵')) throw new Error('工作台视角缺可信度/入口');
+renderGoalAlign(document.getElementById('list'));
+if(!document.getElementById('list').innerHTML.includes('目标对齐窗口')) throw new Error('目标对齐窗口缺区块');
 renderWork(document.getElementById('list'));
 const b=document.getElementById('list').innerHTML;
 if(!b.includes('TODO / Issue')) throw new Error('工作项缺区块');

@@ -686,6 +686,15 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **派生文档去留**：五份 `docs/generated/` 派生文档全部保持 `presence=on-demand`；`PROJECT_STATE.md` 不改为 required，删除后落入 `not_applicable`，手改落入 `hand-edited`；不为了让检查通过而提交其余四份。
 - [x] **同步点**：`skills/ledger-verify`、`skills/doc-lifecycle`、`docs/08`、`docs/STANDARD`、`docs/10`、`docs/15`、`README` 与本节使用同一组硬门指标；新增三项回归测试锁定口径。
 
+## v2.32.0 发布检查（目标对齐窗口）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.32.0`，`spec_check.json version.canonical=2.32.0`；本地 tag `v2.32.0` 与版本锚同 commit。
+- [x] **权威链**：`upgrade.py plan → apply --approved-by iczrac → verify` 收口；看板骨架由权威模板重建，`GOAL_WINDOW` 数据段由 `goal_window.py` 投影注入。
+- [x] **派生链**：`rebuild_all`、`rebuild_docs.py`、`gen_cli_manifest.py` 各自归零；看板/测试记录/清单与事实源同代。
+- [x] **门禁**：`bash scripts/check.sh` 全绿；`spec_check --target .` 的 `release_tag` 认 `v2.32.0`。
+- [x] **发版决策**：经 `agent_gateway.py decide-release` 单写者写入 D-018，scope=METHOD、落地即 done。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.32.0` tag 已推送；目标对齐窗口在 HTML 看板可点可达。
+
 ## v2.31.0 发布检查（CLI 清单化 / 产证口径 / CI 分层）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.31.0`，`spec_check.json version.canonical=2.31.0`；本地 tag `v2.31.0` 与版本锚同 commit。

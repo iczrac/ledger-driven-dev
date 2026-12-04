@@ -39,6 +39,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from board_path import resolve  # noqa: E402
+from goal_window import (GOAL_PLACEHOLDER, GOAL_WINDOW_RE,  # noqa: E402
+                         build_goal_window, inject as inject_goal_window)
 from ledger_io import EMBED_RE, load_ledger, sha256_bytes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +54,8 @@ ONTO_TERMS_RE = re.compile(
     r"const ONTO_TERMS = \[.*?\];\nlet ONTO_DATA = ONTO_TERMS;", re.S)
 ONTO_PLACEHOLDER = "const ONTO_TERMS = /*ONTO*/;\nlet ONTO_DATA = ONTO_TERMS;"
 ONTOLOGY_REL = "docs/generated/ONTOLOGY.json"
+# v2.32.0：目标对齐窗口数据段（第三数据段），与 EMBED/ONTO_TERMS 同范式。
+# 原始意图、设计基线、目标编排、决策链与版本轨迹由 goal_window 纯函数投影。
 STYLE_RE = re.compile(r"<style>(.*?)</style>", re.S)
 REQUIRED_IDS = ("stats", "legend", "list", "foot", "q")
 # v2.9.0 / v2.10.0 视图专属标记词表：把「哪些模板标记属于哪个视图契约」
@@ -72,6 +76,14 @@ WORKBENCH_NEEDLES = (
     'class="diagram-scroll"', '可信度', '下一轮队列', '入口矩阵',
     'DATA_SOURCE', '账本路径', '命中节点将高亮',
 )
+# v2.32.0 / GOAL-ALIGN.14：目标对齐窗口的可核对载体。把视图标记固化到 Python，
+# 让「对齐窗口不是只写在文档里的愿望」能被证据强度追到真实实现。
+GOAL_WINDOW_NEEDLES = (
+    'data-v="goalalign"', '目标对齐', 'const GOAL_WINDOW = ',
+    'let GOAL_DATA = GOAL_WINDOW;', 'function renderGoalAlign(',
+    '原始意图', '设计基线', '目标编排', '决策链', '版本轨迹',
+    'gw-flow', 'gw-check', 'gw-source',
+)
 def view_contract_missing(html: str, needles: tuple[str, ...]) -> list[str]:
     """返回模板里缺失的视图标记；空列表=该视图契约成立。
 
@@ -85,13 +97,15 @@ BACKUP_DIR = ".ledger-upgrade/backups"
 
 
 def skeleton_digest(html: str) -> str:
-    """忽略 EMBED 与 ONTO_TERMS 数据内容，对骨架字节取摘要。"""
+    """忽略 EMBED / ONTO_TERMS / GOAL_WINDOW 数据内容，对骨架字节取摘要。"""
     if not EMBED_RE.search(html):
         raise ValueError("找不到 const EMBED / let DATA 标记，无法计算骨架摘要")
     normalized = EMBED_RE.sub(lambda _m: PLACEHOLDER, html, count=1)
-    # ONTO_TERMS 段存在才归一化：兼容升级前的老看板（无该段）。
+    # 后两个数据段存在才归一化：兼容升级前的老看板（无该段）。
     if ONTO_TERMS_RE.search(normalized):
         normalized = ONTO_TERMS_RE.sub(lambda _m: ONTO_PLACEHOLDER, normalized, count=1)
+    if GOAL_WINDOW_RE.search(normalized):
+        normalized = GOAL_WINDOW_RE.sub(lambda _m: GOAL_PLACEHOLDER, normalized, count=1)
     return sha256_bytes(normalized.encode("utf-8"))
 
 
@@ -183,6 +197,10 @@ def normalize_board(gov: Path, ledger: dict, source_root: Path = ROOT,
         rebuilt = ONTO_TERMS_RE.sub(
             lambda _m: "const ONTO_TERMS = " + terms_json + ";\nlet ONTO_DATA = ONTO_TERMS;",
             rebuilt, count=1)
+    # 注入目标对齐窗口数据（v2.32.0）：目标项目自身的 intent/设计基线/CHANGELOG
+    # 与当前账本都由纯函数投影；缺源时如实降级，不用模板占位冒充事实。
+    goal = build_goal_window(gov.parent, ledger)
+    rebuilt = inject_goal_window(rebuilt, goal)
     board = resolve(gov)
     before = board_digest(gov) if board.is_file() else None
     backup = None

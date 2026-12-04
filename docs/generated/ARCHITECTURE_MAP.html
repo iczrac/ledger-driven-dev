@@ -31,7 +31,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <body>
 <header class="hero">
 <h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
-<p class="sub">blueprint-graph/1 · 顶层 28 个节点（1 系统 + 27 模块）· 208 个组件 / 22 个能力 / 258 个节点 · 点击模块卡片展开组件</p>
+<p class="sub">blueprint-graph/1 · 顶层 28 个节点（1 系统 + 27 模块）· 212 个组件 / 22 个能力 / 262 个节点 · 点击模块卡片展开组件</p>
 </header>
 <div class="bar">
 <div class="legend">
@@ -93,12 +93,13 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-4">
 <div class="card-head" onclick="toggle(4)" title="点击展开 / 收起组件"><span class="caret" id="caret-4">+</span>governance</div>
-<div class="meta">7 个组件 · 0 个能力</div>
+<div class="meta">8 个组件 · 0 个能力</div>
 <div class="components" id="cmp-4" style="display:none">
 <div class="comp" title="component:examples/demo-shop/governance/binding_advisory.py">binding_advisory.py</div>
 <div class="comp" title="component:examples/demo-shop/governance/board_path.py">board_path.py</div>
 <div class="comp" title="component:examples/demo-shop/governance/build_capability_model.py">build_capability_model.py</div>
 <div class="comp" title="component:examples/demo-shop/governance/derived_issues.py">derived_issues.py</div>
+<div class="comp" title="component:examples/demo-shop/governance/goal_window.py">goal_window.py</div>
 <div class="comp" title="component:examples/demo-shop/governance/registry_codec.py">registry_codec.py</div>
 <div class="comp" title="component:examples/demo-shop/governance/run_tests.py">run_tests.py</div>
 <div class="comp" title="component:examples/demo-shop/governance/verify_ledger.py">verify_ledger.py</div>
@@ -168,12 +169,13 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-13">
 <div class="card-head" onclick="toggle(13)" title="点击展开 / 收起组件"><span class="caret" id="caret-13">+</span>governance</div>
-<div class="meta">7 个组件 · 0 个能力</div>
+<div class="meta">8 个组件 · 0 个能力</div>
 <div class="components" id="cmp-13" style="display:none">
 <div class="comp" title="component:governance/binding_advisory.py">binding_advisory.py</div>
 <div class="comp" title="component:governance/board_path.py">board_path.py</div>
 <div class="comp" title="component:governance/build_capability_model.py">build_capability_model.py</div>
 <div class="comp" title="component:governance/derived_issues.py">derived_issues.py</div>
+<div class="comp" title="component:governance/goal_window.py">goal_window.py</div>
 <div class="comp" title="component:governance/registry_codec.py">registry_codec.py</div>
 <div class="comp" title="component:governance/run_tests.py">run_tests.py</div>
 <div class="comp" title="component:governance/verify_ledger.py">verify_ledger.py</div>
@@ -200,7 +202,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-16">
 <div class="card-head" onclick="toggle(16)" title="点击展开 / 收起组件"><span class="caret" id="caret-16">+</span>scripts</div>
-<div class="meta">48 个组件 · 18 个能力</div>
+<div class="meta">49 个组件 · 18 个能力</div>
 <div class="components" id="cmp-16" style="display:none">
 <div class="comp" title="component:scripts/acceptance.py">acceptance.py</div>
 <div class="comp" title="component:scripts/agent_gateway.py">agent_gateway.py</div>
@@ -222,6 +224,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/gen_test_records.py">gen_test_records.py</div>
 <div class="comp" title="component:scripts/goal_ledger.py">goal_ledger.py</div>
 <div class="comp" title="component:scripts/goal_loop.py">goal_loop.py</div>
+<div class="comp" title="component:scripts/goal_window.py">goal_window.py</div>
 <div class="comp" title="component:scripts/init_project.py">init_project.py</div>
 <div class="comp" title="component:scripts/intent_confirm.py">intent_confirm.py<span class="cap">确认门（画图纸前人必须点头）</span></div>
 <div class="comp" title="component:scripts/intent_restate.py">intent_restate.py<span class="cap">复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置</span></div>
@@ -254,12 +257,13 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-17">
 <div class="card-head" onclick="toggle(17)" title="点击展开 / 收起组件"><span class="caret" id="caret-17">+</span>templates</div>
-<div class="meta">6 个组件 · 4 个能力</div>
+<div class="meta">7 个组件 · 4 个能力</div>
 <div class="components" id="cmp-17" style="display:none">
 <div class="comp" title="component:templates/binding_advisory.py">binding_advisory.py<span class="cap">符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到）</span></div>
 <div class="comp" title="component:templates/board_path.py">board_path.py</div>
 <div class="comp" title="component:templates/build_capability_model.py">build_capability_model.py<span class="cap">可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if</span><span class="cap">本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动</span><span class="cap">运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排</span></div>
 <div class="comp" title="component:templates/derived_issues.py">derived_issues.py</div>
+<div class="comp" title="component:templates/goal_window.py">goal_window.py</div>
 <div class="comp" title="component:templates/registry_codec.py">registry_codec.py</div>
 <div class="comp" title="component:templates/verify_ledger.py">verify_ledger.py</div>
 </div>

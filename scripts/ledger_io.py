@@ -46,19 +46,14 @@ def load_ledger(gov: Path) -> dict:
 
 
 def sync_board(gov: Path, ledger: dict) -> bool:
-    """把账本逐字节等价地写回看板 EMBED；返回是否真的改动了看板。"""
+    """把账本逐字节等价地写回看板 EMBED，并同代刷新 GOAL_WINDOW。"""
     board = resolve(gov)
     if not board.is_file():
         return False
-    html = board.read_text(encoding="utf-8")
-    if not EMBED_RE.search(html):
-        return False
-    compact = json.dumps(ledger, ensure_ascii=False, separators=(",", ":"))
-    board.write_text(
-        EMBED_RE.sub(lambda _m: "const EMBED = " + compact + ";\nlet DATA",
-                     html, count=1),
-        encoding="utf-8")
-    return True
+    # 唯一同步实现：board_embed 同时处理 EMBED 与 v2.32.0 的 GOAL_WINDOW，
+    # 不在这里再写一份 EMBED 替换逻辑，避免账本摘要刷新被漏掉。
+    from board_embed import sync_board_embed
+    return sync_board_embed(board, ledger)
 
 
 def write_ledger(gov: Path, ledger: dict) -> None:

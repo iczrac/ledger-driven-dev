@@ -95,6 +95,9 @@ def build_project(base: Path, mods: int, caps_per: int, files: int,
     shutil.copyfile(ROOT / "templates" / "derived_issues.py", gov / "derived_issues.py")
     shutil.copyfile(CODEC, gov / "registry_codec.py")
     shutil.copyfile(ROOT / "templates" / "board_path.py", gov / "board_path.py")
+    # v2.32.0：生成器会投影目标对齐数据段，合成项目也必须带同一投影器。
+    shutil.copyfile(ROOT / "templates" / "goal_window.py",
+                    gov / "goal_window.py")
     return {"mods": mods, "caps_per": caps_per, "caps": mods * caps_per,
             "files": files, "entries": entries, "events": events}
 

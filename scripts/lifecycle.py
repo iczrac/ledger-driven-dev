@@ -57,16 +57,12 @@ def _load(gov: Path) -> tuple[dict, Path]:
 
 
 def _sync_board(gov: Path, ledger: dict) -> None:
-    """状态变更后同步看板 EMBED，维持 34 条不变量中的 board_embed_synced。"""
+    """状态变更后同步看板 EMBED，并同代刷新 GOAL_WINDOW（v2.32.0）。"""
     board = resolve(gov)
     if not board.exists():
         return
-    compact = json.dumps(ledger, ensure_ascii=False, separators=(",", ":"))
-    html = board.read_text(encoding="utf-8")
-    if not EMBED_RE.search(html):
-        return
-    board.write_text(EMBED_RE.sub(lambda _m: "const EMBED = " + compact + ";\nlet DATA",
-                                  html, count=1), encoding="utf-8")
+    from board_embed import sync_board_embed
+    sync_board_embed(board, ledger)
 
 
 def _init(ledger: dict) -> tuple[dict, dict, list, list]:
