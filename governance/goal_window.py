@@ -44,6 +44,24 @@ GOAL_WINDOW_RE = re.compile(
 GOAL_PLACEHOLDER = "const GOAL_WINDOW = /*GOAL*/;\nlet GOAL_DATA = GOAL_WINDOW;"
 _VERSION_RE = re.compile(r"^## \[([^\]]+)\]\s*-\s*(\d{4}-\d{2}-\d{2})\s*$")
 
+
+def _semver_key(version: str):
+    """版本号语义序 key：2.9.0 < 2.10.0 < 2.13.0（不再用字符串字典序）。
+
+    非数字段（如 rc/beta）降级为字符串比较，保证任意版本号都可排序、不抛错。
+    这是排序规则修正，不引入新事实：输入仍是 CHANGELOG 已有版本号。
+    """
+    parts = re.split(r"[.\-+]", str(version or ""))
+    return tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in parts)
+
+
+def _seq_num(value) -> int:
+    """审计 seq 容错：非数字/缺省归零，不因脏数据让整段投影抛 ValueError。"""
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
 # v2.33.0：审计事件按动作类型下钻到既有卡片；这只是导航映射，不是新事实。
 _EVENT_ANCHORS = {
     "create": "gw-origin",
@@ -212,7 +230,7 @@ def timeline_projection(goals: list, versions: list, decisions: list | None = No
         ({"version": v.get("version") or "", "date": v.get("date") or "",
           "summary": v.get("summary") or "", "relevant": bool(v.get("relevant"))}
          for v in versions if isinstance(v, dict)),
-        key=lambda v: (v["date"], v["version"]),
+        key=lambda v: (v["date"], _semver_key(v["version"])),
     )
     events: list[dict] = []
     for g in goals:
@@ -238,7 +256,7 @@ def timeline_projection(goals: list, versions: list, decisions: list | None = No
                 "version": hit,
                 "anchor": _EVENT_ANCHORS.get(action, "gw-goal"),
             })
-    events.sort(key=lambda e: (e["at"], int(e["seq"] or 0)))
+    events.sort(key=lambda e: (e["at"], _seq_num(e["seq"])))
     decs = [{"id": d.get("id"), "date": d.get("date"),
              "title": d.get("title") or ""}
             for d in (decisions or []) if isinstance(d, dict)]

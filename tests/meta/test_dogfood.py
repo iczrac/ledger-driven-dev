@@ -16,7 +16,7 @@ from pathlib import Path
 from _base import ROOT, existing_board
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from goal_window import build_goal_window  # noqa: E402
+from goal_window import build_goal_window, timeline_projection  # noqa: E402
 from upgrade import METHOD_VERSION  # noqa: E402
 
 GOV = ROOT / "governance"
@@ -118,6 +118,41 @@ class SelfHostingGoalWindow(unittest.TestCase):
                             for e in tl["events"]), "存在无效下钻锚点")
         self.assertEqual([e["seq"] for e in tl["events"]],
                          sorted(e["seq"] for e in tl["events"]), "事件未按时间排序")
+
+    def test_timeline_semver_order_not_lexicographic(self):
+        """v2.34.0（P0 回归）：同日多版本必须按语义序，事件贴语义最新版本。
+
+        11-20 当天有 2.9.0~2.13.0 共 11 个版本，字典序末位是 2.9.0，
+        语义最新是 2.13.0；旧实现会把该日事件贴错到 2.9.0。
+        """
+        versions = [
+            {"version": "2.13.0", "date": "2026-11-20", "summary": "s13", "relevant": True},
+            {"version": "2.10.0", "date": "2026-11-20", "summary": "s10", "relevant": False},
+            {"version": "2.9.0", "date": "2026-11-20", "summary": "s9", "relevant": False},
+            {"version": "2.30.0", "date": "2026-12-01", "summary": "s30", "relevant": True},
+        ]
+        goals = [{"goal_id": "G", "audit": [
+            {"seq": 1, "at": "2026-11-20T10:00:00Z", "action": "advance", "detail": "落在多版同日"},
+            {"seq": 2, "at": "2026-11-25T10:00:00Z", "action": "achieve", "detail": "落在两版之间"},
+        ]}]
+        tl = timeline_projection(goals, versions)
+        same_day = [v["version"] for v in tl["axis"] if v["date"] == "2026-11-20"]
+        self.assertEqual(same_day, ["2.9.0", "2.10.0", "2.13.0"],
+                         f"版本轴非语义序：{same_day}")
+        self.assertEqual(tl["events"][0]["version"], "2.13.0",
+                         "同日事件贴到字典序末位而非语义最新版本")
+        self.assertEqual(tl["events"][1]["version"], "2.13.0",
+                         "两版之间的事件应贴到已发布的最新版本")
+
+    def test_timeline_tolerates_bad_seq(self):
+        """P2 回归：非数字 seq 不抛 ValueError，事件仍按时间排序。"""
+        versions = [{"version": "1.0.0", "date": "2026-01-01", "summary": "s", "relevant": True}]
+        goals = [{"goal_id": "G", "audit": [
+            {"seq": "n/a", "at": "2026-01-02", "action": "advance"},
+            {"seq": 2, "at": "2026-01-03", "action": "achieve"},
+        ]}]
+        tl = timeline_projection(goals, versions)
+        self.assertEqual([e["action"] for e in tl["events"]], ["advance", "achieve"])
 
 
 if __name__ == "__main__":

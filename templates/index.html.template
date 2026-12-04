@@ -136,13 +136,13 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 .gw-toggle{font-family:inherit;font-size:12px;color:var(--purple);cursor:pointer;border:0;background:transparent;padding:2px 4px;border-radius:6px}
 .gw-toggle:hover{background:var(--pp)}
 .gw-more{margin-top:8px}
-/* v2.33.0 目标版本轨迹：事件贴轴 + 事实配图，同坐标下钻，不改账本。 */
-.gw-track{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;background:var(--bg)}
-.gw-track .gw-track-hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
-.gw-track .gw-track-hd b{font-size:14px}
-.gw-track svg{width:100%;height:auto;display:block}
-.gw-track [data-gw-anchor]{cursor:pointer}
-.gw-track .gw-track-note{font-size:11px;color:var(--mut);margin-top:6px}
+/* v2.34.0 目的—实现架构图：目的→实现→落地三层，节点下钻，不改账本。 */
+.gw-arch{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;background:var(--bg)}
+.gw-arch .gw-track-hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.gw-arch .gw-track-hd b{font-size:14px}
+.gw-arch svg{width:100%;height:auto;display:block}
+.gw-arch [data-gw-anchor]{cursor:pointer}
+.gw-arch .gw-track-note{font-size:11px;color:var(--mut);margin-top:6px}
 .tree{margin-top:4px}.tkids{margin-left:14px;border-left:1px dashed var(--line);padding-left:10px}
 .tnode{font-size:12px;margin:2px 0}.tnode>summary{cursor:pointer;list-style:none;padding:2px 4px;border-radius:6px;color:var(--purple)}
 .tnode>summary::-webkit-details-marker{display:none}.tnode>summary:hover{background:var(--soft)}
@@ -1312,55 +1312,103 @@ function gwVersionHtml(versions,q){
   return '<div class="gw-sec" id="gw-versions">版本轨迹（'+(rel.length||vs.length)+' 条与目标线相关）</div>'+
     '<div class="gw-card"><ul class="gw-list">'+(rel.length?rel.slice(0,12).map(card).join(''):vs.slice(0,12).map(card).join(''))+'</ul>'+all+'</div>';
 }
-function gwTrackHtml(gw,q){
-  const tl=gw.timeline||{};
-  const axis=tl.axis||[], events=tl.events||[];
+function gwArchHtml(gw,q){
+  /* v2.34.0：从一维时间轴改为「目的 → 实现方案 → 落地追踪」三层架构图。
+     每个节点都来自 GOAL_WINDOW 已有投影，零新增事实源；版本列按语义序，
+     只画有事件的版本 + 首尾锚点，彻底消除 61 节点平铺重叠。 */
+  const tl=gw.timeline||{}, axis=tl.axis||[], events=tl.events||[];
+  const intent=gw.intent||{}, blueprints=intent.blueprints||[], goals=gw.goals||[];
+  const g0=goals[0]||{}, checks=gw.alignment||[];
   const hit=x=>gwHit(x,q);
   const evs=events.filter(e=>hit(e));
-  if(!axis.length&&!evs.length) return '';
-  const W=920,H=250,L=70,R=W-40,AXIS_Y=176;
-  const shown=axis.filter(v=>hit(v)||evs.some(e=>e.version===v.version));
-  const list=shown.length?shown:axis.slice(0,6);
-  const xAt=v=>list.length===1?((L+R)/2):(L+(R-L)*(list.indexOf(v))/Math.max(1,list.length-1));
-  const esc2=esc;
-  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="目标版本轨迹：事件按时间戳贴到版本轴">';
-  s+='<defs><marker id="gw-track-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--purple)"/></marker></defs>';
-  s+='<line x1="'+L+'" y1="'+AXIS_Y+'" x2="'+(R+10)+'" y2="'+AXIS_Y+'" stroke="var(--line)" stroke-width="1" marker-end="url(#gw-track-arrow)"/>';
-  list.forEach(v=>{
-    const x=xAt(v);
-    s+='<circle data-gw-anchor="gw-versions" cx="'+x+'" cy="'+AXIS_Y+'" r="10" fill="var(--soft)" stroke="var(--purple)" stroke-width="1"><title>'+esc2(v.version+' · '+v.date+' · '+(v.summary||''))+'</title></circle>';
-    s+='<text x="'+x+'" y="'+(AXIS_Y+24)+'" text-anchor="middle" font-size="12" fill="var(--purple)">'+esc2(v.version)+'</text>';
-    s+='<text x="'+x+'" y="'+(AXIS_Y+40)+'" text-anchor="middle" font-size="10" fill="var(--mut)">'+esc2(v.date)+'</text>';
-  });
-  const lanes={};
-  evs.forEach(e=>{
-    const v=list.find(x=>x.version===e.version);
-    if(!v) return;
-    const x=xAt(v), k=e.version||'?';
-    const n=lanes[k]||0; lanes[k]=n+1;
-    const y=AXIS_Y-46-(n%3)*26;
-    s+='<line class="leader" x1="'+x+'" y1="'+(y+8)+'" x2="'+x+'" y2="'+(AXIS_Y-12)+'" stroke="var(--line)" stroke-width="0.5" stroke-dasharray="3 3"/>';
-    s+='<circle data-gw-anchor="'+esc2(e.anchor||'gw-goal')+'" cx="'+x+'" cy="'+y+'" r="7" fill="var(--pp)" stroke="var(--purple)" stroke-width="1"><title>'+esc2(e.action+' · '+(e.at||'')+' · '+(e.detail||''))+'</title></circle>';
-    s+='<text x="'+(x+11)+'" y="'+(y+3)+'" font-size="11" fill="var(--ink)">'+esc2(e.action)+'</text>';
-  });
-  const goals=gw.goals||[], g0=goals[0]||{};
-  const crit=(g0.success_criteria||[]).length, aud=(g0.audit||[]).length;
-  const bx=R-232,by=22;
-  s+='<rect x="'+bx+'" y="'+by+'" width="222" height="62" rx="8" fill="var(--soft)" stroke="var(--line)" stroke-width="1"/>';
-  s+='<text x="'+(bx+10)+'" y="'+(by+19)+'" font-size="12" fill="var(--purple)">配图 · 目标事实快照</text>';
-  s+='<text x="'+(bx+10)+'" y="'+(by+38)+'" font-size="11" fill="var(--ink)">'+esc2(g0.goal_id||'无目标')+' · 判据 '+crit+' · 审计 '+aud+'</text>';
-  s+='<text x="'+(bx+10)+'" y="'+(by+54)+'" font-size="10" fill="var(--mut)">节点全部来自账本，点击下钻；不写账本</text>';
+  const clip=(x,n)=>{const v=String(x==null?'':x);return v.length>n?v.slice(0,n)+'…':v;};
+  if(!axis.length&&!evs.length&&!blueprints.length) return '';
+  const W=920,H=448,esc2=esc;
+  const bpJump={goal:'gw-goal',map:'gw-baseline',evidence:'gw-decisions',work:'gw-goal'};
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="目的到实现到落地的三层架构图：节点均可下钻">';
+  s+='<defs><marker id="gw-arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b9b7d8"/></marker></defs>';
+  const down=(x,y1,y2)=>{s+='<path d="M'+x+' '+y1+' L'+x+' '+y2+'" stroke="#b9b7d8" stroke-width="1.2" marker-end="url(#gw-arch-arrow)"/>';};
+  const band=(y,h,label,count)=>{
+    s+='<rect x="14" y="'+y+'" width="'+(W-28)+'" height="'+h+'" rx="12" fill="var(--soft)" stroke="var(--line)" stroke-width="1"/>';
+    s+='<text x="26" y="'+(y+18)+'" font-size="12" font-weight="600" fill="var(--purple)">'+esc2(label)+'</text>';
+    if(count) s+='<text x="'+(W-26)+'" y="'+(y+18)+'" text-anchor="end" font-size="10" fill="var(--mut)">'+esc2(count)+'</text>';
+  };
+  const node=(x,y,w,h,title,sub,anchor,tone)=>{
+    const fills={a:['var(--pp)','var(--purple)'],b:['var(--bp)','var(--blue)'],c:['var(--gp)','var(--green)'],d:['var(--ap)','var(--amber)']};
+    const c=fills[tone]||fills.a;
+    s+='<g data-gw-anchor="'+esc2(anchor)+'" role="button" tabindex="0" aria-label="'+esc2(title+' · 点击下钻')+'">';
+    s+='<title>'+esc2(title+' · '+sub)+'</title>';
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="'+c[0]+'" stroke="'+c[1]+'" stroke-width="1"/>';
+    s+='<text x="'+(x+9)+'" y="'+(y+16)+'" font-size="11" font-weight="600" fill="var(--ink)">'+esc2(clip(title,16))+'</text>';
+    s+='<text x="'+(x+9)+'" y="'+(y+31)+'" font-size="10" fill="var(--mut)">'+esc2(clip(sub,20))+'</text></g>';
+  };
+  band(14,84,'① 目的 · 为什么做 / 怎么算达成',
+       checks.length+' 项对齐检查 '+(checks.every(c=>c.ok)?'全过':'有缺口'));
+  node(26,46,268,42,'原始意图',intent.restatement||intent.raw_intent||'—','gw-origin','a');
+  node(302,46,290,42,'目标 · '+(g0.goal_id||'—'),g0.description||'—','gw-goal','a');
+  node(600,46,294,42,'成功判据',((g0.success_criteria||[]).length)+' 条 · 全机读可复算','gw-goal','a');
+  down(W/2,98,118);
+  band(118,132,'② 实现方案 · 意图蓝图定义的图系（系统长什么样）',blueprints.length+' 张图');
+  const bpList=blueprints.filter(b=>hit(b)).slice(0,4);
+  if(bpList.length){
+    const gap=10,bw=(W-52-gap*3)/4;
+    bpList.forEach((b,i)=>{
+      node(26+i*(bw+gap),148,bw,88,b.name||b.id||'图',
+           (b.audience||'')+' · '+(b.question||''),
+           bpJump[b.id]||'gw-goal',['b','a','c','d'][i%4]);
+    });
+  }else{
+    s+='<text x="26" y="188" font-size="11" fill="var(--mut)">当前筛选无匹配的实现蓝图</text>';
+  }
+  down(W/2,250,270);
+  band(270,168,'③ 落地追踪 · 哪个版本发生了什么（语义版本序）',evs.length+' 个目标事件');
+  const byVer={};
+  evs.forEach(e=>{const k=e.version||'（早于首版）';(byVer[k]=byVer[k]||[]).push(e);});
+  let vers=Object.keys(byVer);
+  if(axis.length){
+    [axis[0].version,axis[axis.length-1].version].forEach(v=>{
+      if(v&&vers.indexOf(v)<0) vers.push(v);
+    });
+  }
+  const axIdx=v=>axis.findIndex(a=>a.version===v);
+  vers.sort((a,b)=>{const ia=axIdx(a),ib=axIdx(b);return (ia<0?-1:ia)-(ib<0?-1:ib);});
+  vers=vers.slice(0,6);
+  if(vers.length){
+    const gap=8,colw=(W-52-gap*(vers.length-1))/vers.length;
+    vers.forEach((v,i)=>{
+      const x=26+i*(colw+gap), anchored=v!=='（早于首版）'&&axIdx(v)>=0;
+      s+='<rect x="'+x+'" y="300" width="'+colw+'" height="130" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1"/>';
+      s+='<g'+(anchored?' data-gw-anchor="gw-versions" role="button" tabindex="0"':'')+'>'+
+         '<title>'+esc2(v+(anchored?' · 版本轴锚点':' · 早于首个已发布版本'))+'</title>'+
+         '<text x="'+(x+8)+'" y="318" font-size="12" font-weight="600" fill="var(--purple)">'+esc2(clip(v,16))+'</text></g>';
+      const list=(byVer[v]||[]).slice(0,4);
+      list.forEach((e,j)=>{
+        const ey=332+j*22;
+        s+='<g data-gw-anchor="'+esc2(e.anchor||'gw-goal')+'" role="button" tabindex="0" aria-label="'+esc2(e.action+' · 点击下钻')+'">'+
+           '<title>'+esc2(e.action+' · '+(e.at||'')+' · '+(e.detail||''))+'</title>'+
+           '<rect x="'+(x+6)+'" y="'+ey+'" width="'+(colw-12)+'" height="18" rx="5" fill="var(--pp)" stroke="var(--purple)" stroke-width="0.5"/>'+
+           '<text x="'+(x+12)+'" y="'+(ey+13)+'" font-size="10" fill="var(--ink)">'+esc2(clip(e.action,14))+'</text></g>';
+      });
+      const extra=(byVer[v]||[]).length-list.length;
+      if(extra>0) s+='<text x="'+(x+8)+'" y="424" font-size="9" fill="var(--mut)">+'+extra+' 事件</text>';
+      if(!(byVer[v]||[]).length) s+='<text x="'+(x+8)+'" y="345" font-size="10" fill="var(--mut)">首尾锚点 · 无事件</text>';
+    });
+  }else{
+    s+='<text x="26" y="340" font-size="11" fill="var(--mut)">当前筛选无落地事件</text>';
+  }
   s+='</svg>';
-  return '<div class="gw-track" id="gw-track"><div class="gw-track-hd"><b>目标版本轨迹</b>'+
-    '<span class="gw-meta">'+evs.length+' 个目标事件 · '+list.length+' 个版本节点</span></div>'+s+
-    '<div class="gw-track-note">'+esc2(tl.policy||'事件按时间戳就近贴轴；时间相邻不等于因果断言。')+'</div></div>';
+  const crit=(g0.success_criteria||[]).length,aud=(g0.audit||[]).length;
+  return '<div class="gw-arch" id="gw-arch"><div class="gw-track-hd"><b>目的—实现架构图</b>'+
+    '<span class="gw-meta">'+(g0.goal_id||'无目标')+' · 判据 '+crit+' · 审计 '+aud+' · '+evs.length+' 事件</span></div>'+s+
+    '<div class="gw-track-note">三层均为已有投影的只读呈现，节点点击下钻，不写账本。'+
+    esc2(tl.policy||'事件按时间戳就近贴轴；时间相邻不等于因果断言。')+'</div></div>';
 }
 function renderGoalAlign(box){
   const gw=GOAL_DATA||{};
   const q=(query||'').toLowerCase();
   const intent=gw.intent||{}, baseline=gw.baseline||{};
   const flow=[['gw-origin','原始意图'],['gw-baseline','设计基线'],['gw-goal','目标编排'],
-              ['gw-decisions','决策链'],['gw-track','版本轨迹图'],['gw-versions','版本轨迹']]
+              ['gw-decisions','决策链'],['gw-arch','架构图'],['gw-versions','版本轨迹']]
     .map(x=>'<button class="gw-step" type="button" data-gw-anchor="'+x[0]+'">'+x[1]+' ↓</button>').join('');
   const parts=[
     '<div class="specbox"><b>目标对齐窗口</b> · 只读投影，不新增账本事实。'+
@@ -1368,7 +1416,7 @@ function renderGoalAlign(box){
       '<button class="gw-toggle" type="button" id="gw-view-goals">查看当前目标视图 →</button></div>',
     '<div class="gw-flow">'+flow+'</div>',
     gwCheckHtml(gw.alignment),
-    gwTrackHtml(gw,q),
+    gwArchHtml(gw,q),
     gwIntentHtml(intent,q),
     gwBaselineHtml(baseline,q),
     gwGoalHtml(gw.goals||[],q),

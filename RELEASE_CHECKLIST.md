@@ -686,6 +686,16 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **派生文档去留**：五份 `docs/generated/` 派生文档全部保持 `presence=on-demand`；`PROJECT_STATE.md` 不改为 required，删除后落入 `not_applicable`，手改落入 `hand-edited`；不为了让检查通过而提交其余四份。
 - [x] **同步点**：`skills/ledger-verify`、`skills/doc-lifecycle`、`docs/08`、`docs/STANDARD`、`docs/10`、`docs/15`、`README` 与本节使用同一组硬门指标；新增三项回归测试锁定口径。
 
+## v2.34.0 发布检查（目的—实现架构图 + P0/P1 修复）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.34.0`，`spec_check.json version.canonical=2.34.0`；本地 tag `v2.34.0` 与版本锚同 commit。
+- [x] **权威链**：`upgrade.py plan → apply --approved-by iczrac` 收口；主看板由权威模板重建，demo 看板 `board_contract normalize --apply` 同步。
+- [x] **派生链**：`goal_window.py` 四份副本逐字节一致；`rebuild_all`、`rebuild_docs.py`、`gen_cli_manifest.py` 各自归零。
+- [x] **机器判据**：P0 语义序回归（`test_timeline_semver_order_not_lexicographic`，11-20 同类边界）、P2 非数字 seq 容错回归通过；`test_goal_window_matches_sources` 逐字节可复算；`GOAL_WINDOW_NEEDLES` 绑定 `gw-arch` 渲染实现；模板脚本过 `node --check`。
+- [x] **视觉验收**：Chrome headless 实渲染三层架构图，目的/实现/落地三段清晰无重叠，层间箭头连通，节点可下钻；粘贴旧图 61 节点重叠与配图框遮挡已消除。
+- [x] **边界**：三层节点均来自既有 GOAL_WINDOW 投影（intent 蓝图 / 目标判据 / 事件贴轴），零新增账本事实源；因果边界声明保留。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.34.0` tag 已推送；架构图在 HTML 看板可点可达。
+
 ## v2.33.0 发布检查（目标版本轨迹图）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.33.0`，`spec_check.json version.canonical=2.33.0`；本地 tag `v2.33.0` 与版本锚同 commit。

@@ -83,8 +83,8 @@ GOAL_WINDOW_NEEDLES = (
     'let GOAL_DATA = GOAL_WINDOW;', 'function renderGoalAlign(',
     '原始意图', '设计基线', '目标编排', '决策链', '版本轨迹',
     'gw-flow', 'gw-check', 'gw-source',
-    # v2.33.0：事件贴轴图的可核对载体，证据强度要能追到真实渲染实现。
-    'gw-track', 'function gwTrackHtml(', '目标版本轨迹',
+    # v2.34.0：目的—实现架构图的可核对载体，证据强度要能追到真实渲染实现。
+    'gw-arch', 'function gwArchHtml(', '目的—实现架构图',
 )
 def view_contract_missing(html: str, needles: tuple[str, ...]) -> list[str]:
     """返回模板里缺失的视图标记；空列表=该视图契约成立。
