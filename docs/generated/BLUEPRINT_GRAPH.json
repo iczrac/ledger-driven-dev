@@ -609,6 +609,13 @@
       "meta": {}
     },
     {
+      "id": "component:ledger_cli/guide_groups.py",
+      "type": "component",
+      "label": "guide_groups.py",
+      "path": "ledger_cli/guide_groups.py",
+      "meta": {}
+    },
+    {
       "id": "component:planner/__init__.py",
       "type": "component",
       "label": "__init__.py",
@@ -746,6 +753,13 @@
       "type": "component",
       "label": "file_layout.py",
       "path": "scripts/file_layout.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/gen_cli_guide.py",
+      "type": "component",
+      "label": "gen_cli_guide.py",
+      "path": "scripts/gen_cli_guide.py",
       "meta": {}
     },
     {
@@ -1530,6 +1544,13 @@
       "type": "component",
       "label": "test_board_embed.py",
       "path": "tests/tooling/test_board_embed.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_cli_guide.py",
+      "type": "component",
+      "label": "test_cli_guide.py",
+      "path": "tests/tooling/test_cli_guide.py",
       "meta": {}
     },
     {
@@ -2428,6 +2449,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:ledger_cli/cli.py",
+      "to": "component:ledger_cli/guide_groups.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:planner/cli.py",
       "to": "component:blueprint/graph.py",
       "kind": "depends"
@@ -2570,6 +2596,11 @@
     {
       "from": "component:scripts/file_layout.py",
       "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/gen_cli_guide.py",
+      "to": "component:ledger_cli/guide_groups.py",
       "kind": "depends"
     },
     {
@@ -3443,6 +3474,21 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_cli_guide.py",
+      "to": "component:ledger_cli/guide_groups.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_cli_guide.py",
+      "to": "component:scripts/gen_cli_guide.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_cli_guide.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_cli_manifest.py",
       "to": "component:scripts/file_layout.py",
       "kind": "depends"
@@ -4013,6 +4059,11 @@
       "kind": "contains"
     },
     {
+      "from": "module:ledger_cli",
+      "to": "component:ledger_cli/guide_groups.py",
+      "kind": "contains"
+    },
+    {
       "from": "module:planner",
       "to": "component:planner/__init__.py",
       "kind": "contains"
@@ -4110,6 +4161,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/file_layout.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/gen_cli_guide.py",
       "kind": "contains"
     },
     {
@@ -4710,6 +4766,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_board_embed.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_cli_guide.py",
       "kind": "contains"
     },
     {

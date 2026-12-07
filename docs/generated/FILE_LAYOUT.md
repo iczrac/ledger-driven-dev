@@ -89,7 +89,7 @@
 | `experts/、skills/（权威源）` | 方法论仓库里的专家与技能**原文**不进项目源码；v1.2.0 起由 asset_bundle.py 把逐字节只读副本装到 .workbuddy/，整包摘要写进 governance_meta.method_assets、副本清单写进 installed_assets。 |
 | `scripts/、templates/、tests/` | 方法论自身的工具、模板与测试；只有 3 个脚本副本落到 governance/。 |
 | `docs/NN-方法论文档、docs/STANDARD.md` | 方法论文档，属于本仓库而非被治理项目。 |
-| `docs/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md` | 本仓库的机器渲染矩阵；目标项目只会得到 docs/generated/ 下那 5 份项目级文档。 |
+| `docs/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md、CLI_GUIDE.html` | 本仓库的机器渲染矩阵与统一 CLI 上手指南（由 gen_cli_guide.py 从 manifest + 各命令 --help 派生）；目标项目只会得到 docs/generated/ 下那 5 份项目级文档。 |
 | `cli_manifest.json` | 方法论仓库自身的统一 CLI 机读能力清单：由 scripts/gen_cli_manifest.py 从 scripts/*.py + governance/*.py 的 AST 派生，幂等且可被 --check 核对；不是被治理项目的文件，故不进治理骨架，也不得手改。 |
 | `ledger_cli/、ledger` | 方法论仓库自身的统一 CLI 分发层：只读取 cli_manifest.json 并透传子脚本参数与退出码，不实现治理逻辑、不进被治理项目；命令能力仍以清单为唯一事实源。 |
 | `examples/、.github/workflows/、CHANGELOG.md、RELEASE_CHECKLIST.md` | 示例、CI 与发布资产，属于方法论仓库。 |

@@ -686,6 +686,16 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **派生文档去留**：五份 `docs/generated/` 派生文档全部保持 `presence=on-demand`；`PROJECT_STATE.md` 不改为 required，删除后落入 `not_applicable`，手改落入 `hand-edited`；不为了让检查通过而提交其余四份。
 - [x] **同步点**：`skills/ledger-verify`、`skills/doc-lifecycle`、`docs/08`、`docs/STANDARD`、`docs/10`、`docs/15`、`README` 与本节使用同一组硬门指标；新增三项回归测试锁定口径。
 
+## v2.36.0 发布检查（看板首读可读性：健康度口径与中文释义）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.36.0`，`spec_check.json version.canonical=2.36.0`；本地 tag `v2.36.0` 与版本锚同 commit。
+- [x] **权威链**：只改 `templates/index.html.template`；`upgrade.py apply --approved-by iczrac` 收口 M5/M6，`rebuild_all` 全链重算；看板生成物未手改。
+- [x] **机器判据**：`HEALTH_LABELS` / `HEALTH_DESC` 只做展示映射，`recomputeHealth()` / `HEALTH_WEIGHTS` / 扣分公式未改；三组契约 needle（VISUAL 16 / WORKBENCH 12 / GOAL_WINDOW 18）逐项无缺；模板 JS `node --check` 通过。
+- [x] **视觉与交互验收**：Chrome headless 实渲染「怎么读这一页」显示真实条目数、中文维度名、两套公式可展开、统计卡悬浮释义生效；所有数字从 `VIEW_DATA` 派生。
+- [x] **CLI 上手指南**：`gen_cli_guide.py` 从 manifest + 47/47 真实 `--help` 派生 `docs/generated/CLI_GUIDE.html`，逐字节复算 `--check` 通过；`ledger --help` 三步引导、`--list` 八组、`verify_ledger` 后缀提示实测可达；`tests/tooling/test_cli_guide.py` 11/11；静态门 `ledger_cli` 仅自身包 + 标准库。
+- [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
+
 ## v2.35.0 发布检查（架构视图纠偏 + 搜索态 P1/P2）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.35.0`，`spec_check.json version.canonical=2.35.0`；本地 tag `v2.35.0` 与版本锚同 commit。

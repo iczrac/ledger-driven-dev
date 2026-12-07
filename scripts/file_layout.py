@@ -412,8 +412,9 @@ NOT_IN_TARGET: list[dict] = [
                                    "整包摘要写进 governance_meta.method_assets、副本清单写进 installed_assets。"),
     dict(path="scripts/、templates/、tests/", reason="方法论自身的工具、模板与测试；只有 3 个脚本副本落到 governance/。"),
     dict(path="docs/NN-方法论文档、docs/STANDARD.md", reason="方法论文档，属于本仓库而非被治理项目。"),
-    dict(path="docs/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md",
-         reason="本仓库的机器渲染矩阵；目标项目只会得到 docs/generated/ 下那 5 份项目级文档。"),
+    dict(path="docs/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md、CLI_GUIDE.html",
+         reason="本仓库的机器渲染矩阵与统一 CLI 上手指南（由 gen_cli_guide.py 从 manifest + 各命令 --help 派生）；"
+                "目标项目只会得到 docs/generated/ 下那 5 份项目级文档。"),
     dict(path="cli_manifest.json", reason="方法论仓库自身的统一 CLI 机读能力清单：由 "
          "scripts/gen_cli_manifest.py 从 scripts/*.py + governance/*.py 的 AST 派生，"
          "幂等且可被 --check 核对；不是被治理项目的文件，故不进治理骨架，也不得手改。"),

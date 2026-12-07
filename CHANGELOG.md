@@ -2,6 +2,17 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.36.0] - 2026-12-06
+
+按「首次打开看板的陌生人」视角优化工作台可读性，只改叙述呈现，不改任何计算口径或账本事实。
+
+- **第一性原理**：同一个页面出现三个都叫「健康度」的数字（工作侧 74 / work_health 84 / 综合 95），旧版只在图例写扣分公式，读者会把两套不同算法当成同一个数的前后不一致。本版把两套口径并列说清：工作侧是扣分制、综合是五维加权，各自回答不同问题，明确「不要相加或互相比大小」。
+- **使用体验**：新增「怎么读这一页」说明区，用账本真实字段叙述数据来源与条目数（不是硬编码结论）；健康度五维英文键改为中文名（证据新鲜度 / 测试通过率 / 待裁决积压 / 已验证覆盖 / 工作健康度），英文键缩为副行、原 detail 保留供核对；公式与 `declared` / `verified` / `L0–L5` 名词解释收进 `details`，默认收起；统计卡「项目健康度」正名为「工作侧健康度」，「绑定测试用例」悬浮说明通过 / 跳过 / 失败拆分；信托条英文 `verified` 改「已验证覆盖」、哈希改「数据快照」，各加悬浮释义。
+- **机器判据**：`HEALTH_LABELS` / `HEALTH_DESC` 与 `STATUS` / `W_STATUS` 同层，只做展示映射，不进本体、不进账本；`recomputeHealth()` 的权重与扣分公式、`HEALTH_WEIGHTS`、`deriveAnalytics()` 全部未动；`VISUAL_NEEDLES` / `WORKBENCH_NEEDLES` / `GOAL_WINDOW_NEEDLES` 三组锚点逐项核对无缺；模板 JS `node --check` 通过。
+- **统一 CLI 上手化**：新增 `scripts/gen_cli_guide.py` → `docs/generated/CLI_GUIDE.html`，从 `cli_manifest.json`（含本生成器，47 条命令）+ 47/47 真实 `--help` 派生六区单页说明书（速览 / 选路 / 闭环 / 命令黄页 / 避坑 / 权威源）。`ledger --help` 加三步引导；`ledger --list` 按 8 组场景展示（映射与 HTML 共用 `ledger_cli/guide_groups.py`）；未知命令唯一后缀提示（`verify_ledger` → `governance_verify_ledger`），不引入命令别名、不新增账本事实源。
+- **复算纪律**：说明书钉 `COLUMNS` / `LC_ALL` / `PYTHONDONTWRITEBYTECODE`，并对 help 中的运行时绝对路径（argparse 折行的 `default=Path`）做归一化，禁止本机磁盘名写入生成物；`--check` 内存渲染逐字节比对；新增 `tests/tooling/test_cli_guide.py` 11 条断言（双射分组 / 46 唯一卡片 / 漂移判红 / 无绝对路径 / 静态边界）；`check.sh` 加 `stage_cli_guide`（在 shadow 之前）；`file_layout.py` 登记 NOT_IN_TARGET；四份 `goal_window.py` 同步 `CLI_GUIDE` 视图标签且逐字节一致。
+- **边界**：零新增账本事实源；说明区的每个数字都从 `VIEW_DATA` / `recomputeHealth()` 派生，不写死结论、不替人下判断；看板仍是只读投影，不手改生成物。
+
 ## [2.35.0] - 2026-12-04
 
 按 v2.34.0 试用评估的纠偏结论，修正架构视图「名不副实」与其余 P1/P2；三层名称与数据来源如实化。

@@ -233,8 +233,17 @@ input.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--pp)}
 .trend-axis{stroke:var(--line);stroke-width:1}.trend-label{font-size:10px;fill:var(--mut)}
 .health-dim{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0 16px}
 .hdim{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft)}
-.hdim .hk{font-size:11px;color:var(--mut);display:flex;justify-content:space-between}
+.hdim .hk{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.hdim .hk .hl{font-weight:600;color:var(--ink)}
+.hdim .hk .he{font-family:monospace;font-size:10px;opacity:.72}
 .hdim .hv{font-size:17px;font-weight:600;margin-bottom:5px}
+/* v2.36.0：健康度两套口径的中文释义；只解释既有数字，不新增判断。 */
+.howto{border:1px solid var(--line);border-left:3px solid var(--purple);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:12px;line-height:1.75;background:var(--bg)}
+.howto b{color:var(--purple)}
+.howto details{margin-top:6px}
+.howto summary{cursor:pointer;color:var(--purple);font-size:12px}
+.howto .why{margin:6px 0 0;padding:8px 10px;background:var(--soft);border-radius:8px;color:var(--mut)}
+.howto code{font-family:monospace;font-size:11px;background:var(--pp);color:var(--purple);padding:1px 5px;border-radius:4px}
 .hbar{height:6px;border-radius:4px;background:var(--line);overflow:hidden}.hbar i{display:block;height:100%;border-radius:4px;background:var(--purple)}
 .queue-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin:12px 0 18px}
 .qcard{border:1px solid var(--line);border-top:3px solid var(--purple);border-radius:12px;padding:14px 16px;background:var(--bg)}
@@ -462,6 +471,29 @@ function allCaps(){
 const ANALYTICS_SCHEMA='maturity-analytics/1';
 const HEALTH_WEIGHTS={evidence_freshness:.20,test_pass_rate:.25,decision_backlog:.15,
   verified_coverage:.20,work_health:.20};
+/* v2.36.0：英文键只是机器标识，给人看的是中文名；映射表仿 STATUS / W_STATUS，
+   只改呈现，不进本体、不进账本。detail 仍保留原字段值供核对。 */
+const HEALTH_LABELS={
+  evidence_freshness:'证据新鲜度',test_pass_rate:'测试通过率',
+  decision_backlog:'待裁决积压',verified_coverage:'已验证覆盖',work_health:'工作健康度'
+};
+const HEALTH_DESC={
+  evidence_freshness:'报告里绑定源码的摘要是否仍新鲜（fresh / stale / unbound）',
+  test_pass_rate:'真正跑过的用例里通过的比例，跳过不算失败',
+  decision_backlog:'待裁决 / 暂缓的决策越多，这项越低',
+  verified_coverage:'有通过测试报告背书的能力点占比；declared 只算「文件存在」',
+  work_health:'由阻塞、未关闭 Issue 与失败用例派生的工作侧分数（扣分制）'
+};
+/* 只把 detail 里的机器 token 换成中文供人读；原 detail 仍进 title 供核对。 */
+function healthDetailText(k,raw){
+  let s=String(raw||'');
+  const map={fresh:'新鲜',stale:'过期',unbound:'未绑定',open:'待裁决',
+    blocked:'阻塞',issues:'Issue',failed:'失败','n/a':'不适用'};
+  s=s.replace(/\b(fresh|stale|unbound)\b/g,m=>map[m]||m)
+     .replace(/\b(open|blocked|issues|failed|n\/a)\b/g,m=>map[m]||m);
+  if(k==='test_pass_rate'&&s.includes('/')) s=s.replace(/\//,' / ');
+  return s;
+}
 const HEALTH_NA_TEST='n/a (未投影)';
 const HEALTH_NA_VERIFY='n/a (无能力点)';
 let selectedCap='', tierFilter='all';
@@ -685,12 +717,14 @@ function healthDashHtml(){
     const v=h.dimensions[k], isNa=v.status==='na';
     const col=isNa?'var(--mut)':v.score>=80?'var(--green)':v.score>=50?'var(--amber)':'var(--red)';
     const shown=isNa?'n/a':esc(v.score);
-    return '<div class="hdim"><div class="hk"><span>'+esc(k)+'</span><span>'+esc(v.detail)+'</span></div>'+
+    return '<div class="hdim" title="'+esc((HEALTH_DESC[k]||k)+' · 原始值：'+v.detail)+'">'+
+      '<div class="hk"><span class="hl">'+esc(HEALTH_LABELS[k]||k)+'</span>'+
+      '<span class="he">'+esc(healthDetailText(k,v.detail))+'</span></div>'+
       '<div class="hv" style="color:'+col+'">'+shown+'</div>'+
       '<div class="hbar"><i style="width:'+(isNa?0:v.score)+'%;background:'+col+'"></i></div></div>';
   }).join('')+'</div><div class="trustbar"><span class="tb">'+label+'</span>'+
     (partial?'<span class="tb">建議 <b>因測試未投影而抑制</b></span>':'')+
-    '<span class="tb">口径 <b>证据20 / 测试25 / 积压15 / 实测20 / 工作20</b></span></div>';
+    '<span class="tb">五项加权 <b>证据20 / 测试25 / 积压15 / 实测20 / 工作20</b></span></div>';
 }
 function bindWhatIf(box){
   box.querySelectorAll('[data-action="reset-whatif"]').forEach(b=>b.onclick=()=>{whatIf.overrides={};applyWhatIf();render();});
@@ -1082,18 +1116,43 @@ function renderWorkbench(box){
     stat(w.failed.length,'失败 / 异常用例','var(--red)','work')+
     stat(pending.length,'待裁决决策','var(--amber)','pending')+
     stat(queue.length,'下一轮任务卡','var(--purple)','workbench')+
-    stat(cases.length,'绑定测试用例','var(--green)','work')+
-    stat(w.health,'项目健康度',w.health>=80?'var(--green)':'var(--amber)','workbench');
-  document.getElementById('legend').innerHTML='<span>工作台从同一份账本复算：结论先行、明细可下钻。健康度 = 100 − 阻塞×20 − Issue×8 − 失败测试×15 − 证据过期×15 − 含 declared 能力×10。</span>';
+    stat(cases.length,'绑定测试用例','var(--green)','work',
+      '测试报告里绑定的用例总数：'+esc(cases.filter(c=>c.status==='pass').length)+' 通过 / '+
+      esc(cases.filter(c=>c.status==='skip').length)+' 跳过 / '+
+      esc(cases.filter(c=>c.status==='fail'||c.status==='error').length)+' 失败')+
+    stat(w.health,'工作侧健康度',w.health>=80?'var(--green)':'var(--amber)','workbench',
+      '扣分制：只看阻塞 / Issue / 失败 / 证据新鲜度 / declared；与下方五维加权的综合健康度口径不同');
+  // v2.36.0：同页出现「工作侧健康度（扣分制）」与「综合健康度（五维加权）」两个分数，
+  // 旧版只在图例里写扣分公式，读者会把两者当成同一个数。这里用既有字段解释口径差异，
+  // 数字全部从 VIEW_DATA / h 派生，不写死、不新增判断。
+  const _h=recomputeHealth(VIEW_DATA.capability_model||{},VIEW_DATA);
+  const _total=cases.length,_passed=cases.filter(c=>c.status==='pass').length,
+        _skipped=cases.filter(c=>c.status==='skip').length;
+  document.getElementById('legend').innerHTML=
+    '<div class="howto"><div><b>怎么读这一页</b> · 这是 <code>DECISION_LEDGER.json</code> 的只读投影：'+
+      esc((VIEW_DATA.entries||[]).length)+' 条决策/裁决、'+esc(_total)+' 条绑定测试（'+esc(_passed)+' 通过 / '+esc(_skipped)+' 跳过）。'+
+      '数字都来自同一份账本，点卡片可下钻。</div>'+
+    '<div>同页有两个健康度，口径不同：顶上的 <b>工作侧健康度 '+esc(w.health)+'</b> 只看阻塞 / Issue / 失败用例 / 证据新鲜度，是扣分制；'+
+      '下面的 <b>综合健康度 '+esc(_h.overall===null?'n/a':_h.overall)+'</b> 按证据 / 测试 / 积压 / 实测评级 / 工作五项加权。两者回答不同问题，不要相加或互相比大小。</div>'+
+    '<details><summary>展开两套公式与名词解释</summary><div class="why">'+
+      '工作侧 = 100 − 阻塞×20 − 未关闭 Issue×8 − 失败测试×15 − 证据非 fresh×15 − 含 declared 能力×10。<br>'+
+      '综合分 = Σ（维度分 × 权重）/ Σ（有效权重）：证据新鲜度20 / 测试通过率25 / 待裁决积压15 / 已验证覆盖20 / 工作健康度20；未投影的维度标 n/a 且不参与分母。<br>'+
+      '<code>declared</code>＝只有文件存在，<code>verified</code>＝有通过的测试报告背书；<code>L0–L5</code> 是能力成熟度等级，不是完成度百分比。'+
+    '</div></details></div>';
   const q=query, hit=s=>!q||String(s||'').toLowerCase().includes(q);
   // 一屏一问：先回答「现在最需要处理什么」
   const staleCaps=caps.filter(c=>c.evidence_tier!=='verified');
   const focusCards=[
     {k:'阻塞',v:w.blocked.length,hint:'解开阻塞 issue',jump:'work'},
     {k:'失败用例',v:w.failed.length,hint:'修复失败 / 异常用例',jump:'workbench'},
-    {k:'证据待补',v:staleCaps.length,hint:'把 declared 变为 verified',jump:'capability'}
+    {k:'证据待补',v:staleCaps.length,hint:'补测试报告，让 declared 变为 verified',jump:'capability'}
   ].filter(x=>hit(x.k+' '+x.hint+' '+x.v));
-  let html='<div class="day">今日焦点（结论先行）</div><div class="focus-grid">'+
+  let html='<div class="day">今日焦点（结论先行）'+
+    ' · 未关闭工作项 '+esc(w.items.length)+' 条：'+
+    (w.items.length&&w.items.length<=4
+      ? esc(w.items.map(x=>x.id).join('、'))
+      : (w.items.length?'见下方焦点队列':'当前为空'))+
+    '</div><div class="focus-grid">'+
     (focusCards.length?focusCards.map(x=>'<div class="focus-card '+(x.v?(x.k==='阻塞'?'bad':''):'good')+'">'+
       '<div class="fk">'+esc(x.k)+'</div><div class="fv">'+esc(x.v)+'</div>'+
       '<div class="fk">'+esc(x.hint)+'</div>'+
@@ -1102,10 +1161,11 @@ function renderWorkbench(box){
   // 可信度条：核心卖点是「诚实 > 绿灯」，这些数字必须第一眼可见。
   const verified=caps.filter(c=>c.evidence_tier==='verified').length;
   html+='<div class="trustbar">'+
-    '<span class="tb">可信度 · 证据新鲜度 <b>'+esc(sm.evidence_freshness||'unbound')+'</b></span>'+
-    '<span class="tb">verified <b>'+verified+'/'+caps.length+'</b></span>'+
-    '<span class="tb">完成度 <b>'+((sm.overall_completion||0)*100).toFixed(0)+'%</b></span>'+
-    '<span class="tb">报告绑定 <b>'+esc(tr.source_sha256?String(tr.source_sha256).slice(0,10):'未启用')+'</b></span>'+
+    '<span class="tb" title="这一行是证据可信度总览；下面四项各自解释">可信度</span>'+
+    '<span class="tb" title="报告里绑定源码的摘要是否仍新鲜">证据新鲜度 <b>'+esc(sm.evidence_freshness||'unbound')+'</b></span>'+
+    '<span class="tb" title="有通过测试报告背书的能力点占比；declared 只算文件存在">已验证覆盖 <b>'+verified+'/'+caps.length+'</b></span>'+
+    '<span class="tb" title="能力成熟度等级达成比例，不是测试通过率">等级完成度 <b>'+((sm.overall_completion||0)*100).toFixed(0)+'%</b></span>'+
+    '<span class="tb" title="测试报告绑定的源码摘要前 10 位；核对数据是否同代">数据快照 <b>'+esc(tr.source_sha256?String(tr.source_sha256).slice(0,10):'未启用')+'</b></span>'+
     '<span class="src">数据：'+esc(DATA_SOURCE)+' · 账本 '+esc((VIEW_DATA.entries||[]).length)+' 条</span></div>';
   html+=whatIfBannerHtml()+healthDashHtml();
   // 入口矩阵：把原来看不见的视图收成可下钻的工作入口。
@@ -1923,7 +1983,8 @@ function projectCard(p){
     '</div></details>';
 }
 
-function stat(n,l,c,jump){return '<button class="stat" type="button"'+(jump?' data-jump="'+esc(jump)+'"':'')+'>'+
+function stat(n,l,c,jump,tip){return '<button class="stat" type="button"'+(jump?' data-jump="'+esc(jump)+'"':'')+
+  (tip?' title="'+esc(tip)+'"':'')+'>'+
   '<div class="n"'+(c?' style="color:'+c+'"':'')+'>'+n+'</div><div class="l">'+esc(l)+'</div></button>';}
 function match(e){
   if(!query)return true;

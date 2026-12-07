@@ -87,6 +87,7 @@ _VIEWS_DIR = "docs/generated"
 _VIEW_LABELS = {
     "ARCHITECTURE_MAP": "架构地图",
     "BLUEPRINT_INDEX": "图系总览",
+    "CLI_GUIDE": "CLI 上手指南",
     "DATA_FLOW": "数据流",
     "EVIDENCE_MAP": "证据图",
     "GOAL_SNAPSHOT": "目标快照",

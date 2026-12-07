@@ -83,6 +83,7 @@ STAGE_TABLE=(
   "前置条件|stage_preconditions|1|前置条件"
   "全链一致性|stage_rebuild_all|1|全链一致性"
   "CLI 清单一致性|stage_cli_manifest|1|CLI 清单一致性"
+  "CLI 上手指南|stage_cli_guide|1|CLI 上手指南"
   "证据强度（shadow）|stage_evidence_strength|1|证据强度（shadow）"
 )
 
@@ -483,6 +484,16 @@ PY
     return 1
   fi
   return 0
+}
+
+stage_cli_guide(){
+  # CLI 上手指南：单页 HTML 说明书必须可从 manifest + 各命令 --help 逐字节复算。
+  # 与本仓其他派生层一样，权威源变了而产物未重算即判红，禁止手改生成物。
+  note 'CLI 上手指南（清单 + --help 派生，逐字节复算）'
+  # 行为断言由 tests/tooling/test_cli_guide.py 统一在「测试」阶段跑（避免重复执行）；
+  # 本阶段只守「生成物 = 权威源派生」这一条派生层不变量。
+  python3 scripts/gen_cli_guide.py --target . --check || return 1
+  echo '  [CLI-GUIDE] 生成物与权威源逐字节一致'
 }
 
 stage_evidence_strength(){

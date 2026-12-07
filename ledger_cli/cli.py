@@ -27,7 +27,12 @@ MANIFEST_NAME = "cli_manifest.json"
 SCHEMA = "cli-manifest/1"
 
 # 仅用于 --help 文案；实际解析刻意手写，避免 argparse 吞掉子命令的 --json。
+# v2.36.0：首次使用者只需知道三条元命令；详细黄页见生成的单页指南。
 _HELP_EPILOG = (
+    "第一次用？三步：\n"
+    "  ./ledger --list                 看全部登记命令（按场景分组）\n"
+    "  ./ledger <command> --help       看某条命令的全部参数\n"
+    "  打开 docs/generated/CLI_GUIDE.html  看单页上手指南（从清单派生）\n"
     "子命令参数原样透传（含 --json）；只有 `ledger --list --json` 的 --json 属于本命令。"
 )
 
@@ -37,6 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="ledger",
         description="ledger-driven-dev 统一 CLI：清单驱动，只分发不做判断",
         epilog=_HELP_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     ap.add_argument("--list", action="store_true", help="列出清单登记的命令")
     ap.add_argument("--json", action="store_true", help="与 --list 合用时输出原始清单 JSON")
@@ -69,16 +75,33 @@ def _manifest_text(root: Path | None = None) -> str:
 
 
 def _print_human(data: dict) -> None:
+    """按场景分组列命令；分组映射与 HTML 指南共用 ledger_cli/guide_groups.py。"""
+    from .guide_groups import grouped, validate  # 延迟导入：保持静态门只认自身包
+
     rows = data["commands"]
+    names = [r["command"] for r in rows]
+    errors = validate(names)
+    if errors:
+        # 分组映射落后于清单时 fail-closed，不静默把命令藏起来。
+        print(f"ledger: 命令分组不完整：{'；'.join(errors)}", file=sys.stderr)
+        raise SystemExit(1)
+    by_name = {r["command"]: r for r in rows}
     print(f"ledger：{len(rows)} 条登记命令（来源：cli_manifest.json）\n")
-    width = max((len(r["command"]) for r in rows), default=8)
-    for r in rows:
-        marks = []
-        marks.append("json" if r.get("supports_json") else "no-json")
-        marks.append("writes" if r.get("writes") else "readonly")
-        tag = "/".join(marks)
-        print(f"  {r['command']:<{width}}  {r['source']:<10}  {tag:<14}  {r.get('summary', '')}")
-    print("\n用法：ledger <command> [args...]；ledger <command> --help 看子命令用法。")
+    width = max((len(n) for n in names), default=8)
+    for group, commands in grouped(names):
+        if not commands:
+            continue
+        print(f"[{group}]")
+        for name in commands:
+            r = by_name[name]
+            marks = ["json" if r.get("supports_json") else "no-json",
+                     "writes" if r.get("writes") else "readonly"]
+            if r.get("tier") == "deployed":
+                marks.append("deployed")
+            tag = "/".join(marks)
+            print(f"  {name:<{width}}  {r['source']:<10}  {tag:<20}  {r.get('summary', '')}")
+        print()
+    print("用法：ledger <command> [args...]；ledger <command> --help 看子命令用法。")
 
 
 def _fail(message: str) -> int:
@@ -124,7 +147,12 @@ def main(argv: list[str] | None = None) -> int:
     rows = {r["command"]: r for r in data["commands"]}
     row = rows.get(command)
     if row is None:
+        # v2.36.0：治理副本带 governance_ 前缀，新人常敲裸名。
+        # 只在「唯一后缀匹配」时提示，避免给出第二份命令表或错误建议。
+        candidates = [n for n in rows if n.endswith("_" + command)]
         hint = "；用 ledger --list 查看登记命令"
+        if len(candidates) == 1:
+            hint = f"；是否指 {candidates[0]!r}？（治理副本带 governance_ 前缀）"
         return _fail(f"未知命令 {command!r}{hint}")
 
     script = ROOT / row["script"]
