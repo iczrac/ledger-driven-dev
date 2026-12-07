@@ -270,19 +270,26 @@ def _binding_from_dirs(root: Path, dirs: list[str]) -> dict:
     """与 run_tests.py 同口径的源码绑定；路径一律相对项目根，避免绝对路径污染。"""
     root = root.resolve()
     inputs: list[dict] = []
+    seen: set[str] = set()
     for rel in dirs:
         base = root / rel
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*")):
+        for path in base.rglob("*"):
             if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
                 continue
             try:
                 name = path.resolve().relative_to(root).as_posix()
             except ValueError:
                 continue
+            if name in seen:
+                continue
+            seen.add(name)
             inputs.append({"path": name,
                            "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    # A1（反向回流）：目录传入顺序 / 重叠不得改变摘要——按 path 全局排序后拼接。
+    # 排序键用 parts 元组，与 rebuild_all.test_files / run_tests.py 同口径。
+    inputs.sort(key=lambda i: tuple(Path(i["path"]).parts))
     return {
         "algorithm": "sha256-files-v1",
         "inputs": inputs,

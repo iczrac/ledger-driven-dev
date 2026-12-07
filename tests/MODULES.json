@@ -14,7 +14,8 @@
         "scripts/runtime_signals.py",
         "scripts/upgrade.py",
         "templates/build_capability_model.py",
-        "templates/verify_ledger.py"
+        "templates/verify_ledger.py",
+        "scripts/work_panel.py"
       ],
       "files": [
         "tests/core/test_binding_advisory.py",
@@ -41,7 +42,8 @@
         "tests/core/test_test_record_evidence.py",
         "tests/core/test_upgrade_noop_rebind.py",
         "tests/core/test_upgrade_post_order.py",
-        "tests/core/test_verify.py"
+        "tests/core/test_verify.py",
+        "tests/core/test_feedback_friction_regression.py"
       ]
     },
     {

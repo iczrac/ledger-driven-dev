@@ -62,3 +62,5 @@ bash scripts/check.sh --only-idempotence           # 6. 连续重跑幂等
 ## 失败处理
 
 按失败阶段定位：测试失败看 `tests/`；账本失败交 `ledger-verify` 修复表；幂等失败说明生成器有状态漂移，修生成器本身而非调整账本。
+
+probe

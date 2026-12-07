@@ -52,6 +52,28 @@ from datetime import datetime
 from pathlib import Path
 
 
+def parse_test_dirs(raw: str | list[str] | tuple[str, ...]) -> list[Path]:
+    """把 --dir 的值解析成目录列表：逗号分隔、去空白、保序去重。
+
+    A2（反向回流）：升级流程在 monorepo 根用 `--dir tests,projects/*/tests`
+    一类多目录时，旧实现把整串当单个目录 → 0 用例空报告覆盖权威报告。
+    这里统一为一个契约函数：命令行、测试、调用方共用同一解析口径。
+    """
+    if isinstance(raw, (list, tuple)):
+        parts = [str(x) for x in raw]
+    else:
+        parts = str(raw).split(",")
+    out: list[Path] = []
+    seen: set[str] = set()
+    for p in parts:
+        s = p.strip()
+        if not s or s in seen:
+            continue
+        seen.add(s)
+        out.append(Path(s))
+    return out
+
+
 def _env_fingerprint(root: Path) -> dict:
     """同一份报告来自何种环境：Python / OS / git sha / 第三方依赖清单。
 
@@ -157,15 +179,20 @@ class _Recorder(unittest.TextTestResult):
         super().addSkip(test, reason)
 
 
-def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
-        source_dirs: list[str] | None = None) -> dict:
+def run(test_dir: Path | list[Path], pattern: str = "test_*.py",
+        top_dir: Path | None = None, source_dirs: list[str] | None = None) -> dict:
     """发现并运行测试，返回结构化报告。
 
     top_dir 是 import 根（测试里 from src.xxx 时的 src 所在目录）；默认取测试目录
     的父目录。它会被加入 sys.path，保证测试能按项目内的绝对导入正常加载。
+
+    A2（反向回流）：test_dir 可为目录列表（多目录一次运行）；单目录保持向后兼容。
     """
-    test_dir = test_dir.resolve()
-    top_dir = (top_dir or test_dir.parent).resolve()
+    dirs = test_dir if isinstance(test_dir, (list, tuple)) else [test_dir]
+    test_dirs = [Path(d).resolve() for d in dirs]
+    # 兼容既有单目录调用方：top_dir 默认取首个测试目录的父目录。
+    first_dir = test_dirs[0]
+    top_dir = (top_dir or first_dir.parent).resolve()
     # 测试自密封：本进程与所有子进程都不写 .pyc。快照类测试用文件系统
     # 前后对比判「零写入」，导入时悄悄生成的 __pycache__ 会把它误判成写入。
     sys.dont_write_bytecode = True
@@ -173,7 +200,10 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
     # 保证 top_dir 在 sys.path：测试常用「from src.xxx import ...」这类项目根导入
     import importlib.util
     # 注入 import 根与测试目录本身：前者支持「from src.xxx」，后者支持「from _base」
-    for p in (top_dir, test_dir, test_dir.parent):
+    inject = [top_dir]
+    for d in test_dirs:
+        inject.extend((d, d.parent))
+    for p in inject:
         if str(p) not in sys.path:
             sys.path.insert(0, str(p))
 
@@ -182,7 +212,12 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
     load_errors: list[str] = []
-    for path in sorted(test_dir.rglob(pattern)):
+    # 多目录合并：每个目录独立扫描，路径去重（重叠目录不重复加载同一用例）。
+    discovered: dict[str, Path] = {}
+    for d in test_dirs:
+        for path in d.rglob(pattern):
+            discovered.setdefault(str(path.resolve()), path)
+    for path in sorted(discovered.values(), key=lambda p: str(p.resolve())):
         mod_name = f"_lld_{path.stem}_{abs(hash(str(path))) & 0xffff}"
         try:
             spec = importlib.util.spec_from_file_location(mod_name, path)
@@ -222,16 +257,20 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
         and counts["pass"] > 0
     ) else "fail"
     # test_dir 归一为相对 cwd，避免机器绝对路径泄露到分发的账本/报告
-    try:
-        test_dir_display = str(test_dir.relative_to(Path.cwd().resolve()))
-    except ValueError:
-        test_dir_display = test_dir.name
+    def _display(d: Path) -> str:
+        try:
+            return str(d.relative_to(Path.cwd().resolve()))
+        except ValueError:
+            return d.name
+
+    test_dir_display = ",".join(_display(d) for d in test_dirs)
     # 源码绑定摘要：把「这次通过」绑定到具体文件内容，而不是文件名或时间戳。
     # 生成器会在重跑时逐个重算；任一变化即判 stale，verified 自动回落 declared。
     # v2.20.0（B 项）：source_dirs 显式给出时一并绑定被测源码，口径对齐
     # work_panel import-report --source-dir；缺省仍只绑定测试，保持旧报告兼容。
-    root = (top_dir or test_dir.parent).resolve()
-    scan_bases = [test_dir]
+    root = (top_dir or first_dir.parent).resolve()
+    test_roots = {d.resolve() for d in test_dirs}
+    scan_bases = list(test_dirs)
     for rel in source_dirs or []:
         base = root / rel
         if not base.is_dir():
@@ -240,10 +279,11 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
     digest_inputs: list[dict] = []
     seen_paths: set[str] = set()
     for base in scan_bases:
-        for path in sorted(base.rglob(pattern if base == test_dir else "*")):
+        is_test = base.resolve() in test_roots
+        for path in base.rglob(pattern if is_test else "*"):
             if not path.is_file():
                 continue
-            if base != test_dir and path.suffix not in {
+            if not is_test and path.suffix not in {
                     ".py", ".js", ".jsx", ".ts", ".tsx", ".go", ".rs", ".java",
                     ".c", ".cc", ".cpp", ".h", ".hpp", ".cs", ".scala", ".sql"}:
                 continue
@@ -256,6 +296,11 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
             seen_paths.add(rel)
             digest_inputs.append({"path": rel,
                                   "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    # A1（反向回流）：摘要必须与目录传入顺序无关。按 path 全局排序后再拼接，
+    # 并对重叠目录去重（seen_paths 已保证同一 path 只入一次）。
+    # 排序键必须是 parts 元组（与 rebuild_all.test_files / 既有不变量同源），
+    # 不是字符串——病理路径 tests/a/ 与 tests/a-b/ 上两者顺序相反。
+    digest_inputs.sort(key=lambda i: tuple(Path(i["path"]).parts))
     binding = {
         "algorithm": "sha256-files-v1",
         "inputs": digest_inputs,
@@ -269,7 +314,7 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
         "method_version": _method_version(top_dir),
         "env": _env_fingerprint(top_dir),
         "test_dir": test_dir_display,
-        "command": f"unittest load from {test_dir.name}",
+        "command": f"unittest load from {','.join(d.name for d in test_dirs)}",
         "load_errors": load_errors,
         "summary": {
             "total": len(cases),
@@ -285,7 +330,7 @@ def run(test_dir: Path, pattern: str = "test_*.py", top_dir: Path | None = None,
     }
 
 
-def main() -> None:
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default="tests", help="测试目录（默认 tests）")
@@ -299,20 +344,36 @@ def main() -> None:
 
     source_dirs = ([d.strip() for d in args.source_dirs.split(",") if d.strip()]
                    if args.source_dirs else None)
-    report = run(Path(args.dir), args.pattern,
+    test_dirs = parse_test_dirs(args.dir)
+    if not test_dirs:
+        print("[BLOCK] --dir 未解析出任何测试目录", file=sys.stderr)
+        return 2
+    report = run(test_dirs, args.pattern,
                  top_dir=Path(args.top) if args.top else None,
                  source_dirs=source_dirs)
     report["label"] = args.label
+
+    s = report["summary"]
+    # A2（反向回流）：0 用例空报告不得覆盖权威报告。有两种情形都 fail-closed：
+    # ① 整体判定失败（有 fail / error / 加载错误）；② 一个用例都没发现。
+    # 后者在 monorepo 根误用 `--dir tests` 时最典型——旧实现写出 0 用例报告把
+    # 上一版权威证据洗掉，只能靠 git 恢复。现在直接拒绝，且不触碰 out。
+    if s["total"] == 0:
+        print(f"[BLOCK] 0 用例空报告，拒绝写入 {args.out}（--dir={args.dir}）",
+              file=sys.stderr)
+        return 3
+    # 注意：有 fail / error 的报告仍必须写盘——它们是验证器判定「实测失败」的
+    # 事实源；fail-closed 只针对「一个用例都没发现」这种静默洗掉证据的情形。
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2))
 
-    s = report["summary"]
     print(f"[{report['overall'].upper()}] {s['passed']}/{s['total']} passed "
           f"(fail={s['failed']} error={s['errors']} skip={s['skipped']})")
     print(f"报告：{out} · 源码摘要 {report['evidence_binding']['source_digest']}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
