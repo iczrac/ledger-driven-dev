@@ -696,6 +696,15 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.38.0 发布检查（验证耗时优化 · 提案 C 原子收尾）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.38.0`，`spec_check.json version.canonical=2.38.0`；本地 tag `v2.38.0` 与版本锚同 commit。
+- [x] **原子收尾**：`scripts/finalize.sh` 固定顺序 `rebuild_all → rebuild_docs --with-blueprint --force → build_system_board build --apply → rebuild_docs --check → rebuild_all --check → git add -A`；两条 `--check` 在 `git add` 之前，任一步非 0 即中止且不暂存。
+- [x] **边界**：路径由脚本位置推导、无硬编码用户名（跨机可拷贝）；独立 shell 不进 `cli_manifest`、不触发 installable_digest；不碰 ledger 契约；不改任何被治理目标项目。
+- [x] **提案 B 暂缓**：709s 归因已核实为 S3 产证重跑（非重绑），秒级收益不值发版级改动，留修订文本供重启。
+- [x] **回归**：`bash scripts/check.sh` 全阶段绿；双派生链 `--check` 归零；`tests/core/test_v237_release.py` 历史回归不改。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.38.0` tag 已推送（本授权仅本地提交＋打 tag，不 push）。
+
 ## v2.37.0 发布检查（反向回流发版级处方）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.37.0`，`spec_check.json version.canonical=2.37.0`；本地 tag `v2.37.0` 与版本锚同 commit。

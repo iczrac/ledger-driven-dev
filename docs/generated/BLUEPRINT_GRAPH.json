@@ -1253,6 +1253,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/core/test_v237_release.py",
+      "type": "component",
+      "label": "test_v237_release.py",
+      "path": "tests/core/test_v237_release.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/core/test_verify.py",
       "type": "component",
       "label": "test_verify.py",
@@ -2757,6 +2764,11 @@
     },
     {
       "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/gen_test_records.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
       "to": "component:scripts/ledger_io.py",
       "kind": "depends"
     },
@@ -3033,6 +3045,11 @@
     {
       "from": "component:tests/core/test_upgrade_noop_rebind.py",
       "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/core/test_v237_release.py",
+      "to": "component:tests/_base.py",
       "kind": "depends"
     },
     {
@@ -4573,6 +4590,11 @@
     {
       "from": "module:tests/core",
       "to": "component:tests/core/test_upgrade_post_order.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_v237_release.py",
       "kind": "contains"
     },
     {

@@ -2,6 +2,15 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.38.0] - 2026-12-08
+
+落地「验证耗时优化」提案 C：把提交前的派生归零与暂存收成单一原子入口，消除「提交 → 发现派生漂移 → 补提交」的返工。
+
+- **原子收尾**：新增 `scripts/finalize.sh`（独立 shell，不进 `cli_manifest`、不触发 installable_digest），固定顺序 `rebuild_all → rebuild_docs --with-blueprint --force → build_system_board build --apply → rebuild_docs --check → rebuild_all --check → git add -A`；任一步非 0 即中止且不暂存。路径由脚本位置推导，无硬编码用户名，跨机可拷贝。
+- **顺序修正**：两条 `--check` 排在 `git add` 之前（原提案把 `git add` 排在 check 前，与「任一步非 0 即不暂存」自相矛盾），全绿才暂存。
+- **提案 B 暂缓**：709s 经核实是 S3 产证重跑而非重绑两遍，秒级收益不值一次发版级改动；提案文件已按 Ed 复核修正四处（版本失效、归因、S0 只读契约、C 顺序）。
+- **边界**：不碰 ledger 契约（PASS 语义／证据格式／写入边界不变）；不改任何被治理目标项目；提案 A（`run-long.sh`）属本地运维层不进仓。
+
 ## [2.37.0] - 2026-12-08
 
 把反向回流 triage 留下的发版级处方一次落地：10 条真实摩擦全部四产物收敛，A1/A2 已在 v2.36.1 前序提交修复，本版处理 A3/B1–B7 中可机械收敛的部分。
