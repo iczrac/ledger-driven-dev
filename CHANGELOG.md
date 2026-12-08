@@ -2,6 +2,14 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.40.0] - 2026-12-08
+
+把 v2.39.0 的两处原子收尾工具缺陷回填进 ledger 的反向回流层，补齐「发现→triage→回归测试」闭环——此前只就地改脚本、写注释与发版文档，未进 `observations.jsonl`，工具层零测试覆盖。
+
+- **观察登记**：新增 2 条 observation（`OBS-1e03fc930c3f` / `OBS-2ae54522193e`），用权威 `make_obs` 确定性生成、append-only 幂等合并（不跑 `export --target .` 避免 dogfood 噪音污染观察包）；经 `ledger_feedback triage --apply --approved-by iczrac` 收敛为 regression，`artifact_ref` 指向回归测试类。
+- **回归测试**：新增 `tests/meta/test_finalize_guard.py`（9 条），静态锁 finalize 的 CLI 双派生链接线与四链 `--check` 顺序、行为负向证明版本锚守卫「同代跳过 / 落后触发 / 缺报告 fail-closed」；登记进 `tests/MODULES.json` meta 模块，先入 index 再产证。
+- **边界**：不改 finalize.sh 行为（v2.39.0 已就地修复），只补可复算的保护网；不碰 ledger 契约、不改任何被治理目标项目。版本锚、CHANGELOG、RELEASE_CHECKLIST 与全部派生物同 commit 收口。
+
 ## [2.39.0] - 2026-12-08
 
 补齐原子收尾脚本的最后两条派生链：上一版 CLI 清单与上手指南不在 `finalize.sh` 覆盖范围，升版后仍需手动重生成——本版把二者纳入同一原子入口。

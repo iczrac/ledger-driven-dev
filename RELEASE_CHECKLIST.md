@@ -696,6 +696,14 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.40.0 发布检查（工具缺陷回填反向回流层）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.40.0`，`spec_check.json version.canonical=2.40.0`；本地 tag `v2.40.0` 与版本锚同 commit。
+- [x] **观察回填**：2 条 observation（CLI 双派生链缺失 / S3 判据不看版本）经 `make_obs` 确定性生成、append-only 合并，`ledger_feedback check` 通过；`triage --apply --approved-by iczrac` 收敛为 regression，`artifact_ref` 指向回归测试类。
+- [x] **回归测试**：`tests/meta/test_finalize_guard.py` 9 条（静态锁接线 + 守卫判据负向证明），登记进 `tests/MODULES.json` meta 模块，先 `git add` 入 index 再产证；`stage_tests` 用例数递增。
+- [x] **门禁**：`bash scripts/check.sh` 全阶段绿；`spec_check --target .` 的 `release_tag` 认 `v2.40.0`；`feedback check` 观察包闭环零错误。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.40.0` tag 已推送（本授权仅本地提交＋打 tag，不 push）。
+
 ## v2.39.0 发布检查（原子收尾补齐 CLI 两条派生链）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.39.0`，`spec_check.json version.canonical=2.39.0`；本地 tag `v2.39.0` 与版本锚同 commit。

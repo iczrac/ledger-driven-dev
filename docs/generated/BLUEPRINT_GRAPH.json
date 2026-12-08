@@ -1351,6 +1351,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_finalize_guard.py",
+      "type": "component",
+      "label": "test_finalize_guard.py",
+      "path": "tests/meta/test_finalize_guard.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_invariant_literal_drift.py",
       "type": "component",
       "label": "test_invariant_literal_drift.py",
@@ -3163,6 +3170,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_finalize_guard.py",
+      "to": "component:scripts/acceptance.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_finalize_guard.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_invariant_literal_drift.py",
       "to": "component:scripts/acceptance.py",
       "kind": "depends"
@@ -4660,6 +4677,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_feedback.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_finalize_guard.py",
       "kind": "contains"
     },
     {

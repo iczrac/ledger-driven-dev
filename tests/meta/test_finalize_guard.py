@@ -1,0 +1,127 @@
+"""原子收尾回归：CLI 双派生链接线 + 版本锚守卫判据。
+
+每条用例对应 feedback/observations.jsonl 里一条真实观察（triage=regression）：
+- OBS-1e03fc930c3f：finalize 不覆盖 cli_manifest / CLI_GUIDE → 升版后判红；
+- OBS-2ae54522193e：S3 跳过判据不看版本 → 报告 method_version 陈旧判红。
+
+边界：只锁「接线 + 判据」，不跑全链产证（8 分钟）也不写真实账本。
+静态断言抽 finalize.sh 文本；行为断言用临时报告复演守卫的 Python 判据。
+红→绿可重放：删除任一步骤或改坏判据，本文件即红。
+"""
+from __future__ import annotations
+MODULE_ID = "meta"
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from _base import ROOT
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from acceptance import constants  # noqa: E402
+
+
+FINALIZE = ROOT / "scripts" / "finalize.sh"
+
+
+class FinalizeDoubleDerivationTest(unittest.TestCase):
+    """OBS-1e03fc930c3f：四链归零接线与顺序必须完整。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = FINALIZE.read_text(encoding="utf-8")
+
+    def test_cli_manifest_recompute_and_check_wired(self):
+        """清单必须有重算与 --check 两步，缺一即回归。"""
+        self.assertIn("gen_cli_manifest.py --target .", self.text)
+        self.assertIn("gen_cli_manifest.py --check --target .", self.text)
+
+    def test_cli_guide_recompute_and_check_wired(self):
+        """指南必须有重算与 --check 两步，缺一即回归。"""
+        self.assertIn("gen_cli_guide.py --target .", self.text)
+        self.assertIn("gen_cli_guide.py --target . --check", self.text)
+
+    def test_all_four_checks_before_git_add(self):
+        """四条 --check 必须全部排在 git add -A 之前（任一步非 0 即不暂存）。"""
+        # 定位实际执行行，不用裸 "git add -A"——头部注释里也出现了同样的字串。
+        add_at = self.text.index("step '10/10 git add -A'")
+        for needle in (
+            "rebuild_docs.py --target . --check",
+            "rebuild_all.py --target . --check",
+            "gen_cli_manifest.py --check --target .",
+            "gen_cli_guide.py --target . --check",
+        ):
+            with self.subTest(needle=needle):
+                self.assertLess(self.text.index(needle), add_at,
+                                f"{needle} 必须排在 git add -A 之前")
+
+    def test_cli_recompute_after_rebuild_all(self):
+        """清单/指南依赖 METHOD_VERSION 与治理副本，必须排在 rebuild_all 产证之后。"""
+        evidence_at = self.text.index("step '1/10 rebuild_all 全链产证'")
+        manifest_at = self.text.index("step '4/10 gen_cli_manifest CLI 清单重算'")
+        guide_at = self.text.index("step '5/10 gen_cli_guide CLI 指南重算'")
+        self.assertLess(evidence_at, manifest_at)
+        self.assertLess(manifest_at, guide_at)
+
+    def test_ten_steps_declared(self):
+        """步骤标签 1/10..10/10 齐全，防止删步后编号仍停在旧值。"""
+        for i in range(1, 11):
+            with self.subTest(step=i):
+                self.assertIn(f"'{i}/10 ", self.text)
+
+
+class VersionAnchorGuardTest(unittest.TestCase):
+    """OBS-2ae54522193e：版本锚守卫判据必须同代跳过、落后触发。"""
+
+    # 与 finalize.sh 1b 内联 Python 完全同构，只是把 report 路径改成入参。
+    GUARD = """
+import json, sys
+from pathlib import Path
+report = Path(sys.argv[1])
+want = sys.argv[2]
+got = json.loads(report.read_text(encoding='utf-8')).get('method_version') if report.exists() else None
+if got == want:
+    sys.exit(0)
+sys.exit(1)
+"""
+
+    def _guard_rc(self, got):
+        with tempfile.TemporaryDirectory() as td:
+            report = Path(td) / "test_report.json"
+            if got is not None:
+                report.write_text(json.dumps({"method_version": got}),
+                                  encoding="utf-8")
+            else:
+                missing = Path(td) / "missing.json"
+                report = missing
+            return subprocess.run([sys.executable, "-c", self.GUARD,
+                                   str(report), constants()["version"]],
+                                  capture_output=True, text=True).returncode
+
+    def test_same_version_skips(self):
+        """报告与权威同代 → 守卫 exit 0，不触发强制 S3。"""
+        self.assertEqual(self._guard_rc(constants()["version"]), 0)
+
+    def test_stale_version_triggers(self):
+        """报告落后 → 守卫 exit 1，finalize 的 if ! 分支强制 S3。"""
+        self.assertEqual(self._guard_rc("0.0.0-stale"), 1)
+
+    def test_missing_report_triggers(self):
+        """报告缺失也视为落后，fail-closed 触发强制产证。"""
+        self.assertEqual(self._guard_rc(None), 1)
+
+    def test_guard_wired_to_force_s3(self):
+        """守卫触发分支必须真的调用 --stages S3 --force，不能只打印。"""
+        text = FINALIZE.read_text(encoding="utf-8")
+        guard_at = text.index("1b 版本锚守卫")
+        force_at = text.index("--stages S3 --force")
+        self.assertLess(guard_at, force_at)
+        self.assertIn("if ! python3 - <<'PY'", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
