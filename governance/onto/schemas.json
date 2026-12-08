@@ -58,8 +58,8 @@
       "version": "2",
       "owner": "ledger-driven-dev",
       "file": "templates/registry_codec.py",
-      "fields": ["project", "modules", "caps", "code", "level", "evidence"],
-      "consumers": ["build_capability_model", "init_project", "discover_project"],
+      "fields": ["project", "modules", "caps", "code", "level", "evidence", "evidence_source_dirs"],
+      "consumers": ["build_capability_model", "init_project", "discover_project", "work_panel"],
       "translates_to": []
     },
     {

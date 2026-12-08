@@ -332,6 +332,59 @@ def default_source_dirs(target: Path) -> list[str]:
     return found
 
 
+def _load_registry(target: Path) -> dict:
+    """只读读取项目 registry；不存在时返回空字典（旧项目兼容）。"""
+    path = Path(target) / "governance" / "registry.json"
+    if not path.is_file():
+        return {}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"registry 不可读（{path}）：{exc}") from exc
+    return raw if isinstance(raw, dict) else {}
+
+
+def resolve_source_dirs(target: Path, cli_dirs: list[str] | None = None,
+                        registry: dict | None = None) -> list[str]:
+    """证据绑定目录的单一声明点。
+
+    B7（反向回流）：目录集合过去由三处各自决定——registry 的 src/unit_test_dir、
+    命令行 ``--source-dir``、``default_source_dirs()`` 自动探测——互不消费，
+    同一份报告曾因此产生两个 source_digest。口径固定为：
+
+        registry.evidence_source_dirs（显式声明）
+          > --source-dir（命令行覆盖）
+          > default_source_dirs()（自动探测兜底）
+
+    显式声明的目录若不存在则 fail-closed，禁止静默回退成另一组目录；没有该
+    字段的旧项目继续走原路径，行为完全兼容。``default_source_dirs`` 本体是
+    acceptance L5 锚点，本轮刻意不改，只在外层加解析入口。
+    """
+    target = Path(target).expanduser().resolve()
+    reg = _load_registry(target) if registry is None else registry
+    declared = reg.get("evidence_source_dirs") if isinstance(reg, dict) else None
+    if declared is not None:
+        if not isinstance(declared, list) or not declared:
+            raise ValueError("registry.evidence_source_dirs 必须是非空字符串数组")
+        vals: list[str] = []
+        for raw in declared:
+            s = str(raw).strip()
+            p = Path(s)
+            if not s or p.is_absolute() or ".." in p.parts:
+                raise ValueError(f"registry.evidence_source_dirs 非法路径：{s!r}")
+            if s not in vals:
+                vals.append(s)
+        missing = [s for s in vals if not (target / s).is_dir()]
+        if missing:
+            raise ValueError(
+                f"registry.evidence_source_dirs 声明目录不存在：{missing}；"
+                "请补齐目录或修正声明，禁止静默回退")
+        return vals
+    if cli_dirs:
+        return [str(x).strip() for x in cli_dirs if str(x).strip()]
+    return default_source_dirs(target)
+
+
 def _unit_test_whitelist(target: Path) -> dict[str, str]:
     """从账本 capability_model 收集 unit_tests 白名单：文件名 → 相对路径。
 
@@ -470,7 +523,7 @@ def import_report(target: Path, *, source: str, adapter: str = "auto",
         raise ValueError(f"找不到外部报告：{src}")
     if adapter not in ADAPTERS:
         raise ValueError(f"适配器必须是 {sorted(ADAPTERS)}")
-    scan_dirs = dirs or default_source_dirs(target)
+    scan_dirs = resolve_source_dirs(target, dirs)
     report = normalize_report(src.read_bytes(), adapter, target, scan_dirs)
     out = target / REPORT_REL
     base = {"schema": SCHEMA_ACTION, "action": "import-report",
@@ -758,7 +811,8 @@ def main(argv: list[str] | None = None) -> int:
     ir.add_argument("--from", dest="source", required=True, help="外部报告路径")
     ir.add_argument("--adapter", choices=sorted(ADAPTERS), default="auto")
     ir.add_argument("--source-dir", dest="source_dirs", default=None,
-                    help="逗号分隔；缺省时自动探测 src/tests 或 projects/*/{src,tests}")
+                    help="逗号分隔；registry.evidence_source_dirs 显式声明优先，"
+                         "无声明时本参数覆盖自动探测 src/tests 或 projects/*/{src,tests}")
     args = ap.parse_args(argv)
     target = Path(args.target).expanduser().resolve()
     try:

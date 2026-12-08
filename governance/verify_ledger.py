@@ -51,7 +51,8 @@
 32. test_record_evidence_valid：L4 测试记录必须真实存在且与当前测试报告对得上——
     声明真实性 / source_digest 对账（旧记录回退 source_sha256）/ 用例真实性 /
     时间序，四路并重（详见下方「测试记录证据有效性」；旧格式记录判 na）
-33. lesson_candidates_distinct：同源候选（相同 source_events + kind）不得超过 1 条；
+33. lesson_candidates_distinct：同源候选（相同 source_events + kind + 可选
+    root_cause.signature）不得超过 1 条；无 signature 的旧候选维持旧口径。
     没有可判定的同源字段 = 未启用（na），同源重复 = fail（L-6）。
     缺 source_events 的候选不参与同源判定——那是 L-5 的生产端缺口，不由 L-6 代判
 34. lesson_actionable：每条候选必含非空 next_action；候选集合为空 = 未启用（na）（L-6）
@@ -483,9 +484,11 @@ def check_test_record_evidence(repo_root: Path, registry: dict | None,
     """第 32 条：L4 测试记录证据有效性。返回 (status, detail)。
 
     三态：
-      - fail：范围内有记录对不上（声明了却不存在 / 摘要不符 / 用例不存在 / 时间倒置）；
+      - fail：范围内有记录对不上（声明了却不存在 / 摘要不符 / 用例不存在 / 时间倒置 /
+        0 用例报告——B1）；
       - pass：范围内每份记录都完成四路对账；
-      - na：范围内没有记录（未启用），或存在机器字段缺失的旧记录（格式旧 ≠ 伪造）。
+      - na：范围内没有记录（未启用），或存在机器字段缺失的旧记录（格式旧 ≠ 伪造），
+        或声明了测试但报告未覆盖（B3，detail 给出 closure 与 triage_hint）。
 
     字段要求随记录格式切换：有 source_digest 要求 source_digest，否则要求
     source_sha256；公共字段（generated_at / cases）不变。旧记录判 na 的路径不动。
@@ -505,14 +508,21 @@ def check_test_record_evidence(repo_root: Path, registry: dict | None,
             scope.append((key[0], path, ""))
 
     if not scope:
-        return "na", "未声明测试记录证据（范围内无记录）"
+        return "na", ("未声明测试记录证据（范围内无记录；closure=none）")
 
     report, report_sha, report_err = _load_test_report(gov_dir)
+    # B1（反向回流）：0 用例报告不得被当成有效证据。run_tests 已在产出端
+    # fail-closed，这里再让第 32 条不变量在消费端拦一次，避免旧报告/外部
+    # 导入报告把权威证据洗成空壳。
+    if report and (report.get("summary") or {}).get("total") == 0:
+        return "fail", ("测试报告 0 用例（closure=用正确 --dir 重跑 run_tests.py，"
+                        "确认发现用例后再刷新记录与投影）")
     report_time = parse_record_time(report.get("generated_at")) if report else None
     index = _git_index_files(repo_root)
 
     errors: list[str] = []
     legacy: list[str] = []
+    uncovered: list[str] = []
     verified = 0
     files = 0
     seen_files: set = set()
@@ -530,7 +540,8 @@ def check_test_record_evidence(repo_root: Path, registry: dict | None,
         files += 1
         # R1 声明真实性：存在 + 已入库（读不到 git index 时只核对存在）
         if index is not None and rel is not None and rel not in index:
-            errors.append(f"{code}:测试记录未入库 {rel}")
+            errors.append(f"{code}:测试记录未入库 {rel}"
+                          f"（closure=git add {rel} 后重跑生成器与门禁）")
             continue
         fields = parse_record_fields(found.read_text(encoding="utf-8"))
         required = record_required_fields(fields)
@@ -540,7 +551,7 @@ def check_test_record_evidence(repo_root: Path, registry: dict | None,
             legacy.append(f"{code}:缺机器字段 {missing}")
             continue
         if report is None or report_sha is None:
-            legacy.append(f"{code}:{report_err}，无法对账")
+            uncovered.append(f"{code}:{report_err}")
             continue
         errs = _reconcile_record(fields, report, report_sha, report_time)
         if errs:
@@ -553,11 +564,23 @@ def check_test_record_evidence(repo_root: Path, registry: dict | None,
 
     if errors:
         return "fail", f"记录 {files} 份 · 错误={errors[:5]}"
-    if verified and not legacy:
+    if verified and not legacy and not uncovered:
         return "pass", f"记录 {files} 份 · 四路对账全通过"
-    if verified:
+    # B3（反向回流）：把「声明了测试但报告未覆盖」与「压根没有可机读记录」
+    # 分开。两者都仍是 na（证据未启用，不是伪造），但前者给出明确关闭路径，
+    # 可被 ledger_feedback export 作为可 triage 观察采集。
+    closure = ("closure=刷新 governance/test_report.json → gen_test_records"
+               " --update-registry → sync-tests → 生成器；triage_hint=test-record-not-covered")
+    if verified and (legacy or uncovered):
         return "na", (f"记录 {files} 份 · 通过 {verified} 份，"
-                      f"旧格式/不可核对 {len(legacy)} 份：{legacy[:3]}")
+                      f"旧格式 {len(legacy)} 份：{legacy[:3]}，"
+                      f"报告未覆盖 {len(uncovered)} 份：{uncovered[:3]}；{closure}")
+    if uncovered and not legacy:
+        return "na", (f"记录 {files} 份 · 声明了测试但报告未覆盖："
+                      f"{uncovered[:3]}；{closure}")
+    if uncovered:
+        return "na", (f"记录 {files} 份 · 报告未覆盖 {len(uncovered)} 份："
+                      f"{uncovered[:3]}，旧格式 {len(legacy)} 份：{legacy[:3]}；{closure}")
     return "na", f"记录 {files} 份 · 均为旧格式（缺机器字段）：{legacy[:3]}"
 
 
@@ -842,7 +865,13 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
             if not isinstance(ev, list) or not ev or not isinstance(kind, str) or not kind:
                 skipped.append(cid)
                 continue
-            key = (tuple(sorted(str(x) for x in ev)), kind)
+            # A3（反向回流）：同源同 kind 但根因签名不同的候选不是重复。
+            # 没有 signature 的旧候选维持原口径，避免把历史账本误判成新形状。
+            root_cause = c.get("root_cause")
+            signature = (str(root_cause.get("signature") or "").strip()
+                         if isinstance(root_cause, dict) else "")
+            key = ((tuple(sorted(str(x) for x in ev)), kind, signature)
+                   if signature else (tuple(sorted(str(x) for x in ev)), kind))
             groups[key] = groups.get(key, 0) + 1
         repeats = [list(k[0]) for k, n in groups.items() if n > 1]
         if not groups:

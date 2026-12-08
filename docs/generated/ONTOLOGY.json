@@ -11,7 +11,7 @@
     {
       "path": "scripts/work_panel.py",
       "role": "value_domains",
-      "sha256": "831e28cb12debcdf2d8b55767f6295d2b3a754dbabcd7dad1bd7db7b3df467b5"
+      "sha256": "86dc70cd96d19b961b33a185dfda577a5b4c8eb998e75c821426eed812f9dcfc"
     },
     {
       "path": "scripts/scenario_matrix.py",
@@ -31,12 +31,12 @@
     {
       "path": "templates/build_capability_model.py",
       "role": "value_domains",
-      "sha256": "eaf450cfde138abb6f48ad88d9c81fe2aea3a62d30022694249324d4b7e99731"
+      "sha256": "019a5e9ae37679d850295173734aea18fe2d61327e06d8c88b0dae32953344db"
     },
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "22af4bd3c64d65c19d3a9a37f3572a604b1f47b0fc76b23255f2ceb3eee4e068"
+      "sha256": "661598c083d83abeab3c0d15a3a082338ff3aa83bd6ae3eedb59317a92e2e130"
     },
     {
       "path": "blueprint/graph.py",
@@ -813,5 +813,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "022dd4f9eb997a2c38b6d2c0972cfcd93bfd22614d8e1780f5806bc3a734f149"
+  "ontology_digest": "dcfc67fe33c5486a186a75447e063c647e52feb50dc9a85a8613b2798cf20fb6"
 }

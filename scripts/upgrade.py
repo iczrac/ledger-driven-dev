@@ -78,6 +78,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # 投影宣告 codec 的唯一权威源在 templates/registry_codec.py；与工具副本共用判据。
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
 
+from registry_codec import cap_code as codec_cap_code  # noqa: E402
+from registry_codec import normalize_projects  # noqa: E402
 from registry_codec import projection_opted_out  # noqa: E402
 from ledger_io import (board_synced, load_ledger, sha256_bytes, sha256_file,
                        write_ledger)  # noqa: E402
@@ -101,7 +103,7 @@ SOURCE_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PLAN = "upgrade-plan/1"
 SCHEMA_APPLY = "upgrade-apply/1"
 SCHEMA_VERIFY = "upgrade-verify/1"
-METHOD_VERSION = "2.36.0"
+METHOD_VERSION = "2.37.0"
 
 
 def _version_tuple(value) -> tuple[int, ...]:
@@ -159,6 +161,10 @@ MIGRATIONS: list[dict] = [
          name="初始化目标编排字段（goals/1：目标对象 + 方向锁 + 预算）", approval=False,
          note="只新增空 items 数组；目标由人经 agent_gateway goal-create 创建，"
               "AI 不得自批准；第 30 条不变量 goal_loop_valid 负责方向锁与预算纪律"),
+    dict(id="M10-test-records-path", field="registry.caps[].test_records",
+         kind="registry-migration",
+         name="把旧手写 test_records 声明迁到生成器路径", approval=True,
+         note="只在生成器路径已存在时收敛别名；外科式改声明、不重排 registry，需 --approved-by"),
 ]
 
 # v1.4.0：基线不可后补。升级动作之前先导出一次观察包，才能 diff 出升级带来的改善。
@@ -201,7 +207,14 @@ POST_UPGRADE: list[str] = [
     # 非 unittest 技术栈改用 work_panel.py import-report 产出同一份规范报告。
     # v1.7.0：无 tests/ 或无报告的项目降级为显式 na 与可审计 skip 记录，
     # 不得为了让流程继续而伪造报告；skip 输出由 acceptance.py 的负向回归断言。
-    "cd P && if [ -d tests ]; then python3 governance/run_tests.py --dir tests --top . "
+    # B1（反向回流）：旧命令写死 --dir tests，在 monorepo 根会跑出 0 用例
+    # 空报告。这里仍是一条命令（19 步不变量不变），用项目侧自带的
+    # resolve 逻辑枚举 tests + projects/*/tests，再交给 run_tests.py 的
+    # parse_test_dirs 解析逗号列表；空报告由 run_tests 与第 32 条双端 fail-closed。
+    "cd P && DIRS=\"$(python3 -c 'from pathlib import Path; "
+    "parts=[Path(\"tests\")] + sorted(Path(\"projects\").glob(\"*/tests\")); "
+    "print(\",\".join(p.as_posix() for p in parts if p.is_dir()))')\"; "
+    "if [ -n \"$DIRS\" ]; then python3 governance/run_tests.py --dir \"$DIRS\" --top . "
     "--out governance/test_report.json --label project; "
     "else echo 'SKIP step=1 status=na reason=no-tests-dir'; fi",
     # 第 2 步：刷新 L4 测试记录 + 把测试结果投影进账本（两者共用同一个守卫）。
@@ -308,6 +321,64 @@ def assets_need_m5(recorded: dict, current: dict) -> bool:
     return compared != current["installable_digest"]
 
 
+def _test_record_alias_changes(target: Path) -> list[dict]:
+    """只读检测 registry 中旧手写 test_records 声明（M10 的触发条件）。"""
+    reg_path = Path(target) / "governance" / "registry.json"
+    if not reg_path.is_file():
+        return []
+    from gen_test_records import canonicalize_registry_records  # 局部导入，避免循环
+    registry = json.loads(reg_path.read_text(encoding="utf-8"))
+    _, changes = canonicalize_registry_records(Path(target), registry)
+    return [c for c in changes if c.get("changed")]
+
+
+def _migrate_registry_test_records(target: Path, approved_by: str) -> list[str]:
+    """外科式把旧 test_records 路径换成生成器路径；不重排、不改其他键。"""
+    reg_path = Path(target) / "governance" / "registry.json"
+    if not reg_path.is_file():
+        return []
+    from gen_test_records import (_KEY_RE, _array_span, _find_cap_spans,
+                                  canonicalize_registry_records)
+    text = reg_path.read_text(encoding="utf-8")
+    registry = json.loads(text)
+    _, changes = canonicalize_registry_records(Path(target), registry)
+    if not any(c.get("changed") for c in changes):
+        return []
+    lines = text.splitlines()
+    spans = _find_cap_spans(text)
+    if len(spans) != len(changes):
+        raise ValueError(
+            f"registry cap 数（{len(spans)}）与别名表（{len(changes)}）不一致；"
+            "拒绝整体重写，请人工迁移")
+    out: list[str] = []
+    cursor = 0
+    notes: list[str] = []
+    for (start, end), change in zip(spans, changes):
+        out.extend(lines[cursor:start])
+        block = lines[start:end + 1]
+        key_idx = None
+        for idx, line in enumerate(block):
+            m = _KEY_RE.match(line)
+            if m and m.group(2) == "test_records":
+                key_idx = idx
+                break
+        if key_idx is not None and change.get("changed"):
+            astart, aend = _array_span(block, key_idx)
+            for idx in range(astart, aend + 1):
+                for old, new in zip(change["from_paths"], change["to_paths"]):
+                    if old != new:
+                        block[idx] = block[idx].replace(
+                            json.dumps(old, ensure_ascii=False),
+                            json.dumps(new, ensure_ascii=False))
+            notes.append(f"{change['cap_code']}: {change['from_paths']} → {change['to_paths']}")
+        out.extend(block)
+        cursor = end + 1
+    out.extend(lines[cursor:])
+    new_text = "\n".join(out) + ("\n" if text.endswith("\n") else "")
+    reg_path.write_text(new_text, encoding="utf-8")
+    return notes
+
+
 def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
     """只读、确定性的升级计划。不写任何文件，不含时间戳。"""
     target = Path(target)
@@ -370,6 +441,8 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
         goals = ledger.get("goals")
         if not isinstance(goals, dict) or goals.get("schema") != "goals/1":
             needed.append(MIGRATIONS[8])
+        if _test_record_alias_changes(target):
+            needed.append(MIGRATIONS[9])
 
     noop = bool(ledger) and not needed and not blocks
     # **本体摘要重绑定不是迁移**：plan.noop=true 时 apply 仍可能只碰
@@ -389,6 +462,8 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
                             for m in needed) else "low")
     board_rel = "governance/" + filename_for(target)
     writes = ["governance/DECISION_LEDGER.json", board_rel]
+    if any(m["kind"] == "registry-migration" for m in needed):
+        writes.append("governance/registry.json")
     if any(m["kind"] == "tool-sync" for m in needed):
         writes += [r["path"] for r in rows if r["state"] != "in-sync"]
     if any(m["kind"] == "asset-install" for m in needed):
@@ -551,6 +626,8 @@ def apply(target: Path, approved_by: str, *,
         goals["schema"] = "goals/1"
         goals.setdefault("items", [])
         ledger["goals"] = goals
+    if "M10-test-records-path" in ids:
+        _migrate_registry_test_records(target, approved_by)
 
     assets = assets_manifest(source_root)
     meta["method_version"] = METHOD_VERSION

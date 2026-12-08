@@ -6,28 +6,28 @@
 
 | 编码 | 名称 | 当前等级 | 证据分层 | 目标等级 |
 |---|---|---|---|---|
-| METHOD.GOV.FEEDBACK.01 | 反向回流观察通道 | L5 | verified | no_target |
-| METHOD.GOV.UPGRADE.02 | 升级与迁移引擎 | L5 | verified | no_target |
-| METHOD.GOV.PANEL.03 | 节点工作台 | L5 | verified | no_target |
-| METHOD.GOV.LAYOUT.04 | 文件布局契约 | L5 | verified | no_target |
-| METHOD.GOV.ASSETS.05 | 方法资产清单 | L5 | verified | no_target |
-| METHOD.GOV.TESTMAP.06 | 测试架构映射 | L5 | verified | no_target |
+| METHOD.GOV.FEEDBACK.01 | 反向回流观察通道 | L5 | declared | no_target |
+| METHOD.GOV.UPGRADE.02 | 升级与迁移引擎 | L5 | declared | no_target |
+| METHOD.GOV.PANEL.03 | 节点工作台 | L5 | declared | no_target |
+| METHOD.GOV.LAYOUT.04 | 文件布局契约 | L5 | declared | no_target |
+| METHOD.GOV.ASSETS.05 | 方法资产清单 | L5 | declared | no_target |
+| METHOD.GOV.TESTMAP.06 | 测试架构映射 | L5 | declared | no_target |
 | METHOD.GOV.BINDING.07 | 符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到） | L5 | declared | no_target |
-| METHOD.GOV.RESTATE.08 | 复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置 | L5 | verified | no_target |
-| METHOD.GOV.ORCH.09 | 专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包 | L5 | verified | no_target |
-| METHOD.GOV.ANNOT.10 | 来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生 | L5 | verified | no_target |
-| METHOD.GOV.BOARD.11 | 看板体验契约（v2.8.0）：语义结构 + 当前状态可见 + 搜索/跳转可达 + 响应式 | L5 | verified | no_target |
-| METHOD.GOV.VISUAL.12 | 架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航 | L5 | verified | no_target |
-| METHOD.GOV.WORKBENCH.13 | 工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵 | L5 | verified | no_target |
+| METHOD.GOV.RESTATE.08 | 复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置 | L5 | declared | no_target |
+| METHOD.GOV.ORCH.09 | 专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包 | L5 | declared | no_target |
+| METHOD.GOV.ANNOT.10 | 来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生 | L5 | declared | no_target |
+| METHOD.GOV.BOARD.11 | 看板体验契约（v2.8.0）：语义结构 + 当前状态可见 + 搜索/跳转可达 + 响应式 | L5 | declared | no_target |
+| METHOD.GOV.VISUAL.12 | 架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航 | L5 | declared | no_target |
+| METHOD.GOV.WORKBENCH.13 | 工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵 | L5 | declared | no_target |
 | METHOD.GOV.ANALYTICS.14 | 可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if | L5 | declared | no_target |
-| METHOD.GOV.D3.15 | 本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动 | L5 | verified | no_target |
-| METHOD.GOV.RUNTIME.16 | 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排 | L5 | verified | no_target |
-| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门） | L5 | verified | no_target |
-| METHOD.GOV.PLAN.18 | 规划入口（一句人话 → 执行清单） | L5 | verified | no_target |
-| METHOD.GOV.BLUEPRINT.19 | 架构图纸引擎（四层图 / 影响传导 / 解析模板） | L5 | verified | no_target |
-| METHOD.GOV.EVIDENCE.20 | 证据账本（原始依据层 / 过期检测） | L5 | verified | no_target |
-| METHOD.GOV.REBUILD.21 | 全链重算入口（改动 → 一致产物） | L5 | verified | no_target |
-| METHOD.GOV.GATE.22 | 确认门（画图纸前人必须点头） | L5 | verified | no_target |
+| METHOD.GOV.D3.15 | 本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动 | L5 | declared | no_target |
+| METHOD.GOV.RUNTIME.16 | 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排 | L5 | declared | no_target |
+| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门） | L5 | declared | no_target |
+| METHOD.GOV.PLAN.18 | 规划入口（一句人话 → 执行清单） | L5 | declared | no_target |
+| METHOD.GOV.BLUEPRINT.19 | 架构图纸引擎（四层图 / 影响传导 / 解析模板） | L5 | declared | no_target |
+| METHOD.GOV.EVIDENCE.20 | 证据账本（原始依据层 / 过期检测） | L5 | declared | no_target |
+| METHOD.GOV.REBUILD.21 | 全链重算入口（改动 → 一致产物） | L5 | declared | no_target |
+| METHOD.GOV.GATE.22 | 确认门（画图纸前人必须点头） | L5 | declared | no_target |
 
 ## 待复核与过期文档
 
@@ -87,13 +87,13 @@
 |---|---|---|---|
 | 覆盖完整 | covers.codes / covers.decisions 非空 | 70 | 15（真实覆盖 55/70） |
 | 义务已声明 | owner / role / stale_after 已填写 | 70 | 31 |
-| 过期 | _stale_after_expired(value, as_of=2026-12-05) | 39 | 0 |
+| 过期 | _stale_after_expired(value, as_of=2026-12-08) | 39 | 0 |
 | 无法判过期 | _stale_after_expired(...) == unknown | 70 | 31 |
 
 ## 最近变更
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 98 | change | 无结构化变更 |
-| 99 | change | 无结构化变更 |
-| 100 | change | 无结构化变更 |
+| 101 | change | 无结构化变更 |
+| 102 | change | 无结构化变更 |
+| 103 | change | 无结构化变更 |

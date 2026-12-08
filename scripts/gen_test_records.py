@@ -88,6 +88,7 @@ import hashlib
 import json
 import re
 import sys
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -279,6 +280,54 @@ def iter_registry_caps(registry: dict) -> list[dict]:
                     "impl": [str(x) for x in (cap.get("impl") or [])],
                 })
     return caps
+
+
+def canonical_test_record_path(test_record_dir: str, code: str) -> str:
+    """生成器唯一认可的记录路径：<test_record_dir>/<CAP_CODE>_TEST_RECORD.md。"""
+    return f"{str(test_record_dir or 'docs/test_records').strip('/')}/{code}{RECORD_SUFFIX}"
+
+
+def canonicalize_registry_records(root: Path, registry: dict) -> tuple[dict, list[dict]]:
+    """B2：把旧手写 test_records 声明识别为生成器路径的别名。
+
+    只收敛「新路径文件已存在」的声明——生成器已经产出了权威记录，旧声明
+    只是没跟上；否则不动，避免把声明指向一个尚不存在的路径来掩盖缺口。
+    返回 (归一后的 registry, 逐 cap 变更表)，变更表与 registry cap 顺序同宽，
+    供 upgrade.py 做外科式文本迁移。
+    """
+    projects = normalize_projects(registry)
+    changes: list[dict] = []
+    for project in projects:
+        for module in project.get("modules") or []:
+            mcode = str(module.get("code", "CORE") or "CORE").strip().upper()
+            for index, cap in enumerate(module.get("caps") or [], 1):
+                if not isinstance(cap, dict):
+                    changes.append({"cap_code": "", "changed": False,
+                                    "from_paths": [], "to_paths": []})
+                    continue
+                domain = str(cap.get("domain", "ITEM") or "ITEM").strip().upper()
+                code = codec_cap_code(project["code"], mcode, domain, index,
+                                      cap.get("code"))
+                canonical = canonical_test_record_path(
+                    project.get("test_record_dir", "docs/test_records"), code)
+                base = root / str(project.get("root") or ".")
+                old = [str(x) for x in (cap.get("test_records") or [])]
+                new: list[str] = []
+                for raw in old:
+                    if (raw != canonical and (base / canonical).is_file()
+                            and (base / raw).is_file()):
+                        new.append(canonical)
+                    else:
+                        new.append(raw)
+                cap["test_records"] = new
+                changes.append({"cap_code": code, "changed": old != new,
+                                "from_paths": old, "to_paths": new})
+    out = deepcopy(registry) if isinstance(registry, dict) else {}
+    out["schema"] = "registry/2"
+    out["projects"] = projects
+    out.pop("project", None)
+    out.pop("modules", None)
+    return out, changes
 
 
 # --------------------------------------------------------------- 记录渲染
@@ -521,6 +570,9 @@ def _patch_cap_block(block: list[str], paths: list[str], code: str) -> tuple[lis
 def build_plan(root: Path, registry_path: Path, report_path: Path) -> dict:
     """算出「应该有哪些记录、每个记录长什么样」。纯函数，不写盘。"""
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    # B2：旧手写声明与生成器路径是同一份记录的别名；先把声明归一，再做
+    # 「wanted vs declared」对账，避免把已迁移的记录误报成漂移。
+    registry, _alias_changes = canonicalize_registry_records(root, registry)
     report, report_sha = load_report(report_path)
     try:
         report_rel = report_path.relative_to(root).as_posix()

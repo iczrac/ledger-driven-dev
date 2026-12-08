@@ -694,7 +694,16 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **视觉与交互验收**：Chrome headless 实渲染「怎么读这一页」显示真实条目数、中文维度名、两套公式可展开、统计卡悬浮释义生效；所有数字从 `VIEW_DATA` 派生。
 - [x] **CLI 上手指南**：`gen_cli_guide.py` 从 manifest + 47/47 真实 `--help` 派生 `docs/generated/CLI_GUIDE.html`，逐字节复算 `--check` 通过；`ledger --help` 三步引导、`--list` 八组、`verify_ledger` 后缀提示实测可达；`tests/tooling/test_cli_guide.py` 11/11；静态门 `ledger_cli` 仅自身包 + 标准库。
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
-- [ ] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
+- [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
+
+## v2.37.0 发布检查（反向回流发版级处方）
+
+- [ ] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.37.0`，`spec_check.json version.canonical=2.37.0`；本地 tag `v2.37.0` 与版本锚同 commit。
+- [ ] **权威链**：`templates/build_capability_model.py` / `templates/verify_ledger.py` 双份与 `governance/`、`examples/demo-shop/governance/` 逐字节一致；`scripts/work_panel.py`、`scripts/gen_test_records.py`、`scripts/upgrade.py` 为权威源；`upgrade.py apply --approved-by iczrac` 收口 M3/M5/M7/M10；守护板生成物未手改。
+- [ ] **机器判据**：`POST_UPGRADE` 仍 19 步；第 1 步实测发现两个 monorepo 测试目录；0 用例报告被第 32 条判 fail；registry 显式目录优先且缺失 fail-closed；M10 需 `--approved-by` 且只改声明路径；不变量条数仍 34。
+- [ ] **回归**：`tests/core/test_v237_release.py` 16/16；既有 lesson / test_record / gen_test_records / upgrade / acceptance 测试全绿；`feedback_closed=15` 不倒退。
+- [ ] **边界**：零新增账本事实源；旧项目无 `evidence_source_dirs` / 无 `root_cause.signature` 时行为完全兼容；未改任何被治理目标项目。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.37.0` tag 已推送。
 
 ## v2.35.0 发布检查（架构视图纠偏 + 搜索态 P1/P2）
 

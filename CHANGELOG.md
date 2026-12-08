@@ -2,6 +2,16 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.37.0] - 2026-12-08
+
+把反向回流 triage 留下的发版级处方一次落地：10 条真实摩擦全部四产物收敛，A1/A2 已在 v2.36.1 前序提交修复，本版处理 A3/B1–B7 中可机械收敛的部分。
+
+- **零新增账本事实源**：`resolve_test_report()` 给测试报告一个显式默认路径（`<root>/governance/test_report.json`）与 fail-closed 显式参数，`--check` 与生成器共用同一路径解析；`registry.evidence_source_dirs` 成为证据绑定目录的单一声明点，优先级 registry > `--source-dir` > 自动探测，声明目录不存在即 fail-closed，旧项目无字段时行为不变。
+- **升级链纠偏**：POST_UPGRADE 第 1 步从写死 `--dir tests` 改为枚举 `tests` + `projects/*/tests`，交给 `parse_test_dirs` 解析；仍严格 19 步。第 32 条不变量在消费端拦截 0 用例报告，与产出端 fail-closed 双端闭合。
+- **测试记录迁移**：`gen_test_records.py` 识别旧手写路径为生成器路径别名，`upgrade.py` 新增需 `--approved-by` 的 M10 外科式迁移；只在新路径文件已存在时收敛，不重排 registry。
+- **不变量语义**：同源候选键纳入 `root_cause.signature`（无 signature 维持旧口径）；测试记录 NA 分出「声明了测试但报告未覆盖」并给出 closure/triage_hint；未入库文件明确提示 `git add`；均只改 detail 语义，不新增不变量条数。
+- **复验**：16 条新回归 + 既有 lesson/test_record/upgrade/acceptance 测试通过；全链、派生、看板、CLI 指南重算归零；`feedback_closed=15`。
+
 ## [2.36.0] - 2026-12-06
 
 按「首次打开看板的陌生人」视角优化工作台可读性，只改叙述呈现，不改任何计算口径或账本事实。

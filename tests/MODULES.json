@@ -25,6 +25,7 @@
         "tests/core/test_evidence_adapter.py",
         "tests/core/test_evidence_strength.py",
         "tests/core/test_evidence_tier.py",
+        "tests/core/test_feedback_friction_regression.py",
         "tests/core/test_gen_test_records.py",
         "tests/core/test_generation.py",
         "tests/core/test_history.py",
@@ -33,8 +34,8 @@
         "tests/core/test_maturity_analytics.py",
         "tests/core/test_ontology_sync_flag.py",
         "tests/core/test_path_scope.py",
-        "tests/core/test_rebuild_all_blueprints.py",
         "tests/core/test_rebuild_all_binding.py",
+        "tests/core/test_rebuild_all_blueprints.py",
         "tests/core/test_rebuild_all_stages.py",
         "tests/core/test_registry2.py",
         "tests/core/test_registry_schema.py",
@@ -42,8 +43,8 @@
         "tests/core/test_test_record_evidence.py",
         "tests/core/test_upgrade_noop_rebind.py",
         "tests/core/test_upgrade_post_order.py",
-        "tests/core/test_verify.py",
-        "tests/core/test_feedback_friction_regression.py"
+        "tests/core/test_v237_release.py",
+        "tests/core/test_verify.py"
       ]
     },
     {

@@ -320,13 +320,41 @@ def check_freshness(report: dict, repo_root: Path, proj_rel: str = "",
         if hit is None:
             return False, "missing:" + Path(rel).name
         if scope is not None and not scope.allows(hit):
-            return False, "untracked:" + Path(rel).name
+            # B6（反向回流）：未入库文件让 source_digest 不可复现，旧提示只说
+            # untracked，使用者不知道下一步做什么。这里把关闭路径写进 detail。
+            return False, (f"untracked:{Path(rel).name}"
+                           f"（closure=git add {rel} 后重跑测试与生成器）")
         if hashlib.sha256(hit.read_bytes()).hexdigest() != want:
             return False, "changed:" + Path(rel).name
     return True, "fresh"
 
 
-def load_test_report(path: str | None, repo_root: Path) -> dict | None:
+DEFAULT_TEST_REPORT_REL = "governance/test_report.json"
+
+
+def resolve_test_report(cli_path: str | None, repo_root: Path) -> Path | None:
+    """测试报告路径的唯一解析入口：显式参数 > 项目默认路径 > 无报告。
+
+    B5（反向回流）：漏传 ``--test-report`` 时旧实现直接当「无报告」，证据全
+    回落 declared；而 ``--check`` 与正常构建若一个传了参数一个没传，就会把
+    同一份账本重算成两种等级、误报漂移。这里给默认路径一个显式契约：
+    项目根下存在 ``governance/test_report.json`` 时自动采用；显式传参但文件
+    不存在则 fail-closed，绝不再静默降级成 declared。
+    """
+    if cli_path:
+        p = Path(cli_path).expanduser()
+        if not p.is_absolute():
+            p = repo_root / p
+        if not p.is_file():
+            raise SystemExit(
+                f"[BLOCK] --test-report 指向的报告不存在：{p}；"
+                "请修正路径或去掉该参数（不静默降级为 declared）")
+        return p.resolve()
+    default = repo_root / DEFAULT_TEST_REPORT_REL
+    return default.resolve() if default.is_file() else None
+
+
+def load_test_report(path: str | Path | None, repo_root: Path) -> dict | None:
     """加载测试报告；路径相对仓库根。报告无效/整体失败时返回 None（不升级任何证据）。"""
     if not path:
         return None
@@ -2019,7 +2047,9 @@ def main() -> None:
     ap.add_argument("--ledger", help="账本路径（默认 <root>/governance/DECISION_LEDGER.json）")
     ap.add_argument("--board", help="看板 HTML 路径（默认由 board_path.resolve 解析）")
     ap.add_argument("--no-board", action="store_true", help="不同步看板内嵌数据")
-    ap.add_argument("--test-report", help="测试报告 JSON（由 scripts/run_tests.py 生成）；提供则判定 verified 级证据")
+    ap.add_argument("--test-report",
+                    help="测试报告 JSON（由 scripts/run_tests.py 生成）；"
+                         f"缺省自动采用 <root>/{DEFAULT_TEST_REPORT_REL}，显式指定但文件不存在则 fail-closed")
     ap.add_argument("--dry-run", action="store_true", help="只打印摘要，不写文件")
     ap.add_argument("--expect-fingerprint", help="读取账本时的 current_fingerprint；不符则拒绝写入（CAS）")
     ap.add_argument("--allow-regress", action="store_true",
@@ -2103,9 +2133,12 @@ def main() -> None:
         print(f"[WARN] {scope.why}：账本可能引用仓库外路径，"
               "干净检出会暴露差异（建议在 git 仓库内重跑）")
 
-    test_report = load_test_report(args.test_report, repo_root)
-    if args.test_report and test_report is None:
-        print(f"[WARN] 测试报告不可用或整体未通过（{args.test_report}）；所有证据保持 declared")
+    # B5：构建与 --check 必须共用同一个路径解析；否则漏传参数会把同一账本
+    # 重算成两种证据等级，--check 误报漂移。
+    report_path = resolve_test_report(args.test_report, repo_root)
+    test_report = load_test_report(report_path, repo_root)
+    if report_path is not None and test_report is None:
+        print(f"[WARN] 测试报告不可用或整体未通过（{report_path}）；所有证据保持 declared")
     bound, fresh = False, True
     if test_report is not None:
         binding = test_report.get("evidence_binding") or {}
