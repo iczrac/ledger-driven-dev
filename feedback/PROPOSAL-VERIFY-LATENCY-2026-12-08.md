@@ -3,8 +3,9 @@
 > 来源：2026-12-01 ～ 12-08 工作日志逐条时间账复核（`.workbuddy/memory/2026-12-*.md`）。
 > 载体：ledger 方法仓 `feedback/` 提案报告；三项均改方法仓，不触碰任何被治理目标项目。
 > 格式：沿用本仓处方报告体例，并借用 julia 受控进化回路的三项严谨性——delta 标签、`Requirement`＋`Scenario`、检查必须真实存在。
-> 顺序：提案 A（零权威源成本，先止血）→ 提案 B（最大剩余项）→ 提案 C（与 B 合并一次升级）。
-> 状态：**草稿，未执行、未升版、未改任何权威源**；待逐项拍板。
+> 顺序：提案 A（零权威源成本，已完成）→ 提案 B（价值前提已证伪，暂缓）→ 提案 C（收益明确，待执行）。
+> 状态：**草稿**；A 已落地（本地运维层）；B/C 未执行、未升版、未改任何权威源。
+> 修订（2026-12-08）：Ed 只读复核＋逐条读源码后修正四处——版本失效（2.37.0 已发→2.38.0）、709s 归因错误（S3 产证非重绑）、B 的 S0 只读契约冲突、C 的 git add 顺序矛盾。本次修订只改文档，不执行 B/C。
 
 ## 时间账基线（实测）
 
@@ -12,11 +13,12 @@
 |---|---|---|
 | 验证双跑（S3 一遍＋check.sh 再一遍） | 34 分钟，30 分钟重复 | 已消除（12-02 方案 A） |
 | check.sh | 19 分钟 → 86 秒（含 50 条抽样重跑） | 已优化 |
-| rebuild_all 首轮（重绑两遍） | 709s；次轮 4.4s | **仍重复** |
-| 前台长命令 SIGTERM 白跑 | 10+ 分钟／次，两次 | **仍重复** |
-| 提交后发现派生漂移→补提交 | 每轮 1 次补提交 | **仍重复** |
+| rebuild_all 首轮 vs 次轮 | 709s（12-03 改 scripts 后 S3 产证重跑）；次轮 4.4s（无新变化） | **非浪费**：产证必要成本 |
+| ontology_digest 重绑两遍 | 秒级（apply noop 只改一个字段）；正常发版 M5 会写入，罕见场景 | **收益证伪**：非 12 分钟 |
+| 前台长命令 SIGTERM 白跑 | 10+ 分钟／次，两次 | 已消除（提案 A，本地包装） |
+| 提交后发现派生漂移→补提交 | 每轮 1 次补提交 | **仍重复**（提案 C 针对） |
 
-最大的一块（双跑）已解决。以下三项针对剩余重复，都是流程顺序问题，不是算力问题。
+最大的一块（双跑）已解决；SIGTERM 白跑由提案 A 消除。**原提案把 709s 误归因为重绑两遍——那是 S3 产证重跑（1416 用例串行约 900s，见 `2026-12-02.md:17`），与重绑无关。** 因此提案 B 的真实收益是秒级，被暂缓；提案 C 收益明确。
 
 ---
 
@@ -39,23 +41,29 @@
 
 ---
 
-## 提案 B：`rebuild_all` 重绑前置（最大剩余项，发版级处方）
+## 提案 B：`rebuild_all` 重绑前置（**价值前提已证伪，暂缓**）
 
-- **观察**：`rebuild_all` 首轮必然判红、但顺带完成本体摘要重绑，次轮才全绿——首轮 709s、次轮 4.4s。根因是重绑动作藏在 S2 `upgrade apply` 的"noop 重绑定"副作用里，而 S1 的 `ledger_digest_match` 判据在重绑之前就判。
-- **证据指针**：`scripts/rebuild_all.py:968-973`（`noop` 判据已含 `ontology_rebind_needed`，但重绑仍由 S2 apply 执行）；`:985-993`（全量摘要与可安装摘要分开说的设计 R10）；`.workbuddy/memory/2026-12-03.md:148`（709s／4.4s）、`2026-12-07.md:19`（S1 依赖重绑、先跑一次再跑即绿）。
-- **目标**：`scripts/rebuild_all.py` 的 S0 预检／S1／S2 阶段编排；连带 `scripts/check.sh` 的 `stage_rebuild_all` 跳过判据（`scripts/check.sh:732` 注释已警示摘要算法改动会失准）。
-- **修改内容（delta）**：
-  - `MODIFIED scripts/rebuild_all.py §S0Precheck`：`Previously: S0 只读预检，不写盘` → `S0 预检检测到 ontology_rebind_needed 时，显式执行一次本体摘要重绑定（带 --approved-by），使 S1 的 ledger_digest_match 在首轮即可成立`。
-  - `MODIFIED scripts/rebuild_all.py §S2Upgrade`：`Previously: noop 判据含 ontology_rebind_needed 但重绑作为 apply 副作用发生` → `S2 不再承担重绑副作用；重绑统一由 S0 显式完成，S2 只校验已完成状态`。
-  - `MODIFIED scripts/check.sh §stage_rebuild_all`：`Previously: 以摘要判定是否跳过全链` → `重绑前置后同步更新跳过判据，避免摘要算法变化导致入口失准`。
-  - Requirement：`MUST 全链产证在首轮即达到完成态，不得依赖"先判红完成重绑、再跑一轮"的两遍语义`。
-  - Scenario 1：`WHEN 账本本体摘要需重绑 THEN 一次 rebuild_all 执行后 --check needs_run=0、failed=0`。
+> **裁决（2026-12-08，人拍板「先修订提案，暂不执行」）**：原提案宣称"首轮 709s→次轮 4.4s，省 12 分钟"是**误归因**。709s 来自 12-03 改 `scripts/gen_cli_manifest.py` 那轮，是 **S3 产证重跑**（1416 用例串行约 900s，见 `2026-12-02.md:17`），次轮 4.4s 仅因无新变化；与 ontology 重绑无关。真正的"重绑两遍"（`2026-12-07.md:19`）里重绑只是 `upgrade apply` noop 分支改一个字段（秒级），且正常发版 M5 路径会写 `ontology_digest`，该场景罕见。**真实收益是秒级，不值得一次发版级改动。** 以下保留修订后文本供将来重启参考，本轮不执行。
+
+- **观察**：`rebuild_all` 存在"首轮判红但完成本体摘要重绑、再跑即绿"的两遍现象——S1 的 `ledger_digest_match` 在重绑前判，重绑动作藏在 S2 `upgrade apply` 的 noop 副作用里。
+- **证据指针**：`scripts/rebuild_all.py:882`（`ledger_digest_match`）、`:967-973`（`noop` 判据含 `ontology_rebind_needed`）、`:1906-1909`（S0→S1→S2 顺序）；`scripts/upgrade.py:546-564`（noop 重绑定分支）；`.workbuddy/memory/2026-12-07.md:19`。
+- **原提案的技术错误（已剔除）**：
+  - ① "把重绑塞进 S0" 破坏 S0 契约——S0 明标"只读预检、恒跑"（`rebuild_all.py:786,751`），`planned_writes` 恒为 `[]`。
+  - ② "动 19 步与 acceptance L1 post_steps"是误判——post_steps 由 `upgrade.py` 的 `POST_UPGRADE` 常量经 AST 抽取（`acceptance.py:199-205`），与 `rebuild_all` 编排无关。
+  - ③ "改 `stage_rebuild_all` 跳过判据（摘要算法）"失准——`check.sh:732` 注释讲的是 `run_tests.py` 摘要算法；该 stage 实为三态判据（needs_run／failed／无法评估），非摘要跳过判据。
+- **目标（若将来重启）**：在不破坏 S0 只读契约的前提下，让重绑成为显式前置动作，而非 S2 apply 的隐藏副作用。
+- **修改内容（delta，仅作重启参考，本轮不执行）**：
+  - `ADDED scripts/upgrade.py` 新增显式 `rebind` 子命令（只做 `ontology_digest` 重绑定＋备份＋append-only 日志），供编排显式调用。
+  - `ADDED scripts/rebuild_all.py` 在 S0 与 S1 之间新增独立写盘阶段（**不塞 S0**），检测 `ontology_rebind_needed` 时调用上述 rebind。
+  - `MODIFIED scripts/rebuild_all.py §S2Upgrade`：`Previously: 重绑作为 apply 副作用发生` → `S2 只校验已完成状态，不再承担重绑副作用`。
+  - Requirement：`MUST 重绑在 S1 判据之前显式完成，S0 只读契约不变`。
+  - Scenario 1：`WHEN ontology_rebind_needed=true THEN 一次 rebuild_all 后 --check needs_run=0、failed=0`。
   - Scenario 2：`WHEN S2 plan.noop=true 且无重绑需求 THEN S2 skipped，不产生写盘`。
-  - 检查：`检查：bash scripts/check.sh 的 stage_rebuild_all＋stage_preconditions；python3 scripts/acceptance.py --check`（三者均真实存在）；负面闭环用合成夹具注入 `ontology_rebind_needed=true`，不依赖仓库现状。
+  - 检查：`bash scripts/check.sh 的 stage_rebuild_all＋stage_preconditions；python3 scripts/acceptance.py --check`（均真实存在）；负面闭环用合成夹具注入 `ontology_rebind_needed=true`，不依赖仓库现状。
   - 送达角色档：不适用（非 julia 能力文件）。
-- **回滚方式**：`git revert` 本次升级 commit（连同产证同一 commit）。
-- **影响评估**：改 `scripts/*` 属非 installable 组（不触发 installable_digest），但改 `rebuild_all` 摘要编排会动 19 步与 acceptance L1 post_steps 假设，属**发版级**，需重采 baseline 并走 `upgrade.py apply --approved-by iczrac`。不碰 ledger 契约的 PASS 语义／证据格式／写入边界（只改编排顺序，不改判据强度）。SOP 堆叠风险：低——合并两遍为一遍，是简化而非新增。
-- **建议版本**：2.37.0（与 12-07 处方同版合并）。
+- **回滚方式**：若将来执行，`git revert` 该升级 commit（连同产证同一 commit）。
+- **影响评估**：改 `scripts/*` 属非 installable 组（`assets_need_m5` 只比 installable_digest，`upgrade.py:312-321`），不触发下游重批；但改权威源仍是**发版级**，需重采 baseline 并走 `upgrade.py apply --approved-by <人>`。不碰 ledger 契约。SOP 堆叠风险：中——新增子命令会进 `cli_manifest` 派生层，需重生成清单。
+- **建议版本（若重启）**：**2.38.0**（2.37.0 已发，tag 与 HEAD `f48ffe3`）。版本宣告点需补齐：`scripts/upgrade.py:106`、`governance/DECISION_LEDGER.json:59978`、`governance/test_report.json:4`、`CHANGELOG.md:5`，另 Ed 指出漏列 `spec_check.json:4`、`cli_manifest.json`、`RELEASE_CHECKLIST.md:699-706`、`tests/core/test_v237_release.py:1`。
 
 ---
 
@@ -65,14 +73,15 @@
 - **证据指针**：`.workbuddy/memory/2026-12-02.md:9`（`ba6de5d` → 补提交 `34fd5ec`）、`:13`（两条派生链各自归零）；项目 `MEMORY.md`：派生链各自归零纪律。
 - **目标**：`scripts/` 下新增原子收尾入口（或并入既有 ledger dispatcher 的 `finalize` 子命令）。
 - **修改内容（delta）**：
-  - `ADDED scripts/finalize.sh`（或 `ledger finalize`）：固定顺序执行 `python3 scripts/rebuild_all.py --target . --approved-by <人> → python3 scripts/rebuild_docs.py --with-blueprint --force → python3 scripts/build_system_board.py build --apply --approved-by <人> → git add -A → python3 scripts/rebuild_docs.py --check ＋ python3 scripts/rebuild_all.py --check`；任一步非 0 即中止且不 git add。
-  - Requirement：`MUST 提交前的派生归零与暂存走单一原子入口，不得手工拼接多步`。
+  - `ADDED scripts/finalize.sh`（独立 shell；**不采用 `ledger finalize` 子命令**——分发层只认 manifest 登录的命令，新增子命令会触发 `cli_manifest` 重生成）：固定顺序执行 `python3 scripts/rebuild_all.py --target . --approved-by <人> → python3 scripts/rebuild_docs.py --with-blueprint --force → python3 scripts/build_system_board.py build --apply --approved-by <人> → python3 scripts/rebuild_docs.py --check → python3 scripts/rebuild_all.py --check → git add -A`；任一步非 0 即中止，且**不执行 git add**。
+  - Requirement：`MUST 提交前的派生归零与暂存走单一原子入口，双派生链 --check 全绿后才 git add`。
   - Scenario：`WHEN 权威源改动完成准备提交 THEN 一次 finalize 后双派生链 --check 归零、工作树无未暂存生成物`。
   - 检查：`检查：bash scripts/check.sh 的 stage_doc_lifecycle＋stage_rebuild_all；python3 scripts/rebuild_docs.py --check；python3 scripts/rebuild_all.py --check`（命令与 stage 均已核实存在）。
   - 送达角色档：不适用（非 julia 能力文件）。
+- **修订说明**：原提案把 `git add -A` 排在两条 `--check` **之前**，与其自身"任一步非 0 即不 git add"的约束自相矛盾（check 失败时文件已暂存）。本次把两条 `--check` 移到 `git add -A` 之前，全绿才暂存。
 - **回滚方式**：`git revert` 该升级 commit；新增脚本随 commit 一并回退。
 - **影响评估**：若做成新 CLI 子命令会触发 `cli_manifest.json` 与 `CLI_GUIDE` 重生成（方法仓自身派生层，非目标项目必需文件）；若做成独立 shell 脚本则不触发。倾向后者以降成本。不碰 ledger 契约。SOP 堆叠风险：低——固化既有顺序，不新增判据。
-- **建议版本**：2.37.0（与 B 同批）。
+- **建议版本**：2.38.0（2.37.0 已发；B 暂缓，C 若执行需单独发版）。Ed 指出版本宣告点还需补 `spec_check.json:4`、`cli_manifest.json`、`RELEASE_CHECKLIST.md:699-706`、`tests/core/test_v237_release.py:1`。
 
 ---
 
@@ -84,6 +93,7 @@
 
 ## 提交前须确认（起草阶段未做，执行阶段补）
 
-1. 提案 B 的 `rebuild_all` 摘要编排改动是否触发 `installable_digest`（预期不触发，需 `upgrade plan --json` 实测）。
-2. 三份提案的 `ledger_feedback export/triage` 观察 id——执行时按正规通道录入，不手改 observations.jsonl。
-3. Ed 只读复核三份提案（本轮未做；提案 A 属运维、B/C 属发版级，复核重点为 B 的 19 步／acceptance 影响面）。
+1. ~~Ed 只读复核三份提案~~ **已完成（2026-12-08）**：A 属运维无异议；B/C 判「需修改」——四处错误已在本文件修订（版本失效、709s 误归因、S0 只读契约、C 的 git add 顺序），并剔除 B 的「19 步／post_steps」误判。
+2. 人拍板（2026-12-08）：**提案 B 先修订、暂不执行**；提案 C 收益明确、待执行；发版授权范围＝本地提交＋打 tag，不 push。
+3. 提案 C 执行时：`upgrade plan --json` 实测是否触发 `installable_digest`（改 `scripts/` 预期不触发）；按 `ledger_feedback export/triage` 正规通道录入观察 id，不手改 observations.jsonl。
+4. 若将来重启提案 B：`upgrade.py` 新增 rebind 子命令会进 `cli_manifest` 派生层，须重生成清单；版本 2.38.0 的 8 个宣告点逐一同步，缺一判红。
