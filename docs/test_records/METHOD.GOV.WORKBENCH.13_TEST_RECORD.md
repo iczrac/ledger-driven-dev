@@ -5,14 +5,14 @@
 - cap_name: 工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵
 - source_report: governance/test_report.json
 - source_digest: 2fdabf74deb53516
-- source_sha256: c5a7738dbc0723363d42aa7d7e3e702b31d1236ca9d899a154a63c44756c981b
-- report_generated_at: 2026-12-08 10:44 HKT
-- generated_at: 2026-12-08T10:44:00+08:00
+- source_sha256: eba38608ff133d146122a4a1892abfdffd8dbbf1b9d18ba562f0c31d37a31151
+- report_generated_at: 2026-12-08 11:07 HKT
+- generated_at: 2026-12-08T11:07:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_board_workbench_views.py"]
 - 声明未覆盖: []
 - 结果: 1 passed
-- cases: ["_lld_test_board_workbench_views_54190.BoardWorkbenchViewsTest.test_board_workbench_contract"]
+- cases: ["_lld_test_board_workbench_views_40811.BoardWorkbenchViewsTest.test_board_workbench_contract"]
 
 ## 覆盖明细
 
