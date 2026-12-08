@@ -4,13 +4,28 @@
 # 目的：把「提交前派生归零与暂存」收成单一原子入口，消除
 #       「提交 → 发现派生漂移 → 补提交」的返工。
 #
-# 固定顺序（提案修正版：两条 --check 在 git add 之前）：
+# 固定顺序（两条 --check 在 git add 之前；CLI 派生链由 v2.39.0 补齐）：
 #   1. rebuild_all 全链产证（含 S2 upgrade apply、S3 产证重跑）
+#   1b. 版本锚守卫：报告 method_version 落后于权威版本时强制 S3 产证（升版场景）
 #   2. rebuild_docs.py --with-blueprint --force（派生文档 + 图纸）
 #   3. build_system_board.py build --apply（系统看板投影）
-#   4. rebuild_docs.py --check（派生链 A 归零）
-#   5. rebuild_all.py --check（派生链 B 归零）
-#   6. git add -A（仅当 1-5 全绿）
+#   4. gen_cli_manifest.py --target .（CLI 清单重算）
+#   5. gen_cli_guide.py --target .（CLI 指南重算）
+#   6. rebuild_docs.py --check（派生链 A 归零）
+#   7. rebuild_all.py --check（派生链 B 归零）
+#   8. gen_cli_manifest.py --check（CLI 清单归零）
+#   9. gen_cli_guide.py --check（CLI 指南归零）
+#  10. git add -A（仅当 1-9 全绿）
+#
+# 为什么清单/指南要排在 rebuild_all 之后：S2 的 upgrade apply 会改写治理副本，
+# 而清单从 scripts/*.py + governance/*.py 的 AST 与 upgrade.py 的 METHOD_VERSION
+# 派生；指南又从清单与各命令 --help 派生。先产证再重算，归零才追得上权威源。
+# rebuild_docs --check 不覆盖 CLI_GUIDE.html，故清单/指南必须各自显式归零。
+#
+# 为什么需要 1b 版本锚守卫：S3 的「跳过」判据只看 tests/** 摘要，不看版本。
+# 升版只改 METHOD_VERSION、不改 tests 时，S3 会被判「跳过」，报告里的
+# method_version 停在旧版，check.sh 的 stage_tests 随即判红（v2.38.0 踩过）。
+# 守卫幂等：报告已同代则零操作；落后才强制 S3 重跑，不碰其他权威源。
 #
 # 纪律：
 #   - 任一步非 0 立即中止，且**不执行 git add**。
@@ -39,17 +54,47 @@ step() {
   "$@" || fail "$label 失败——未执行 git add，工作树保持未暂存"
 }
 
-step '1/6 rebuild_all 全链产证' \
+step '1/10 rebuild_all 全链产证' \
   python3 scripts/rebuild_all.py --target . --approved-by "$APPROVED_BY"
-step '2/6 rebuild_docs 派生文档 + 图纸' \
+
+# 1b 版本锚守卫（幂等）：报告 method_version 落后于权威版本时强制 S3 重跑。
+printf '[finalize] >>> 1b 版本锚守卫（报告 method_version ↔ 权威版本）\n'
+if ! python3 - <<'PY'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, 'scripts')
+from acceptance import constants
+report = Path('governance/test_report.json')
+want = constants()['version']
+got = json.loads(report.read_text(encoding='utf-8')).get('method_version') if report.exists() else None
+if got == want:
+    print(f'[finalize] 版本锚同代（{want}），守卫跳过')
+    sys.exit(0)
+print(f'[finalize] 版本锚落后（报告 {got} vs 权威 {want}），触发强制 S3')
+sys.exit(1)
+PY
+then
+  step '1b 强制 S3 产证刷新报告' \
+    python3 scripts/rebuild_all.py --target . --stages S3 --force --approved-by "$APPROVED_BY"
+fi
+
+step '2/10 rebuild_docs 派生文档 + 图纸' \
   python3 scripts/rebuild_docs.py --target . --with-blueprint --force
-step '3/6 build_system_board 系统看板投影' \
+step '3/10 build_system_board 系统看板投影' \
   python3 scripts/build_system_board.py build --apply --approved-by "$APPROVED_BY"
-step '4/6 rebuild_docs --check（派生链 A 归零）' \
+step '4/10 gen_cli_manifest CLI 清单重算' \
+  python3 scripts/gen_cli_manifest.py --target .
+step '5/10 gen_cli_guide CLI 指南重算' \
+  python3 scripts/gen_cli_guide.py --target .
+step '6/10 rebuild_docs --check（派生链 A 归零）' \
   python3 scripts/rebuild_docs.py --target . --check
-step '5/6 rebuild_all --check（派生链 B 归零）' \
+step '7/10 rebuild_all --check（派生链 B 归零）' \
   python3 scripts/rebuild_all.py --target . --check
-step '6/6 git add -A' \
+step '8/10 gen_cli_manifest --check（CLI 清单归零）' \
+  python3 scripts/gen_cli_manifest.py --check --target .
+step '9/10 gen_cli_guide --check（CLI 指南归零）' \
+  python3 scripts/gen_cli_guide.py --target . --check
+step '10/10 git add -A' \
   git add -A
 
-printf '[finalize] OK 全链产证 + 双派生链归零完成，已暂存（未提交、未打 tag）\n'
+printf '[finalize] OK 全链产证 + 四条派生链归零完成，已暂存（未提交、未打 tag）\n'

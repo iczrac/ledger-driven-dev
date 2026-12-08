@@ -2,6 +2,15 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.39.0] - 2026-12-08
+
+补齐原子收尾脚本的最后两条派生链：上一版 CLI 清单与上手指南不在 `finalize.sh` 覆盖范围，升版后仍需手动重生成——本版把二者纳入同一原子入口。
+
+- **四链归零**：`scripts/finalize.sh` 从 6 步扩到 10 步——在 `rebuild_all` 之后、`git add` 之前补 `gen_cli_manifest.py --target .` 与 `gen_cli_guide.py --target .` 重算，并补两者 `--check` 归零；顺序固定为「全链产证 → 派生文档 → 看板 → 清单重算 → 指南重算 → 四链 `--check` → 暂存」，任一环非 0 即中止且不暂存。
+- **依赖顺序**：清单从 `scripts/*.py` + `governance/*.py` 的 AST 与 `upgrade.py METHOD_VERSION` 派生、指南又从清单与各命令 `--help` 派生，故排在 `rebuild_all`（S2 升级改写治理副本）之后重算；`rebuild_docs --check` 不覆盖 `CLI_GUIDE.html`，故清单/指南各自显式归零，不借派生链 A 的绿灯。
+- **版本锚守卫（幂等）**：S3 的「跳过」判据只看 `tests/**` 摘要、不看版本；升版只改 `METHOD_VERSION` 而 tests 未变时 S3 被跳过，报告 `method_version` 停在旧版、`stage_tests` 判红（v2.38.0 踩过）。在 `rebuild_all` 后加守卫：比对报告 `method_version` 与 `acceptance.constants()['version']`，同代零操作，落后才强制 `--stages S3 --force` 重跑。本次发版即靠它暴露并刷新了停留在 2.38.0 的报告。
+- **边界**：仍是独立 shell，不进 `cli_manifest`、不改 ledger 契约、不动被治理目标项目；路径由脚本位置推导，跨机可拷贝。CHANGELOG、RELEASE_CHECKLIST、版本锚与全部派生物同 commit 收口。
+
 ## [2.38.0] - 2026-12-08
 
 落地「验证耗时优化」提案 C：把提交前的派生归零与暂存收成单一原子入口，消除「提交 → 发现派生漂移 → 补提交」的返工。

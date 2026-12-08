@@ -696,6 +696,15 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.39.0 发布检查（原子收尾补齐 CLI 两条派生链）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.39.0`，`spec_check.json version.canonical=2.39.0`；本地 tag `v2.39.0` 与版本锚同 commit。
+- [x] **四链归零**：`scripts/finalize.sh` 扩为 10 步——`rebuild_all → rebuild_docs --with-blueprint --force → build_system_board build --apply → gen_cli_manifest --target . → gen_cli_guide --target . → rebuild_docs --check → rebuild_all --check → gen_cli_manifest --check → gen_cli_guide --check → git add -A`；清单/指南排在 `rebuild_all` 之后（AST + METHOD_VERSION 依赖），四链 `--check` 在 `git add` 之前。
+- [x] **版本锚守卫**：`rebuild_all` 后加幂等守卫，报告 `method_version` 落后于 `acceptance.constants()['version']` 时强制 `--stages S3 --force` 重跑；本次报告由 2.38.0 刷新到 2.39.0（1515/1517 passed），`stage_tests` 判绿。
+- [x] **边界**：独立 shell 不进 `cli_manifest`、不触发 installable_digest、不碰 ledger 契约、不改任何被治理目标项目；路径由脚本位置推导，跨机可拷贝。
+- [x] **门禁**：`bash scripts/check.sh` 全阶段绿；`spec_check --target .` 的 `release_tag` 认 `v2.39.0`；CLI 清单/指南 `--check` 随 finalize 归零。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.39.0` tag 已推送（本授权仅本地提交＋打 tag，不 push）。
+
 ## v2.38.0 发布检查（验证耗时优化 · 提案 C 原子收尾）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.38.0`，`spec_check.json version.canonical=2.38.0`；本地 tag `v2.38.0` 与版本锚同 commit。
