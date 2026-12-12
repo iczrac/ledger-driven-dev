@@ -87,13 +87,13 @@
 |---|---|---|---|
 | 覆盖完整 | covers.codes / covers.decisions 非空 | 70 | 9（真实覆盖 61/70） |
 | 义务已声明 | owner / role / stale_after 已填写 | 70 | 31 |
-| 过期 | _stale_after_expired(value, as_of=2026-12-12) | 39 | 0 |
+| 过期 | _stale_after_expired(value, as_of=2026-12-13) | 39 | 0 |
 | 无法判过期 | _stale_after_expired(...) == unknown | 70 | 31 |
 
 ## 最近变更
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 115 | change | 无结构化变更 |
-| 116 | change | 无结构化变更 |
 | 117 | change | 无结构化变更 |
+| 118 | change | 无结构化变更 |
+| 119 | change | 无结构化变更 |

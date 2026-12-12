@@ -1,0 +1,53 @@
+{
+  "schema": "system-model-diagnose/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "reachability": {
+    "goal": "GOAL-LEDGER-SYSTEM-TWIN-01",
+    "capabilities": [
+      "CAP-BP-MODEL",
+      "CAP-GAP-DIAG",
+      "CAP-GOAL-MODEL",
+      "CAP-VIEW-GEN"
+    ],
+    "modules": [
+      "MOD-BLUEPRINT",
+      "MOD-GOAL",
+      "MOD-VIEW"
+    ],
+    "test_intents": [
+      "TI-01",
+      "TI-02",
+      "TI-03",
+      "TI-04"
+    ],
+    "evidence_reachable": true
+  },
+  "orphan_ports": [],
+  "dangling": [],
+  "gaps": {
+    "orphan_out": [],
+    "orphan_in": [],
+    "dangling_realizes": [],
+    "dangling_tests": [],
+    "terminal_modules": [
+      "MOD-VIEW"
+    ],
+    "caps_without_module": [],
+    "caps_without_test": [],
+    "modules_without_port": [],
+    "unbound_rules": [
+      "RUL-SOURCED",
+      "RUL-DIGEST",
+      "RUL-HUMAN-REVIEW",
+      "RUL-NO-PRESSURE"
+    ]
+  },
+  "unknowns": {
+    "capacity": "unknown",
+    "load": "unknown",
+    "pressure_result": "not_run",
+    "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料，不輸出加壓結論"
+  },
+  "status": "gaps_found",
+  "ok": true
+}

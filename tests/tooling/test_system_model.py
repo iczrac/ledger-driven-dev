@@ -213,6 +213,40 @@ class SystemModelTest(__import__("unittest").TestCase):
         finally:
             self._restore_loop(backup)
 
+    def test_all_test_intents_are_accepted(self):
+        backup = self._backup_loop()
+        try:
+            subprocess.run([sys.executable, str(SCRIPT), "build", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True, check=True)
+            subprocess.run([sys.executable, str(SCRIPT), "accept", "--apply",
+                            "--approved-by", "iczrac"], capture_output=True, text=True, check=True)
+            loop = json.loads((ROOT / M.BUILD_LOOP).read_text(encoding="utf-8"))
+            self.assertEqual(len(loop["test_intents"]), 4)
+            self.assertTrue(all(t["state"] == "accepted" and t.get("accepted_by")
+                                for t in loop["test_intents"]))
+            r = M.check()
+            self.assertEqual(r["build_loop"]["tests_accepted"], 4)
+            self.assertTrue(r["build_loop"]["all_tests_accepted"])
+        finally:
+            self._restore_loop(backup)
+
+    def test_test_intent_evidence_drift_blocks_acceptance(self):
+        backup = self._backup_loop()
+        try:
+            subprocess.run([sys.executable, str(SCRIPT), "build", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True, check=True)
+            path = ROOT / M.BUILD_LOOP
+            loop = json.loads(path.read_text(encoding="utf-8"))
+            key = M.DIAG_SNAPSHOT.as_posix()
+            loop["evidence"]["TI-EV-04"]["artifacts"][key] = "sha256:" + "0" * 64
+            path.write_text(json.dumps(loop, ensure_ascii=False, indent=2), encoding="utf-8")
+            bad = subprocess.run([sys.executable, str(SCRIPT), "accept", "--apply",
+                                  "--approved-by", "iczrac"], capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertTrue(any("TI-EV-04" in e for e in M.check()["errors"]))
+        finally:
+            self._restore_loop(backup)
+
     def test_evidence_digest_drift_blocks_acceptance(self):
         backup = self._backup_loop()
         try:

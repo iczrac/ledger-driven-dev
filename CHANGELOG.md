@@ -2,6 +2,15 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [Unreleased]
+
+M2 補齊（owner 2026-12-12 在 Item 42 選「補 M2 其餘 3 個 test_intent」）：**不升版、不打新 tag**，符合「一般提交不升版不打 tag」的里程碑制度。
+
+- `build_loop.json` 新增 `test_intents` 區塊：TI-01／TI-02／TI-03／TI-04 全數綁可重算證據並轉 `executed` → `accepted`（各帶 `accepted_by`／`accepted_at`）；M2 出口收緊為「五節點真實鏈＋4/4 測試意圖 accepted」。
+- 新增 `docs/generated/DIAG_SNAPSHOT.json`（`diagnose --apply --approved-by <人>` 固定診斷快照，供 TI-04 的證據綁定）；`check` 核對 TI 證據摘要、狀態與綁定，漂移即紅。
+- 測試 `test_system_model.py` 19→21 例（4/4 TI accepted、TI-04 證據漂移擋驗收）；M2 `accepted=5/5`、TI `4/4`、M0–M4 exit 全 true。
+- 邊界：沒有新的能力里程碑，因此沒有 `v2.51.0`／新 tag；visionOS App、`capacity/load`、既有 22 能力整合仍未做。
+
 ## [2.50.0] - 2026-12-12
 
 M4 空間投影（owner 2026-12-12 在 Item 42 選「進 M4」）：做出唯讀 `scene.manifest.json` 與單檔桌面預覽；**visionOS App 未做**，App 不寫 JSON。

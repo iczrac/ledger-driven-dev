@@ -50,6 +50,9 @@ BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
 SCENE_MANIFEST = Path("docs/generated/scene.manifest.json")
 SCENE_PREVIEW = Path("docs/generated/SPATIAL_PREVIEW.html")
+DIAG_SNAPSHOT = Path("docs/generated/DIAG_SNAPSHOT.json")
+TI_EVIDENCE = {"TI-01": "TI-EV-01", "TI-02": "TI-EV-02",
+               "TI-03": "TI-EV-03", "TI-04": "TI-EV-04"}
 CHAIN_KINDS = (("goal", "EV-GOAL"), ("capability", "EV-CAP"),
                ("module", "EV-MOD"), ("test_intent", "EV-TEST"),
                ("evidence", "EV-VIEW"))
@@ -120,6 +123,10 @@ def evidence_artifacts() -> dict:
         "EV-MOD": (V1_CAPABILITIES, V5_FLOW, V7_STATE),
         "EV-TEST": (V5_FLOW, BUILD_TEST),
         "EV-VIEW": (V7_STATE,),
+        "TI-EV-01": (CHARTER, V1_CAPABILITIES),
+        "TI-EV-02": (DESIGN, V5_FLOW),
+        "TI-EV-03": (V5_FLOW, BUILD_TEST),
+        "TI-EV-04": (DIAG_SNAPSHOT,),
     }
 
 
@@ -156,9 +163,26 @@ def build_loop_report(charter: dict, design: dict, md: str) -> dict:
         if state == "accepted" and (not item.get("accepted_by") or not item.get("accepted_at")):
             errors.append(f"build_loop {iid} accepted 缺批准人／時間")
     accepted = sum(1 for i in items if i.get("state") == "accepted")
+
+    all_ti = {t.get("id") for t in design.get("test_intents") or []}
+    tis = loop.get("test_intents") or []
+    if {t.get("id") for t in tis} != all_ti:
+        errors.append("build_loop.test_intents 未覆蓋全部測試意圖")
+    for ti in tis:
+        tid, state = ti.get("id"), ti.get("state")
+        if state not in ("planned", "executed", "accepted"):
+            errors.append(f"build_loop {tid} state 非法：{state}")
+        if state == "accepted" and (not ti.get("accepted_by") or not ti.get("accepted_at")):
+            errors.append(f"build_loop {tid} accepted 缺批准人／時間")
+        if ti.get("evidence") != TI_EVIDENCE.get(tid):
+            errors.append(f"build_loop {tid} evidence 綁定錯：{ti.get('evidence')}")
+    tests_accepted = sum(1 for t in tis if t.get("state") == "accepted")
     return {"exists": True, "ok": not errors, "errors": errors,
             "accepted": accepted, "total": len(items),
-            "exit_met": not errors and accepted == len(items) == 5}
+            "tests_accepted": tests_accepted, "tests_total": len(all_ti),
+            "all_tests_accepted": tests_accepted == len(all_ti) == 4,
+            "exit_met": (not errors and accepted == len(items) == 5 and
+                         tests_accepted == len(all_ti) == 4)}
 
 
 def diagnose() -> dict:
@@ -233,7 +257,6 @@ def diagnose() -> dict:
         "unknowns": {"capacity": "unknown", "load": "unknown",
                       "pressure_result": "not_run",
                       "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料，不輸出加壓結論"},
-        "check_errors": report["errors"][:8],
         "status": "gaps_found" if any(gaps.values()) else "clear",
         "ok": True,  # 工具執行成功；不代表系統無缺口
     }
@@ -399,7 +422,9 @@ def check() -> dict:
         "model_ok": model_ok,
         "views_checked": len(VIEWS),
         "dedicated_views": [p.as_posix() for p in DEDICATED_VIEWS],
-        "build_loop": {k: bl.get(k) for k in ("exists", "ok", "accepted", "total", "exit_met")},
+        "build_loop": {k: bl.get(k) for k in ("exists", "ok", "accepted", "total",
+                                               "tests_accepted", "tests_total",
+                                               "all_tests_accepted", "exit_met")},
         "scene": {k: sc.get(k) for k in ("exists", "ok", "nodes", "edges", "exit_met")},
         "counts": {
             "capabilities": len(design.get("capabilities") or []),
@@ -700,6 +725,9 @@ def main() -> int:
     dg = sub.add_parser("diagnose", help="M3 唯讀診斷：可達性／孤端口／覆蓋缺口")
     dg.add_argument("--json", action="store_true", dest="json_flag",
                     help="輸出 JSON（也可把全域 --json 放在子命令前）")
+    dg.add_argument("--apply", action="store_true", dest="apply_diag",
+                    help="把本次診斷快照寫為 evidence 產物")
+    dg.add_argument("--approved-by", default="")
     b = sub.add_parser("bind", help="把 charter digest 寫入 blueprint.goal_ref")
     b.add_argument("--apply", action="store_true")
     b.add_argument("--approved-by", default="")
@@ -742,7 +770,19 @@ def main() -> int:
         return 0
 
     if args.cmd == "diagnose":
-        print(json.dumps(diagnose(), ensure_ascii=False, indent=2))
+        diag = diagnose()
+        if getattr(args, "apply_diag", False):
+            if not args.approved_by:
+                raise SystemExit("diagnose --apply 需要 --approved-by")
+            (ROOT / DIAG_SNAPSHOT).parent.mkdir(parents=True, exist_ok=True)
+            (ROOT / DIAG_SNAPSHOT).write_text(json.dumps(diag, ensure_ascii=False, indent=2) + "\n",
+                                               encoding="utf-8")
+            print(json.dumps({"snapshot": DIAG_SNAPSHOT.as_posix(),
+                              "status": diag["status"],
+                              "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+                  if args.json else f"已固化診斷快照：{DIAG_SNAPSHOT.as_posix()}")
+            return 0
+        print(json.dumps(diag, ensure_ascii=False, indent=2))
         return 0  # shadow：有缺口也不阻斷，缺口在報告里如實列出
 
     if args.cmd == "bind" and args.apply:
@@ -807,6 +847,10 @@ def main() -> int:
         for path, content in rendered_views(c, d, md, []):
             (ROOT / path).write_text(content, encoding="utf-8")
             built_views.append(path.as_posix())
+        diag = diagnose()
+        (ROOT / DIAG_SNAPSHOT).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / DIAG_SNAPSHOT).write_text(json.dumps(diag, ensure_ascii=False, indent=2) + "\n",
+                                           encoding="utf-8")
         nodes = chain_nodes(d)
         evidence = {ev: {"artifacts": {a.as_posix(): sha256_file(a) for a in arts},
                          "computed_by": "ai",
@@ -815,16 +859,21 @@ def main() -> int:
         items = [{"id": CHAIN_ITEM_IDS[kind], "kind": kind, "node": nodes.get(kind),
                   "state": "executed", "evidence": ev}
                  for kind, ev in CHAIN_KINDS]
+        tis = [{"id": t["id"], "kind": "test_intent", "node": t["id"],
+                "state": "executed", "evidence": TI_EVIDENCE[t["id"]]}
+               for t in d.get("test_intents") or []]
         loop = {"schema": "system-model-build-loop/1", "model_digest": md,
-                "chain": nodes, "items": items, "evidence": evidence,
+                "chain": nodes, "items": items, "test_intents": tis,
+                "evidence": evidence,
                 "built_at": __import__("datetime").date.today().isoformat(),
                 "built_by": "ai", "authorized_by": args.approved_by}
         (ROOT / BUILD_LOOP).write_text(json.dumps(loop, ensure_ascii=False, indent=2) + "\n",
                                        encoding="utf-8")
         print(json.dumps({"built": True, "items": len(items),
+                          "test_intents": len(tis),
                           "model_digest": md, "authorized_by": args.approved_by},
                          ensure_ascii=False, indent=2) if args.json else
-              f"已按五節點施工，build_loop 狀態 executed，model_digest={md}")
+              f"已按五節點＋{len(tis)} 個測試意圖施工，build_loop 狀態 executed")
         return 0
 
     if args.cmd == "accept" and args.apply:
@@ -841,8 +890,10 @@ def main() -> int:
         loop = json.loads(p.read_text(encoding="utf-8"))
         if any(i.get("state") != "executed" for i in loop.get("items") or []):
             raise SystemExit("尚有節點未 executed，不可驗收")
+        if any(t.get("state") != "executed" for t in loop.get("test_intents") or []):
+            raise SystemExit("尚有測試意圖未 executed，不可驗收")
         today = __import__("datetime").date.today().isoformat()
-        for item in loop["items"]:
+        for item in loop["items"] + (loop.get("test_intents") or []):
             item["state"] = "accepted"
             item["accepted_by"] = args.approved_by
             item["accepted_at"] = today
