@@ -2,6 +2,17 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.44.0] - 2026-12-12
+
+修復 `gen_test_records.py` 的外科式 registry 改寫缺陷——v2.42.0 與 v2.43.0 各復現一次，每次升版都把 `governance/registry.json` 寫成無效 JSON（`Expecting ',' delimiter: line 32 column 11`），導致 S2／S5／S8 連紅、必須人工從 HEAD 還原。
+
+- **根因**：`_patch_cap_block()` 把多行 `"test_records": [` 陣列改成單行時，沿用原收尾行的格式卻**丟掉尾逗號**；而 v2.42.0 起每個 cap 多了 `code`／`serves` 兩個鍵，`test_records` 不再是最後一個鍵，缺逗號立刻讓 JSON 失效。第二條路徑（在 `tests` 後面**新增** `test_records`）也有一樣的問題：插入行沒帶逗號就接著下一個鍵。
+- **修法**：兩處都依照「原行／插入行後面是否還有鍵」決定是否補逗號；其餘文字不改，仍維持「外科式改寫、不重排 registry」的原本設計。
+- **回歸測試**：`tests/core/test_gen_test_records.py` 新增 `RegistryTextPatchTest` 兩例（改寫多行陣列後面有 `code`、在 `tests` 後插入後面有 `code`）。先讓兩例紅（`JSONDecodeError: line 6/7 column 11`），修完後綠——與真實故障同一個錯。
+- **端到端驗證**：在暫存 repo 升級到 2.44.0 並執行 `upgrade apply`，registry JSON 有效且與原檔零差異；再把一筆 `test_records` 改成假路徑後跑 `gen_test_records --update-registry`，改回正確宣告後 registry **仍有效**。
+- **邊界**：只改 `scripts/gen_test_records.py` 與測試；未改 registry 內容、未改其他產生器。`templates/` 沒有這支的副本（TOOLING 七件不含它），不需要 `upgrade` 同步。
+- **驗證**：`finalize.sh` 十步全綠（升版後 S2 不再壞 registry）；`check.sh` 全綠；報告 1542/1544+2 例＝1546、`load_errors=0`。
+
 ## [2.43.0] - 2026-12-12
 
 A2 統一信封的第一增量（owner 2026-12-12 選「先補 authority/content_digest/status，缺的標 missing」）。**本版只建立旁掛描述層，產物本身尚未內嵌信封**；探針不接門禁。

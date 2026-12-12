@@ -443,5 +443,49 @@ class GenTestRecordsTest(unittest.TestCase):
         self.assertNotIn(str(self.tmp), text, "机器绝对路径不得写进记录")
 
 
+class RegistryTextPatchTest(unittest.TestCase):
+    """v2.44.0 回歸：外科式補 test_records 不得寫出無效 JSON（v2.42/2.43 踩過兩次）。"""
+
+    def test_replace_multiline_array_keeps_trailing_comma(self):
+        block = [
+            "        {",
+            '          "name": "布局",',
+            '          "domain": "LAYOUT",',
+            '          "tests": ["tests/meta/test_layout.py"],',
+            '          "test_records": [',
+            '            "docs/test_records/OLD.md"',
+            "          ],",
+            '          "code": "METHOD.GOV.LAYOUT.04",',
+            '          "serves": ["M1", "M5"]',
+            "        }",
+        ]
+        out, note = G._patch_cap_block(list(block),
+                                       ["docs/test_records/NEW.md"], "METHOD.GOV.LAYOUT.04")
+        joined = "\n".join(out)
+        parsed = json.loads("{" + joined + "}") if False else None
+        # 直接解析 cap 物件（补上外层大括号）
+        data = json.loads("{\n" + "\n".join(out[1:-1]) + "\n}")
+        self.assertEqual(data["test_records"], ["docs/test_records/NEW.md"])
+        self.assertEqual(data["code"], "METHOD.GOV.LAYOUT.04")
+        self.assertIn("更新", note)
+
+    def test_insert_after_tests_keeps_trailing_comma(self):
+        block = [
+            "        {",
+            '          "domain": "LAYOUT",',
+            '          "tests": [',
+            '            "tests/meta/test_layout.py"',
+            "          ],",
+            '          "code": "METHOD.GOV.LAYOUT.04"',
+            "        }",
+        ]
+        out, note = G._patch_cap_block(list(block),
+                                       ["docs/test_records/NEW.md"], "METHOD.GOV.LAYOUT.04")
+        data = json.loads("{\n" + "\n".join(out[1:-1]) + "\n}")
+        self.assertEqual(data["test_records"], ["docs/test_records/NEW.md"])
+        self.assertEqual(data["code"], "METHOD.GOV.LAYOUT.04")
+        self.assertIn("新增", note)
+
+
 if __name__ == "__main__":
     unittest.main()

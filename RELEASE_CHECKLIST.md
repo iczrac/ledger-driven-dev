@@ -696,6 +696,15 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.44.0 发布检查（修復 upgrade apply 文字補插缺陷）
+
+- [x] **版本锚**：`METHOD_VERSION=2.44.0`、`spec_check.json version.canonical=2.44.0`；本地 tag `v2.44.0` 與版本錨同 commit。
+- [x] **回歸測試先紅後綠**：`RegistryTextPatchTest` 兩例在修正前報 `JSONDecodeError: Expecting ',' delimiter`，修正後 OK。
+- [x] **端到端**：暫存 repo 升級＋`upgrade apply` 後 registry 有效且零差異；強制 `gen_test_records --update-registry` 改寫後仍有效。
+- [x] **門禁**：`finalize.sh` 十步全綠、`check.sh` 全綠（34 條 32 pass + 2 na + 0 fail）；報告 1546/1548 passed、`load_errors=0`。
+- [x] **邊界**：registry 內容未改；`templates/` 無此工具副本，無需同步。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.44.0` tag 已推送。
+
 ## v2.43.0 发布检查（A2 統一信封第一增量：旁掛描述層）
 
 - [x] **版本锚**：`METHOD_VERSION=2.43.0`、`spec_check.json version.canonical=2.43.0`、報告 `method_version=2.43.0`；本地 tag `v2.43.0` 與版本錨同 commit。

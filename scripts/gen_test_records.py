@@ -540,7 +540,14 @@ def _patch_cap_block(block: list[str], paths: list[str], code: str) -> tuple[lis
                     head[-1] = last[:-1]
             new_block = head + block[end + 1:]
             return new_block, f"{code}: 撤销 test_records 声明"
-        new_block = block[:start] + [f'{indent}"test_records": {value}'] + block[end + 1:]
+        # v2.44.0 修復：原多行陣列的收尾行若帶逗號（後面還有其他鍵），
+        # 改成單行時必須保留該逗號，否則會寫出
+        #   "test_records": [...] "\n"code": ...  ← 缺逗號、JSON 失效。
+        # v2.42.0／v2.43.0 各復現一次（type=registry-migration 的開關才會踩到）。
+        comma = "," if block[end].rstrip().endswith(",") else ""
+        new_block = (block[:start]
+                     + [f'{indent}"test_records": {value}{comma}']
+                     + block[end + 1:])
         return new_block, f"{code}: 更新 test_records 声明"
     if not paths:
         return block, f"{code}: 无 test_records 声明（保持原样）"
@@ -559,8 +566,10 @@ def _patch_cap_block(block: list[str], paths: list[str], code: str) -> tuple[lis
     if not tail.rstrip().endswith(","):
         block = block[:t_end] + [tail.rstrip() + ","] + block[t_end + 1:]
     insert_at = t_end + 1
+    # 插入行後面若還有鍵（不是物件收尾的 "}"），插入行自己也要帶逗號。
+    comma = "," if insert_at < len(block) - 1 else ""
     new_block = (block[:insert_at]
-                 + [f'{indent}"test_records": {value}']
+                 + [f'{indent}"test_records": {value}{comma}']
                  + block[insert_at:])
     return new_block, f"{code}: 新增 test_records 声明"
 

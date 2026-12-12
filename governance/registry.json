@@ -28,9 +28,7 @@
           "tests": [
             "tests/meta/test_layout.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md"],
           "code": "METHOD.GOV.LAYOUT.04",
           "serves": [
             "M1",
@@ -46,9 +44,7 @@
           "tests": [
             "tests/meta/test_platform_contract.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md"],
           "code": "METHOD.GOV.ASSETS.05",
           "serves": [
             "M1",
@@ -83,9 +79,7 @@
           "tests": [
             "tests/views/test_board_visual_views.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md"],
           "serves": [
             "M3",
             "M8"
@@ -103,9 +97,7 @@
             "tests/core/test_maturity_analytics.py",
             "tests/views/test_board_analytics_views.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md"],
           "serves": [
             "M3",
             "M2",
@@ -128,9 +120,7 @@
             "tests/core/test_verify.py",
             "tests/meta/test_upgrade.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md"],
           "serves": [
             "M3",
             "M8"
@@ -148,9 +138,7 @@
           "tests": [
             "tests/tooling/test_blueprint_graph.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md"],
           "code": "METHOD.GOV.BLUEPRINT.19",
           "serves": [
             "M3",
@@ -185,9 +173,7 @@
           "tests": [
             "tests/views/test_test_modules.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md"],
           "code": "METHOD.GOV.TESTMAP.06",
           "serves": [
             "M5",
@@ -203,9 +189,7 @@
           "tests": [
             "tests/core/test_binding_advisory.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md"],
           "code": "METHOD.GOV.BINDING.07",
           "serves": [
             "M5"
@@ -222,9 +206,7 @@
           "tests": [
             "tests/core/test_runtime_signals.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md"],
           "serves": [
             "M5",
             "M7"
@@ -246,9 +228,7 @@
             "tests/routing/test_doc_lifecycle_core.py",
             "tests/routing/test_doc_lifecycle_skill.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md"],
           "serves": [
             "M5",
             "M1"
@@ -264,9 +244,7 @@
           "tests": [
             "tests/tooling/test_evidence_ledger.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md"],
           "code": "METHOD.GOV.EVIDENCE.20",
           "serves": [
             "M5",
@@ -283,9 +261,7 @@
             "tests/core/test_rebuild_all_binding.py",
             "tests/core/test_rebuild_all_stages.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md"],
           "code": "METHOD.GOV.REBUILD.21",
           "serves": [
             "M5",
@@ -310,9 +286,7 @@
           "tests": [
             "tests/meta/test_feedback.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md"],
           "code": "METHOD.GOV.FEEDBACK.01",
           "serves": [
             "M6",
@@ -340,9 +314,7 @@
           "tests": [
             "tests/meta/test_upgrade.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md"],
           "code": "METHOD.GOV.UPGRADE.02",
           "serves": [
             "M7",
@@ -359,9 +331,7 @@
           "tests": [
             "tests/routing/test_intent_restate.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md"],
           "serves": [
             "M7",
             "M8"
@@ -377,9 +347,7 @@
           "tests": [
             "tests/routing/test_expert_run.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md"],
           "serves": [
             "M7"
           ]
@@ -395,9 +363,7 @@
           "tests": [
             "tests/tooling/test_planner_plan.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md"],
           "code": "METHOD.GOV.PLAN.18",
           "serves": [
             "M7",
@@ -417,9 +383,7 @@
           "tests": [
             "tests/tooling/test_blueprint_gate.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md"],
           "serves": [
             "M7",
             "M3"
@@ -444,9 +408,7 @@
           "tests": [
             "tests/views/test_work_panel.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md"],
           "code": "METHOD.GOV.PANEL.03",
           "serves": [
             "M8",
@@ -463,9 +425,7 @@
           "tests": [
             "tests/routing/test_provenance_view.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md"],
           "serves": [
             "M8",
             "M6"
@@ -482,9 +442,7 @@
           "tests": [
             "tests/views/test_board_views.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md"],
           "serves": [
             "M8",
             "M3"
@@ -501,9 +459,7 @@
           "tests": [
             "tests/views/test_board_workbench_views.py"
           ],
-          "test_records": [
-            "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md"
-          ],
+          "test_records": ["docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md"],
           "serves": [
             "M8",
             "M7"
