@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.BINDING.07
 - cap_name: 符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到）
 - source_report: governance/test_report.json
-- source_digest: d508dae29b142dd6
-- source_sha256: c003fb82384b9bcd677f832d425dd474c7aaaee03955b0ff447c5d0753a7b259
-- report_generated_at: 2026-12-12 22:22 HKT
-- generated_at: 2026-12-12T22:22:00+08:00
+- source_digest: adc037cf6801a095
+- source_sha256: e65ef8a7b48056f8e4c3d0696855d802325beca0eea6dfc407603c7640722a3c
+- report_generated_at: 2026-12-12 22:32 HKT
+- generated_at: 2026-12-12T22:32:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/core/test_binding_advisory.py"]
 - 声明未覆盖: []
 - 结果: 5 passed
-- cases: ["_lld_test_binding_advisory_16849.BindingAdvisoryTest.test_direct_import_is_bound", "_lld_test_binding_advisory_16849.BindingAdvisoryTest.test_missing_impl_and_missing_tests_are_classified", "_lld_test_binding_advisory_16849.BindingAdvisoryTest.test_reexport_chain_is_bound", "_lld_test_binding_advisory_16849.BindingAdvisoryTest.test_unrelated_test_is_unbound_and_tier_untouched", "_lld_test_binding_advisory_16849.BindingAdvisoryTest.test_via_one_hop_is_reported_with_bridge"]
+- cases: ["_lld_test_binding_advisory_27976.BindingAdvisoryTest.test_direct_import_is_bound", "_lld_test_binding_advisory_27976.BindingAdvisoryTest.test_missing_impl_and_missing_tests_are_classified", "_lld_test_binding_advisory_27976.BindingAdvisoryTest.test_reexport_chain_is_bound", "_lld_test_binding_advisory_27976.BindingAdvisoryTest.test_unrelated_test_is_unbound_and_tier_untouched", "_lld_test_binding_advisory_27976.BindingAdvisoryTest.test_via_one_hop_is_reported_with_bridge"]
 
 ## 覆盖明细
 

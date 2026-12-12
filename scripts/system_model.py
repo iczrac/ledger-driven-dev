@@ -48,6 +48,8 @@ VIEWS = (VIEW_CHARTER, VIEW_DESIGN, V1_CAPABILITIES, V5_FLOW, V7_STATE)
 DEDICATED_VIEWS = (V1_CAPABILITIES, V5_FLOW, V7_STATE)
 BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
+SCENE_MANIFEST = Path("docs/generated/scene.manifest.json")
+SCENE_PREVIEW = Path("docs/generated/SPATIAL_PREVIEW.html")
 CHAIN_KINDS = (("goal", "EV-GOAL"), ("capability", "EV-CAP"),
                ("module", "EV-MOD"), ("test_intent", "EV-TEST"),
                ("evidence", "EV-VIEW"))
@@ -383,6 +385,12 @@ def check() -> dict:
     else:
         warnings.append("build_loop 尚未建立（M2 未開始）")
 
+    sc = scene_report(charter, design, md)
+    if sc["exists"]:
+        errors.extend(sc["errors"])
+    else:
+        warnings.append("scene 尚未建立（M4 未開始）")
+
     return {
         "schema": "system-model-check/1",
         "charter_digest": cd,
@@ -392,6 +400,7 @@ def check() -> dict:
         "views_checked": len(VIEWS),
         "dedicated_views": [p.as_posix() for p in DEDICATED_VIEWS],
         "build_loop": {k: bl.get(k) for k in ("exists", "ok", "accepted", "total", "exit_met")},
+        "scene": {k: sc.get(k) for k in ("exists", "ok", "nodes", "edges", "exit_met")},
         "counts": {
             "capabilities": len(design.get("capabilities") or []),
             "module_groups": len(groups),
@@ -576,6 +585,112 @@ def rendered_views(charter: dict, design: dict, md: str, errors: list[str]):
             (V7_STATE, render_state(design, md)))
 
 
+def build_scene_manifest(charter: dict, design: dict, md: str) -> dict:
+    """M4：從 2D 模型投影出唯讀 3D scene；節點 id 與模型逐字相同。"""
+    layers = {"goal": 0, "criterion": 1, "capability": 2, "module_group": 3,
+              "port": 4, "rule": 5, "test_intent": 6, "evidence": 7}
+    nodes: list[dict] = []
+    counts: dict[str, int] = {}
+
+    def add(nid: str, kind: str, label: str, state: str):
+        i = counts.get(kind, 0)
+        counts[kind] = i + 1
+        z = layers[kind]
+        nodes.append({"id": nid, "kind": kind, "label": label[:80],
+                      "state": state, "position": {"x": (i % 6) * 230,
+                                                     "y": (i // 6) * 120, "z": z * 40}})
+
+    add(charter["id"], "goal", charter.get("title", charter["id"]), charter.get("state", "unknown"))
+    for c in charter.get("success_criteria") or []:
+        add(c.get("id"), "criterion", f"{c.get('id')} · {c.get('metric')}", charter.get("state", "unknown"))
+    for kind, item in iter_nodes(design):
+        label = str(item.get("name") or item.get("text") or item.get("what") or item.get("id"))
+        add(item.get("id"), kind, label, str(item.get("state") or item.get("status") or "unknown"))
+    nodes.append({"id": "EV-VIEW", "kind": "evidence", "label": "可重算證據摘要",
+                  "state": "accepted", "position": {"x": 0, "y": 360, "z": 280}})
+
+    ids = {n["id"] for n in nodes}
+    edges: list[dict] = []
+
+    def edge(src: str, dst: str, kind: str):
+        if src in ids and dst in ids:
+            edges.append({"from": src, "to": dst, "kind": kind})
+
+    for c in design.get("capabilities") or []:
+        frag = str(c.get("source_ref") or "").rsplit(".", 1)[-1]
+        edge(c["id"], frag, "source_ref")
+    for g in design.get("module_groups") or []:
+        for cid in g.get("realizes") or []:
+            edge(g["id"], cid, "realizes")
+    outs = [p for g in design.get("module_groups") or [] for p in (g.get("ports") or [])
+            if p.get("direction") == "out"]
+    ins = [p for g in design.get("module_groups") or [] for p in (g.get("ports") or [])
+           if p.get("direction") == "in"]
+    for o in outs:
+        for i in ins:
+            if o.get("type") == i.get("type"):
+                edge(o["id"], i["id"], "flow")
+    for t in design.get("test_intents") or []:
+        edge(t["id"], t.get("for"), "verifies")
+    edge("EV-VIEW", "TI-03", "evidence_of")
+    return {"schema": "scene-manifest/1", "model_digest": md,
+            "source": [CHARTER.as_posix(), DESIGN.as_posix(), BUILD_LOOP.as_posix()],
+            "read_only": True, "writer": "scripts/system_model.py scene --apply",
+            "note": "App 不寫 JSON；由模型投影，手改即漂移。",
+            "unknowns": {"capacity": "unknown", "load": "unknown", "pressure": "not_run"},
+            "nodes": nodes, "edges": edges}
+
+
+def render_scene(manifest: dict, md: str) -> str:
+    def project(n: dict):
+        p = n["position"]
+        return 80 + p["x"] + p["z"] * 30, 90 + p["y"] - p["z"] * 20
+
+    pos = {n["id"]: project(n) for n in manifest["nodes"]}
+    wires = []
+    for e in manifest["edges"]:
+        if e["from"] in pos and e["to"] in pos:
+            x1, y1 = pos[e["from"]]
+            x2, y2 = pos[e["to"]]
+            wires.append((x1 + 72, y1 + 18, x2 + 72, y2 + 18, "#8a6bb0", "", e["kind"] == "source_ref"))
+    boxes = []
+    for n in manifest["nodes"]:
+        x, y = pos[n["id"]]
+        boxes.append(box(int(x), int(y), 150, 38, f"{n['kind']} · {n['id']}", "mod", n["state"]))
+    body = svg_wires(wires) + "\n".join(boxes)
+    body += ('<div style="position:absolute;left:80px;top:760px;font-size:13px;color:#5b6570">'
+             'z 軸＝模型層級；此投影只讀，App 不寫 JSON；容量／負載 unknown，不加壓。</div>')
+    return page("M4 · 空間投影預覽 · " + md[7:19], md, body)
+
+
+def scene_report(charter: dict, design: dict, md: str) -> dict:
+    manifest = build_scene_manifest(charter, design, md)
+    expected = {SCENE_MANIFEST: json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+                SCENE_PREVIEW: render_scene(manifest, md)}
+    present = any((ROOT / p).is_file() for p in expected)
+    errors: list[str] = []
+    if present:
+        for path, content in expected.items():
+            p = ROOT / path
+            if not p.is_file():
+                errors.append(f"scene 產物缺失：{path.as_posix()}")
+            elif p.read_text(encoding="utf-8") != content:
+                errors.append(f"scene 漂移（手改或模型已變）：{path.as_posix()}")
+        p = ROOT / SCENE_MANIFEST
+        if p.is_file():
+            try:
+                disk = json.loads(p.read_text(encoding="utf-8"))
+                if disk.get("read_only") is not True:
+                    errors.append("scene.read_only 必須為 true（App 不寫 JSON）")
+                if {n.get("id") for n in disk.get("nodes") or []} != {n["id"] for n in manifest["nodes"]}:
+                    errors.append("scene 節點 id 與模型不一致")
+            except json.JSONDecodeError as exc:
+                errors.append(f"scene.manifest.json 無效：{exc}")
+    return {"exists": present, "ok": not errors, "errors": errors,
+            "nodes": len(manifest["nodes"]), "edges": len(manifest["edges"]),
+            "exit_met": present and not errors}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="全域系統模型 M0/M1（立項＋圖紙）")
     ap.add_argument("--json", action="store_true")
@@ -601,9 +716,31 @@ def main() -> int:
     ac = sub.add_parser("accept", help="人審後驗收：五節點轉 accepted")
     ac.add_argument("--apply", action="store_true")
     ac.add_argument("--approved-by", default="")
+    sp = sub.add_parser("scene", help="M4：生成唯讀 scene.manifest.json 與單檔桌面預覽")
+    sp.add_argument("--apply", action="store_true")
+    sp.add_argument("--approved-by", default="")
     args = ap.parse_args()
 
     report = check()
+    if args.cmd == "scene" and args.apply:
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不生成空間投影：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("scene 需要 --approved-by（投影授權人）")
+        c, d = load(CHARTER), load(DESIGN)
+        manifest = build_scene_manifest(c, d, report["model_digest"])
+        outs = ((SCENE_MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"),
+                (SCENE_PREVIEW, render_scene(manifest, report["model_digest"])))
+        for path, content in outs:
+            (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
+            (ROOT / path).write_text(content, encoding="utf-8")
+        print(json.dumps({"scene": True, "nodes": len(manifest["nodes"]),
+                          "edges": len(manifest["edges"]),
+                          "model_digest": report["model_digest"],
+                          "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+              if args.json else f"已生成唯讀空間投影：{len(manifest['nodes'])} 節點／{len(manifest['edges'])} 邊")
+        return 0
+
     if args.cmd == "diagnose":
         print(json.dumps(diagnose(), ensure_ascii=False, indent=2))
         return 0  # shadow：有缺口也不阻斷，缺口在報告里如實列出

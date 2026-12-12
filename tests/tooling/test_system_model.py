@@ -272,6 +272,34 @@ class SystemModelTest(__import__("unittest").TestCase):
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_scene_is_read_only_and_aligned_with_model(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "scene", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        report = M.check()
+        self.assertTrue(report["ok"], report["errors"])
+        self.assertTrue(report["scene"]["exit_met"])
+        p = ROOT / M.SCENE_MANIFEST
+        manifest = json.loads(p.read_text(encoding="utf-8"))
+        self.assertTrue(manifest["read_only"])
+        self.assertEqual(manifest["model_digest"], report["model_digest"])
+        ids = {n["id"] for n in manifest["nodes"]}
+        for nid in ("GOAL-LEDGER-SYSTEM-TWIN-01", "CAP-VIEW-GEN", "MOD-VIEW",
+                    "TI-03", "EV-VIEW"):
+            self.assertIn(nid, ids)
+        self.assertEqual(manifest["unknowns"]["pressure"], "not_run")
+
+    def test_hand_edited_scene_manifest_is_detected(self):
+        p = ROOT / M.SCENE_MANIFEST
+        original = p.read_bytes()
+        try:
+            p.write_bytes(original + b"\n// hand edit\n")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("scene 漂移" in e for e in r["errors"]))
+        finally:
+            p.write_bytes(original)
+
     def test_model_digest_covers_both_models(self):
         baseline = M.check()["model_digest"]
         d = M.load(M.DESIGN)

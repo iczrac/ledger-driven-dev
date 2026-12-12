@@ -840,6 +840,16 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **发版决策**：经 `agent_gateway.py decide-release`（agent=`steward-30`，`--approved-by iczrac`）单写者写入，scope=METHOD、落地即 done。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.31.0` tag 已推送；julia 侧 `v1.10.22` 一并推送。
 
+## v2.50.0 发布检查（M4 空間投影）
+
+- [x] **版本錨**：`scripts/upgrade.py METHOD_VERSION=2.50.0`、`spec_check.json canonical=2.50.0`；`upgrade plan → apply --approved-by iczrac` 完成。
+- [x] **權威鏈**：`scene.manifest.json`（25 節點／15 邊）由 charter／blueprint／build_loop 投影，`read_only=true`、节点 id 與 2D 模型相同、共用 `model_digest`；`SPATIAL_PREVIEW.html` 單檔、inline SVG、外部連結 0。
+- [x] **機器判據**：`check` 逐位元組比對 scene 兩檔、核對 `read_only` 與 id 集合；新增 2 例（只讀對齊／手改被抓），測試 17→19 例。
+- [x] **門禁**：`bash scripts/check.sh` 全綠；`finalize.sh` 十步全綠；`spec_check release_tag` 認 `v2.50.0`；M2 `build_loop` 仍 accepted=5/5。
+- [x] **場景評估**：Julia 側 `verification/milestone_eval.py --json` → M0/M1/M2/M3/M4 `exit_met=true`；M4 read_only=true、digest 一致。
+- [x] **發版標籤**：本 commit 打 annotated `v2.50.0` 與 `M4-spatial`（訊息明寫 visionOS 未做）；舊 tag 不刪不改。
+- [ ] **推送邊界**：`origin/main` 與本地一致；兩個 tag 已推送。
+
 ## v2.49.0 发布检查（M3 診斷）
 
 - [x] **版本錨**：`scripts/upgrade.py METHOD_VERSION=2.49.0`、`spec_check.json canonical=2.49.0`；`upgrade plan → apply --approved-by iczrac` 完成。
@@ -875,8 +885,8 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - **一般提交不升版、不打 tag**。只有里程碑出口判據全部通過，才在同一個全綠 commit 上升版並打 tag。
 - **兩層 tag**：`vX.Y.Z`（annotated）是機器發版錨——本倉 `spec_check.release_tag` 與 `.github/workflows/release.yml` 的 `tags: ["v*"]` 都讀它；`M0-charter`／`M1-reviewed`／`M2-build`／`M3-sim`／`M4-spatial`（annotated）是人讀里程碑，**不以 `v` 開頭，不觸發發版**。
 - **出口未達只能打 checkpoint**：tag 訊息必須明寫「非出口」，並指向可重跑的評估指令；不得把 checkpoint 當完成。
-- **現況（2026-12-12 實測）**：`M0-charter` @ `68c6278` 與 `M1-reviewed` @ `a3fb03f` 保留為 checkpoint；`M1-done`@v2.47.0、`M2-build`@v2.48.0、`M3-sim`@v2.49.0（診斷出口，加壓未做）。孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 `check` 與 `diagnose` 皆抓到。
-- 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。M2 只要求一條真實鏈五節點 accepted；M3 只要求可達性／孤端口／覆蓋缺口診斷抓得到注入故障，不要求加壓（缺 `capacity/load`）。下一枚是 `M4-spatial`。
+- **現況（2026-12-12 實測）**：`M0-charter` @ `68c6278` 與 `M1-reviewed` @ `a3fb03f` 保留為 checkpoint；`M1-done`@v2.47.0、`M2-build`@v2.48.0、`M3-sim`@v2.49.0（診斷出口，加壓未做）、`M4-spatial`@v2.50.0（桌面預覽，visionOS 未做）。孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 `check` 與 `diagnose` 皆抓到。
+- 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。M2 只要求一條真實鏈五節點 accepted；M3 只要求可達性／孤端口／覆蓋缺口診斷抓得到注入故障，不要求加壓（缺 `capacity/load`）。M4 只做唯讀投影＋桌面預覽，不等於 visionOS App 竣工。
 
 ## Unreleased 发布硬项（防复发门禁）
 

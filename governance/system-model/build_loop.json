@@ -88,7 +88,7 @@
     "EV-TEST": {
       "artifacts": {
         "docs/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:6a7100c12a517a026f95851e149c8ddd4090ad56139bc28a887dcffe9b69e5c2"
+        "tests/tooling/test_system_model.py": "sha256:0737b819cf6d72da4b3afd6a3870f9bbcc4d48efce3adc925e6afbaaebdc9a2c"
       },
       "computed_by": "ai",
       "built_views": []

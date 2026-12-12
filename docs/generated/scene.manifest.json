@@ -1,0 +1,371 @@
+{
+  "schema": "scene-manifest/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "source": [
+    "governance/system-model/goal_charter.json",
+    "governance/system-model/blueprint_design.json",
+    "governance/system-model/build_loop.json"
+  ],
+  "read_only": true,
+  "writer": "scripts/system_model.py scene --apply",
+  "note": "App 不寫 JSON；由模型投影，手改即漂移。",
+  "unknowns": {
+    "capacity": "unknown",
+    "load": "unknown",
+    "pressure": "not_run"
+  },
+  "nodes": [
+    {
+      "id": "GOAL-LEDGER-SYSTEM-TWIN-01",
+      "kind": "goal",
+      "label": "ledger 全域系統模型（M0/M1）",
+      "state": "signed",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      }
+    },
+    {
+      "id": "C1",
+      "kind": "criterion",
+      "label": "C1 · charter.check",
+      "state": "signed",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 40
+      }
+    },
+    {
+      "id": "C2",
+      "kind": "criterion",
+      "label": "C2 · blueprint.check",
+      "state": "signed",
+      "position": {
+        "x": 230,
+        "y": 0,
+        "z": 40
+      }
+    },
+    {
+      "id": "C3",
+      "kind": "criterion",
+      "label": "C3 · views.generated",
+      "state": "signed",
+      "position": {
+        "x": 460,
+        "y": 0,
+        "z": 40
+      }
+    },
+    {
+      "id": "C4",
+      "kind": "criterion",
+      "label": "C4 · graph.diagnostics",
+      "state": "signed",
+      "position": {
+        "x": 690,
+        "y": 0,
+        "z": 40
+      }
+    },
+    {
+      "id": "CAP-GOAL-MODEL",
+      "kind": "capability",
+      "label": "立項模型化",
+      "state": "designed",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 80
+      }
+    },
+    {
+      "id": "CAP-BP-MODEL",
+      "kind": "capability",
+      "label": "圖紙模型化",
+      "state": "designed",
+      "position": {
+        "x": 230,
+        "y": 0,
+        "z": 80
+      }
+    },
+    {
+      "id": "CAP-VIEW-GEN",
+      "kind": "capability",
+      "label": "視圖生成",
+      "state": "designed",
+      "position": {
+        "x": 460,
+        "y": 0,
+        "z": 80
+      }
+    },
+    {
+      "id": "CAP-GAP-DIAG",
+      "kind": "capability",
+      "label": "斷點診斷",
+      "state": "designed",
+      "position": {
+        "x": 690,
+        "y": 0,
+        "z": 80
+      }
+    },
+    {
+      "id": "MOD-GOAL",
+      "kind": "module_group",
+      "label": "立項模組",
+      "state": "designed",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 120
+      }
+    },
+    {
+      "id": "P-GOAL-OUT",
+      "kind": "port",
+      "label": "P-GOAL-OUT",
+      "state": "designed",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 160
+      }
+    },
+    {
+      "id": "MOD-BLUEPRINT",
+      "kind": "module_group",
+      "label": "圖紙模組",
+      "state": "designed",
+      "position": {
+        "x": 230,
+        "y": 0,
+        "z": 120
+      }
+    },
+    {
+      "id": "P-GOAL-IN",
+      "kind": "port",
+      "label": "P-GOAL-IN",
+      "state": "designed",
+      "position": {
+        "x": 230,
+        "y": 0,
+        "z": 160
+      }
+    },
+    {
+      "id": "P-BP-OUT",
+      "kind": "port",
+      "label": "P-BP-OUT",
+      "state": "designed",
+      "position": {
+        "x": 460,
+        "y": 0,
+        "z": 160
+      }
+    },
+    {
+      "id": "MOD-VIEW",
+      "kind": "module_group",
+      "label": "視圖與診斷模組",
+      "state": "designed",
+      "position": {
+        "x": 460,
+        "y": 0,
+        "z": 120
+      }
+    },
+    {
+      "id": "P-BP-IN",
+      "kind": "port",
+      "label": "P-BP-IN",
+      "state": "designed",
+      "position": {
+        "x": 690,
+        "y": 0,
+        "z": 160
+      }
+    },
+    {
+      "id": "RUL-SOURCED",
+      "kind": "rule",
+      "label": "每個模型節點必須有 source_ref 或明確 unsourced。",
+      "state": "designed",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 200
+      }
+    },
+    {
+      "id": "RUL-DIGEST",
+      "kind": "rule",
+      "label": "視圖必須帶 model_digest；不一致即過期。",
+      "state": "designed",
+      "position": {
+        "x": 230,
+        "y": 0,
+        "z": 200
+      }
+    },
+    {
+      "id": "RUL-HUMAN-REVIEW",
+      "kind": "rule",
+      "label": "provenance=ai-inferred 的圖紙不得直接標 approved。",
+      "state": "designed",
+      "position": {
+        "x": 460,
+        "y": 0,
+        "z": 200
+      }
+    },
+    {
+      "id": "RUL-NO-PRESSURE",
+      "kind": "rule",
+      "label": "capacity/load 未知時不得輸出壓力結論。",
+      "state": "designed",
+      "position": {
+        "x": 690,
+        "y": 0,
+        "z": 200
+      }
+    },
+    {
+      "id": "TI-01",
+      "kind": "test_intent",
+      "label": "立項欄位齊備且判準可量",
+      "state": "planned",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 240
+      }
+    },
+    {
+      "id": "TI-02",
+      "kind": "test_intent",
+      "label": "端口 in/out 配對、無孤端口",
+      "state": "planned",
+      "position": {
+        "x": 230,
+        "y": 0,
+        "z": 240
+      }
+    },
+    {
+      "id": "TI-03",
+      "kind": "test_intent",
+      "label": "兩張 HTML 由同一 digest 重生成且無外部連結",
+      "state": "planned",
+      "position": {
+        "x": 460,
+        "y": 0,
+        "z": 240
+      }
+    },
+    {
+      "id": "TI-04",
+      "kind": "test_intent",
+      "label": "注入孤端口／懸空 realizes／懸空 test_intent 三類錯誤皆被抓到",
+      "state": "planned",
+      "position": {
+        "x": 690,
+        "y": 0,
+        "z": 240
+      }
+    },
+    {
+      "id": "EV-VIEW",
+      "kind": "evidence",
+      "label": "可重算證據摘要",
+      "state": "accepted",
+      "position": {
+        "x": 0,
+        "y": 360,
+        "z": 280
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "CAP-GOAL-MODEL",
+      "to": "C1",
+      "kind": "source_ref"
+    },
+    {
+      "from": "CAP-BP-MODEL",
+      "to": "C2",
+      "kind": "source_ref"
+    },
+    {
+      "from": "CAP-VIEW-GEN",
+      "to": "C3",
+      "kind": "source_ref"
+    },
+    {
+      "from": "CAP-GAP-DIAG",
+      "to": "C4",
+      "kind": "source_ref"
+    },
+    {
+      "from": "MOD-GOAL",
+      "to": "CAP-GOAL-MODEL",
+      "kind": "realizes"
+    },
+    {
+      "from": "MOD-BLUEPRINT",
+      "to": "CAP-BP-MODEL",
+      "kind": "realizes"
+    },
+    {
+      "from": "MOD-VIEW",
+      "to": "CAP-VIEW-GEN",
+      "kind": "realizes"
+    },
+    {
+      "from": "MOD-VIEW",
+      "to": "CAP-GAP-DIAG",
+      "kind": "realizes"
+    },
+    {
+      "from": "P-GOAL-OUT",
+      "to": "P-GOAL-IN",
+      "kind": "flow"
+    },
+    {
+      "from": "P-BP-OUT",
+      "to": "P-BP-IN",
+      "kind": "flow"
+    },
+    {
+      "from": "TI-01",
+      "to": "CAP-GOAL-MODEL",
+      "kind": "verifies"
+    },
+    {
+      "from": "TI-02",
+      "to": "CAP-BP-MODEL",
+      "kind": "verifies"
+    },
+    {
+      "from": "TI-03",
+      "to": "CAP-VIEW-GEN",
+      "kind": "verifies"
+    },
+    {
+      "from": "TI-04",
+      "to": "CAP-GAP-DIAG",
+      "kind": "verifies"
+    },
+    {
+      "from": "EV-VIEW",
+      "to": "TI-03",
+      "kind": "evidence_of"
+    }
+  ]
+}

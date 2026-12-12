@@ -2,6 +2,18 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.50.0] - 2026-12-12
+
+M4 空間投影（owner 2026-12-12 在 Item 42 選「進 M4」）：做出唯讀 `scene.manifest.json` 與單檔桌面預覽；**visionOS App 未做**，App 不寫 JSON。
+
+- **投影**：`system_model.py scene --apply --approved-by <人>` 從 charter／blueprint／build_loop 投影 25 節點／15 邊，節點 id 與 2D 模型逐字相同；同一 `model_digest`，`read_only=true`、`writer` 指向產生器。
+- **桌面預覽**：`docs/generated/SPATIAL_PREVIEW.html` 單檔、固定 1600×900、inline SVG 等角投影；z 軸＝模型層級，容量／負載如實標 unknown，不加壓。
+- **漂移防護**：`check` 把 scene 兩檔納入逐位元組比對（手改即紅），並核對 `read_only` 與節點 id 集合；缺檔時只警告（未建立不算 M4 出口）。
+- **測試**：`test_system_model.py` 17→19 例（scene 只讀／id 對齊／unknown、手改 manifest 被抓）；`build_loop` 證據隨測試檔重新綁定，M2 仍 accepted=5/5。
+- **里程碑 tag**：本 commit 打 annotated `v2.50.0` 與 `M4-spatial`；tag 訊息明寫「桌面預覽，visionOS 未做」。
+- **邊界**：沒有 visionOS App／空間互動驗證；沒有 `capacity/load`；其餘 3 個 test_intent 仍 `planned`；既有 22 能力／8 模組宣告未納入。
+- **驗證**：`finalize.sh` 十步全綠、`check.sh` 全綠、`spec_check release_tag` 命中 0、評估工具 M0–M4 `exit_met=true`。
+
 ## [2.49.0] - 2026-12-12
 
 M3 診斷（owner 2026-12-12 在 Item 42 選「進 M3 診斷」）：先做可達性／孤端口／覆蓋缺口，**不加壓**——`capacity/load` 缺資料，如實標 unknown。
