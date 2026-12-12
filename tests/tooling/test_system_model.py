@@ -123,7 +123,10 @@ class SystemModelTest(__import__("unittest").TestCase):
         r = subprocess.run([sys.executable, str(SCRIPT), "views", "--apply",
                             "--approved-by", "test"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        md = M.check()["charter_digest"]
+        report = M.check()
+        md = report["model_digest"]
+        self.assertTrue(report["ok"], report["errors"])
+        self.assertEqual(report["views_checked"], 5)
         for rel in M.VIEWS:
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn(md, text, rel.as_posix())
@@ -131,6 +134,65 @@ class SystemModelTest(__import__("unittest").TestCase):
             self.assertNotIn("https://", text)
             self.assertNotIn("//cdn", text)
             self.assertLess(len(text), 20000)
+        for rel, tag in zip(M.DEDICATED_VIEWS, ("V1", "V5", "V7")):
+            self.assertIn(tag, (ROOT / rel).read_text(encoding="utf-8").split("</title>")[0])
+
+    def test_hand_edited_view_is_detected(self):
+        subprocess.run([sys.executable, str(SCRIPT), "views", "--apply",
+                        "--approved-by", "test"], capture_output=True, text=True, check=True)
+        path = ROOT / M.V7_STATE
+        original = path.read_text(encoding="utf-8")
+        try:
+            path.write_text(original + "\n<!-- hand edit -->\n", encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("視圖漂移" in e and "V7_STATE" in e for e in r["errors"]))
+        finally:
+            path.write_text(original, encoding="utf-8")
+
+    def test_missing_node_fields_are_detected(self):
+        d = M.load(M.DESIGN)
+        d["module_groups"][0].pop("state", None)
+        d["module_groups"][1]["ports"][0].pop("source_ref", None)
+        d["rules"][0].pop("metric", None)
+        d["test_intents"][0].pop("source_ref", None)
+        original = (ROOT / M.DESIGN).read_text(encoding="utf-8")
+        try:
+            (ROOT / M.DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2),
+                                         encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["model_ok"])
+            for needle in ("MOD-GOAL 缺 state", "P-GOAL-IN 缺 source_ref",
+                           "RUL-SOURCED 缺 metric", "TI-01 缺 source_ref"):
+                self.assertTrue(any(needle in e for e in r["errors"]), needle)
+        finally:
+            (ROOT / M.DESIGN).write_text(original, encoding="utf-8")
+
+    def test_self_source_ref_on_module_is_detected(self):
+        d = M.load(M.DESIGN)
+        d["module_groups"][0]["source_ref"] = M.DESIGN.as_posix()
+        original = (ROOT / M.DESIGN).read_text(encoding="utf-8")
+        try:
+            (ROOT / M.DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2),
+                                         encoding="utf-8")
+            r = M.check()
+            self.assertTrue(any("MOD-GOAL" in e and "自指" in e for e in r["errors"]))
+        finally:
+            (ROOT / M.DESIGN).write_text(original, encoding="utf-8")
+
+    def test_model_digest_covers_both_models(self):
+        baseline = M.check()["model_digest"]
+        d = M.load(M.DESIGN)
+        d["capabilities"][0]["name"] += "（變體）"
+        original = (ROOT / M.DESIGN).read_text(encoding="utf-8")
+        try:
+            (ROOT / M.DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2),
+                                         encoding="utf-8")
+            r = M.check()
+            self.assertNotEqual(r["model_digest"], baseline)
+            self.assertTrue(any("視圖漂移" in e for e in r["errors"]))
+        finally:
+            (ROOT / M.DESIGN).write_text(original, encoding="utf-8")
 
 
 if __name__ == "__main__":

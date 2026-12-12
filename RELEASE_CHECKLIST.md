@@ -840,13 +840,23 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **发版决策**：经 `agent_gateway.py decide-release`（agent=`steward-30`，`--approved-by iczrac`）单写者写入，scope=METHOD、落地即 done。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.31.0` tag 已推送；julia 侧 `v1.10.22` 一并推送。
 
+## v2.47.0 发布检查（M1 出口达标）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.47.0`、`spec_check.json canonical=2.47.0`；`upgrade plan → apply --approved-by iczrac` 完成，registry JSON 有效。
+- [x] **权威链**：M0 节点补 `state`／`source_ref`／`metric`；`source_ref` 只能解析到 charter 的人批准路径，自指即红。视图生成器产出五张单档 HTML（含 V1／V5／V7），共用 charter＋design 双重 `model_digest`。
+- [x] **机器判据**：`system_model check` 逐字节比对五张图，手改即漂移；新增 4 类负向测试（缺栏位／模组自指／手改视图／双模型摘要），测试 8→12 例。
+- [x] **门禁**：`bash scripts/check.sh` 全绿；`spec_check --target .` 的 `release_tag` 认 `v2.47.0`；`rebuild_all --check` 全链一致。
+- [x] **场景评估**：Julia 专案根 `python3 verification/milestone_eval.py --json` → M0 `missing=0/24`、`M1 exit_met=true`（V1/V5/V7 3/3、digest 一致、外部连结 0）、故障注入 3/3 被抓。
+- [x] **发版标签**：本 commit 打 annotated `v2.47.0` 与 `M1-done`；旧 checkpoint tag 不删不改。
+- [ ] **推送边界**：`origin/main` 与本地一致；两个 tag 已推送。
+
 ## 里程碑 tag（M0–M4，owner 2026-12-12 指示）
 
 - **一般提交不升版、不打 tag**。只有里程碑出口判據全部通過，才在同一個全綠 commit 上升版並打 tag。
 - **兩層 tag**：`vX.Y.Z`（annotated）是機器發版錨——本倉 `spec_check.release_tag` 與 `.github/workflows/release.yml` 的 `tags: ["v*"]` 都讀它；`M0-charter`／`M1-reviewed`／`M2-build`／`M3-sim`／`M4-spatial`（annotated）是人讀里程碑，**不以 `v` 開頭，不觸發發版**。
 - **出口未達只能打 checkpoint**：tag 訊息必須明寫「非出口」，並指向可重跑的評估指令；不得把 checkpoint 當完成。
-- **現況（2026-12-12 實測）**：在 Julia 專案根跑 `python3 verification/milestone_eval.py --json`（唯讀、不寫本工作樹）——`M0-charter` @ `68c6278`：M0 出口未達（24 節點中 15 個缺 `state`／`source_ref`）；`M1-reviewed` @ `a3fb03f`：M1 出口未達（專用 V1／V5／V7 視圖 0/3，目前只有立項圖與圖紙圖）；孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 **3/3 被抓**，但不因此提前打 M3。
-- 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。下一枚完整里程碑 tag 是 `M1-done`＋新版本錨，前提是補足三張專用視圖與 15 個節點欄位（或明確標 `unsourced`／`unknown` 並讓 `check` 強制）。
+- **現況（2026-12-12 實測）**：`M0-charter` @ `68c6278` 與 `M1-reviewed` @ `a3fb03f` 保留為 checkpoint（當時出口未達，註解如實）；v2.47.0 已補足 M0 節點欄位（24 節點缺 0）與 M1 三張專用視圖（V1/V5/V7 3/3），並在同一 commit 打 `M1-done` 完成 tag。孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 3/3 被抓，但不因此提前打 M3。
+- 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。完成 tag `M1-done` 已於 v2.47.0 建立；下一枚是 `M2-build`，前提是四個 test_intent 全數 `executed` 且取一條真實鏈全節點 accepted。
 
 ## Unreleased 发布硬项（防复发门禁）
 

@@ -2,6 +2,18 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.47.0] - 2026-12-12
+
+M1 出口補足（owner 2026-12-12 在 Item 42 選「補 M1 出口」）：不再只是 checkpoint，M0／M1 出口判據實測通過。
+
+- **M0 節點覆蓋**：`blueprint_design.json` 為 19 個圖節點（能力／模組／端口／規則／測試意圖）補上 `state`／`source_ref`／`metric`；`check` 現在對每個节点強制三欄，`source_ref` 只能解析到 `goal_charter.json` 的人批准路徑（`success_criteria.C1–C4`、`approval.approved_by`、`scope.out`），自指圖紙即紅。場景評估由 24 節點 15 缺欄位變成 **0 缺欄位**。
+- **M1 三張專用視圖**：新增 `V1_CAPABILITY_COMPOSITION.html`、`V5_DATA_FLOW.html`、`V7_STATE.html`，連同既有立項圖／圖紙圖共五張單檔 HTML；固定 1600×900、inline SVG、外部連結 0。V5 如實標「終點模組 MOD-VIEW、證據端口 0、容量／負載 unknown 不加壓」。
+- **model_digest 收緊**：改為 charter 與 design 的雙重摘要，任一模型變動都會讓視圖漂移；`check` 逐位元組比對五張圖（手改即紅），`views --apply` 只要求 `model_ok` 以便從漂移中重生。
+- **測試**：`test_system_model.py` 8→12 例，新增缺欄位、模組自指、手改視圖、雙模型摘要四類負向證明。
+- **里程碑 tag**：本 commit 打 `v2.47.0`（機器發版錨）與 `M1-done`（人讀里程碑）；`M0-charter`／`M1-reviewed` checkpoint 保留不刪，註解仍標「非出口」。
+- **邊界**：`test_intents` 仍全 `planned`（M2 才轉 executed）；`capacity/load` 缺，不加壓；無 `scene.manifest.json`（M4 未做）；既有 22 能力／8 模組宣告未納入。
+- **驗證**：`finalize.sh` 十步全綠、`check.sh` 全綠、`spec_check release_tag` 命中 0、`system_model check ok=True` 且五張圖零漂移；評估工具 `verification/milestone_eval.py` 顯示 M0/M1 exit_met=true。
+
 ## [2.46.0] - 2026-12-12
 
 圖紙人審（`ai-inferred/draft` → `human-reviewed/reviewed`），owner 2026-12-12 拍板。這不是只翻旗標——審查過程找出並修掉三個真問題：
