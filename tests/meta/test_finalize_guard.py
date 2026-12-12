@@ -59,6 +59,25 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
                 self.assertLess(self.text.index(needle), add_at,
                                 f"{needle} 必须排在 git add -A 之前")
 
+    def test_docs_prerefresh_before_rebuild_all(self):
+        """S2→文檔→看板→S3：改文件後第一次 finalize 就該綠，不靠跑兩次。"""
+        s2_at = self.text.index("step '0a/10 治理骨架自舉")
+        docs_at = self.text.index("step '0b/10 rebuild_docs 預刷新")
+        board_at = self.text.index("step '0c/10 看板預刷新")
+        evidence_at = self.text.index("step '1/10 rebuild_all 全链产证'")
+        self.assertLess(s2_at, docs_at)
+        self.assertLess(docs_at, board_at)
+        self.assertLess(board_at, evidence_at)
+        self.assertIn("rebuild_docs.py --target . --with-blueprint --force",
+                      self.text[docs_at:board_at])
+
+    def test_pending_ref_is_temporary(self):
+        """提交前暫借 pending ref，不會留下假 tag；CI clone 仍認真 tag。"""
+        self.assertIn("refs/pending-release/", self.text)
+        self.assertIn("cleanup_pending", self.text)
+        self.assertLess(self.text.index("git update-ref \"$PENDING_REF\" HEAD"),
+                        self.text.index("step '10/10 git add -A'"))
+
     def test_cli_recompute_after_rebuild_all(self):
         """清单/指南依赖 METHOD_VERSION 与治理副本，必须排在 rebuild_all 产证之后。"""
         evidence_at = self.text.index("step '1/10 rebuild_all 全链产证'")

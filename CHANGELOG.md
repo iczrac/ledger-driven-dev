@@ -11,6 +11,12 @@ M2 補齊（owner 2026-12-12 在 Item 42 選「補 M2 其餘 3 個 test_intent�
 - 測試 `test_system_model.py` 19→21 例（4/4 TI accepted、TI-04 證據漂移擋驗收）；M2 `accepted=5/5`、TI `4/4`、M0–M4 exit 全 true。
 - 邊界：沒有新的能力里程碑，因此沒有 `v2.51.0`／新 tag；visionOS App、`capacity/load`、既有 22 能力整合仍未做。
 
+### Fixed（Julia 反向評估 P1，仍屬 Unreleased）
+
+- **tag 卡位**：`spec_check.release_tag` 現在接受本機 `refs/pending-release/<tag>`；`finalize.sh` 在提交前暫借該 ref（`git update-ref`，不推送、CI clone 看不到），收尾即清理並提示提交後改打 annotated tag。**不放寬遠端門禁**。
+- **finalize 順序**：新增 `0/10 rebuild_docs 預刷新`，讓 S3 產證看到同代派生；原本改 CHANGELOG 後第一次必假紅（S3 紅、第二次才綠）的現象消失。
+- **回歸測試**：`test_spec_check.py` +1（pending ref 通過、無 ref 仍 `missing_tag` 命中）；`test_finalize_guard.py` +2（預刷新在產證前、pending ref 是暫借且提交前清理）。
+
 ## [2.50.0] - 2026-12-12
 
 M4 空間投影（owner 2026-12-12 在 Item 42 選「進 M4」）：做出唯讀 `scene.manifest.json` 與單檔桌面預覽；**visionOS App 未做**，App 不寫 JSON。

@@ -54,6 +54,40 @@ step() {
   "$@" || fail "$label 失败——未执行 git add，工作树保持未暂存"
 }
 
+# release_tag 判据要看到版本 tag，但 tag 必須打在最終 commit——提交前不可能存在。
+# 解法：暫借一個本機 pending ref（不推送、CI clone 看不到），收尾前清掉；
+# 不偽造 tag、不放寬遠端判據。
+PENDING_REF=""
+HAD_PENDING=0
+WANT_TAG=""
+cleanup_pending() {
+  if [ -n "$PENDING_REF" ]; then
+    git update-ref -d "$PENDING_REF" >/dev/null 2>&1 || true
+    PENDING_REF=""
+  fi
+}
+trap cleanup_pending EXIT
+WANT_TAG="v$(python3 - <<'PY'
+import sys
+sys.path.insert(0, 'scripts')
+from acceptance import constants
+print(constants()['version'])
+PY
+)"
+if ! git rev-parse -q --verify "refs/tags/$WANT_TAG" >/dev/null; then
+  PENDING_REF="refs/pending-release/$WANT_TAG"
+  HAD_PENDING=1
+  git update-ref "$PENDING_REF" HEAD
+  printf '[finalize] 暫借 %s（提交後改打 annotated tag 並推送）\n' "$PENDING_REF"
+fi
+
+step '0a/10 治理骨架自舉（S2 先落，派生才同代）' \
+  python3 scripts/rebuild_all.py --target . --stages S2 --approved-by "$APPROVED_BY"
+step '0b/10 rebuild_docs 預刷新（讓 S3 看到同代派生）' \
+  python3 scripts/rebuild_docs.py --target . --with-blueprint --force
+step '0c/10 看板預刷新（GOAL_WINDOW 內嵌數據同代）' \
+  python3 scripts/build_system_board.py build --apply --approved-by "$APPROVED_BY"
+
 step '1/10 rebuild_all 全链产证' \
   python3 scripts/rebuild_all.py --target . --approved-by "$APPROVED_BY"
 
@@ -97,4 +131,9 @@ step '9/10 gen_cli_guide --check（CLI 指南归零）' \
 step '10/10 git add -A' \
   git add -A
 
+cleanup_pending
 printf '[finalize] OK 全链产证 + 四条派生链归零完成，已暂存（未提交、未打 tag）\n'
+if [ "$HAD_PENDING" -eq 1 ]; then
+  printf '[finalize] 提交後請執行：git tag -a %s <commit> -m "..." && git push origin %s\n' \
+    "$WANT_TAG" "$WANT_TAG"
+fi

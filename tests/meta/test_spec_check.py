@@ -341,6 +341,21 @@ class ReleaseTagTest(unittest.TestCase):
             self.assertEqual(m["detail"][0]["reason"], "missing_tag")
             self.assertEqual(cli("--target", str(t)).returncode, 1)
 
+    def test_pending_ref_passes_before_tag(self):
+        """提交前 finalize 暫借的 pending ref 可通過；該 ref 不推送，CI 仍認真 tag。"""
+        cfg = {**BASE, "version": {"canonical": "1.2.3"},
+               "release_tag": {"prefix": "v"}}
+        with tempfile.TemporaryDirectory() as td:
+            t = make_repo(Path(td), cfg, {"README.md": "x\n"})
+            _git_repo_with_tag(t, None)
+            subprocess.run(["git", "-C", str(t), "update-ref",
+                            "refs/pending-release/v1.2.3", "HEAD"],
+                           capture_output=True, text=True, check=True)
+            m = self._metric(t)
+            self.assertEqual(m["hits"], 0)
+            self.assertTrue(m.get("pending"))
+            self.assertEqual(cli("--target", str(t)).returncode, 0)
+
     def test_non_git_repo_fails_closed(self):
         cfg = {**BASE, "version": {"canonical": "1.0.0"},
                "release_tag": {}}

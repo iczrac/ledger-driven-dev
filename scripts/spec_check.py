@@ -18,6 +18,7 @@
   - ontology         本体完整：声明登记文件的 id 唯一、引用可解析（无孤儿）、
                      别名不与任何现名冲突、路径映射落到真实文件；
   - release_tag      发版标签：权威版本号必须已有对应 git tag（v 前缀可配），
+                     或本機 refs/pending-release/<tag>（提交前暫借、不推送）；
                      非目测「发没发版」；
   - compat           组合锚：声明的兄弟仓版本必须满足 min_version（semver 比较），
                      组合兼容从人脑对照变为机械校验；
@@ -505,10 +506,13 @@ def check_ontology(target: Path, cfg: dict) -> dict:
 
 
 def check_release_tag(target: Path, cfg: dict) -> dict:
-    """发版标签判据：权威版本号必须已有对应 git tag。
+    """发版标签判据：权威版本号必须已有对应 git tag 或本地 pending ref。
 
-    只读（`git tag --list`）；非 git 仓库 / 无权威版本 / git 失败一律记命中，
-    不静默放行（fail-closed）。
+    只读（`git tag --list`／`git rev-parse --verify`）；非 git 仓库 / 无权威版本 /
+    git 失败一律记命中，不静默放行（fail-closed）。
+
+    pending ref：`refs/pending-release/<tag>` 是 finalize 在提交前暫借的本機狀態，
+    只存在於 worktree、不被 `git push` 推送；CI clone 看不到，因而不放寬遠端門禁。
     """
     if cfg.get("release_tag") is None:
         # 按 key 存在性判定：`"release_tag": {}` = 启用并取默认前缀 `v`
@@ -535,6 +539,17 @@ def check_release_tag(target: Path, cfg: dict) -> dict:
                             "stderr": proc.stderr[-200:]}]}
     if want in proc.stdout.split():
         return {"metric": "release_tag", "applicable": True, "hits": 0, "tag": want}
+    try:
+        pending = subprocess.run(
+            ["git", "-C", str(target), "rev-parse", "--verify", "--quiet",
+             f"refs/pending-release/{want}"],
+            capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return {"metric": "release_tag", "applicable": True, "hits": 1,
+                "detail": [{"reason": "git_unavailable", "tag": want}]}
+    if pending.returncode == 0:
+        return {"metric": "release_tag", "applicable": True, "hits": 0,
+                "tag": want, "pending": True}
     return {"metric": "release_tag", "applicable": True, "hits": 1,
             "detail": [{"reason": "missing_tag", "tag": want}]}
 

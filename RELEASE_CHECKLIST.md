@@ -888,6 +888,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - **現況（2026-12-12 實測）**：`M0-charter` @ `68c6278` 與 `M1-reviewed` @ `a3fb03f` 保留為 checkpoint；`M1-done`@v2.47.0、`M2-build`@v2.48.0、`M3-sim`@v2.49.0（診斷出口，加壓未做）、`M4-spatial`@v2.50.0（桌面預覽，visionOS 未做）。孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 `check` 與 `diagnose` 皆抓到。
 - 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。M2 只要求一條真實鏈五節點 accepted；M3 只要求可達性／孤端口／覆蓋缺口診斷抓得到注入故障，不要求加壓（缺 `capacity/load`）。M4 只做唯讀投影＋桌面預覽，不等於 visionOS App 竣工。
 - M2 其後補齊 4/4 `test_intent` accepted（見 CHANGELOG `[Unreleased]`）；屬一般提交，**未升版、未打新 tag**。
+- 反向評估 P1 兩項已修：`spec_check.release_tag` 接受本機 `refs/pending-release/<tag>`、`finalize.sh` 提交前暫借收尾清理；`finalize.sh` 新增 `0/10 rebuild_docs 預刷新`。兩項皆是一般提交，不升版、不打 tag。
 
 ## Unreleased 发布硬项（防复发门禁）
 

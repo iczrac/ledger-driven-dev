@@ -534,7 +534,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/spec_check.py",
       "source": "scripts",
-      "source_digest": "289f96413e54afce",
+      "source_digest": "af25f7e6ec83e1fc",
       "summary": "规范型仓库通用自查器：术语残留 / 版本一致 / 派生漂移 / 必备文件 / 链接解析 / 本体完整 / 发版标签 / 组合锚 / 可执行主张。",
       "supports_json": true,
       "tier": "primary",
