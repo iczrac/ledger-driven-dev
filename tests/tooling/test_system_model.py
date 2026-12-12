@@ -180,6 +180,66 @@ class SystemModelTest(__import__("unittest").TestCase):
         finally:
             (ROOT / M.DESIGN).write_text(original, encoding="utf-8")
 
+    def _backup_loop(self):
+        p = ROOT / M.BUILD_LOOP
+        return p.read_bytes() if p.is_file() else None
+
+    def _restore_loop(self, data):
+        p = ROOT / M.BUILD_LOOP
+        if data is None:
+            p.unlink(missing_ok=True)
+        else:
+            p.write_bytes(data)
+
+    def test_build_accept_chain_is_mechanical(self):
+        backup = self._backup_loop()
+        try:
+            b = subprocess.run([sys.executable, str(SCRIPT), "build", "--apply",
+                                "--approved-by", "test"], capture_output=True, text=True)
+            self.assertEqual(b.returncode, 0, b.stdout + b.stderr)
+            loop = json.loads((ROOT / M.BUILD_LOOP).read_text(encoding="utf-8"))
+            self.assertEqual(len(loop["items"]), 5)
+            self.assertTrue(all(i["state"] == "executed" for i in loop["items"]))
+            a = subprocess.run([sys.executable, str(SCRIPT), "accept", "--apply",
+                                "--approved-by", "iczrac"], capture_output=True, text=True)
+            self.assertEqual(a.returncode, 0, a.stdout + a.stderr)
+            r = M.check()
+            self.assertTrue(r["ok"], r["errors"])
+            self.assertTrue(r["build_loop"]["exit_met"])
+            dup = subprocess.run([sys.executable, str(SCRIPT), "accept", "--apply",
+                                  "--approved-by", "iczrac"], capture_output=True, text=True)
+            self.assertNotEqual(dup.returncode, 0)
+        finally:
+            self._restore_loop(backup)
+
+    def test_evidence_digest_drift_blocks_acceptance(self):
+        backup = self._backup_loop()
+        try:
+            subprocess.run([sys.executable, str(SCRIPT), "build", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True, check=True)
+            path = ROOT / M.BUILD_LOOP
+            loop = json.loads(path.read_text(encoding="utf-8"))
+            key = M.V7_STATE.as_posix()
+            loop["evidence"]["EV-VIEW"]["artifacts"][key] = "sha256:" + "0" * 64
+            path.write_text(json.dumps(loop, ensure_ascii=False, indent=2), encoding="utf-8")
+            bad = subprocess.run([sys.executable, str(SCRIPT), "accept", "--apply",
+                                  "--approved-by", "iczrac"], capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertTrue(any("證據摘要失配" in e for e in M.check()["errors"]))
+        finally:
+            self._restore_loop(backup)
+
+    def test_accept_requires_human_approval(self):
+        backup = self._backup_loop()
+        try:
+            subprocess.run([sys.executable, str(SCRIPT), "build", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True, check=True)
+            bad = subprocess.run([sys.executable, str(SCRIPT), "accept", "--apply"],
+                                 capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+        finally:
+            self._restore_loop(backup)
+
     def test_model_digest_covers_both_models(self):
         baseline = M.check()["model_digest"]
         d = M.load(M.DESIGN)

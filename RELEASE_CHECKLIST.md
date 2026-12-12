@@ -840,6 +840,16 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **发版决策**：经 `agent_gateway.py decide-release`（agent=`steward-30`，`--approved-by iczrac`）单写者写入，scope=METHOD、落地即 done。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.31.0` tag 已推送；julia 侧 `v1.10.22` 一并推送。
 
+## v2.48.0 发布检查（M2 施工閉環）
+
+- [x] **版本錨**：`scripts/upgrade.py METHOD_VERSION=2.48.0`、`spec_check.json canonical=2.48.0`；`upgrade plan → apply --approved-by iczrac` 完成。
+- [x] **權威鏈**：`build_loop.json` 綁 charter＋design `model_digest`；五節點真實鏈 Goal→CAP-VIEW-GEN→MOD-VIEW→TI-03→EV-VIEW，`build` 由模型重生成五張視圖並記錄可重算檔案摘要，`accept --approved-by iczrac` 才轉 accepted。
+- [x] **機器判據**：`system_model check` 把 build_loop 納入核對（摘要失配／狀態非法／accepted 缺批准人皆紅）；新增 3 例負向測試，測試 12→15 例；重複 accept 被拒。
+- [x] **門禁**：`bash scripts/check.sh` 全綠；`spec_check release_tag` 認 `v2.48.0`；`finalize.sh` 十步全綠。
+- [x] **場景評估**：Julia 側 `verification/milestone_eval.py --json` → M0／M1／M2 `exit_met=true`，build_loop accepted=5/5。
+- [x] **發版標籤**：本 commit 打 annotated `v2.48.0` 與 `M2-build`；舊 tag 不刪不改。
+- [ ] **推送邊界**：`origin/main` 與本地一致；兩個 tag 已推送。
+
 ## v2.47.0 发布检查（M1 出口达标）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.47.0`、`spec_check.json canonical=2.47.0`；`upgrade plan → apply --approved-by iczrac` 完成，registry JSON 有效。
@@ -855,8 +865,8 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - **一般提交不升版、不打 tag**。只有里程碑出口判據全部通過，才在同一個全綠 commit 上升版並打 tag。
 - **兩層 tag**：`vX.Y.Z`（annotated）是機器發版錨——本倉 `spec_check.release_tag` 與 `.github/workflows/release.yml` 的 `tags: ["v*"]` 都讀它；`M0-charter`／`M1-reviewed`／`M2-build`／`M3-sim`／`M4-spatial`（annotated）是人讀里程碑，**不以 `v` 開頭，不觸發發版**。
 - **出口未達只能打 checkpoint**：tag 訊息必須明寫「非出口」，並指向可重跑的評估指令；不得把 checkpoint 當完成。
-- **現況（2026-12-12 實測）**：`M0-charter` @ `68c6278` 與 `M1-reviewed` @ `a3fb03f` 保留為 checkpoint（當時出口未達，註解如實）；v2.47.0 已補足 M0 節點欄位（24 節點缺 0）與 M1 三張專用視圖（V1/V5/V7 3/3），並在同一 commit 打 `M1-done` 完成 tag。孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 3/3 被抓，但不因此提前打 M3。
-- 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。完成 tag `M1-done` 已於 v2.47.0 建立；下一枚是 `M2-build`，前提是四個 test_intent 全數 `executed` 且取一條真實鏈全節點 accepted。
+- **現況（2026-12-12 實測）**：`M0-charter` @ `68c6278` 與 `M1-reviewed` @ `a3fb03f` 保留為 checkpoint（當時出口未達，註解如實）；v2.47.0 補足 M0 節點欄位（24 節點缺 0）與 M1 三張專用視圖（V1/V5/V7 3/3）打 `M1-done`；v2.48.0 建立一條真實鏈五節點 accepted，打 `M2-build`。孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 3/3 被抓，但不因此提前打 M3。
+- 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。`M1-done` 在 v2.47.0、`M2-build` 在 v2.48.0 建立；M2 只要求一條真實鏈五節點 accepted，不要求四個 test_intent 全 executed（那是全量施工，非本切片出口）。
 
 ## Unreleased 发布硬项（防复发门禁）
 

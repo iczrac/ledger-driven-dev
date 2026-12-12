@@ -2,6 +2,18 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.48.0] - 2026-12-12
+
+M2 施工閉環（owner 2026-12-12 在 Item 42 選「進 M2」）：取一條真實鏈「目標→能力→模組→測試→證據」做到全節點 accepted。
+
+- **五節點鏈**：`GOAL-LEDGER-SYSTEM-TWIN-01` → `CAP-VIEW-GEN` → `MOD-VIEW` → `TI-03` → `EV-VIEW`，落在 `governance/system-model/build_loop.json`，以 `system-model-build-loop/1` 綁定同一 `model_digest`。
+- **AI 施工**：`system_model.py build --apply --approved-by <人>` 由模型重新生成五張視圖（逐位元組等於既有產物），並為每個節點記錄**可重算的檔案摘要**（charter／blueprint／V1-V5-V7／測試檔），狀態轉 `executed`；不存第二份事實。
+- **人審與驗收**：`accept --apply --approved-by <人>` 要求模型 `model_ok`、build_loop 摘要零漂移、五節點皆 `executed`；通過才轉 `accepted` 並記批准人／時間，重複 accept 拒絕。本切片的人審深度＝owner 的「進 M2」授權＋AI 逐位元組重生成 diff＋`check` 漂移判據；**不是全系統簽核**。
+- **check 收緊**：build_loop 存在時納入 `check`，摘要失配／狀態非法／accepted 缺批准人皆紅；不存在時只警告（不影響 M1）。新增 3 例測試（全鏈 build→accept、摘要漂移擋驗收、缺批准人擋驗收），`test_system_model.py` 12→15 例。
+- **里程碑 tag**：本 commit 打 annotated `v2.48.0` 與 `M2-build`；`M0-charter`／`M1-reviewed` checkpoint 與 `M1-done` 保留不刪。
+- **邊界**：僅一條鏈 accepted；其餘 3 個 `test_intent` 仍 `planned`；MOD-VIEW 仍無 out／evidence 端口、規則未綁模組；無 `capacity/load`，不加壓；無 `scene.manifest.json`（M4 未做）。
+- **驗證**：`finalize.sh` 十步全綠、`check.sh` 全綠、`spec_check release_tag` 命中 0、`system_model check build_loop.exit_met=true`、評估工具 M0/M1/M2 exit 全 true。
+
 ## [2.47.0] - 2026-12-12
 
 M1 出口補足（owner 2026-12-12 在 Item 42 選「補 M1 出口」）：不再只是 checkpoint，M0／M1 出口判據實測通過。

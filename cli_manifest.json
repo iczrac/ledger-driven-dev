@@ -546,7 +546,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/system_model.py",
       "source": "scripts",
-      "source_digest": "ad880b50ca6f2a1f",
+      "source_digest": "0c83ba0b032974cb",
       "summary": "system_model — 全域系統模型 M0/M1（只讀檢查＋單檔視圖生成）。",
       "supports_json": true,
       "tier": "primary",
@@ -582,7 +582,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/upgrade.py",
       "source": "scripts",
-      "source_digest": "4fc9ec68138c0ec0",
+      "source_digest": "74f27079e72e4508",
       "summary": "治理骨架升级器：把「方法论自身变了」也变成可判定、可回滚的一次动作。",
       "supports_json": true,
       "tier": "primary",
@@ -623,7 +623,7 @@
     "tests"
   ],
   "generator": "scripts/gen_cli_manifest.py",
-  "method_version": "2.47.0",
+  "method_version": "2.48.0",
   "scan_dirs": [
     "scripts",
     "governance"

@@ -1,0 +1,109 @@
+{
+  "schema": "system-model-build-loop/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "chain": {
+    "goal": "GOAL-LEDGER-SYSTEM-TWIN-01",
+    "capability": "CAP-VIEW-GEN",
+    "module": "MOD-VIEW",
+    "test_intent": "TI-03",
+    "evidence": "EV-VIEW"
+  },
+  "items": [
+    {
+      "id": "TASK-GOAL",
+      "kind": "goal",
+      "node": "GOAL-LEDGER-SYSTEM-TWIN-01",
+      "state": "accepted",
+      "evidence": "EV-GOAL",
+      "accepted_by": "iczrac",
+      "accepted_at": "2026-12-12"
+    },
+    {
+      "id": "TASK-CAP-VIEW",
+      "kind": "capability",
+      "node": "CAP-VIEW-GEN",
+      "state": "accepted",
+      "evidence": "EV-CAP",
+      "accepted_by": "iczrac",
+      "accepted_at": "2026-12-12"
+    },
+    {
+      "id": "TASK-MOD-VIEW",
+      "kind": "module",
+      "node": "MOD-VIEW",
+      "state": "accepted",
+      "evidence": "EV-MOD",
+      "accepted_by": "iczrac",
+      "accepted_at": "2026-12-12"
+    },
+    {
+      "id": "TI-03",
+      "kind": "test_intent",
+      "node": "TI-03",
+      "state": "accepted",
+      "evidence": "EV-TEST",
+      "accepted_by": "iczrac",
+      "accepted_at": "2026-12-12"
+    },
+    {
+      "id": "EV-VIEW",
+      "kind": "evidence",
+      "node": "EV-VIEW",
+      "state": "accepted",
+      "evidence": "EV-VIEW",
+      "accepted_by": "iczrac",
+      "accepted_at": "2026-12-12"
+    }
+  ],
+  "evidence": {
+    "EV-GOAL": {
+      "artifacts": {
+        "governance/system-model/goal_charter.json": "sha256:9306ae11a655af1462c59c27e06b74855e798a92f01bd1629ac354800a1ed6a6"
+      },
+      "computed_by": "ai",
+      "built_views": []
+    },
+    "EV-CAP": {
+      "artifacts": {
+        "governance/system-model/blueprint_design.json": "sha256:5550c37cc53bc6e4c83ed4ec5a1b9c04008fa9a3db0c148f24e199d856978a3d"
+      },
+      "computed_by": "ai",
+      "built_views": []
+    },
+    "EV-MOD": {
+      "artifacts": {
+        "docs/generated/V1_CAPABILITY_COMPOSITION.html": "sha256:df85260fdc38e31a852b99a78acc1a763299304d5ccd095a417be7a5919f138e",
+        "docs/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
+        "docs/generated/V7_STATE.html": "sha256:73c7debd155ceebbc180505757e1b919eb24df35bd4753d27e940e5240449510"
+      },
+      "computed_by": "ai",
+      "built_views": [
+        "docs/generated/GOAL_CHARTER.html",
+        "docs/generated/BLUEPRINT_DESIGN.html",
+        "docs/generated/V1_CAPABILITY_COMPOSITION.html",
+        "docs/generated/V5_DATA_FLOW.html",
+        "docs/generated/V7_STATE.html"
+      ]
+    },
+    "EV-TEST": {
+      "artifacts": {
+        "docs/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
+        "tests/tooling/test_system_model.py": "sha256:3bb13bfa4908b9e01cfdae773e429efff99a322599888682e6bb082e7d943118"
+      },
+      "computed_by": "ai",
+      "built_views": []
+    },
+    "EV-VIEW": {
+      "artifacts": {
+        "docs/generated/V7_STATE.html": "sha256:73c7debd155ceebbc180505757e1b919eb24df35bd4753d27e940e5240449510"
+      },
+      "computed_by": "ai",
+      "built_views": []
+    }
+  },
+  "built_at": "2026-12-12",
+  "built_by": "ai",
+  "authorized_by": "iczrac",
+  "accepted_by": "iczrac",
+  "accepted_at": "2026-12-12"
+}

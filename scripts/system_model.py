@@ -42,6 +42,14 @@ V5_FLOW = Path("docs/generated/V5_DATA_FLOW.html")
 V7_STATE = Path("docs/generated/V7_STATE.html")
 VIEWS = (VIEW_CHARTER, VIEW_DESIGN, V1_CAPABILITIES, V5_FLOW, V7_STATE)
 DEDICATED_VIEWS = (V1_CAPABILITIES, V5_FLOW, V7_STATE)
+BUILD_LOOP = Path("governance/system-model/build_loop.json")
+BUILD_TEST = Path("tests/tooling/test_system_model.py")
+CHAIN_KINDS = (("goal", "EV-GOAL"), ("capability", "EV-CAP"),
+               ("module", "EV-MOD"), ("test_intent", "EV-TEST"),
+               ("evidence", "EV-VIEW"))
+CHAIN_ITEM_IDS = {"goal": "TASK-GOAL", "capability": "TASK-CAP-VIEW",
+                  "module": "TASK-MOD-VIEW", "test_intent": "TI-03",
+                  "evidence": "EV-VIEW"}
 
 
 def canonical(obj: object) -> str:
@@ -77,6 +85,74 @@ def iter_nodes(design: dict):
         yield "rule", r
     for t in design.get("test_intents") or []:
         yield "test_intent", t
+
+
+def sha256_file(rel: Path) -> str:
+    p = ROOT / rel
+    if not p.is_file():
+        return "missing"
+    return "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def chain_nodes(design: dict) -> dict:
+    """M2 的真實鏈：目標→能力→模組→測試意圖→證據。"""
+    caps = {c.get("id") for c in design.get("capabilities") or []}
+    mods = {g.get("id") for g in design.get("module_groups") or []}
+    tests = {t.get("id") for t in design.get("test_intents") or []}
+    return {"goal": design.get("goal_ref", {}).get("id"),
+            "capability": "CAP-VIEW-GEN" if "CAP-VIEW-GEN" in caps else None,
+            "module": "MOD-VIEW" if "MOD-VIEW" in mods else None,
+            "test_intent": "TI-03" if "TI-03" in tests else None,
+            "evidence": "EV-VIEW"}
+
+
+def evidence_artifacts() -> dict:
+    """證據只認可重算的檔案摘要，不存第二次事實。"""
+    return {
+        "EV-GOAL": (CHARTER,),
+        "EV-CAP": (DESIGN,),
+        "EV-MOD": (V1_CAPABILITIES, V5_FLOW, V7_STATE),
+        "EV-TEST": (V5_FLOW, BUILD_TEST),
+        "EV-VIEW": (V7_STATE,),
+    }
+
+
+def build_loop_report(charter: dict, design: dict, md: str) -> dict:
+    """唯讀核對施工閉環：摘要可重算、狀態不可自封、accept 需批准人。"""
+    errors: list[str] = []
+    p = ROOT / BUILD_LOOP
+    if not p.is_file():
+        return {"exists": False, "ok": False, "errors": ["build_loop 尚未建立"]}
+    try:
+        loop = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return {"exists": True, "ok": False, "errors": [f"build_loop 無效：{exc}"]}
+    if loop.get("schema") != "system-model-build-loop/1":
+        errors.append("build_loop.schema 非 system-model-build-loop/1")
+    if loop.get("model_digest") != md:
+        errors.append("build_loop.model_digest 與模型不同代")
+    nodes = chain_nodes(design)
+    if loop.get("chain") != nodes:
+        errors.append("build_loop.chain 與圖紙節點不符")
+    items = loop.get("items") or []
+    if {i.get("id") for i in items} != set(CHAIN_ITEM_IDS.values()):
+        errors.append("build_loop.items 不是五節點真實鏈")
+    evidence = loop.get("evidence") or {}
+    for ev_id, artifacts in evidence_artifacts().items():
+        want = {a.as_posix(): sha256_file(a) for a in artifacts}
+        got = evidence.get(ev_id, {}).get("artifacts") if isinstance(evidence.get(ev_id), dict) else None
+        if got != want:
+            errors.append(f"build_loop 證據摘要失配：{ev_id}")
+    for item in items:
+        iid, state = item.get("id"), item.get("state")
+        if state not in ("planned", "executed", "accepted"):
+            errors.append(f"build_loop {iid} state 非法：{state}")
+        if state == "accepted" and (not item.get("accepted_by") or not item.get("accepted_at")):
+            errors.append(f"build_loop {iid} accepted 缺批准人／時間")
+    accepted = sum(1 for i in items if i.get("state") == "accepted")
+    return {"exists": True, "ok": not errors, "errors": errors,
+            "accepted": accepted, "total": len(items),
+            "exit_met": not errors and accepted == len(items) == 5}
 
 
 def source_ref_ok(ref: object, charter: dict) -> bool:
@@ -219,6 +295,12 @@ def check() -> dict:
         elif p.read_text(encoding="utf-8") != content:
             errors.append(f"視圖漂移（手改或模型已變）：{path.as_posix()}")
 
+    bl = build_loop_report(charter, design, md)
+    if bl["exists"]:
+        errors.extend(bl["errors"])
+    else:
+        warnings.append("build_loop 尚未建立（M2 未開始）")
+
     return {
         "schema": "system-model-check/1",
         "charter_digest": cd,
@@ -227,6 +309,7 @@ def check() -> dict:
         "model_ok": model_ok,
         "views_checked": len(VIEWS),
         "dedicated_views": [p.as_posix() for p in DEDICATED_VIEWS],
+        "build_loop": {k: bl.get(k) for k in ("exists", "ok", "accepted", "total", "exit_met")},
         "counts": {
             "capabilities": len(design.get("capabilities") or []),
             "module_groups": len(groups),
@@ -427,6 +510,12 @@ def main() -> int:
     v = sub.add_parser("views", help="生成五張單檔 HTML 視圖（含 V1/V5/V7）")
     v.add_argument("--apply", action="store_true")
     v.add_argument("--approved-by", default="")
+    bd = sub.add_parser("build", help="AI 按節點施工：建立 build_loop，狀態 executed")
+    bd.add_argument("--apply", action="store_true")
+    bd.add_argument("--approved-by", default="")
+    ac = sub.add_parser("accept", help="人審後驗收：五節點轉 accepted")
+    ac.add_argument("--apply", action="store_true")
+    ac.add_argument("--approved-by", default="")
     args = ap.parse_args()
 
     report = check()
@@ -479,6 +568,64 @@ def main() -> int:
                           "model_digest": md, "approved_by": args.approved_by},
                          ensure_ascii=False, indent=2) if args.json else
               f"已生成 {len(outs)} 張視圖，model_digest={md}")
+        return 0
+
+    if args.cmd == "build" and args.apply:
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不施工：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("build 需要 --approved-by（施工授權人）")
+        md = report["model_digest"]
+        c, d = load(CHARTER), load(DESIGN)
+        built_views = []
+        for path, content in rendered_views(c, d, md, []):
+            (ROOT / path).write_text(content, encoding="utf-8")
+            built_views.append(path.as_posix())
+        nodes = chain_nodes(d)
+        evidence = {ev: {"artifacts": {a.as_posix(): sha256_file(a) for a in arts},
+                         "computed_by": "ai",
+                         "built_views": built_views if ev == "EV-MOD" else []}
+                    for ev, arts in evidence_artifacts().items()}
+        items = [{"id": CHAIN_ITEM_IDS[kind], "kind": kind, "node": nodes.get(kind),
+                  "state": "executed", "evidence": ev}
+                 for kind, ev in CHAIN_KINDS]
+        loop = {"schema": "system-model-build-loop/1", "model_digest": md,
+                "chain": nodes, "items": items, "evidence": evidence,
+                "built_at": __import__("datetime").date.today().isoformat(),
+                "built_by": "ai", "authorized_by": args.approved_by}
+        (ROOT / BUILD_LOOP).write_text(json.dumps(loop, ensure_ascii=False, indent=2) + "\n",
+                                       encoding="utf-8")
+        print(json.dumps({"built": True, "items": len(items),
+                          "model_digest": md, "authorized_by": args.approved_by},
+                         ensure_ascii=False, indent=2) if args.json else
+              f"已按五節點施工，build_loop 狀態 executed，model_digest={md}")
+        return 0
+
+    if args.cmd == "accept" and args.apply:
+        if not args.approved_by:
+            raise SystemExit("accept 需要 --approved-by <人>")
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不可驗收：" + "; ".join(report["errors"][:5]))
+        bl = build_loop_report(load(CHARTER), load(DESIGN), report["model_digest"])
+        if not bl["exists"] or bl.get("accepted") not in (0, None):
+            raise SystemExit("build_loop 不存在或已驗收，拒絕重複 accept")
+        if not bl["ok"]:
+            raise SystemExit("build_loop 核對未過，不可驗收：" + "; ".join(bl["errors"][:3]))
+        p = ROOT / BUILD_LOOP
+        loop = json.loads(p.read_text(encoding="utf-8"))
+        if any(i.get("state") != "executed" for i in loop.get("items") or []):
+            raise SystemExit("尚有節點未 executed，不可驗收")
+        today = __import__("datetime").date.today().isoformat()
+        for item in loop["items"]:
+            item["state"] = "accepted"
+            item["accepted_by"] = args.approved_by
+            item["accepted_at"] = today
+        loop["accepted_by"] = args.approved_by
+        loop["accepted_at"] = today
+        p.write_text(json.dumps(loop, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps({"accepted": True, "by": args.approved_by,
+                          "nodes": len(loop["items"])}, ensure_ascii=False, indent=2)
+              if args.json else f"五節點已驗收：accepted_by={args.approved_by}")
         return 0
 
     if args.json:
