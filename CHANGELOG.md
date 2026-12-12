@@ -2,6 +2,19 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.49.0] - 2026-12-12
+
+M3 診斷（owner 2026-12-12 在 Item 42 選「進 M3 診斷」）：先做可達性／孤端口／覆蓋缺口，**不加壓**——`capacity/load` 缺資料，如實標 unknown。
+
+- **診斷工具**：`system_model.py diagnose --json`（唯讀、shadow，`ok=true` 只代表工具跑成功）。輸出 Reachability（goal→capability→module→test_intent→evidence）、孤端口、懸空 `realizes`／`test_intent`、終點模組、無能力／無測試的能力、無端口的模組、未綁模組的規則，以及 `unknowns.capacity/load=unknown`、`pressure_result=not_run`。
+- **現況診斷**：`status=gaps_found`——孤端口 0、懸空 0；`terminal_modules=[MOD-VIEW]`、`unbound_rules=4`；**沒有把缺口抹成綠燈**。
+- **出口證明**：在 temp 副本注入孤端口＋懸空 `realizes`＋懸空 `test_intent`，`check` 3/3 抓到、`diagnose` 的 `orphan_ports`／`dangling` 也抓到；工作樹零寫入。
+- **門禁可見**：`check.sh` 的「系统模型（shadow）」階段加印 `[M3-DIAG]` 摘要（不新增階段、不影響退出碼）。
+- **測試**：`test_system_model.py` 15→17 例（現況缺口如實標、注入故障被 diagnose 抓到）；`build_loop` 證據隨測試檔重新綁定，M2 仍 `accepted=5/5`。
+- **里程碑 tag**：本 commit 打 annotated `v2.49.0` 與 `M3-sim`；tag 訊息明寫「診斷出口達成、加壓未做」。
+- **邊界**：`capacity/load` 缺，沒有壓力模擬、沒有薄弱項加壓排名；`scene.manifest.json` 未做（M4）；既有 22 能力／8 模組宣告未納入。
+- **驗證**：`finalize.sh` 十步全綠、`check.sh` 全綠、`spec_check release_tag` 命中 0、評估工具 M0/M1/M2/M3 全 `exit_met=true`。
+
 ## [2.48.0] - 2026-12-12
 
 M2 施工閉環（owner 2026-12-12 在 Item 42 選「進 M2」）：取一條真實鏈「目標→能力→模組→測試→證據」做到全節點 accepted。

@@ -433,8 +433,8 @@ stage_layout(){
   echo '  布局定义、渲染同步、示例骨架与第 4 个工具副本均一致'
 }
 stage_system_model(){
-  note '系统模型（shadow）：立項／圖紙 M0/M1 只讀檢查，告警不阻斷'
-  local out rc
+  note '系统模型（shadow）：M0–M3 只讀檢查與缺口診斷，告警不阻斷'
+  local out rc diag
   out="$(python3 scripts/system_model.py --json 2>&1)"; rc=$?
   if [ "$rc" -ne 0 ]; then
     printf '  [SYSTEM-MODEL] 工具執行失敗，請檢查 governance/system-model/
@@ -444,11 +444,25 @@ stage_system_model(){
   printf '%s' "$out" | python3 -c '
 import json,sys
 d=json.load(sys.stdin)
-print("  [SYSTEM-MODEL] ok=%s errors=%d warnings=%d capabilities=%d" % (
+bl=d.get("build_loop") or {}
+print("  [SYSTEM-MODEL] ok=%s errors=%d warnings=%d capabilities=%d build=%s/%s" % (
   d.get("ok"), len(d.get("errors") or []), len(d.get("warnings") or []),
-  (d.get("counts") or {}).get("capabilities", 0)))
+  (d.get("counts") or {}).get("capabilities", 0),
+  bl.get("accepted"), bl.get("total")))
 for e in (d.get("errors") or [])[:3]: print("    -", e)
 ' || true
+  diag="$(python3 scripts/system_model.py diagnose --json 2>&1)"; rc=$?
+  if [ "$rc" -eq 0 ]; then
+    printf '%s' "$diag" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+g=d.get("gaps") or {}
+print("  [M3-DIAG] status=%s orphan=%d dangling=%d terminal=%s pressure=%s" % (
+  d.get("status"), len(d.get("orphan_ports") or []), len(d.get("dangling") or []),
+  ",".join(g.get("terminal_modules") or []) or "none",
+  (d.get("unknowns") or {}).get("pressure_result")))
+' || true
+  fi
   return 0
 }
 stage_doc_lifecycle(){

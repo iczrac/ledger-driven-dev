@@ -6,8 +6,12 @@
 
 命令：
     python3 scripts/system_model.py check --json
+    python3 scripts/system_model.py diagnose --json
     python3 scripts/system_model.py bind --apply --approved-by iczrac
-    python3 scripts/system_model.py views --apply --approved-by iczrac
+    python3 scripts/system_model.py review --apply --approved-by <人>
+    python3 scripts/system_model.py views --apply --approved-by <人>
+    python3 scripts/system_model.py build --apply --approved-by <人>
+    python3 scripts/system_model.py accept --apply --approved-by <人>
 
 模型檔：
     governance/system-model/goal_charter.json     （人批准）
@@ -153,6 +157,84 @@ def build_loop_report(charter: dict, design: dict, md: str) -> dict:
     return {"exists": True, "ok": not errors, "errors": errors,
             "accepted": accepted, "total": len(items),
             "exit_met": not errors and accepted == len(items) == 5}
+
+
+def diagnose() -> dict:
+    """M3 診斷：可達性／孤端口／覆蓋缺口；缺容量資料就標 unknown，不加壓。"""
+    charter, design = load(CHARTER), load(DESIGN)
+    report = check()
+    caps = design.get("capabilities") or []
+    groups = design.get("module_groups") or []
+    tests = design.get("test_intents") or []
+    cap_ids = {c.get("id") for c in caps}
+    out_ports = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "out"]
+    in_ports = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "in"]
+
+    reachable_caps = {c.get("id") for c in caps
+                      if source_ref_ok(c.get("source_ref"), charter)}
+    reachable = {g.get("id") for g in groups
+                 if any(cid in reachable_caps for cid in (g.get("realizes") or []))}
+    changed = True
+    while changed:
+        changed = False
+        for g in groups:
+            if g.get("id") in reachable:
+                continue
+            types = {p.get("type") for p in (g.get("ports") or [])}
+            for rid in list(reachable):
+                rg = next((x for x in groups if x.get("id") == rid), None)
+                if rg and any(p.get("type") in types for p in (rg.get("ports") or [])):
+                    reachable.add(g.get("id"))
+                    changed = True
+                    break
+    reachable_mods = reachable
+    reachable_tests = {t.get("id") for t in tests if t.get("for") in reachable_caps}
+    loop_path = ROOT / BUILD_LOOP
+    loop = json.loads(loop_path.read_text(encoding="utf-8")) if loop_path.is_file() else {}
+    chain = loop.get("chain") or chain_nodes(design)
+    evidence_reachable = bool(chain.get("evidence")) and all(
+        (chain.get(k) in reachable_caps or chain.get(k) in reachable_mods or
+         chain.get(k) in reachable_tests or chain.get(k) == chain.get("goal"))
+        for k in ("goal", "capability", "module", "test_intent"))
+
+    orphan_out = [p.get("id") for p in out_ports
+                  if not any(i.get("type") == p.get("type") for i in in_ports)]
+    orphan_in = [p.get("id") for p in in_ports
+                 if not any(o.get("type") == p.get("type") for o in out_ports)]
+    dangling_realizes = [f"{g.get('id')}→{cid}" for g in groups
+                         for cid in (g.get("realizes") or []) if cid not in cap_ids]
+    dangling_tests = [t.get("id") for t in tests if t.get("for") not in cap_ids]
+    terminal = [g.get("id") for g in groups
+                if not any(p.get("direction") == "out" for p in (g.get("ports") or []))]
+    caps_without_module = sorted(cap_ids - {cid for g in groups for cid in (g.get("realizes") or [])})
+    caps_without_test = sorted(cap_ids - {t.get("for") for t in tests})
+    modules_without_port = [g.get("id") for g in groups if not (g.get("ports") or [])]
+    unbound_rules = [r.get("id") for r in design.get("rules") or []
+                     if not any(r.get("id") in (g.get("bound_rules") or []) for g in groups)]
+    gaps = {"orphan_out": orphan_out, "orphan_in": orphan_in,
+            "dangling_realizes": dangling_realizes, "dangling_tests": dangling_tests,
+            "terminal_modules": terminal, "caps_without_module": caps_without_module,
+            "caps_without_test": caps_without_test,
+            "modules_without_port": modules_without_port,
+            "unbound_rules": unbound_rules}
+    return {
+        "schema": "system-model-diagnose/1",
+        "model_digest": report["model_digest"],
+        "reachability": {"goal": chain_nodes(design).get("goal"),
+                          "capabilities": sorted(reachable_caps),
+                          "modules": sorted(reachable),
+                          "test_intents": sorted(reachable_tests),
+                          "evidence_reachable": evidence_reachable},
+        "orphan_ports": orphan_out + orphan_in,
+        "dangling": dangling_realizes + dangling_tests,
+        "gaps": gaps,
+        "unknowns": {"capacity": "unknown", "load": "unknown",
+                      "pressure_result": "not_run",
+                      "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料，不輸出加壓結論"},
+        "check_errors": report["errors"][:8],
+        "status": "gaps_found" if any(gaps.values()) else "clear",
+        "ok": True,  # 工具執行成功；不代表系統無缺口
+    }
 
 
 def source_ref_ok(ref: object, charter: dict) -> bool:
@@ -500,6 +582,9 @@ def main() -> int:
     ap.set_defaults(cmd="check")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("check", help="只讀檢查模型")
+    dg = sub.add_parser("diagnose", help="M3 唯讀診斷：可達性／孤端口／覆蓋缺口")
+    dg.add_argument("--json", action="store_true", dest="json_flag",
+                    help="輸出 JSON（也可把全域 --json 放在子命令前）")
     b = sub.add_parser("bind", help="把 charter digest 寫入 blueprint.goal_ref")
     b.add_argument("--apply", action="store_true")
     b.add_argument("--approved-by", default="")
@@ -519,6 +604,10 @@ def main() -> int:
     args = ap.parse_args()
 
     report = check()
+    if args.cmd == "diagnose":
+        print(json.dumps(diagnose(), ensure_ascii=False, indent=2))
+        return 0  # shadow：有缺口也不阻斷，缺口在報告里如實列出
+
     if args.cmd == "bind" and args.apply:
         if not args.approved_by:
             raise SystemExit("bind 需要 --approved-by")

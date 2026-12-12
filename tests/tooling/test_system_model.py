@@ -6,6 +6,7 @@ MODULE_ID = "tooling"
 
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -239,6 +240,37 @@ class SystemModelTest(__import__("unittest").TestCase):
             self.assertNotEqual(bad.returncode, 0)
         finally:
             self._restore_loop(backup)
+
+    def test_diagnose_reports_gaps_without_pressure(self):
+        d = M.diagnose()
+        self.assertEqual(d["schema"], "system-model-diagnose/1")
+        self.assertTrue(d["ok"])  # 工具跑成功，不是系統無缺口
+        self.assertEqual(d["status"], "gaps_found")
+        self.assertIn("MOD-VIEW", d["gaps"]["terminal_modules"])
+        self.assertEqual(d["unknowns"]["capacity"], "unknown")
+        self.assertEqual(d["unknowns"]["pressure_result"], "not_run")
+
+    def test_diagnose_catches_injected_faults(self):
+        tmp = Path(tempfile.mkdtemp(prefix="m3-diagnose-"))
+        original_root = M.ROOT
+        try:
+            shutil.copytree(ROOT / "governance/system-model", tmp / "governance/system-model")
+            shutil.copytree(ROOT / "docs/generated", tmp / "docs/generated")
+            p = tmp / M.DESIGN
+            d = json.loads(p.read_text(encoding="utf-8"))
+            d["module_groups"][0].setdefault("ports", []).append(
+                {"id": "P-GHOST", "direction": "out", "type": "ghost/1",
+                 "provides": "CAP-GOAL-MODEL"})
+            d["module_groups"][0]["realizes"] = ["CAP-NOPE"]
+            p.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+            M.ROOT = tmp
+            diag = M.diagnose()
+            self.assertIn("P-GHOST", diag["orphan_ports"])
+            self.assertTrue(any("CAP-NOPE" in x for x in diag["dangling"]))
+            self.assertEqual(diag["unknowns"]["load"], "unknown")
+        finally:
+            M.ROOT = original_root
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_model_digest_covers_both_models(self):
         baseline = M.check()["model_digest"]

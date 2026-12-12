@@ -840,6 +840,16 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **发版决策**：经 `agent_gateway.py decide-release`（agent=`steward-30`，`--approved-by iczrac`）单写者写入，scope=METHOD、落地即 done。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.31.0` tag 已推送；julia 侧 `v1.10.22` 一并推送。
 
+## v2.49.0 发布检查（M3 診斷）
+
+- [x] **版本錨**：`scripts/upgrade.py METHOD_VERSION=2.49.0`、`spec_check.json canonical=2.49.0`；`upgrade plan → apply --approved-by iczrac` 完成。
+- [x] **權威鏈**：新增 `system_model.py diagnose --json`，輸出可達性／孤端口／懸空關係／覆蓋缺口／`unknowns`；`capacity/load` 標 unknown、`pressure_result=not_run`，不假造加壓。
+- [x] **機器判據**：temp 副本注入三類故障，`check` 3/3 抓到、`diagnose` 的孤端口與懸空清單也抓到；`check.sh` 的 shadow 階段加印 `[M3-DIAG]`，不新增階段、不影響退出碼。
+- [x] **門禁**：`bash scripts/check.sh` 全綠；`finalize.sh` 十步全綠；`spec_check release_tag` 認 `v2.49.0`；M2 `build_loop` 仍 accepted=5/5。
+- [x] **場景評估**：Julia 側 `verification/milestone_eval.py --json` → M0/M1/M2/M3 `exit_met=true`；現況 `status=gaps_found`（terminal=MOD-VIEW、unbound_rules=4）。
+- [x] **發版標籤**：本 commit 打 annotated `v2.49.0` 與 `M3-sim`（訊息明寫加壓未做）；舊 tag 不刪不改。
+- [ ] **推送邊界**：`origin/main` 與本地一致；兩個 tag 已推送。
+
 ## v2.48.0 发布检查（M2 施工閉環）
 
 - [x] **版本錨**：`scripts/upgrade.py METHOD_VERSION=2.48.0`、`spec_check.json canonical=2.48.0`；`upgrade plan → apply --approved-by iczrac` 完成。
@@ -865,8 +875,8 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - **一般提交不升版、不打 tag**。只有里程碑出口判據全部通過，才在同一個全綠 commit 上升版並打 tag。
 - **兩層 tag**：`vX.Y.Z`（annotated）是機器發版錨——本倉 `spec_check.release_tag` 與 `.github/workflows/release.yml` 的 `tags: ["v*"]` 都讀它；`M0-charter`／`M1-reviewed`／`M2-build`／`M3-sim`／`M4-spatial`（annotated）是人讀里程碑，**不以 `v` 開頭，不觸發發版**。
 - **出口未達只能打 checkpoint**：tag 訊息必須明寫「非出口」，並指向可重跑的評估指令；不得把 checkpoint 當完成。
-- **現況（2026-12-12 實測）**：`M0-charter` @ `68c6278` 與 `M1-reviewed` @ `a3fb03f` 保留為 checkpoint（當時出口未達，註解如實）；v2.47.0 補足 M0 節點欄位（24 節點缺 0）與 M1 三張專用視圖（V1/V5/V7 3/3）打 `M1-done`；v2.48.0 建立一條真實鏈五節點 accepted，打 `M2-build`。孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 3/3 被抓，但不因此提前打 M3。
-- 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。`M1-done` 在 v2.47.0、`M2-build` 在 v2.48.0 建立；M2 只要求一條真實鏈五節點 accepted，不要求四個 test_intent 全 executed（那是全量施工，非本切片出口）。
+- **現況（2026-12-12 實測）**：`M0-charter` @ `68c6278` 與 `M1-reviewed` @ `a3fb03f` 保留為 checkpoint；`M1-done`@v2.47.0、`M2-build`@v2.48.0、`M3-sim`@v2.49.0（診斷出口，加壓未做）。孤端口／懸空 `realizes`／懸空 `test_intent` 三類注入 `check` 與 `diagnose` 皆抓到。
+- 已推的 `v2.42.0`–`v2.46.0` 是歷史發版錨，**保留不刪不改**（刪已推 tag 屬不可逆，未授權）。M2 只要求一條真實鏈五節點 accepted；M3 只要求可達性／孤端口／覆蓋缺口診斷抓得到注入故障，不要求加壓（缺 `capacity/load`）。下一枚是 `M4-spatial`。
 
 ## Unreleased 发布硬项（防复发门禁）
 
