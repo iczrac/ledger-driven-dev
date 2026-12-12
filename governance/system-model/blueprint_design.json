@@ -2,18 +2,18 @@
   "schema": "blueprint-design/1",
   "id": "BP-LEDGER-SYSTEM-TWIN-01",
   "stage": "design",
-  "state": "draft",
+  "state": "reviewed",
   "goal_ref": {
     "id": "GOAL-LEDGER-SYSTEM-TWIN-01",
-    "digest": "sha256:9afb1dcc3139c64bf001fa3b317afc3bd780b645efbaec811c90bd7259392e7f"
+    "digest": "sha256:e26ec3ea96fda82f85452015539d323601bfa888f6e478854b318690099d8969"
   },
-  "provenance": "ai-inferred",
+  "provenance": "human-reviewed",
   "capabilities": [
     {
       "id": "CAP-GOAL-MODEL",
       "name": "立項模型化",
       "rationale": "把目標、範圍、假設、判準與放棄條件收成可檢查的資料。",
-      "source_ref": "governance/system-model/goal_charter.json",
+      "source_ref": "governance/system-model/goal_charter.json#success_criteria.C1",
       "evidence_tier": "declared",
       "state": "designed"
     },
@@ -21,7 +21,7 @@
       "id": "CAP-BP-MODEL",
       "name": "圖紙模型化",
       "rationale": "把能力、模組、端口與規則收成圖，作为視圖與診斷的唯一輸入。",
-      "source_ref": "governance/system-model/blueprint_design.json",
+      "source_ref": "governance/system-model/goal_charter.json#success_criteria.C2",
       "evidence_tier": "declared",
       "state": "designed"
     },
@@ -29,7 +29,7 @@
       "id": "CAP-VIEW-GEN",
       "name": "視圖生成",
       "rationale": "由 model_digest 生成單檔 HTML 視圖，手改即漂移。",
-      "source_ref": "scripts/system_model.py",
+      "source_ref": "governance/system-model/goal_charter.json#success_criteria.C3",
       "evidence_tier": "declared",
       "state": "designed"
     },
@@ -37,7 +37,7 @@
       "id": "CAP-GAP-DIAG",
       "name": "斷點診斷",
       "rationale": "可達性、孤端口、無 source_ref 機械列出，不等人盯。",
-      "source_ref": "scripts/system_model.py",
+      "source_ref": "governance/system-model/goal_charter.json#success_criteria.C4",
       "evidence_tier": "declared",
       "state": "designed"
     }
@@ -83,7 +83,7 @@
           "id": "P-BP-OUT",
           "direction": "out",
           "type": "blueprint-view/1",
-          "provides": "CAP-VIEW-GEN"
+          "provides": "CAP-BP-MODEL"
         }
       ]
     },
@@ -152,7 +152,25 @@
       "for": "CAP-VIEW-GEN",
       "what": "兩張 HTML 由同一 digest 重生成且無外部連結",
       "status": "planned"
+    },
+    {
+      "id": "TI-04",
+      "for": "CAP-GAP-DIAG",
+      "what": "注入孤端口／懸空 realizes／懸空 test_intent 三類錯誤皆被抓到",
+      "status": "planned"
     }
   ],
-  "unsourced": []
+  "unsourced": [],
+  "review": {
+    "reviewed_by": "iczrac",
+    "at": "2026-12-12",
+    "findings": [
+      "審前修正1：4 個能力的 source_ref 原本自指圖紙或指向實作腳本，已改指回立項判準 C1–C4（人批准的上游）。",
+      "審前修正2：端口 P-BP-OUT 原 provides=CAP-VIEW-GEN，與 P-BP-IN requires=CAP-BP-MODEL 語意錯配，已改為 provides=CAP-BP-MODEL；check 也補上 provides/requires 配對判據。",
+      "審前修正3：CAP-GAP-DIAG 原無對應測試意圖，已補 TI-04；立項補 C4「注入三類錯誤皆被抓到」作上游依據。",
+      "保留限制：本輪只審立項與圖紙兩階段，既有 22 能力／8 模組宣告未納入；capacity/load 缺，壓力模擬與 visionOS 不在本次圖紙範圍。",
+      "待人裁決：圖紙 reviewed 後是否直接進 M2 施工閉環；test_intents 目前全為 planned，需在 M2 轉為 executed。"
+    ],
+    "charter_digest": "sha256:e26ec3ea96fda82f85452015539d323601bfa888f6e478854b318690099d8969"
+  }
 }

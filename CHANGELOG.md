@@ -2,6 +2,17 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.46.0] - 2026-12-12
+
+圖紙人審（`ai-inferred/draft` → `human-reviewed/reviewed`），owner 2026-12-12 拍板。這不是只翻旗標——審查過程找出並修掉三個真問題：
+
+- **審前修正**：① 4 個能力的 `source_ref` 原自指圖紙或指向實作腳本，改指回立項判準 C1–C4（人批准的上游）；② 端口 `P-BP-OUT.provides` 原為 `CAP-VIEW-GEN`，與 `P-BP-IN.requires=CAP-BP-MODEL` 語意錯配，改為 `CAP-BP-MODEL`；③ `CAP-GAP-DIAG` 原無測試意圖，補 `TI-04`，並在 charter 補可量判準 C4「注入三類錯誤皆被抓到」。
+- **工具強化**：`system_model.check` 新增三條機械判據——`source_ref` 自指、端口 provides/requires 語意錯配、`reviewed` 必須有 `review.reviewed_by`／`at`／`findings` 且不得仍標 `ai-inferred`；新增 `review --apply --approved-by <人> --note ...` 子命令（拒絕無批准人、拒絕檢查未過、拒絕重複審）。
+- **審查記錄**：`blueprint_design.json.review` 記 5 條 findings（3 條修正＋2 條保留限制／待裁決），`reviewed_by=iczrac`、`charter_digest` 隨新 charter 重綁；兩張 HTML 由新 `model_digest` 重生成。
+- **測試**：`test_system_model.py` 5→8 例（補端口語意錯配、source_ref 自指、review 流程）；修正測試自身缺點——review 測試原本會把 committed 圖紙改成 reviewed，已加 finally 還原，避免「測試說謊」汙染送出狀態。
+- **邊界**：仍只覆蓋立項與圖紙；既有 22 能力／8 模組宣告未納入；`capacity/load` 缺，壓力模擬與 visionOS 不在本次範圍；`test_intents` 仍 `planned`，M2 才轉 executed。
+- **驗證**：`finalize.sh` 十步全綠、`check.sh` 全綠、報告全數 passed、`load_errors=0`、`system_model check ok=True`。
+
 ## [2.45.0] - 2026-12-12
 
 全域系統模型 M0/M1 第一版（owner 2026-12-12 授權「准，按 M0–M1 開工」，並限定「ledger 自身切片，先完成目標立項與圖紙設計繪製這前兩步，先不考慮現有組件」）。

@@ -696,6 +696,17 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.46.0 发布检查（圖紙人審 reviewed）
+
+- [x] **版本锚**：`METHOD_VERSION=2.46.0`、`spec_check canonical=2.46.0`；本地 tag `v2.46.0` 與版本錨同 commit。
+- [x] **審查實質**：3 個審前問題已修正（source_ref 上游化、端口語意配對、補 TI-04 與 charter C4）；非仅翻旗標。
+- [x] **審查記錄**：`state=reviewed`、`provenance=human-reviewed`、`review.reviewed_by=iczrac`、5 條 findings、charter_digest 重綁。
+- [x] **工具**：check 新增自指／端口錯配／review 必備欄位三判據；`review` 子命令拒絕無批准人與重複審。
+- [x] **測試**：8/8；review 測試不再汙染 committed 圖紙（finally 還原）。
+- [x] **門禁**：`finalize.sh` 十步全綠、`check.sh` 全綠、`load_errors=0`、兩張視圖由新 digest 重生成。
+- [x] **邊界**：既有能力宣告／帳本未動；壓力模擬與 visionOS 仍不做；test_intents 仍 planned。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.46.0` tag 已推送。
+
 ## v2.45.0 发布检查（全域系統模型 M0/M1：立項＋圖紙）
 
 - [x] **版本锚**：`METHOD_VERSION=2.45.0`、`spec_check.json canonical=2.45.0`；本地 tag `v2.45.0` 與版本錨同 commit。

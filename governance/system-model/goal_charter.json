@@ -45,6 +45,13 @@
       "target": "兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0",
       "baseline": "無視圖",
       "how_to_measure": "python3 scripts/system_model.py views --apply --approved-by iczrac 後 grep http"
+    },
+    {
+      "id": "C4",
+      "metric": "graph.diagnostics",
+      "target": "孤端口／懸空 realizes／test_intent 懸空三類注入錯誤全數被 check 抓到",
+      "baseline": "無診斷模型",
+      "how_to_measure": "python3 scripts/system_model.py check --json（另見 tests/tooling/test_system_model.py 負向例）"
     }
   ],
   "abandon_condition": "若 M0 的 unsourced 比例超過一半，或兩張視圖無法由同一模型重生成，停止 M1，回到 10 號方案重新設計。",

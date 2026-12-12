@@ -62,6 +62,7 @@ class SystemModelTest(__import__("unittest").TestCase):
     def test_ai_inferred_cannot_be_approved(self):
         d = M.load(M.DESIGN)
         d["state"] = "approved"
+        d["provenance"] = "ai-inferred"
         original = (ROOT / DESIGN).read_text(encoding="utf-8")
         try:
             (ROOT / DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -69,6 +70,54 @@ class SystemModelTest(__import__("unittest").TestCase):
             self.assertTrue(any("RUL-HUMAN-REVIEW" in e for e in r["errors"]))
         finally:
             (ROOT / DESIGN).write_text(original, encoding="utf-8")
+
+    def test_port_semantic_mismatch_is_detected(self):
+        d = M.load(M.DESIGN)
+        for g in d["module_groups"]:
+            for port in g.get("ports") or []:
+                if port["id"] == "P-BP-OUT":
+                    port["provides"] = "CAP-VIEW-GEN"
+        original = (ROOT / M.DESIGN).read_text(encoding="utf-8")
+        try:
+            (ROOT / M.DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("端口語意錯配" in e for e in r["errors"]))
+        finally:
+            (ROOT / M.DESIGN).write_text(original, encoding="utf-8")
+
+    def test_self_source_ref_is_detected(self):
+        d = M.load(M.DESIGN)
+        d["capabilities"][1]["source_ref"] = M.DESIGN.as_posix()
+        original = (ROOT / M.DESIGN).read_text(encoding="utf-8")
+        try:
+            (ROOT / M.DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertTrue(any("自指" in e for e in r["errors"]))
+        finally:
+            (ROOT / M.DESIGN).write_text(original, encoding="utf-8")
+
+    def test_review_requires_approval_and_records_findings(self):
+        bad = subprocess.run([sys.executable, str(SCRIPT), "review", "--apply"],
+                             capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        original = (ROOT / M.DESIGN).read_text(encoding="utf-8")
+        staged = json.loads(original)
+        staged["state"] = "draft"
+        staged["provenance"] = "ai-inferred"
+        staged.pop("review", None)
+        (ROOT / M.DESIGN).write_text(json.dumps(staged, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            ok = subprocess.run([sys.executable, str(SCRIPT), "review", "--apply",
+                                 "--approved-by", "iczrac", "--note", "測試用審查"],
+                                capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+            d = M.load(M.DESIGN)
+            self.assertEqual(d["state"], "reviewed")
+            self.assertEqual(d["provenance"], "human-reviewed")
+            self.assertEqual(d["review"]["reviewed_by"], "iczrac")
+        finally:
+            (ROOT / M.DESIGN).write_text(original, encoding="utf-8")
 
     def test_views_are_single_file_and_digest_bearing(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "views", "--apply",

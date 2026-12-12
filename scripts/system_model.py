@@ -82,6 +82,13 @@ def check() -> dict:
         errors.append("blueprint.goal_ref.id 與 charter.id 不符")
     if design.get("state") == "approved" and design.get("provenance") == "ai-inferred":
         errors.append("RUL-HUMAN-REVIEW：ai-inferred 圖紙不得直接 approved")
+    if design.get("state") == "reviewed":
+        rv = design.get("review") or {}
+        if design.get("provenance") == "ai-inferred":
+            errors.append("RUL-HUMAN-REVIEW：reviewed 圖紙不得仍標 ai-inferred")
+        for key in ("reviewed_by", "at", "findings"):
+            if not rv.get(key):
+                errors.append(f"reviewed 圖紙缺 review.{key}")
 
     ids: set[str] = set()
     groups = design.get("module_groups") or []
@@ -97,8 +104,11 @@ def check() -> dict:
 
     for c in design.get("capabilities") or []:
         uniq(c, "capability")
-        if not c.get("source_ref"):
+        sr = c.get("source_ref")
+        if not sr:
             errors.append(f"capability {c.get('id')} 缺 source_ref（應列 unsourced）")
+        elif sr == DESIGN.as_posix() or sr == DESIGN.name:
+            errors.append(f"capability {c.get('id')} 的 source_ref 自指圖紙，無上游背書")
     for g in groups:
         uniq(g, "module_group")
         for port in g.get("ports") or []:
@@ -111,17 +121,25 @@ def check() -> dict:
             if not (port.get("provides") or port.get("requires")):
                 warnings.append(f"port {port.get('id')} 未綁 capability")
 
+    caps = {c.get("id") for c in design.get("capabilities") or []}
     provides = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "out"]
     requires = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "in"]
     for p in provides:
-        if not any(r.get("type") == p.get("type") for r in requires):
+        match = [r for r in requires if r.get("type") == p.get("type")]
+        if not match:
             errors.append(f"孤端口（out 無 in 配對）：{p.get('id')} type={p.get('type')}")
+        elif p.get("provides") not in caps:
+            errors.append(f"端口 {p.get('id')} provides 未宣告能力：{p.get('provides')}")
+        elif any(r.get("requires") != p.get("provides") for r in match):
+            errors.append(f"端口語意錯配：{p.get('id')} provides={p.get('provides')} "
+                          f"但 {match[0].get('id')} requires={match[0].get('requires')}")
     for r in requires:
         if not any(p.get("type") == r.get("type") for p in provides):
             errors.append(f"孤端口（in 無 out 配對）：{r.get('id')} type={r.get('type')}")
+        elif r.get("requires") not in caps:
+            errors.append(f"端口 {r.get('id')} requires 未宣告能力：{r.get('requires')}")
 
     # 可達性：所有 module 的 realizes 必須指向已宣告能力
-    caps = {c.get("id") for c in design.get("capabilities") or []}
     for g in groups:
         for cap_id in g.get("realizes") or []:
             if cap_id not in caps:
@@ -235,6 +253,10 @@ def main() -> int:
     b = sub.add_parser("bind", help="把 charter digest 寫入 blueprint.goal_ref")
     b.add_argument("--apply", action="store_true")
     b.add_argument("--approved-by", default="")
+    rv = sub.add_parser("review", help="人審圖紙：ai-inferred/draft → human-reviewed/reviewed")
+    rv.add_argument("--apply", action="store_true")
+    rv.add_argument("--approved-by", default="")
+    rv.add_argument("--note", action="append", default=[], help="審查發現，可重複")
     v = sub.add_parser("views", help="生成兩張單檔 HTML 視圖")
     v.add_argument("--apply", action="store_true")
     v.add_argument("--approved-by", default="")
@@ -250,6 +272,29 @@ def main() -> int:
         print(json.dumps({"bound": True, "digest": report["charter_digest"],
                           "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
               if args.json else f"已綁定 goal_ref.digest = {report['charter_digest']}")
+        return 0
+
+    if args.cmd == "review" and args.apply:
+        if not args.approved_by:
+            raise SystemExit("review 需要 --approved-by <人>")
+        if not report["ok"]:
+            raise SystemExit("模型檢查未過，不可送審：" + "; ".join(report["errors"][:5]))
+        d = load(DESIGN)
+        if d.get("state") == "reviewed":
+            raise SystemExit("圖紙已是 reviewed，不重複審核")
+        d["state"] = "reviewed"
+        d["provenance"] = "human-reviewed"
+        d["review"] = {
+            "reviewed_by": args.approved_by,
+            "at": __import__("datetime").date.today().isoformat(),
+            "findings": args.note or ["無額外發現"],
+            "charter_digest": report["charter_digest"],
+        }
+        (ROOT / DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n",
+                                   encoding="utf-8")
+        print(json.dumps({"reviewed": True, "by": args.approved_by,
+                          "findings": d["review"]["findings"]}, ensure_ascii=False, indent=2)
+              if args.json else f"圖紙已審：reviewed by {args.approved_by}")
         return 0
 
     if args.cmd == "views" and args.apply:
