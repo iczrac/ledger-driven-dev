@@ -679,6 +679,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/artifact_envelope.py",
+      "type": "component",
+      "label": "artifact_envelope.py",
+      "path": "scripts/artifact_envelope.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/asset_bundle.py",
       "type": "component",
       "label": "asset_bundle.py",
@@ -4251,6 +4258,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/architect_from_docs.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/artifact_envelope.py",
       "kind": "contains"
     },
     {

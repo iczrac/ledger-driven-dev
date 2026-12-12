@@ -1,0 +1,49 @@
+{
+  "schema": "artifact-envelopes/1",
+  "mode": "shadow",
+  "blocking": false,
+  "created": "2026-12-12",
+  "reason": "A2 第一增量：先補 authority/content_digest/status，缺的標 missing；產物本身尚未內嵌信封。",
+  "artifacts": {
+    "docs/generated/ONTOLOGY.json": {
+      "authority": "derived",
+      "supersedes": null,
+      "generated_by": "scripts/ontology.py build",
+      "inputs": "missing",
+      "source_digest": "2f8448bf469f538bbdcebef41ec2898720cf9dbec0e6fca1451ab98573d658a9",
+      "content_digest": "sha256:1706723255613092ceb8531ed7517afc044254fce8754ddf33c3b44e8213a41c",
+      "status": "missing",
+      "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
+    },
+    "docs/generated/BLUEPRINT_GRAPH.json": {
+      "authority": "derived",
+      "supersedes": null,
+      "generated_by": "missing",
+      "inputs": "missing",
+      "source_digest": "missing",
+      "content_digest": "sha256:959a594a2b530c4157f608955800d64ddd32deb71379e3695c469ca8e1befa49",
+      "status": "missing",
+      "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
+    },
+    "evidence/EVIDENCE_LEDGER.json": {
+      "authority": "derived",
+      "supersedes": null,
+      "generated_by": "missing",
+      "inputs": "missing",
+      "source_digest": "missing",
+      "content_digest": "sha256:1e715f6660baf6c0bf944f17e0d593bd095de65b5128c7de4b760b14fddf433e",
+      "status": "missing",
+      "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
+    },
+    "governance/test_report.json": {
+      "authority": "derived",
+      "supersedes": null,
+      "generated_by": "missing",
+      "inputs": "missing",
+      "source_digest": "missing",
+      "content_digest": "sha256:54e0d1ad43a0dd85dbc8463a7bed41ffe48e52d65db3e305cf841cd0b72a8a74",
+      "status": "missing",
+      "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
+    }
+  }
+}

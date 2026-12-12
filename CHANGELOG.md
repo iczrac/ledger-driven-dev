@@ -2,6 +2,19 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.43.0] - 2026-12-12
+
+A2 統一信封的第一增量（owner 2026-12-12 選「先補 authority/content_digest/status，缺的標 missing」）。**本版只建立旁掛描述層，產物本身尚未內嵌信封**；探針不接門禁。
+
+- **schema**：新增 `ledger-artifact/1` 的實作於 `scripts/artifact_envelope.py`。`content_digest = sha256(canonical-json(payload))`（鍵排序、無空白、UTF-8），`strip_envelope()` 明確排除 `generated_at` 與信封欄位——對應終態 §4.5 的第一條規則。
+- **描述檔**：`governance/artifact_envelopes.json` 登錄 4 個代表性產物（`ONTOLOGY.json`／`BLUEPRINT_GRAPH.json`／`EVIDENCE_LEDGER.json`／`test_report.json`），全部 `authority=derived`、`status=missing`。`status` 一律留 `missing`，因為終態要求它由 M5 複核器計算、產生者不得自填；`inputs` 缺的也如實寫 `missing`，不補造。
+- **命令**：`artifact_envelope check --json`（唯讀、退出碼恆 0）逐檔重算並比對 `content_digest`；`emit` 只列重算值不落盤。`ledger_cli/guide_groups.py` 納入「校驗門禁」分組（fail-closed：新命令沒分組會讓指南生成紅，本次踩過並修好）。命令數 49→50。
+- **負向實測**：在暫存目錄把 `ONTOLOGY.json` 的宣告 digest 改成 40 個 0，`check` 正確顯示 `DRIFT` 且**退出碼仍為 0**（shadow，不阻擋）；還原後 4/4 `OK`。
+- **重算**：版本升 2.43.0 使 `test_report.json` 的 `method_version` 改變，描述檔 digest 隨之重算（ONTOLOGY 不變、另三檔更新）；最終 4/4 `match=true`。
+- **再次踩到 `upgrade apply` 的文字補插缺陷**：升版後 S2 執行 `upgrade apply`，又把 `governance/registry.json` 寫成缺逗號的無效 JSON（`Expecting ',' delimiter: line 32 column 11`），S2／S5／S8 連紅。從 HEAD 還原 registry 即可（v2.42.0 的 8 模組與顯式 `code` 都在），這是**第二次**復現，已列為工具缺陷待修。
+- **邊界**：未改任何產生器、未在產物內嵌信封、未接 `rebuild_all` 門禁、status 未由 M5 計算。下一步才做「內嵌＋接鏈」。
+- **驗證**：`finalize.sh` 十步全綠；`check.sh` 全綠（34 條 32 pass + 2 na + 0 fail）；報告 `overall=pass`、1542/1544 passed、`load_errors=0`；`artifact_envelope check` 4/4 OK。
+
 ## [2.42.0] - 2026-12-12
 
 架构收斂第一步（A3）：把 registry 的 modules 從 1 個 `GOV` 擴為 8 個終態角色 M1–M8，採**宣告式歸屬、不搬檔**；同步新增 A1 只讀陰影探針，不阻擋任何寫入。owner 2026-12-12 拍板「當作 2.42.0 的資料變更」「A1 先 shadow 觀察一陣」。

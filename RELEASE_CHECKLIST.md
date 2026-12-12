@@ -696,6 +696,17 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.43.0 发布检查（A2 統一信封第一增量：旁掛描述層）
+
+- [x] **版本锚**：`METHOD_VERSION=2.43.0`、`spec_check.json version.canonical=2.43.0`、報告 `method_version=2.43.0`；本地 tag `v2.43.0` 與版本錨同 commit。
+- [x] **信封描述**：`governance/artifact_envelopes.json` 4 個產物，`authority=derived`、`content_digest` 由 `strip_envelope()`＋正規化 JSON 實算、`status=missing`（待 M5 計算）。
+- [x] **規則落實**：`content_digest` 不含 `generated_at`（`strip_envelope` 排除）；產生者不自填 status。
+- [x] **陰影命令**：`artifact_envelope check --json` 4/4 OK、退出碼 0；負向竄改測出 DRIFT 仍 exit 0（不接門禁，owner 決定的溫和路徑）。
+- [x] **CLI**：manifest 50 條命令、`guide_groups.py` 補分組、`CLI_GUIDE.html` 逐位元組 `--check` 通過。
+- [x] **門禁**：`finalize.sh` 十步全綠；`check.sh` 34 條 32 pass + 2 na + 0 fail；報告 1542/1544 passed、`load_errors=0`。
+- [x] **已知缺陷（第二次復現）**：升版時 `upgrade apply` 文字補插把 `registry.json` 寫成缺逗號；從 HEAD 還原後全綠。待修工具缺陷。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.43.0` tag 已推送。
+
 ## v2.42.0 发布检查（架构收斂：registry modules 1→8 + 寫入閘門陰影探針）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.42.0`，`spec_check.json version.canonical=2.42.0`；本地 tag `v2.42.0` 与版本锚同 commit。
