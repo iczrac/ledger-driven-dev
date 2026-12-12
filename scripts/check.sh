@@ -81,6 +81,7 @@ STAGE_TABLE=(
   "规范自查|stage_spec|1|规范自查"
   "验收契约|stage_acceptance|1|验收契约"
   "前置条件|stage_preconditions|1|前置条件"
+  "系统模型（shadow）|stage_system_model|1|系统模型（shadow）"
   "全链一致性|stage_rebuild_all|1|全链一致性"
   "CLI 清单一致性|stage_cli_manifest|1|CLI 清单一致性"
   "CLI 上手指南|stage_cli_guide|1|CLI 上手指南"
@@ -430,6 +431,25 @@ stage_layout(){
   python3 scripts/file_layout.py --diff --target examples/demo-shop --strict >/dev/null || return 1
   cmp -s scripts/run_tests.py "$DEMO/run_tests.py" || return 1
   echo '  布局定义、渲染同步、示例骨架与第 4 个工具副本均一致'
+}
+stage_system_model(){
+  note '系统模型（shadow）：立項／圖紙 M0/M1 只讀檢查，告警不阻斷'
+  local out rc
+  out="$(python3 scripts/system_model.py --json 2>&1)"; rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf '  [SYSTEM-MODEL] 工具執行失敗，請檢查 governance/system-model/
+'
+    return 0
+  fi
+  printf '%s' "$out" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+print("  [SYSTEM-MODEL] ok=%s errors=%d warnings=%d capabilities=%d" % (
+  d.get("ok"), len(d.get("errors") or []), len(d.get("warnings") or []),
+  (d.get("counts") or {}).get("capabilities", 0)))
+for e in (d.get("errors") or [])[:3]: print("    -", e)
+' || true
+  return 0
 }
 stage_doc_lifecycle(){
   note '文档生命周期（shadow）：登记 / 义务 / 覆盖 / 过期三态 / 信任 / 派生只读'

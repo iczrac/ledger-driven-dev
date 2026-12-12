@@ -2,6 +2,18 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.45.0] - 2026-12-12
+
+全域系統模型 M0/M1 第一版（owner 2026-12-12 授權「准，按 M0–M1 開工」，並限定「ledger 自身切片，先完成目標立項與圖紙設計繪製這前兩步，先不考慮現有組件」）。
+
+- **立項模型**：`governance/system-model/goal_charter.json`（`goal-charter/1`）——問題、範圍（in/out）、三項假設、三條可量測驗收判準（各帶 `metric`／`target`／`how_to_measure`）、放棄條件、批准人。放棄條件已寫死：**若 `unsourced` 過半或兩張圖無法由同一模型重生成，就停止 M1**。
+- **圖紙模型**：`governance/system-model/blueprint_design.json`（`blueprint-design/1`）——4 個能力、3 個模組群、4 個端口（in/out 型別配對）、4 條規則、3 個測試意圖；`goal_ref.digest` 綁到 charter 的正規化摘要；`provenance=ai-inferred`、`state=draft`，人尚未審。
+- **工具**：`scripts/system_model.py` —— `check`（唯讀）、`bind --apply`（寫 goal_ref.digest）、`views --apply`（生成兩張單檔 HTML）。檢查包含必填欄位、判準可量測、id 唯一、`source_ref`、端口孤島／錯接、`realizes` 懸空、test_intent 懸空、`ai-inferred` 不得直接 approved。
+- **視圖**：`docs/generated/GOAL_CHARTER.html`（立項圖）與 `BLUEPRINT_DESIGN.html`（圖紙設計圖），固定 1600×900 畫布、形狀與箭頭語意固定、附圖例；兩張都帶同一 `model_digest`，實測外部連結數 **0**、檔案 5.7K／6.2K。
+- **門禁**：`check.sh` 新增「系统模型（shadow）」階段（只報告不阻斷）；`tests/tooling/test_system_model.py` 5 例全綠（含 digest 竄改、孤端口、ai-inferred 不得 approved、視圖重生成與無外部連結）。命令數 50→51，`guide_groups.py` 補分組，`CLI_GUIDE.html` 同步。
+- **邊界**：**不碰既有 22 能力／8 模組宣告**、不寫帳本、不壓力模擬（`capacity/load` 缺）、不做 visionOS。模型仍須人審圖紙（`ai-inferred → reviewed`）。
+- **驗證**：`finalize.sh` 十步全綠、`check.sh` 全綠、報告全數 passed、`load_errors=0`。
+
 ## [2.44.0] - 2026-12-12
 
 修復 `gen_test_records.py` 的外科式 registry 改寫缺陷——v2.42.0 與 v2.43.0 各復現一次，每次升版都把 `governance/registry.json` 寫成無效 JSON（`Expecting ',' delimiter: line 32 column 11`），導致 S2／S5／S8 連紅、必須人工從 HEAD 還原。

@@ -1,0 +1,158 @@
+{
+  "schema": "blueprint-design/1",
+  "id": "BP-LEDGER-SYSTEM-TWIN-01",
+  "stage": "design",
+  "state": "draft",
+  "goal_ref": {
+    "id": "GOAL-LEDGER-SYSTEM-TWIN-01",
+    "digest": "sha256:9afb1dcc3139c64bf001fa3b317afc3bd780b645efbaec811c90bd7259392e7f"
+  },
+  "provenance": "ai-inferred",
+  "capabilities": [
+    {
+      "id": "CAP-GOAL-MODEL",
+      "name": "立項模型化",
+      "rationale": "把目標、範圍、假設、判準與放棄條件收成可檢查的資料。",
+      "source_ref": "governance/system-model/goal_charter.json",
+      "evidence_tier": "declared",
+      "state": "designed"
+    },
+    {
+      "id": "CAP-BP-MODEL",
+      "name": "圖紙模型化",
+      "rationale": "把能力、模組、端口與規則收成圖，作为視圖與診斷的唯一輸入。",
+      "source_ref": "governance/system-model/blueprint_design.json",
+      "evidence_tier": "declared",
+      "state": "designed"
+    },
+    {
+      "id": "CAP-VIEW-GEN",
+      "name": "視圖生成",
+      "rationale": "由 model_digest 生成單檔 HTML 視圖，手改即漂移。",
+      "source_ref": "scripts/system_model.py",
+      "evidence_tier": "declared",
+      "state": "designed"
+    },
+    {
+      "id": "CAP-GAP-DIAG",
+      "name": "斷點診斷",
+      "rationale": "可達性、孤端口、無 source_ref 機械列出，不等人盯。",
+      "source_ref": "scripts/system_model.py",
+      "evidence_tier": "declared",
+      "state": "designed"
+    }
+  ],
+  "module_groups": [
+    {
+      "id": "MOD-GOAL",
+      "name": "立項模組",
+      "realizes": [
+        "CAP-GOAL-MODEL"
+      ],
+      "composes": [
+        "MODEL-CHARTER",
+        "CHECK-CHARTER"
+      ],
+      "ports": [
+        {
+          "id": "P-GOAL-OUT",
+          "direction": "out",
+          "type": "goal-charter/1",
+          "provides": "CAP-GOAL-MODEL"
+        }
+      ]
+    },
+    {
+      "id": "MOD-BLUEPRINT",
+      "name": "圖紙模組",
+      "realizes": [
+        "CAP-BP-MODEL"
+      ],
+      "composes": [
+        "MODEL-DESIGN",
+        "CHECK-DESIGN"
+      ],
+      "ports": [
+        {
+          "id": "P-GOAL-IN",
+          "direction": "in",
+          "type": "goal-charter/1",
+          "requires": "CAP-GOAL-MODEL"
+        },
+        {
+          "id": "P-BP-OUT",
+          "direction": "out",
+          "type": "blueprint-view/1",
+          "provides": "CAP-VIEW-GEN"
+        }
+      ]
+    },
+    {
+      "id": "MOD-VIEW",
+      "name": "視圖與診斷模組",
+      "realizes": [
+        "CAP-VIEW-GEN",
+        "CAP-GAP-DIAG"
+      ],
+      "composes": [
+        "RENDER-HTML",
+        "DIAG-GRAPH"
+      ],
+      "ports": [
+        {
+          "id": "P-BP-IN",
+          "direction": "in",
+          "type": "blueprint-view/1",
+          "requires": "CAP-BP-MODEL"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "RUL-SOURCED",
+      "text": "每個模型節點必須有 source_ref 或明確 unsourced。",
+      "mechanical": true,
+      "phase": "design"
+    },
+    {
+      "id": "RUL-DIGEST",
+      "text": "視圖必須帶 model_digest；不一致即過期。",
+      "mechanical": true,
+      "phase": "design"
+    },
+    {
+      "id": "RUL-HUMAN-REVIEW",
+      "text": "provenance=ai-inferred 的圖紙不得直接標 approved。",
+      "mechanical": true,
+      "phase": "design"
+    },
+    {
+      "id": "RUL-NO-PRESSURE",
+      "text": "capacity/load 未知時不得輸出壓力結論。",
+      "mechanical": true,
+      "phase": "design"
+    }
+  ],
+  "test_intents": [
+    {
+      "id": "TI-01",
+      "for": "CAP-GOAL-MODEL",
+      "what": "立項欄位齊備且判準可量",
+      "status": "planned"
+    },
+    {
+      "id": "TI-02",
+      "for": "CAP-BP-MODEL",
+      "what": "端口 in/out 配對、無孤端口",
+      "status": "planned"
+    },
+    {
+      "id": "TI-03",
+      "for": "CAP-VIEW-GEN",
+      "what": "兩張 HTML 由同一 digest 重生成且無外部連結",
+      "status": "planned"
+    }
+  ],
+  "unsourced": []
+}

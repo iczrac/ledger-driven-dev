@@ -1,0 +1,88 @@
+"""全域系統模型 M0/M1 的契約測試（立項＋圖紙兩階段）。
+
+邊界：只測模型檢查與視圖生成，不碰既有 registry／帳本。
+"""
+MODULE_ID = "tooling"
+
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from _base import ROOT
+
+SCRIPT = ROOT / "scripts" / "system_model.py"
+CHARTER = "governance/system-model/goal_charter.json"
+DESIGN = "governance/system-model/blueprint_design.json"
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("system_model", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+M = _load()
+
+
+class SystemModelTest(__import__("unittest").TestCase):
+    def test_check_ok_on_committed_model(self):
+        r = M.check()
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertEqual(r["counts"]["capabilities"], 4)
+        self.assertEqual(r["counts"]["module_groups"], 3)
+
+    def test_broken_goal_binding_is_detected(self):
+        d = M.load(M.DESIGN)
+        d["goal_ref"]["digest"] = "sha256:" + "0" * 64
+        original = (ROOT / DESIGN).read_text(encoding="utf-8")
+        try:
+            (ROOT / DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("goal_ref.digest" in e for e in r["errors"]))
+        finally:
+            (ROOT / DESIGN).write_text(original, encoding="utf-8")
+
+    def test_orphan_port_is_detected(self):
+        d = M.load(M.DESIGN)
+        d["module_groups"][2]["ports"] = []
+        original = (ROOT / DESIGN).read_text(encoding="utf-8")
+        try:
+            (ROOT / DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("孤端口" in e for e in r["errors"]))
+        finally:
+            (ROOT / DESIGN).write_text(original, encoding="utf-8")
+
+    def test_ai_inferred_cannot_be_approved(self):
+        d = M.load(M.DESIGN)
+        d["state"] = "approved"
+        original = (ROOT / DESIGN).read_text(encoding="utf-8")
+        try:
+            (ROOT / DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertTrue(any("RUL-HUMAN-REVIEW" in e for e in r["errors"]))
+        finally:
+            (ROOT / DESIGN).write_text(original, encoding="utf-8")
+
+    def test_views_are_single_file_and_digest_bearing(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "views", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        md = M.check()["charter_digest"]
+        for rel in M.VIEWS:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn(md, text, rel.as_posix())
+            self.assertNotIn("http://", text)
+            self.assertNotIn("https://", text)
+            self.assertNotIn("//cdn", text)
+            self.assertLess(len(text), 20000)
+
+
+if __name__ == "__main__":
+    __import__("unittest").main()

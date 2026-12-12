@@ -980,6 +980,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/system_model.py",
+      "type": "component",
+      "label": "system_model.py",
+      "path": "scripts/system_model.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/test_modules.py",
       "type": "component",
       "label": "test_modules.py",
@@ -1684,6 +1691,13 @@
       "type": "component",
       "label": "test_planner_plan.py",
       "path": "tests/tooling/test_planner_plan.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_system_model.py",
+      "type": "component",
+      "label": "test_system_model.py",
+      "path": "tests/tooling/test_system_model.py",
       "meta": {}
     },
     {
@@ -3766,6 +3780,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_system_model.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_work_items.py",
       "to": "component:planner/plan.py",
       "kind": "depends"
@@ -4477,6 +4496,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/system_model.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/test_modules.py",
       "kind": "contains"
     },
@@ -5018,6 +5042,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_planner_plan.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_system_model.py",
       "kind": "contains"
     },
     {

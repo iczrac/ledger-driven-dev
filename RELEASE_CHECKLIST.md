@@ -696,6 +696,17 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.45.0 发布检查（全域系統模型 M0/M1：立項＋圖紙）
+
+- [x] **版本锚**：`METHOD_VERSION=2.45.0`、`spec_check.json canonical=2.45.0`；本地 tag `v2.45.0` 與版本錨同 commit。
+- [x] **模型**：`goal_charter.json` 必填齊備、3 條判準可量測、有放棄條件；`blueprint_design.json` 4 能力／3 模組／4 端口／4 規則／3 測試意圖；`goal_ref.digest` 與 charter 實算一致。
+- [x] **視圖**：兩張單檔 HTML 由同一 `model_digest` 生成；`grep -cE "https?://|//cdn"` 實測皆 0。
+- [x] **階段的範圍**：只做立項與圖紙；未重構既有 22 能力／8 模組宣告、未寫帳本、未做壓力模擬與空間投影。
+- [x] **測試**：`tests/tooling/test_system_model.py` 5/5；`check.sh` 新增 shadow 階段；CLI 51 條命令、指南同步。
+- [x] **門禁**：`finalize.sh` 十步全綠、`check.sh` 全綠、`load_errors=0`。
+- [x] **待辦（不遂標完成）**：圖紙 `state=draft`／`provenance=ai-inferred`，須人審才能升 reviewed；M2 施工閉環、M3 模擬、M4 空間尚未做。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.45.0` tag 已推送。
+
 ## v2.44.0 发布检查（修復 upgrade apply 文字補插缺陷）
 
 - [x] **版本锚**：`METHOD_VERSION=2.44.0`、`spec_check.json version.canonical=2.44.0`；本地 tag `v2.44.0` 與版本錨同 commit。

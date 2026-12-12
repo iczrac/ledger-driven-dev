@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""system_model — 全域系統模型 M0/M1（只讀檢查＋單檔視圖生成）。
+
+範圍（owner 2026-12-12 拍板）：ledger 自身切片，**先做立項與圖紙兩階段**，
+不重構既有 22 能力／8 模組宣告，不做壓力模擬，不寫帳本。
+
+命令：
+    python3 scripts/system_model.py check --json
+    python3 scripts/system_model.py bind --apply --approved-by iczrac
+    python3 scripts/system_model.py views --apply --approved-by iczrac
+
+模型檔：
+    governance/system-model/goal_charter.json     （人批准）
+    governance/system-model/blueprint_design.json （AI 起草，待人人審）
+
+視圖：
+    docs/generated/GOAL_CHARTER.html
+    docs/generated/BLUEPRINT_DESIGN.html
+兩張圖共用同一 model_digest；單檔、無外部依賴。
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CHARTER = Path("governance/system-model/goal_charter.json")
+DESIGN = Path("governance/system-model/blueprint_design.json")
+VIEWS = (Path("docs/generated/GOAL_CHARTER.html"),
+         Path("docs/generated/BLUEPRINT_DESIGN.html"))
+
+
+def canonical(obj: object) -> str:
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def digest(obj: dict) -> str:
+    payload = {k: v for k, v in obj.items() if k != "model_digest"}
+    return "sha256:" + hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
+
+
+def load(rel: Path) -> dict:
+    p = ROOT / rel
+    if not p.is_file():
+        raise SystemExit(f"缺少模型檔：{rel}")
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def check() -> dict:
+    charter, design = load(CHARTER), load(DESIGN)
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    # 立項：必填與可量測判準
+    for key in ("schema", "id", "title", "problem", "scope", "assumptions",
+                "success_criteria", "abandon_condition", "approval"):
+        if not charter.get(key):
+            errors.append(f"charter 缺 {key}")
+    if charter.get("state") not in ("signed", "approved"):
+        errors.append(f"charter.state 非 signed/approved：{charter.get('state')}")
+    for key in ("in", "out"):
+        if not (charter.get("scope") or {}).get(key):
+            errors.append(f"charter.scope.{key} 為空")
+    sc = charter.get("success_criteria") or []
+    if not sc:
+        errors.append("charter.success_criteria 為空")
+    for c in sc:
+        if not c.get("metric") or not c.get("target") or not c.get("how_to_measure"):
+            errors.append(f"charter 判準 {c.get('id')} 缺 metric/target/how_to_measure")
+
+    # 圖紙：綁定、ID 唯一、source_ref、端口配對
+    cd = digest(charter)
+    ref = design.get("goal_ref") or {}
+    if ref.get("digest") != cd:
+        errors.append(f"blueprint.goal_ref.digest 未綁定：{ref.get('digest')} != {cd}")
+    if ref.get("id") != charter.get("id"):
+        errors.append("blueprint.goal_ref.id 與 charter.id 不符")
+    if design.get("state") == "approved" and design.get("provenance") == "ai-inferred":
+        errors.append("RUL-HUMAN-REVIEW：ai-inferred 圖紙不得直接 approved")
+
+    ids: set[str] = set()
+    groups = design.get("module_groups") or []
+
+    def uniq(item: dict, kind: str):
+        i = item.get("id")
+        if not i:
+            errors.append(f"{kind} 缺 id")
+        elif i in ids:
+            errors.append(f"{kind} id 重複：{i}")
+        else:
+            ids.add(i)
+
+    for c in design.get("capabilities") or []:
+        uniq(c, "capability")
+        if not c.get("source_ref"):
+            errors.append(f"capability {c.get('id')} 缺 source_ref（應列 unsourced）")
+    for g in groups:
+        uniq(g, "module_group")
+        for port in g.get("ports") or []:
+            if port.get("id") not in ids:
+                ids.add(port["id"])
+            if port.get("direction") not in ("in", "out"):
+                errors.append(f"port {port.get('id')} direction 非法")
+            if not port.get("type"):
+                errors.append(f"port {port.get('id')} 缺 type")
+            if not (port.get("provides") or port.get("requires")):
+                warnings.append(f"port {port.get('id')} 未綁 capability")
+
+    provides = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "out"]
+    requires = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "in"]
+    for p in provides:
+        if not any(r.get("type") == p.get("type") for r in requires):
+            errors.append(f"孤端口（out 無 in 配對）：{p.get('id')} type={p.get('type')}")
+    for r in requires:
+        if not any(p.get("type") == r.get("type") for p in provides):
+            errors.append(f"孤端口（in 無 out 配對）：{r.get('id')} type={r.get('type')}")
+
+    # 可達性：所有 module 的 realizes 必須指向已宣告能力
+    caps = {c.get("id") for c in design.get("capabilities") or []}
+    for g in groups:
+        for cap_id in g.get("realizes") or []:
+            if cap_id not in caps:
+                errors.append(f"{g.get('id')} realizes 懸空：{cap_id}")
+    for ti in design.get("test_intents") or []:
+        if ti.get("for") not in caps:
+            errors.append(f"test_intent {ti.get('id')} 指向不存在能力 {ti.get('for')}")
+
+    for r in design.get("rules") or []:
+        if r.get("mechanical") is None:
+            warnings.append(f"rule {r.get('id')} 未標 mechanical")
+
+    return {
+        "schema": "system-model-check/1",
+        "charter_digest": cd,
+        "design_digest": digest(design),
+        "counts": {
+            "capabilities": len(design.get("capabilities") or []),
+            "module_groups": len(groups),
+            "ports": len(provides) + len(requires),
+            "rules": len(design.get("rules") or []),
+            "test_intents": len(design.get("test_intents") or []),
+        },
+        "errors": errors,
+        "warnings": warnings,
+        "ok": not errors,
+    }
+
+
+def esc(v: object) -> str:
+    return html.escape(str(v), quote=True)
+
+
+def page(title: str, model_digest: str, body: str) -> str:
+    return f"""<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>{esc(title)}</title>
+<style>
+:root {{ --ink:#1b1f24; --muted:#5b6570; --goal:#2f6f9f; --cap:#3a8f6b; --mod:#8a6bb0; --port:#c98a2b; --bad:#c0392b; }}
+body {{ margin:0; background:#f6f8fa; color:var(--ink); font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif; }}
+.canvas {{ width:1600px; height:900px; margin:24px auto; background:#fff; border:1px solid #d7dde3; position:relative; box-shadow:0 2px 10px #0001; }}
+h1 {{ font-size:24px; margin:18px 24px 4px; }}
+.meta {{ margin:0 24px 12px; color:var(--muted); font-size:13px; }}
+.legend {{ position:absolute; left:24px; bottom:18px; font-size:13px; color:var(--muted); }}
+.legend span {{ display:inline-block; width:12px; height:12px; margin:0 4px 0 14px; border-radius:2px; }}
+</style></head><body>
+<div class="canvas"><h1>{esc(title)}</h1>
+<p class="meta">model_digest <code>{esc(model_digest)}</code> · 本檔由模型生成，禁止手改 · 單檔無外部依賴</p>
+{body}
+<div class="legend">圖例 <span style="background:var(--goal)"></span>目標 <span style="background:var(--cap)"></span>能力 <span style="background:var(--mod)"></span>模組 <span style="background:var(--port)"></span>端口 <span style="background:var(--bad)"></span>異常<br>
+形狀：矩形＝功能元件／圓角＝有狀態／菱形＝判斷；實線＝資料流，虛線＝依賴／控制。</div>
+</div></body></html>
+"""
+
+
+def box(x: int, y: int, w: int, h: int, label: str, kind: str, state: str = "") -> str:
+    color = {"goal": "#2f6f9f", "cap": "#3a8f6b", "mod": "#8a6bb0",
+             "port": "#c98a2b", "bad": "#c0392b"}.get(kind, "#5b6570")
+    radius = "10px" if state else "2px"
+    return (f'<div style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px;'
+            f'border:2px solid {color};border-radius:{radius};background:#fff;padding:8px;'
+            f'box-sizing:border-box;font-size:13px;overflow:hidden"><b>{esc(label)}</b>'
+            + (f'<div style="color:{color};font-size:11px">{esc(state)}</div>' if state else "")
+            + "</div>")
+
+
+def render_charter(c: dict, md: str) -> str:
+    rows = []
+    rows.append(box(620, 180, 360, 110, c["title"], "goal", c.get("state", "")))
+    for i, s in enumerate((c.get("scope") or {}).get("in") or []):
+        rows.append(box(80, 160 + i * 58, 430, 48, "IN · " + s, "cap"))
+    for i, s in enumerate((c.get("scope") or {}).get("out") or []):
+        rows.append(box(1090, 160 + i * 58, 430, 48, "OUT · " + s, "bad"))
+    for i, sc in enumerate(c.get("success_criteria") or []):
+        rows.append(box(80, 500 + i * 58, 680, 48,
+                        f"{sc.get('id')} · {sc.get('metric')} → {sc.get('target')}", "cap"))
+    for i, a in enumerate(c.get("assumptions") or []):
+        rows.append(box(820, 500 + i * 58, 700, 48, "假設 · " + a, "port"))
+    rows.append(box(820, 760, 700, 60, "放棄條件 · " + c.get("abandon_condition", ""), "bad"))
+    return page("立項圖 · " + c.get("title", ""), md, "\n".join(rows))
+
+
+def render_design(d: dict, md: str, errors: list[str]) -> str:
+    rows = []
+    caps = d.get("capabilities") or []
+    for i, c in enumerate(caps):
+        rows.append(box(80, 150 + i * 74, 380, 62, f"{c.get('id')} · {c.get('name')}",
+                        "cap", c.get("state", "")))
+    for i, g in enumerate(d.get("module_groups") or []):
+        y = 150 + i * 120
+        rows.append(box(560, y, 420, 100,
+                        f"{g.get('id')} · {g.get('name')} → {','.join(g.get('realizes') or [])}",
+                        "mod", "designed"))
+        for j, p in enumerate(g.get("ports") or []):
+            rows.append(box(1040, y + j * 46, 480, 40,
+                            f"{p.get('id')} [{p.get('direction')}] {p.get('type')}", "port"))
+    for i, r in enumerate(d.get("rules") or []):
+        rows.append(box(80, 500 + i * 52, 700, 44,
+                        f"{r.get('id')} · {r.get('text')}", "goal"))
+    for i, e in enumerate(errors[:4]):
+        rows.append(box(820, 600 + i * 52, 700, 44, "診斷 · " + e, "bad"))
+    return page("圖紙設計圖 · " + d.get("id", ""), md, "\n".join(rows))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="全域系統模型 M0/M1（立項＋圖紙）")
+    ap.add_argument("--json", action="store_true")
+    ap.set_defaults(cmd="check")
+    sub = ap.add_subparsers(dest="cmd")
+    sub.add_parser("check", help="只讀檢查模型")
+    b = sub.add_parser("bind", help="把 charter digest 寫入 blueprint.goal_ref")
+    b.add_argument("--apply", action="store_true")
+    b.add_argument("--approved-by", default="")
+    v = sub.add_parser("views", help="生成兩張單檔 HTML 視圖")
+    v.add_argument("--apply", action="store_true")
+    v.add_argument("--approved-by", default="")
+    args = ap.parse_args()
+
+    report = check()
+    if args.cmd == "bind" and args.apply:
+        if not args.approved_by:
+            raise SystemExit("bind 需要 --approved-by")
+        d = load(DESIGN)
+        d["goal_ref"]["digest"] = report["charter_digest"]
+        (ROOT / DESIGN).write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps({"bound": True, "digest": report["charter_digest"],
+                          "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+              if args.json else f"已綁定 goal_ref.digest = {report['charter_digest']}")
+        return 0
+
+    if args.cmd == "views" and args.apply:
+        if not report["ok"]:
+            raise SystemExit("模型檢查未過，不生成視圖：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("views 需要 --approved-by")
+        c, d = load(CHARTER), load(DESIGN)
+        md = report["charter_digest"]
+        outs = ((VIEWS[0], render_charter(c, md)),
+                (VIEWS[1], render_design(d, md, report["errors"])))
+        for path, content in outs:
+            (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
+            (ROOT / path).write_text(content, encoding="utf-8")
+        print(json.dumps({"generated": [p.as_posix() for p, _ in outs],
+                          "model_digest": md, "approved_by": args.approved_by},
+                         ensure_ascii=False, indent=2) if args.json else
+              f"已生成 {len(outs)} 張視圖，model_digest={md}")
+        return 0
+
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(f"[system-model] ok={report['ok']} charter={report['charter_digest'][:20]}")
+        for e in report["errors"]:
+            print("  ✗ " + e)
+        for w in report["warnings"]:
+            print("  ! " + w)
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

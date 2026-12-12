@@ -120,9 +120,9 @@
         "tests/meta/test_doc_owner_batch.py",
         "tests/meta/test_domain_check.py",
         "tests/meta/test_dogfood.py",
-    "tests/meta/test_feedback.py",
-    "tests/meta/test_finalize_guard.py",
-    "tests/meta/test_invariant_literal_drift.py",
+        "tests/meta/test_feedback.py",
+        "tests/meta/test_finalize_guard.py",
+        "tests/meta/test_invariant_literal_drift.py",
         "tests/meta/test_layout.py",
         "tests/meta/test_lifecycle.py",
         "tests/meta/test_ontology.py",
@@ -212,7 +212,8 @@
         "ledger_cli/cli.py",
         "ledger",
         "scripts/gen_cli_guide.py",
-        "ledger_cli/guide_groups.py"
+        "ledger_cli/guide_groups.py",
+        "scripts/system_model.py"
       ],
       "files": [
         "tests/tooling/test_board_embed.py",
@@ -231,7 +232,8 @@
         "tests/tooling/test_planner_plan.py",
         "tests/tooling/test_work_items.py",
         "tests/tooling/test_cli_manifest.py",
-        "tests/tooling/test_cli_guide.py"
+        "tests/tooling/test_cli_guide.py",
+        "tests/tooling/test_system_model.py"
       ]
     }
   ]

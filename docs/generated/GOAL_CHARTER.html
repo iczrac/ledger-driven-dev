@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>立項圖 · ledger 全域系統模型（M0/M1）</title>
+<style>
+:root { --ink:#1b1f24; --muted:#5b6570; --goal:#2f6f9f; --cap:#3a8f6b; --mod:#8a6bb0; --port:#c98a2b; --bad:#c0392b; }
+body { margin:0; background:#f6f8fa; color:var(--ink); font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif; }
+.canvas { width:1600px; height:900px; margin:24px auto; background:#fff; border:1px solid #d7dde3; position:relative; box-shadow:0 2px 10px #0001; }
+h1 { font-size:24px; margin:18px 24px 4px; }
+.meta { margin:0 24px 12px; color:var(--muted); font-size:13px; }
+.legend { position:absolute; left:24px; bottom:18px; font-size:13px; color:var(--muted); }
+.legend span { display:inline-block; width:12px; height:12px; margin:0 4px 0 14px; border-radius:2px; }
+</style></head><body>
+<div class="canvas"><h1>立項圖 · ledger 全域系統模型（M0/M1）</h1>
+<p class="meta">model_digest <code>sha256:9afb1dcc3139c64bf001fa3b317afc3bd780b645efbaec811c90bd7259392e7f</code> · 本檔由模型生成，禁止手改 · 單檔無外部依賴</p>
+<div style="position:absolute;left:620px;top:180px;width:360px;height:110px;border:2px solid #2f6f9f;border-radius:10px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>ledger 全域系統模型（M0/M1）</b><div style="color:#2f6f9f;font-size:11px">signed</div></div>
+<div style="position:absolute;left:80px;top:160px;width:430px;height:48px;border:2px solid #3a8f6b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>IN · 立項：目標、範圍、假設、驗收判準、放棄條件</b></div>
+<div style="position:absolute;left:80px;top:218px;width:430px;height:48px;border:2px solid #3a8f6b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>IN · 圖紙：能力、模組、端口、規則、測試意圖的模型化</b></div>
+<div style="position:absolute;left:80px;top:276px;width:430px;height:48px;border:2px solid #3a8f6b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>IN · 由模型生成 2D 單檔視圖（能力組合、數據流、狀態）</b></div>
+<div style="position:absolute;left:80px;top:334px;width:430px;height:48px;border:2px solid #3a8f6b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>IN · 可達性／孤端口／未綁定規則的機械診斷</b></div>
+<div style="position:absolute;left:1090px;top:160px;width:430px;height:48px;border:2px solid #c0392b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>OUT · 既有 22 能力／8 模組宣告的重構（M0/M1 不觸及）</b></div>
+<div style="position:absolute;left:1090px;top:218px;width:430px;height:48px;border:2px solid #c0392b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>OUT · 容量的壓力模擬（缺 capacity/load 資料，M3 才做）</b></div>
+<div style="position:absolute;left:1090px;top:276px;width:430px;height:48px;border:2px solid #c0392b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>OUT · visionOS 呈現（M4 才做）</b></div>
+<div style="position:absolute;left:1090px;top:334px;width:430px;height:48px;border:2px solid #c0392b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>OUT · 任何寫入帳本或 registry 的動作</b></div>
+<div style="position:absolute;left:80px;top:500px;width:680px;height:48px;border:2px solid #3a8f6b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>C1 · charter.check → goal_charter check 無錯；必填欄位齊備；每條判準有 metric 與 target</b></div>
+<div style="position:absolute;left:80px;top:558px;width:680px;height:48px;border:2px solid #3a8f6b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>C2 · blueprint.check → blueprint_design check 無錯；所有 capability/module/port/rule 有 id 與 source_ref（或 unsourced）</b></div>
+<div style="position:absolute;left:80px;top:616px;width:680px;height:48px;border:2px solid #3a8f6b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>C3 · views.generated → 兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0</b></div>
+<div style="position:absolute;left:820px;top:500px;width:700px;height:48px;border:2px solid #c98a2b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>假設 · 模型是 f(權威源) 的視圖，不生造事實；指不出來源的標 unsourced。</b></div>
+<div style="position:absolute;left:820px;top:558px;width:700px;height:48px;border:2px solid #c98a2b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>假設 · 本輪只用 ledger 自身切片，先做立項與圖紙兩階段，不求覆蓋既有元件。</b></div>
+<div style="position:absolute;left:820px;top:616px;width:700px;height:48px;border:2px solid #c98a2b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>假設 · 視圖是單檔、無外部依賴；形狀與箭頭語意固定。</b></div>
+<div style="position:absolute;left:820px;top:760px;width:700px;height:60px;border:2px solid #c0392b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>放棄條件 · 若 M0 的 unsourced 比例超過一半，或兩張視圖無法由同一模型重生成，停止 M1，回到 10 號方案重新設計。</b></div>
+<div class="legend">圖例 <span style="background:var(--goal)"></span>目標 <span style="background:var(--cap)"></span>能力 <span style="background:var(--mod)"></span>模組 <span style="background:var(--port)"></span>端口 <span style="background:var(--bad)"></span>異常<br>
+形狀：矩形＝功能元件／圓角＝有狀態／菱形＝判斷；實線＝資料流，虛線＝依賴／控制。</div>
+</div></body></html>

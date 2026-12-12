@@ -1,0 +1,56 @@
+{
+  "schema": "goal-charter/1",
+  "id": "GOAL-LEDGER-SYSTEM-TWIN-01",
+  "title": "ledger 全域系統模型（M0/M1）",
+  "stage": "goal",
+  "state": "signed",
+  "problem": "現有治理工具以各自欄位與整檔雜湊判定同代，缺全流程／全對象／全狀態的共同模型；局部改欄位會讓多階段連紅，且無法由模型生成視圖或判斷斷點與薄弱項。",
+  "scope": {
+    "in": [
+      "立項：目標、範圍、假設、驗收判準、放棄條件",
+      "圖紙：能力、模組、端口、規則、測試意圖的模型化",
+      "由模型生成 2D 單檔視圖（能力組合、數據流、狀態）",
+      "可達性／孤端口／未綁定規則的機械診斷"
+    ],
+    "out": [
+      "既有 22 能力／8 模組宣告的重構（M0/M1 不觸及）",
+      "容量的壓力模擬（缺 capacity/load 資料，M3 才做）",
+      "visionOS 呈現（M4 才做）",
+      "任何寫入帳本或 registry 的動作"
+    ]
+  },
+  "assumptions": [
+    "模型是 f(權威源) 的視圖，不生造事實；指不出來源的標 unsourced。",
+    "本輪只用 ledger 自身切片，先做立項與圖紙兩階段，不求覆蓋既有元件。",
+    "視圖是單檔、無外部依賴；形狀與箭頭語意固定。"
+  ],
+  "success_criteria": [
+    {
+      "id": "C1",
+      "metric": "charter.check",
+      "target": "goal_charter check 無錯；必填欄位齊備；每條判準有 metric 與 target",
+      "baseline": "無立項模型",
+      "how_to_measure": "python3 scripts/system_model.py check --json"
+    },
+    {
+      "id": "C2",
+      "metric": "blueprint.check",
+      "target": "blueprint_design check 無錯；所有 capability/module/port/rule 有 id 與 source_ref（或 unsourced）",
+      "baseline": "無圖紙模型",
+      "how_to_measure": "python3 scripts/system_model.py check --json"
+    },
+    {
+      "id": "C3",
+      "metric": "views.generated",
+      "target": "兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0",
+      "baseline": "無視圖",
+      "how_to_measure": "python3 scripts/system_model.py views --apply --approved-by iczrac 後 grep http"
+    }
+  ],
+  "abandon_condition": "若 M0 的 unsourced 比例超過一半，或兩張視圖無法由同一模型重生成，停止 M1，回到 10 號方案重新設計。",
+  "approval": {
+    "approved_by": "iczrac",
+    "at": "2026-12-12",
+    "reason": "owner 2026-12-12 於 Item 42 授權：先用 ledger 自身切片，先完成目標立項與圖紙設計兩步；准新增模型／視圖工具。"
+  }
+}
