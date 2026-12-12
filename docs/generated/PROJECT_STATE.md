@@ -85,7 +85,7 @@
 
 | 指标 | 判据 | 已判 | 计数 |
 |---|---|---|---|
-| 覆盖完整 | covers.codes / covers.decisions 非空 | 70 | 15（真实覆盖 55/70） |
+| 覆盖完整 | covers.codes / covers.decisions 非空 | 70 | 9（真实覆盖 61/70） |
 | 义务已声明 | owner / role / stale_after 已填写 | 70 | 31 |
 | 过期 | _stale_after_expired(value, as_of=2026-12-12) | 39 | 0 |
 | 无法判过期 | _stale_after_expired(...) == unknown | 70 | 31 |
@@ -94,6 +94,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 108 | doc_registry_owner_batch | approved_by=1, batch=1, modified=1, note=1, reason=1, role=1, scope=1, signed_by=1, writable_fields=3 |
 | 109 | doc_registry_sourcehash_rebind | approved_by=1, batch=1, modified=1, note=1, reason=1, role=1, scope=1, signed_by=1, writable_fields=1 |
 | 110 | change | 无结构化变更 |
+| 111 | doc_registry_cover_batch | approved_by=1, batch=1, modified=6, note=1, reason=1, role=1, scope=6, signed_by=1, writable_fields=1 |

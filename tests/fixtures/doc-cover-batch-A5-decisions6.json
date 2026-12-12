@@ -1,0 +1,13 @@
+{
+  "schema": "doc-cover-batch/1",
+  "batch": "A5-uncovered-decisions6",
+  "reason": "R1-A（2026-12-12，owner 於 Item 42 授權）：15 篇未覆蓋手寫文件中，6 篇可由帳本決策條目的 evidence 直接指回——只寫 covers.decisions，不推斷能力碼、不改 owner/role/過期語義/信任欄位。其餘 9 篇在帳本與 registry 中都找不到可核實的覆蓋依據，維持未覆蓋並在方法倉外部對照表記 na_reason。",
+  "scope": [
+    {"path": "docs/28-看板体验.md", "decisions": ["D-005"]},
+    {"path": "docs/29-架构图与数据流.md", "decisions": ["D-006"]},
+    {"path": "docs/30-工作台视角.md", "decisions": ["D-007"]},
+    {"path": "docs/32-本地D3可视化.md", "decisions": ["D-009"]},
+    {"path": "docs/34-运行时风险入口.md", "decisions": ["D-012"]},
+    {"path": "docs/37-派生物同代与图系判据.md", "decisions": ["D-016"]}
+  ]
+}
