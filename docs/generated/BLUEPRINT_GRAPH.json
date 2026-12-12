@@ -1582,6 +1582,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/tooling/test_artifact_envelope.py",
+      "type": "component",
+      "label": "test_artifact_envelope.py",
+      "path": "tests/tooling/test_artifact_envelope.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/tooling/test_blueprint_gate.py",
       "type": "component",
       "label": "test_blueprint_gate.py",
@@ -3555,6 +3562,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_artifact_envelope.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_blueprint_gate.py",
       "to": "component:blueprint/gate.py",
       "kind": "depends"
@@ -4962,6 +4974,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_artifact_envelope.py",
       "kind": "contains"
     },
     {

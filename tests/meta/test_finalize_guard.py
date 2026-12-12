@@ -48,7 +48,7 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
     def test_all_four_checks_before_git_add(self):
         """四条 --check 必须全部排在 git add -A 之前（任一步非 0 即不暂存）。"""
         # 定位实际执行行，不用裸 "git add -A"——头部注释里也出现了同样的字串。
-        add_at = self.text.index("step '10/10 git add -A'")
+        add_at = self.text.index("step '14/14 git add -A'")
         for needle in (
             "rebuild_docs.py --target . --check",
             "rebuild_all.py --target . --check",
@@ -61,14 +61,16 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
 
     def test_docs_prerefresh_before_rebuild_all(self):
         """S2→文檔→看板→S3：改文件後第一次 finalize 就該綠，不靠跑兩次。"""
-        s2_at = self.text.index("step '0a/10 治理骨架自舉")
-        docs_at = self.text.index("step '0b/10 rebuild_docs 預刷新")
-        board_at = self.text.index("step '0c/10 看板預刷新")
-        evidence_at = self.text.index("step '1/10 rebuild_all 全链产证'")
+        s2_at = self.text.index("step '1/14 治理骨架自舉")
+        docs_at = self.text.index("step '2/14 rebuild_docs 預刷新")
+        board_at = self.text.index("step '3/14 看板預刷新")
+        evidence_at = self.text.index("step '4/14 rebuild_all 全链产证'")
         self.assertLess(s2_at, docs_at)
         self.assertLess(docs_at, board_at)
         self.assertLess(board_at, evidence_at)
         self.assertIn("rebuild_docs.py --target . --with-blueprint --force",
+                      self.text[docs_at:board_at])
+        self.assertIn("test_modules.py --emit-md docs/generated/TEST_MODULES.md",
                       self.text[docs_at:board_at])
 
     def test_pending_ref_is_temporary(self):
@@ -76,21 +78,30 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertIn("refs/pending-release/", self.text)
         self.assertIn("cleanup_pending", self.text)
         self.assertLess(self.text.index("git update-ref \"$PENDING_REF\" HEAD"),
-                        self.text.index("step '10/10 git add -A'"))
+                        self.text.index("step '14/14 git add -A'"))
+
+    def test_envelope_sync_is_after_evidence_and_before_checks(self):
+        """描述檔必須與報告同代重算，且排在四條 --check 之前。"""
+        evidence_at = self.text.index("step '4/14 rebuild_all 全链产证'")
+        sync_at = self.text.index("step '5/14 artifact_envelope 描述檔同步")
+        check_at = self.text.index("rebuild_docs.py --target . --check")
+        self.assertLess(evidence_at, sync_at)
+        self.assertLess(sync_at, check_at)
+        self.assertIn("artifact_envelope.py sync --apply --approved-by", self.text)
 
     def test_cli_recompute_after_rebuild_all(self):
         """清单/指南依赖 METHOD_VERSION 与治理副本，必须排在 rebuild_all 产证之后。"""
-        evidence_at = self.text.index("step '1/10 rebuild_all 全链产证'")
-        manifest_at = self.text.index("step '4/10 gen_cli_manifest CLI 清单重算'")
-        guide_at = self.text.index("step '5/10 gen_cli_guide CLI 指南重算'")
+        evidence_at = self.text.index("step '4/14 rebuild_all 全链产证'")
+        manifest_at = self.text.index("step '8/14 gen_cli_manifest CLI 清单重算'")
+        guide_at = self.text.index("step '9/14 gen_cli_guide CLI 指南重算'")
         self.assertLess(evidence_at, manifest_at)
         self.assertLess(manifest_at, guide_at)
 
-    def test_ten_steps_declared(self):
-        """步骤标签 1/10..10/10 齐全，防止删步后编号仍停在旧值。"""
-        for i in range(1, 11):
+    def test_all_steps_declared(self):
+        """步骤标签 1/14..14/14 齐全，防止删步后编号仍停在旧值。"""
+        for i in range(1, 15):
             with self.subTest(step=i):
-                self.assertIn(f"'{i}/10 ", self.text)
+                self.assertIn(f"'{i}/14 ", self.text)
 
 
 class VersionAnchorGuardTest(unittest.TestCase):

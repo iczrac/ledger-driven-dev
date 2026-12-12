@@ -81,14 +81,14 @@ if ! git rev-parse -q --verify "refs/tags/$WANT_TAG" >/dev/null; then
   printf '[finalize] 暫借 %s（提交後改打 annotated tag 並推送）\n' "$PENDING_REF"
 fi
 
-step '0a/10 治理骨架自舉（S2 先落，派生才同代）' \
+step '1/14 治理骨架自舉（S2 先落，派生才同代）' \
   python3 scripts/rebuild_all.py --target . --stages S2 --approved-by "$APPROVED_BY"
-step '0b/10 rebuild_docs 預刷新（讓 S3 看到同代派生）' \
-  python3 scripts/rebuild_docs.py --target . --with-blueprint --force
-step '0c/10 看板預刷新（GOAL_WINDOW 內嵌數據同代）' \
+step '2/14 rebuild_docs 預刷新（讓 S3 看到同代派生）' \
+  bash -c 'python3 scripts/rebuild_docs.py --target . --with-blueprint --force && python3 scripts/test_modules.py --emit-md docs/generated/TEST_MODULES.md'
+step '3/14 看板預刷新（GOAL_WINDOW 內嵌數據同代）' \
   python3 scripts/build_system_board.py build --apply --approved-by "$APPROVED_BY"
 
-step '1/10 rebuild_all 全链产证' \
+step '4/14 rebuild_all 全链产证' \
   python3 scripts/rebuild_all.py --target . --approved-by "$APPROVED_BY"
 
 # 1b 版本锚守卫（幂等）：报告 method_version 落后于权威版本时强制 S3 重跑。
@@ -112,23 +112,26 @@ then
     python3 scripts/rebuild_all.py --target . --stages S3 --force --approved-by "$APPROVED_BY"
 fi
 
-step '2/10 rebuild_docs 派生文档 + 图纸' \
+step '5/14 artifact_envelope 描述檔同步（與報告同代）' \
+  python3 scripts/artifact_envelope.py sync --apply --approved-by "$APPROVED_BY"
+
+step '6/14 rebuild_docs 派生文档 + 图纸' \
   python3 scripts/rebuild_docs.py --target . --with-blueprint --force
-step '3/10 build_system_board 系统看板投影' \
+step '7/14 build_system_board 系统看板投影' \
   python3 scripts/build_system_board.py build --apply --approved-by "$APPROVED_BY"
-step '4/10 gen_cli_manifest CLI 清单重算' \
+step '8/14 gen_cli_manifest CLI 清单重算' \
   python3 scripts/gen_cli_manifest.py --target .
-step '5/10 gen_cli_guide CLI 指南重算' \
+step '9/14 gen_cli_guide CLI 指南重算' \
   python3 scripts/gen_cli_guide.py --target .
-step '6/10 rebuild_docs --check（派生链 A 归零）' \
+step '10/14 rebuild_docs --check（派生链 A 归零）' \
   python3 scripts/rebuild_docs.py --target . --check
-step '7/10 rebuild_all --check（派生链 B 归零）' \
+step '11/14 rebuild_all --check（派生链 B 归零）' \
   python3 scripts/rebuild_all.py --target . --check
-step '8/10 gen_cli_manifest --check（CLI 清单归零）' \
+step '12/14 gen_cli_manifest --check（CLI 清单归零）' \
   python3 scripts/gen_cli_manifest.py --check --target .
-step '9/10 gen_cli_guide --check（CLI 指南归零）' \
+step '13/14 gen_cli_guide --check（CLI 指南归零）' \
   python3 scripts/gen_cli_guide.py --target . --check
-step '10/10 git add -A' \
+step '14/14 git add -A' \
   git add -A
 
 cleanup_pending

@@ -83,9 +83,32 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("check", help="只讀核對（exit 0）")
     sub.add_parser("emit", help="列出重算值（不落盤）")
+    sy = sub.add_parser("sync", help="把重算 content_digest 寫回描述檔（需批准人）")
+    sy.add_argument("--apply", action="store_true")
+    sy.add_argument("--approved-by", default="")
     args = ap.parse_args()
     root = Path(args.root).resolve()
-    descriptor, _ = load(root)
+    descriptor, dpath = load(root)
+
+    if args.cmd == "sync" and args.apply:
+        if not args.approved_by:
+            raise SystemExit("sync 需要 --approved-by（描述檔同步授權人）")
+        report = recompute(root, descriptor)
+        updated = 0
+        for row in report["rows"]:
+            if "actual" not in row:
+                continue
+            entry = descriptor["artifacts"][row["path"]]
+            if entry.get("content_digest") != row["actual"]:
+                entry["content_digest"] = row["actual"]
+                updated += 1
+        dpath.write_text(json.dumps(descriptor, ensure_ascii=False, indent=2) + "\n",
+                         encoding="utf-8")
+        print(json.dumps({"synced": True, "updated": updated,
+                          "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+              if args.json else f"已同步描述檔摘要：{updated} 筆更新")
+        return 0
+
     report = recompute(root, descriptor)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))

@@ -233,7 +233,8 @@
         "tests/tooling/test_work_items.py",
         "tests/tooling/test_cli_manifest.py",
         "tests/tooling/test_cli_guide.py",
-        "tests/tooling/test_system_model.py"
+        "tests/tooling/test_system_model.py",
+        "tests/tooling/test_artifact_envelope.py"
       ]
     }
   ]
