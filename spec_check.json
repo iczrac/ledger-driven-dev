@@ -1,7 +1,7 @@
 {
   "schema": "spec-check/1",
   "version": {
-    "canonical": "2.41.0",
+    "canonical": "2.42.0",
     "declarations": [
       {
         "file": "scripts/upgrade.py",

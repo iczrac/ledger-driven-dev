@@ -10,7 +10,7 @@
       "meta": {
         "code": "METHOD.GOV.ANALYTICS.14",
         "domain": "ANALYTICS",
-        "module": "治理主链工具"
+        "module": "藍圖生成器"
       }
     },
     {
@@ -21,7 +21,7 @@
       "meta": {
         "code": "METHOD.GOV.ANNOT.10",
         "domain": "ANNOT",
-        "module": "治理主链工具"
+        "module": "消費接口"
       }
     },
     {
@@ -32,7 +32,7 @@
       "meta": {
         "code": "METHOD.GOV.ASSETS.05",
         "domain": "ASSETS",
-        "module": "治理主链工具"
+        "module": "權威源存取"
       }
     },
     {
@@ -43,7 +43,7 @@
       "meta": {
         "code": "METHOD.GOV.BINDING.07",
         "domain": "BINDING",
-        "module": "治理主链工具"
+        "module": "複核器"
       }
     },
     {
@@ -54,7 +54,7 @@
       "meta": {
         "code": "METHOD.GOV.BLUEPRINT.19",
         "domain": "BLUEPRINT",
-        "module": "治理主链工具"
+        "module": "藍圖生成器"
       }
     },
     {
@@ -65,7 +65,7 @@
       "meta": {
         "code": "METHOD.GOV.BOARD.11",
         "domain": "BOARD",
-        "module": "治理主链工具"
+        "module": "消費接口"
       }
     },
     {
@@ -76,7 +76,7 @@
       "meta": {
         "code": "METHOD.GOV.D3.15",
         "domain": "D3",
-        "module": "治理主链工具"
+        "module": "藍圖生成器"
       }
     },
     {
@@ -87,7 +87,7 @@
       "meta": {
         "code": "METHOD.GOV.DOCLIFE.17",
         "domain": "DOCLIFE",
-        "module": "治理主链工具"
+        "module": "複核器"
       }
     },
     {
@@ -98,7 +98,7 @@
       "meta": {
         "code": "METHOD.GOV.EVIDENCE.20",
         "domain": "EVIDENCE",
-        "module": "治理主链工具"
+        "module": "複核器"
       }
     },
     {
@@ -109,7 +109,7 @@
       "meta": {
         "code": "METHOD.GOV.FEEDBACK.01",
         "domain": "FEEDBACK",
-        "module": "治理主链工具"
+        "module": "記憶引擎"
       }
     },
     {
@@ -120,7 +120,7 @@
       "meta": {
         "code": "METHOD.GOV.GATE.22",
         "domain": "GATE",
-        "module": "治理主链工具"
+        "module": "迭代編排"
       }
     },
     {
@@ -131,7 +131,7 @@
       "meta": {
         "code": "METHOD.GOV.LAYOUT.04",
         "domain": "LAYOUT",
-        "module": "治理主链工具"
+        "module": "權威源存取"
       }
     },
     {
@@ -142,7 +142,7 @@
       "meta": {
         "code": "METHOD.GOV.ORCH.09",
         "domain": "ORCH",
-        "module": "治理主链工具"
+        "module": "迭代編排"
       }
     },
     {
@@ -153,7 +153,7 @@
       "meta": {
         "code": "METHOD.GOV.PANEL.03",
         "domain": "PANEL",
-        "module": "治理主链工具"
+        "module": "消費接口"
       }
     },
     {
@@ -164,7 +164,7 @@
       "meta": {
         "code": "METHOD.GOV.PLAN.18",
         "domain": "PLAN",
-        "module": "治理主链工具"
+        "module": "迭代編排"
       }
     },
     {
@@ -175,7 +175,7 @@
       "meta": {
         "code": "METHOD.GOV.REBUILD.21",
         "domain": "REBUILD",
-        "module": "治理主链工具"
+        "module": "複核器"
       }
     },
     {
@@ -186,7 +186,7 @@
       "meta": {
         "code": "METHOD.GOV.RESTATE.08",
         "domain": "RESTATE",
-        "module": "治理主链工具"
+        "module": "迭代編排"
       }
     },
     {
@@ -197,7 +197,7 @@
       "meta": {
         "code": "METHOD.GOV.RUNTIME.16",
         "domain": "RUNTIME",
-        "module": "治理主链工具"
+        "module": "複核器"
       }
     },
     {
@@ -208,7 +208,7 @@
       "meta": {
         "code": "METHOD.GOV.TESTMAP.06",
         "domain": "TESTMAP",
-        "module": "治理主链工具"
+        "module": "複核器"
       }
     },
     {
@@ -219,7 +219,7 @@
       "meta": {
         "code": "METHOD.GOV.UPGRADE.02",
         "domain": "UPGRADE",
-        "module": "治理主链工具"
+        "module": "迭代編排"
       }
     },
     {
@@ -230,7 +230,7 @@
       "meta": {
         "code": "METHOD.GOV.VISUAL.12",
         "domain": "VISUAL",
-        "module": "治理主链工具"
+        "module": "藍圖生成器"
       }
     },
     {
@@ -241,7 +241,7 @@
       "meta": {
         "code": "METHOD.GOV.WORKBENCH.13",
         "domain": "WORKBENCH",
-        "module": "治理主链工具"
+        "module": "消費接口"
       }
     },
     {
@@ -1012,6 +1012,13 @@
       "type": "component",
       "label": "work_panel.py",
       "path": "scripts/work_panel.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/write_gate_shadow.py",
+      "type": "component",
+      "label": "write_gate_shadow.py",
+      "path": "scripts/write_gate_shadow.py",
       "meta": {}
     },
     {
@@ -4484,6 +4491,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/work_panel.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/write_gate_shadow.py",
       "kind": "contains"
     },
     {

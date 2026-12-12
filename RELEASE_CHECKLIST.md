@@ -696,6 +696,17 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.42.0 发布检查（架构收斂：registry modules 1→8 + 寫入閘門陰影探針）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.42.0`，`spec_check.json version.canonical=2.42.0`；本地 tag `v2.42.0` 与版本锚同 commit。
+- [x] **身份稳定**：`registry_codec.iter_caps()` 新舊 22 個能力碼集合逐字相同（先比對才送版控）；`impl`／`tests`／`test_records` 路徑未改。
+- [x] **模組宣告**：`MODULE_MAP.md` 8 列；M2／M4 如實標「（无）」；`capability_model.projects[0].modules` 8 個（2/0/4/0/6/1/5/4 caps）。
+- [x] **陰影探針**：`write_gate_shadow` 只讀、`--json`、退出碼 0；基線 gated=3／bypass=8／gate-impl=1；未接門禁（owner 決定先 shadow）。
+- [x] **CLI 同步**：manifest 49 條命令、`guide_groups.py` 分組補齊、`CLI_GUIDE.html` 逐位元組 `--check` 通過。
+- [x] **門禁**：`finalize.sh` 十步全綠；`check.sh` 34 條 32 pass + 2 na + 0 fail；報告 `overall=pass` 1542/1544、`load_errors=0`。
+- [x] **環境**：產證用 Python 3.11.18；換機器前確認 `python3 -V` ≥ 3.10。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.42.0` tag 已推送。
+
 ## v2.41.0 发布检查（P1–P4 收束 + 账本第七轴同代）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.41.0`，`spec_check.json version.canonical=2.41.0`；本地 tag `v2.41.0` 与版本锚同 commit。

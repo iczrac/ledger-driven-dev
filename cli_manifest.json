@@ -558,7 +558,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/upgrade.py",
       "source": "scripts",
-      "source_digest": "435b8847bb5e4c43",
+      "source_digest": "ad25ca53f3acd8cb",
       "summary": "治理骨架升级器：把「方法论自身变了」也变成可判定、可回滚的一次动作。",
       "supports_json": true,
       "tier": "primary",
@@ -575,6 +575,18 @@
       "supports_json": true,
       "tier": "primary",
       "writes": true
+    },
+    {
+      "anchor_fields": [],
+      "command": "write_gate_shadow",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
+      "script": "scripts/write_gate_shadow.py",
+      "source": "scripts",
+      "source_digest": "00b72a56e9423c38",
+      "summary": "write_gate_shadow — 只讀陰影探針：找出繞過單一寫入閘門的帳本寫入路徑。",
+      "supports_json": true,
+      "tier": "primary",
+      "writes": false
     }
   ],
   "excluded": [],
@@ -587,16 +599,16 @@
     "tests"
   ],
   "generator": "scripts/gen_cli_manifest.py",
-  "method_version": "2.41.0",
+  "method_version": "2.42.0",
   "scan_dirs": [
     "scripts",
     "governance"
   ],
   "schema": "cli-manifest/1",
   "summary": {
-    "commands": 48,
+    "commands": 49,
     "excluded": 0,
-    "with_json": 41,
+    "with_json": 42,
     "writes": 35
   }
 }

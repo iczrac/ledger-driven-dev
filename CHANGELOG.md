@@ -2,6 +2,17 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.42.0] - 2026-12-12
+
+架构收斂第一步（A3）：把 registry 的 modules 從 1 個 `GOV` 擴為 8 個終態角色 M1–M8，採**宣告式歸屬、不搬檔**；同步新增 A1 只讀陰影探針，不阻擋任何寫入。owner 2026-12-12 拍板「當作 2.42.0 的資料變更」「A1 先 shadow 觀察一陣」。
+
+- **模組宣告**：`governance/registry.json` 的 `modules` 由 1 個（`GOV`，22 caps）改為 8 個（M1 權威源存取／M2 本體引擎／M3 藍圖生成器／M4 追溯引擎／M5 複核器／M6 記憶引擎／M7 迭代編排／M8 消費接口）。22 個能力碼以新增的 `caps[].code` **顯式釘死**，與 v2.41.0 的集合逐字相同（實測比對 `registry_codec.iter_caps()` 新舊 22 碼一致）；`impl`／`tests`／`test_records` 路徑完全未動。每個 cap 另加 `serves[]` 宣告跨角色次要歸屬，主歸屬＝所在 module。
+- **如實留空的兩個角色**：**M2 本體引擎 0 caps、M4 追溯引擎 0 caps**——現有 22 個能力沒有一個以這兩個角色為主歸屬。`MODULE_MAP.md` 現在 8 列，兩列明寫「（无）」；這是架構缺口的誠實呈現，不硬塞能力進去。
+- **寫入閘門陰影探針（A1）**：新增 `scripts/write_gate_shadow.py`（只讀、`--json`、退出碼恆 0、**不接門禁**）。靜態掃描 7 個目錄的帳本寫入呼叫，初判 gated／bypass／gate-impl。基線：`gated=3`、`bypass=8`、`gate-impl=1`；bypass 明確包含 `scripts/ledger_decide.py`（無批准人／無審計／不同步看板／非原子）。探針自述「heuristic 判讀，命中不代表已證實寫入」，需人工覆核後才會升級成擋門禁的檢查。
+- **CLI 同步**：`gen_cli_manifest` 命令數 48→49；`ledger_cli/guide_groups.py` 把新命令放進「校驗門禁」組（fail-closed 分組若不補，指南生成會紅——本次踩過並修好）；`CLI_GUIDE.html` 同步。
+- **邊界**：未搬任何檔案；`templates/` 與 `governance/` 7 檔雙副本仍由 `upgrade` S2 同步，視為部署機制不是第九角色；`tests/MODULES.json` 的 7 個**測試架構模組**是另一套概念，不與此處的治理角色混用。
+- **驗證**：`finalize.sh` 十步全綠；報告 `overall=pass`、1542/1544 passed、2 skipped、`load_errors=0`；`check.sh` 34 條不變量 32 pass + 2 na + 0 fail；能力碼集合比對一致。
+
 ## [2.41.0] - 2026-12-12
 
 把 ODSD 空间路线图（`docs/plans/ODSD_SPATIAL_ROADMAP.md`）的 P1–P4 从工作树收进版控，并让账本第七轴与派生物重新同代。此前 P1–P4 已实作但 27 档未提交、4 个提交未推送，账本 `ontology_digest` 停在上一版（`dcfc67fe…`）而工作树重算为 `2f8448bf…`——正是 `docs/37` 警告的「检查全绿、打开却是旧数字」。
