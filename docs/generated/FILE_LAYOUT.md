@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 42 · 引入后新增 37 项 · 账本内字段 12 项。
+> schema `file-layout/1` · 条目 56 · 引入后新增 51 项 · 账本内字段 12 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -28,8 +28,22 @@
 | `docs/plans/` | 业务层 | 引入前可能已有 | 原有资产，不强制 | 开发者 | `manual` | 可 | 建议提交 git | 规划文档 <HINT>_PLAN.md / *_ROADMAP.md，是 L1 契约证据之一。　保护：HINT 文件名匹配。　注：HINT 必须与 registry 的能力 hints 一致，否则生成器识别不到。 |
 | `docs/footprints/` | 业务层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 主理人 / 工程师 / QA | `manual` | 可 | 建议提交 git | 工作现场草稿：时间与会话 / 契约指针 / 现场状态 / 已完成 / 已做决策 / 开放问题 / 恢复点。　保护：文件名含日期与主题；描述的 HEAD 须与当前一致否则即视为过期。　注：足跡是草稿不是事实源。过期足跡（描述的 HEAD 已不是当前 HEAD）必须删除或改写，不得留着让人误以为还有活没干。可信事实进 ledger，长期知识进 OKF。 |
 | `docs/test_records/` | 派生层 | 引入前可能已有 | 跑对应命令后才出现（不出现属正常） | gen_test_records.py | `rewrite` | 禁 | 建议提交 git | 测试记录 <CAP_CODE>_TEST_RECORD.md，是 L4 运行验证证据；由生成器从 governance/test_report.json 派生。　保护：registry test_records 声明 / source_sha256 对账 / 用例真实性 / 时间序。　注：禁止手改：重跑 scripts/gen_test_records.py 即可复算；文件名用能力码一一对应，不靠 hints 匹配（registry 声明优先）。存量项目里的手写旧记录缺机器字段，按 na 处理而非 fail。 |
+| `domain/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 开发者 | `manual` | 可 | 建议提交 git | 业务领域事实源目录。未出现表示该项目尚未建领域模型。　保护：domain_check.py schema domain-model/1。　注：与 src/domain/ 的实现代码分开：这里是可校验的模型，不是 Python 包。 |
+| `blueprints/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | blueprint/views.py | `rewrite` | 禁 | 建议提交 git | 由领域模型与图纸切出的架构视图目录。没有领域模型时不出现。　保护：views --check 内容相等。　注：手改即漂移。重跑 blueprint.cli views 复算。 |
+| `blueprints/views/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | blueprint/views.py | `rewrite` | 禁 | 建议提交 git | C4 切片：context.json、container.json、component.json。　保护：views --check 内容相等。 |
+| `blueprints/views/context.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | blueprint/views.py | `rewrite` | 禁 | 建议提交 git | 系统与领域实体的上下文视图。　保护：digest 与领域切片一致。 |
+| `blueprints/views/container.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | blueprint/views.py | `rewrite` | 禁 | 建议提交 git | 模块容器视图。　保护：digest 与领域切片一致。 |
+| `blueprints/views/component.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | blueprint/views.py | `rewrite` | 禁 | 建议提交 git | 实现领域实体的能力与组件视图。　保护：digest 与领域切片一致。 |
+| `blueprints/rows/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | blueprint/rows.py | `rewrite` | 禁 | 建议提交 git | 接口契约行与行为时序行。规则决策行仅在账本有规划态时出现。　保护：rows --check 内容相等；缺事实源不写空图。 |
+| `blueprints/rows/interface.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | blueprint/rows.py | `rewrite` | 禁 | 建议提交 git | 接口契约行。　保护：digest 与 contracts/ 一致。 |
+| `blueprints/rows/behavior.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | blueprint/rows.py | `rewrite` | 禁 | 建议提交 git | 行为时序行：状态机与关键序列。　保护：digest 与 behavior/ 一致。 |
+| `contracts/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 开发者 | `manual` | 可 | 建议提交 git | 接口契约事实源。没有这个目录就不生成接口行。　保护：interface-contract/1 / 实体必须已在领域模型声明。　注：与 src/contracts 的实现代码分开。 |
+| `behavior/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 开发者 | `manual` | 可 | 建议提交 git | 行为事实源：状态机与关键序列。没有这个目录就不生成行为行。　保护：state-machine/1 与 sequence/1 / 事件必须已在领域模型声明。 |
+| `behavior/state_machines/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 开发者 | `manual` | 可 | 建议提交 git | 状态机 JSON。　保护：state-machine/1。 |
+| `behavior/sequences/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 开发者 | `manual` | 可 | 建议提交 git | 关键序列 JSON。　保护：sequence/1。 |
+| `domain/DOMAIN_MODEL.json` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 开发者 | `manual` | 可 | 建议提交 git | 领域模型：实体、属性、关系、约束、规则、事件。schema 固定 domain-model/1。　保护：schema domain-model/1 / 引用必须落到已声明实体。　注：只读校验见 scripts/domain_check.py。不写入账本、不改变能力等级。 |
 | `governance/` | 事实源层 | 引入方案后新增 | 治理骨架必需 | init_project.py | `bootstrap` | 禁 | 建议提交 git | 治理目录：事实源、派生报告与工具副本都收敛在此，不另建管理项目。　保护：scenario_guard 越界文件检查。　注：此目录出现清单外的自制报告 / 第二份账本会被 --diff 报为越界。 |
-| `governance/registry.json` | 事实源层 | 引入方案后新增 | 治理骨架必需 | 人（唯一手写清单） | `manual` | 可 | 建议提交 git | 能力注册表：项目信息、模块清单、impls / hints / unit_test 声明。全项目唯一需手填的清单。　保护：registry_impls_exist / component_paths_exist。　注：新建为空清单；存量接入来自人工确认后的 registry.draft.json。多人同改仍需 git 合并。 |
+| `governance/registry.json` | 事实源层 | 引入方案后新增 | 治理骨架必需 | 人（唯一手写清单） | `manual` | 可 | 建议提交 git | 能力注册表：项目信息、模块清单、impls / hints / unit_test 声明。工程能力的手写清单；业务领域见 domain/DOMAIN_MODEL.json。　保护：registry_impls_exist / component_paths_exist。　注：新建为空清单；存量接入来自人工确认后的 registry.draft.json。多人同改仍需 git 合并。 |
 | `governance/DECISION_LEDGER.json` | 事实源层 | 引入方案后新增 | 治理骨架必需 | 生成器 / 决策脚本 / 生命周期脚本 | `rewrite` | 禁 | 建议提交 git | 单一事实源：entries 决策、capability_model 派生结果、history、lessons、lifecycle 全在这里。　保护：34 条不变量 / --expect-fingerprint CAS / frozen 冻结 / 看板 EMBED 同步。　注：可以写 entries（经 ledger_decide.py），但 level / completion / history / EMBED 一律自动派生，禁止手改。 |
 | `governance/<项目目录名>.html` | 派生层 | 引入方案后新增 | 治理骨架必需 | build_capability_model.py / lifecycle.py / upgrade.py / board_contract.py | `rewrite` | 禁 | 建议提交 git | 可视化看板；EMBED 与账本逐字节等价，CSS/DOM/JS 骨架与权威模板一致、按 PAGE_SIZE 分批渲染。　保护：board_embed_synced 不变量 + 去 EMBED 后的骨架 sha256（board_contract.py）。　注：lifecycle.py 改状态时同步 EMBED；禁止在项目里改样式，换版面要改模板并发版再由 upgrade 归一。 |
 | `governance/vendor/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `rewrite` | 禁 | 建议提交 git | 治理目录下的本地前端依赖目录；当前只放 D3，避免 CDN 与后端依赖。　保护：relative file:// path。　注：由 upgrade.py 创建；目录内文件必须逐项登记，禁止手工塞入第二套事实源。 |

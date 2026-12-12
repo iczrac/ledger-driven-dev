@@ -1,0 +1,52 @@
+{
+  "digest": "8ec8480301a7dcefa52770b851251959ec26e7f0b7dc9b6e801be9595b8f85ad",
+  "edges": [
+    {
+      "from": "system:root",
+      "kind": "contains",
+      "to": "domain:Order"
+    },
+    {
+      "from": "system:root",
+      "kind": "contains",
+      "to": "domain:PriceQuote"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "domain:Order",
+      "label": "Order",
+      "meta": {
+        "entity": "Order",
+        "realized_by": [
+          "ORDER"
+        ]
+      },
+      "path": "domain/DOMAIN_MODEL.json",
+      "type": "domain"
+    },
+    {
+      "id": "domain:PriceQuote",
+      "label": "PriceQuote",
+      "meta": {
+        "entity": "PriceQuote",
+        "realized_by": [
+          "PRICE"
+        ]
+      },
+      "path": "domain/DOMAIN_MODEL.json",
+      "type": "domain"
+    },
+    {
+      "id": "system:root",
+      "label": "Demo Shop 示例电商",
+      "meta": {
+        "root": "."
+      },
+      "path": null,
+      "type": "system"
+    }
+  ],
+  "schema": "blueprint-view/1",
+  "view": "context"
+}

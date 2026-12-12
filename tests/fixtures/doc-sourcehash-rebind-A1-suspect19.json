@@ -1,99 +1,99 @@
 {
-  "schema": "doc-sourcehash-rebind/1",
-  "batch": "A1-suspect19-rebind",
-  "reason": "A1-docs-root 已以正式签名批准当前正文；registry 摘要重绑仅消除机械 suspect，不写 current/verified/covers/owner/role/过期语义。",
-  "policy": {
-    "writable_fields": [
-      "source_hash"
-    ],
-    "forbidden_fields": [
-      "status",
-      "verified",
-      "covers",
-      "owner",
-      "role",
-      "stale_after",
-      "staleness_policy",
-      "generated_from"
-    ],
-    "proof": "A1-docs-root 人工批准事件 scope 中的逐篇 sha256"
+ "schema": "doc-sourcehash-rebind/1",
+ "batch": "A1-suspect19-rebind",
+ "reason": "A1-docs-root 已以正式签名批准当前正文；registry 摘要重绑仅消除机械 suspect，不写 current/verified/covers/owner/role/过期语义。",
+ "policy": {
+  "writable_fields": [
+   "source_hash"
+  ],
+  "forbidden_fields": [
+   "status",
+   "verified",
+   "covers",
+   "owner",
+   "role",
+   "stale_after",
+   "staleness_policy",
+   "generated_from"
+  ],
+  "proof": "A1-docs-root 人工批准事件 scope 中的逐篇 sha256"
+ },
+ "scope": [
+  {
+   "path": "docs/02-决策账本.md",
+   "source_hash": "b8494321b3e4bcca"
   },
-  "scope": [
-    {
-      "path": "docs/02-决策账本.md",
-      "source_hash": "b8494321b3e4bcca"
-    },
-    {
-      "path": "docs/05-循环协议.md",
-      "source_hash": "eabe00abae04bf73"
-    },
-    {
-      "path": "docs/08-可信性校验.md",
-      "source_hash": "4715c8de292fce92"
-    },
-    {
-      "path": "docs/10-AI集成.md",
-      "source_hash": "cae0b1661657b93e"
-    },
-    {
-      "path": "docs/11-证据分层.md",
-      "source_hash": "c74e3e71aed2d213"
-    },
-    {
-      "path": "docs/12-专家路由.md",
-      "source_hash": "dbb5104245163d83"
-    },
-    {
-      "path": "docs/13-可追溯性.md",
-      "source_hash": "b00b97daf1497cf8"
-    },
-    {
-      "path": "docs/14-场景矩阵.md",
-      "source_hash": "81202e8fbf989911"
-    },
-    {
-      "path": "docs/15-文件架构.md",
-      "source_hash": "a34478f5a4f83704"
-    },
-    {
-      "path": "docs/16-升级与迁移.md",
-      "source_hash": "a9e04b0200b90c9c"
-    },
-    {
-      "path": "docs/17-多Agent接入控制.md",
-      "source_hash": "fd8041a3acf4fe11"
-    },
-    {
-      "path": "docs/18-规模化与版面契约.md",
-      "source_hash": "3ed17ed9f3f6e8bf"
-    },
-    {
-      "path": "docs/21-节点工作台与看板视图.md",
-      "source_hash": "a33f944d3439ebf2"
-    },
-    {
-      "path": "docs/23-本体投影.md",
-      "source_hash": "d1e30fe296e12e4d"
-    },
-    {
-      "path": "docs/26-来源投影与完成定义.md",
-      "source_hash": "aec72ff6215b78a0"
-    },
-    {
-      "path": "docs/27-自举闭环.md",
-      "source_hash": "79d094aa9d1ed23a"
-    },
-    {
-      "path": "docs/31-可视化分析层.md",
-      "source_hash": "eb99b2fdccafe5bd"
-    },
-    {
-      "path": "docs/35-投影新鲜度不变量.md",
-      "source_hash": "81f6740ca5783b75"
-    },
-    {
-      "path": "docs/STANDARD.md",
-      "source_hash": "cac4b3f7b49cc214"
-    }
-  ]
+  {
+   "path": "docs/05-循环协议.md",
+   "source_hash": "eabe00abae04bf73"
+  },
+  {
+   "path": "docs/08-可信性校验.md",
+   "source_hash": "4715c8de292fce92"
+  },
+  {
+   "path": "docs/10-AI集成.md",
+   "source_hash": "cae0b1661657b93e"
+  },
+  {
+   "path": "docs/11-证据分层.md",
+   "source_hash": "c74e3e71aed2d213"
+  },
+  {
+   "path": "docs/12-专家路由.md",
+   "source_hash": "dbb5104245163d83"
+  },
+  {
+   "path": "docs/13-可追溯性.md",
+   "source_hash": "b00b97daf1497cf8"
+  },
+  {
+   "path": "docs/14-场景矩阵.md",
+   "source_hash": "81202e8fbf989911"
+  },
+  {
+   "path": "docs/15-文件架构.md",
+   "source_hash": "6e7ede07b14c5830"
+  },
+  {
+   "path": "docs/16-升级与迁移.md",
+   "source_hash": "a9e04b0200b90c9c"
+  },
+  {
+   "path": "docs/17-多Agent接入控制.md",
+   "source_hash": "fd8041a3acf4fe11"
+  },
+  {
+   "path": "docs/18-规模化与版面契约.md",
+   "source_hash": "3ed17ed9f3f6e8bf"
+  },
+  {
+   "path": "docs/21-节点工作台与看板视图.md",
+   "source_hash": "a33f944d3439ebf2"
+  },
+  {
+   "path": "docs/23-本体投影.md",
+   "source_hash": "d1e30fe296e12e4d"
+  },
+  {
+   "path": "docs/26-来源投影与完成定义.md",
+   "source_hash": "aec72ff6215b78a0"
+  },
+  {
+   "path": "docs/27-自举闭环.md",
+   "source_hash": "79d094aa9d1ed23a"
+  },
+  {
+   "path": "docs/31-可视化分析层.md",
+   "source_hash": "eb99b2fdccafe5bd"
+  },
+  {
+   "path": "docs/35-投影新鲜度不变量.md",
+   "source_hash": "81f6740ca5783b75"
+  },
+  {
+   "path": "docs/STANDARD.md",
+   "source_hash": "cac4b3f7b49cc214"
+  }
+ ]
 }

@@ -1,0 +1,32 @@
+{
+  "contracts": [
+    {
+      "entity": "Order",
+      "errors": [
+        {
+          "id": "not_found",
+          "when": "订单不存在"
+        }
+      ],
+      "id": "order_query",
+      "input": [
+        {
+          "name": "order_id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "operation": "get_order",
+      "output": [
+        {
+          "name": "order",
+          "type": "Order"
+        }
+      ],
+      "schema": "interface-contract/1"
+    }
+  ],
+  "digest": "33d97a9a3722ba99e1a8869fc3d6105e7bbcf949e1c6ace56799454b9d9dde3b",
+  "row": "接口契约",
+  "schema": "blueprint-row/1"
+}

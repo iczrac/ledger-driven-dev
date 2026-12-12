@@ -31,7 +31,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <body>
 <header class="hero">
 <h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
-<p class="sub">blueprint-graph/1 · 顶层 28 个节点（1 系统 + 27 模块）· 218 个组件 / 22 个能力 / 268 个节点 · 点击模块卡片展开组件</p>
+<p class="sub">blueprint-graph/1 · 顶层 28 个节点（1 系统 + 27 模块）· 224 个组件 / 22 个能力 / 274 个节点 · 点击模块卡片展开组件</p>
 </header>
 <div class="bar">
 <div class="legend">
@@ -45,7 +45,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <main class="grid">
 <div class="card" id="mod-0">
 <div class="card-head" onclick="toggle(0)" title="点击展开 / 收起组件"><span class="caret" id="caret-0">+</span>blueprint</div>
-<div class="meta">19 个组件 · 2 个能力</div>
+<div class="meta">21 个组件 · 2 个能力</div>
 <div class="components" id="cmp-0" style="display:none">
 <div class="comp" title="component:blueprint/__init__.py">__init__.py</div>
 <div class="comp" title="component:blueprint/blueprint_index.py">blueprint_index.py</div>
@@ -65,7 +65,9 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:blueprint/render_intent.py">render_intent.py<span class="cap">确认门（画图纸前人必须点头）</span></div>
 <div class="comp" title="component:blueprint/render_module_row.py">render_module_row.py</div>
 <div class="comp" title="component:blueprint/render_ontology_map.py">render_ontology_map.py</div>
+<div class="comp" title="component:blueprint/rows.py">rows.py</div>
 <div class="comp" title="component:blueprint/template.py">template.py<span class="cap">架构图纸引擎（四层图 / 影响传导 / 解析模板）</span></div>
+<div class="comp" title="component:blueprint/views.py">views.py</div>
 </div>
 </div>
 <div class="card" id="mod-1">
@@ -203,7 +205,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-16">
 <div class="card-head" onclick="toggle(16)" title="点击展开 / 收起组件"><span class="caret" id="caret-16">+</span>scripts</div>
-<div class="meta">50 个组件 · 18 个能力</div>
+<div class="meta">51 个组件 · 18 个能力</div>
 <div class="components" id="cmp-16" style="display:none">
 <div class="comp" title="component:scripts/acceptance.py">acceptance.py</div>
 <div class="comp" title="component:scripts/agent_gateway.py">agent_gateway.py</div>
@@ -218,6 +220,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/contract_files.py">contract_files.py</div>
 <div class="comp" title="component:scripts/discover_project.py">discover_project.py</div>
 <div class="comp" title="component:scripts/doc_lifecycle.py">doc_lifecycle.py<span class="cap">文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门）</span></div>
+<div class="comp" title="component:scripts/domain_check.py">domain_check.py</div>
 <div class="comp" title="component:scripts/evidence_strength.py">evidence_strength.py</div>
 <div class="comp" title="component:scripts/expert_run.py">expert_run.py<span class="cap">专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包</span></div>
 <div class="comp" title="component:scripts/file_layout.py">file_layout.py<span class="cap">文件布局契约</span><span class="cap">本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动</span></div>
@@ -322,7 +325,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-21">
 <div class="card-head" onclick="toggle(21)" title="点击展开 / 收起组件"><span class="caret" id="caret-21">+</span>meta</div>
-<div class="meta">24 个组件 · 0 个能力</div>
+<div class="meta">25 个组件 · 0 个能力</div>
 <div class="components" id="cmp-21" style="display:none">
 <div class="comp" title="component:tests/meta/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/meta/test_acceptance.py">test_acceptance.py</div>
@@ -335,6 +338,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:tests/meta/test_doc_gate_truthfulness.py">test_doc_gate_truthfulness.py</div>
 <div class="comp" title="component:tests/meta/test_doc_owner_batch.py">test_doc_owner_batch.py</div>
 <div class="comp" title="component:tests/meta/test_dogfood.py">test_dogfood.py</div>
+<div class="comp" title="component:tests/meta/test_domain_check.py">test_domain_check.py</div>
 <div class="comp" title="component:tests/meta/test_feedback.py">test_feedback.py</div>
 <div class="comp" title="component:tests/meta/test_finalize_guard.py">test_finalize_guard.py</div>
 <div class="comp" title="component:tests/meta/test_invariant_literal_drift.py">test_invariant_literal_drift.py</div>
@@ -371,13 +375,15 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-23">
 <div class="card-head" onclick="toggle(23)" title="点击展开 / 收起组件"><span class="caret" id="caret-23">+</span>tooling</div>
-<div class="meta">16 个组件 · 0 个能力</div>
+<div class="meta">18 个组件 · 0 个能力</div>
 <div class="components" id="cmp-23" style="display:none">
 <div class="comp" title="component:tests/tooling/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/tooling/test_blueprint_gate.py">test_blueprint_gate.py</div>
 <div class="comp" title="component:tests/tooling/test_blueprint_graph.py">test_blueprint_graph.py</div>
 <div class="comp" title="component:tests/tooling/test_blueprint_index.py">test_blueprint_index.py</div>
 <div class="comp" title="component:tests/tooling/test_blueprint_module_row.py">test_blueprint_module_row.py</div>
+<div class="comp" title="component:tests/tooling/test_blueprint_rows.py">test_blueprint_rows.py</div>
+<div class="comp" title="component:tests/tooling/test_blueprint_views.py">test_blueprint_views.py</div>
 <div class="comp" title="component:tests/tooling/test_board_embed.py">test_board_embed.py</div>
 <div class="comp" title="component:tests/tooling/test_cli_guide.py">test_cli_guide.py</div>
 <div class="comp" title="component:tests/tooling/test_cli_manifest.py">test_cli_manifest.py</div>

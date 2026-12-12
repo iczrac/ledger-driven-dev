@@ -1,0 +1,47 @@
+{
+  "schema": "domain-model/1",
+  "entities": [
+    {
+      "id": "Order",
+      "realized_by": ["ORDER"],
+      "attributes": [
+        {"name": "order_id", "type": "string", "required": true},
+        {"name": "amount", "type": "number", "required": true},
+        {"name": "status", "type": "string", "required": true},
+        {"name": "coupon", "type": "string", "required": false}
+      ]
+    },
+    {
+      "id": "PriceQuote",
+      "realized_by": ["PRICE"],
+      "attributes": [
+        {"name": "base", "type": "number", "required": true},
+        {"name": "discount", "type": "number", "required": false},
+        {"name": "final", "type": "number", "required": true}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "quote_for_order",
+      "from": "PriceQuote",
+      "to": "Order",
+      "cardinality": "many_to_one"
+    }
+  ],
+  "constraints": [
+    {"id": "amount_positive", "entity": "Order", "expr": "amount > 0"}
+  ],
+  "rules": [
+    {
+      "id": "payable_when_created",
+      "entity": "Order",
+      "statement": "status = created 且 amount > 0 时订单可支付"
+    }
+  ],
+  "events": [
+    {"id": "order_paid", "entity": "Order"},
+    {"id": "order_shipped", "entity": "Order"},
+    {"id": "order_closed", "entity": "Order"}
+  ]
+}

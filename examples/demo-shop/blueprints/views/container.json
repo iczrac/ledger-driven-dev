@@ -1,0 +1,116 @@
+{
+  "digest": "c896627fd9629a65224f2e1ad33c1f0a2d42507ad4c456fa98192587686a5250",
+  "edges": [
+    {
+      "from": "module:src",
+      "kind": "contains",
+      "to": "module:src/api"
+    },
+    {
+      "from": "module:src",
+      "kind": "contains",
+      "to": "module:src/contracts"
+    },
+    {
+      "from": "module:src",
+      "kind": "contains",
+      "to": "module:src/domain"
+    },
+    {
+      "from": "module:tests",
+      "kind": "contains",
+      "to": "module:tests/unit"
+    },
+    {
+      "from": "system:root",
+      "kind": "contains",
+      "to": "module:governance"
+    },
+    {
+      "from": "system:root",
+      "kind": "contains",
+      "to": "module:src"
+    },
+    {
+      "from": "system:root",
+      "kind": "contains",
+      "to": "module:tests"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "module:governance",
+      "label": "governance",
+      "meta": {
+        "dir": "governance"
+      },
+      "path": "governance",
+      "type": "module"
+    },
+    {
+      "id": "module:src",
+      "label": "src",
+      "meta": {
+        "dir": "src"
+      },
+      "path": "src",
+      "type": "module"
+    },
+    {
+      "id": "module:src/api",
+      "label": "api",
+      "meta": {
+        "dir": "src/api"
+      },
+      "path": "src/api",
+      "type": "module"
+    },
+    {
+      "id": "module:src/contracts",
+      "label": "contracts",
+      "meta": {
+        "dir": "src/contracts"
+      },
+      "path": "src/contracts",
+      "type": "module"
+    },
+    {
+      "id": "module:src/domain",
+      "label": "domain",
+      "meta": {
+        "dir": "src/domain"
+      },
+      "path": "src/domain",
+      "type": "module"
+    },
+    {
+      "id": "module:tests",
+      "label": "tests",
+      "meta": {
+        "dir": "tests"
+      },
+      "path": "tests",
+      "type": "module"
+    },
+    {
+      "id": "module:tests/unit",
+      "label": "unit",
+      "meta": {
+        "dir": "tests/unit"
+      },
+      "path": "tests/unit",
+      "type": "module"
+    },
+    {
+      "id": "system:root",
+      "label": "Demo Shop 示例电商",
+      "meta": {
+        "root": "."
+      },
+      "path": null,
+      "type": "system"
+    }
+  ],
+  "schema": "blueprint-view/1",
+  "view": "container"
+}

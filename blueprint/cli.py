@@ -53,6 +53,8 @@ from .gate import EXIT_BLOCKED, gate_note, require_confirmation
 from .goal_snapshot import (GoalSnapshotError, build_goal_snapshot,
                             check_goal_snapshot, file_digest as goal_file_digest)
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
+from .rows import build_rows, check_rows, write_rows
+from .views import VIEW_FILES, check_views, write_views
 from .module_row import ModuleRowError, build_module_row, check_module_row, file_digest
 from .ontology_map import (OntologyMapError, build_ontology_map,
                            check_ontology_map, file_digest as onto_map_digest)
@@ -153,6 +155,20 @@ def _build_parser() -> argparse.ArgumentParser:
     diff.add_argument("--out", help="输出 diff SVG 路径；省略则 stdout")
     diff.add_argument("--check", action="store_true", help="渲染前校验两图，不合法则退出 2")
     diff.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+
+    views = sub.add_parser("views", help="从领域模型切出 C4 视图并检查是否被手改")
+    views.add_argument("--root", required=True, help="项目根目录")
+    views.add_argument("--registry", help="可选 registry.json，用于 realizes 边")
+    views.add_argument("--out-dir", default="blueprints/views",
+                       help="视图目录，相对 --root")
+    views.add_argument("--check", action="store_true", help="只比较，不写文件")
+    views.add_argument("--json", action="store_true", help="输出摘要 JSON")
+
+    rows = sub.add_parser("rows", help="从契约与行为事实源生成接口行、行为行")
+    rows.add_argument("--root", required=True, help="项目根目录")
+    rows.add_argument("--out-dir", default="blueprints/rows", help="行目录，相对 --root")
+    rows.add_argument("--check", action="store_true", help="只比较，不写文件")
+    rows.add_argument("--json", action="store_true", help="输出摘要 JSON")
 
     check = sub.add_parser("check", help="校验 graph JSON：id 唯一 / 边端点存在 / 无环")
     check.add_argument("--graph", required=True, help="graph JSON 路径")
@@ -439,6 +455,64 @@ def main(argv: list[str] | None = None) -> int:
                         sys.stderr.write(_json(result))
                         return 2
             return _emit(render_diff(before, after), args.out)
+
+        if args.cmd == "rows":
+            root = Path(args.root)
+            out_dir = root / args.out_dir
+            try:
+                if args.check:
+                    errors = check_rows(root, out_dir)
+                    payload = {"status": "ok" if not errors else "drift", "errors": errors,
+                               "rules": build_rows(root)["rules"]}
+                    if args.json:
+                        sys.stdout.write(_json(payload))
+                    elif errors:
+                        for err in errors:
+                            print(err, file=sys.stderr)
+                    return 0 if not errors else 2
+                docs = write_rows(root, out_dir)
+                payload = {"status": "ok", "rules": docs["rules"],
+                           "files": ["interface.json", "behavior.json"]}
+                if args.json:
+                    sys.stdout.write(_json(payload))
+                else:
+                    print("interface.json")
+                    print("behavior.json")
+                    print(docs["rules"]["status"] + " " + docs["rules"].get("reason", ""))
+                return 0
+            except ValueError as exc:
+                if args.json:
+                    sys.stdout.write(_json({"status": "invalid", "errors": [str(exc)]}))
+                else:
+                    print(str(exc), file=sys.stderr)
+                return 2
+
+        if args.cmd == "views":
+            root = Path(args.root)
+            registry = Path(args.registry) if args.registry else None
+            out_dir = root / args.out_dir
+            if args.check:
+                errors = check_views(root, registry, out_dir)
+                payload = {"status": "ok" if not errors else "drift",
+                           "errors": errors,
+                           "files": list(VIEW_FILES.values())}
+                if args.json:
+                    sys.stdout.write(_json(payload))
+                elif errors:
+                    for err in errors:
+                        print(err, file=sys.stderr)
+                return 0 if not errors else 2
+            docs = write_views(root, registry, out_dir)
+            payload = {"status": "ok",
+                       "views": [{"view": name, "digest": doc["digest"],
+                                  "path": str(Path(args.out_dir) / VIEW_FILES[name])}
+                                 for name, doc in docs.items()]}
+            if args.json:
+                sys.stdout.write(_json(payload))
+            else:
+                for item in payload["views"]:
+                    print(f"{item['path']} {item['digest'][:12]}")
+            return 0
 
         if args.cmd == "check":
             code, result = _do_check(_load(args.graph))

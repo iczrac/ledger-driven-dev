@@ -1,0 +1,15 @@
+{
+  "schema": "interface-contract/1",
+  "id": "order_query",
+  "entity": "Order",
+  "operation": "get_order",
+  "input": [
+    {"name": "order_id", "type": "string", "required": true}
+  ],
+  "output": [
+    {"name": "order", "type": "Order"}
+  ],
+  "errors": [
+    {"id": "not_found", "when": "订单不存在"}
+  ]
+}

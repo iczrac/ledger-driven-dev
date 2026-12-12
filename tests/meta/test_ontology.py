@@ -13,8 +13,8 @@ from _base import ROOT, demo_copy
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from ledger_feedback import check_rows  # noqa: E402
-from ontology import (OUT_JSON, OUT_MD, build, check, emit_md,  # noqa: E402
-                      expected_digest, observations_for, source_refs,
+from ontology import (OUT_JSON, OUT_MD, build, check, domain_projection,  # noqa: E402
+                      emit_md, expected_digest, observations_for, source_refs,
                       target_violations)
 
 
@@ -150,6 +150,45 @@ class OntologyTest(unittest.TestCase):
             d = json.loads(ledger_path.read_text(encoding="utf-8"))
             self.assertEqual(d["governance_meta"]["ontology_digest"], expected_digest(ROOT))
             self.assertEqual(check(ROOT, proj)["target"]["binding"], "pass")
+
+    def test_domain_projection_names_gaps_without_writing_ledger(self):
+        self.assertEqual(domain_projection(ROOT)["status"], "absent")
+        self.assertNotIn("domain_projection", build(ROOT))
+        with demo_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "examples" / "demo-shop"
+            before = ledger_path.read_bytes()
+            view = domain_projection(proj)
+            self.assertEqual(view["status"], "ok")
+            self.assertEqual(
+                {gap["name"] for gap in view["gaps"]},
+                {"READY", "QUERY"},
+            )
+            self.assertTrue(all(gap["kind"] == "unrealized_capability_domain"
+                                for gap in view["gaps"]))
+            result = check(ROOT, proj)
+            self.assertTrue(result["ok"])
+            self.assertEqual(result["domain_projection"]["status"], "ok")
+            self.assertEqual(ledger_path.read_bytes(), before)
+
+    def test_domain_collision_is_named(self):
+        with demo_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "examples" / "demo-shop"
+            model_path = proj / "domain" / "DOMAIN_MODEL.json"
+            model = json.loads(model_path.read_text(encoding="utf-8"))
+            model["entities"].append({
+                "id": "Capability",
+                "realized_by": ["NOPE"],
+                "attributes": [{"name": "name", "type": "string", "required": True}],
+            })
+            model_path.write_text(json.dumps(model), encoding="utf-8")
+            before = ledger_path.read_bytes()
+            view = domain_projection(proj)
+            kinds = {item["kind"] for item in view["conflicts"]}
+            self.assertEqual(view["status"], "conflict")
+            self.assertIn("entity_type_collision", kinds)
+            self.assertIn("unknown_realized_by", kinds)
+            self.assertFalse(check(ROOT, proj)["ok"])
+            self.assertEqual(ledger_path.read_bytes(), before)
 
     def test_write_requires_human_approval(self):
         cmd = [sys.executable, str(ROOT / "scripts" / "ontology.py"),

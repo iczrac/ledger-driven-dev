@@ -696,6 +696,16 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
+## v2.41.0 发布检查（P1–P4 收束 + 账本第七轴同代）
+
+- [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.41.0`，`spec_check.json version.canonical=2.41.0`；本地 tag `v2.41.0` 与版本锚同 commit。
+- [x] **同代**：`ontology.py build --apply --approved-by iczrac` 后账本 `ontology_digest=2f8448bf…` == `docs/generated/ONTOLOGY.json`；`last_updated` 2026-12-12；`rebuild_all --check` 判「全链一致」。
+- [x] **文档登记**：`docs/15` 经 `batch-owner` + `batch-rebind`（`A4-rebind-2410`，signed/approved=iczrac）重绑 `source_hash`；`tests/meta/test_doc_owner_batch.py` 27 条全绿（含 `test_real_rebind_spec_matches_approved_a1_scope`）。
+- [x] **产证**：`finalize.sh` 十步全绿；报告 `overall=pass`、1542/1544 passed、2 skipped、`load_errors=[]`、护栏 34 条 32 pass + 2 na + 0 fail。
+- [x] **环境差异（如实记录）**：本次产证用 Python 3.11.18；上一版报告为 3.13.12。3.9.x 会让两个测试模块因 PEP 604 注解导入失败，报告 `overall=fail`——换机器跑全链前先确认 `python3 -V` ≥ 3.10。
+- [x] **边界**：未改 registry 形状、未改账本契约、未写能力等级、未把领域对账摘要写进第七轴、未建 `spatial-bridge/`；P5/P6 未打开。
+- [ ] **推送边界**：`origin/main` 与本地一致；`v2.41.0` tag 已推送。
+
 ## v2.40.0 发布检查（工具缺陷回填反向回流层）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.40.0`，`spec_check.json version.canonical=2.40.0`；本地 tag `v2.40.0` 与版本锚同 commit。

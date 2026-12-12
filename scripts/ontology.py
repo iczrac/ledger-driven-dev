@@ -317,6 +317,74 @@ def ubiquitous_language(domains: list[dict]) -> list[dict]:
     return sorted(out, key=lambda r: r["term"])
 
 
+def domain_projection(root: Path) -> dict:
+    """读 domain/DOMAIN_MODEL.json，与治理实体、registry 能力域对账。
+
+    没有该文件时 status=absent，调用方不得把它写进本体投影。
+    本函数只读，不写账本，也不把摘要写入 governance_meta。
+    """
+    root = Path(root)
+    path = root / "domain" / "DOMAIN_MODEL.json"
+    if not path.is_file():
+        return {"status": "absent", "conflicts": [], "gaps": [], "entities": []}
+    from domain_check import check_model
+    try:
+        model = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return {"status": "conflict", "entities": [], "gaps": [], "conflicts": [{
+            "kind": "domain_model_invalid", "name": "DOMAIN_MODEL.json",
+            "detail": f"领域模型无法读取：{exc}",
+        }]}
+    invalid = check_model(model)
+    if invalid:
+        return {"status": "conflict", "entities": [], "gaps": [], "conflicts": [{
+            "kind": "domain_model_invalid", "name": "DOMAIN_MODEL.json",
+            "detail": item,
+        } for item in invalid]}
+    governance_ids = {item["id"] for item in ENTITY_TYPES}
+    registry_path = root / "governance" / "registry.json"
+    cap_domains: set[str] = set()
+    if registry_path.is_file():
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        for module in registry.get("modules") or []:
+            if not isinstance(module, dict):
+                continue
+            for cap in module.get("caps") or []:
+                if isinstance(cap, dict) and cap.get("domain"):
+                    cap_domains.add(str(cap["domain"]))
+    realized: set[str] = set()
+    conflicts: list[dict] = []
+    entities: list[str] = []
+    for entity in model.get("entities") or []:
+        eid = str(entity.get("id") or "")
+        entities.append(eid)
+        if eid in governance_ids:
+            conflicts.append({
+                "kind": "entity_type_collision",
+                "name": eid,
+                "detail": f"领域实体 {eid} 与治理实体类型同名",
+            })
+        for code in entity.get("realized_by") or []:
+            realized.add(str(code))
+            if cap_domains and str(code) not in cap_domains:
+                conflicts.append({
+                    "kind": "unknown_realized_by",
+                    "name": str(code),
+                    "detail": f"领域实体 {eid} 的 realized_by={code} 没有对应的 registry 能力域",
+                })
+    gaps = [{
+        "kind": "unrealized_capability_domain",
+        "name": code,
+        "detail": f"registry 能力域 {code} 没有领域实体声明 realized_by",
+    } for code in sorted(cap_domains - realized)]
+    return {
+        "status": "conflict" if conflicts else "ok",
+        "entities": entities,
+        "conflicts": conflicts,
+        "gaps": gaps,
+    }
+
+
 def build(root: Path = ROOT) -> dict:
     """从事实源确定性抽取 TBox。无时间戳、无绝对路径，可逐字节复现。"""
     root = Path(root)
@@ -389,6 +457,9 @@ def build(root: Path = ROOT) -> dict:
             "drift_count": len(drift),
         },
     }
+    projection = domain_projection(root)
+    if projection["status"] != "absent":
+        payload["domain_projection"] = projection
     payload["ontology_digest"] = sha256_bytes(canonical(payload).encode("utf-8"))
     return payload
 
@@ -536,6 +607,9 @@ def target_violations(root: Path, target: Path, onto: dict) -> list[dict]:
                     "symptom": "ontology_digest 与权威源一致",
                     "source_ref": source_ref,
                     "method_version": str(meta.get("method_version", "未标注"))})
+    for item in domain_projection(target).get("conflicts") or []:
+        add(item["kind"], "high", item["detail"], item["name"],
+            "修正领域模型或 registry 后再对账；本检查不写账本")
     return out
 
 
@@ -587,6 +661,7 @@ def check(root: Path = ROOT, target: Path | None = None) -> dict:
                                                for e in errors),
         "drift_count": onto["summary"]["drift_count"],
         "summary": onto["summary"],
+        "domain_projection": domain_projection(target or root),
         "target": None if target is None else {
             "path": str(target),
             "binding": next((v["status"] for v in tv if v["kind"] == "binding"), "na"),

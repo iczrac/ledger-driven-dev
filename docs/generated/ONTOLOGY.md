@@ -1,6 +1,6 @@
 # 本体投影（generated，只读）
 
-schema `ledger-ontology/1` · digest `dcfc67fe33c5486a186a75447e063c647e52feb50dc9a85a8613b2798cf20fb6`
+schema `ledger-ontology/1` · digest `2f8448bf469f538bbdcebef41ec2898720cf9dbec0e6fca1451ab98573d658a9`
 
 由 `python3 scripts/ontology.py build --apply --approved-by <人>` 从事实源渲染。
 **不是人工文档，也不是第二事实源**：删掉本文件后 build 可逐字节复原。
@@ -118,6 +118,6 @@ schema `ledger-ontology/1` · digest `dcfc67fe33c5486a186a75447e063c647e52feb50d
 | `scripts/agent_gateway.py` | value_domains | `71eb0c5199e648a2…` |
 | `templates/build_capability_model.py` | value_domains | `019a5e9ae37679d8…` |
 | `templates/verify_ledger.py` | axioms | `661598c083d83abe…` |
-| `blueprint/graph.py` | entity_types | `cf351f2c91664bc4…` |
+| `blueprint/graph.py` | entity_types | `57bdad9fd2f49c80…` |
 
 漂移条目：0

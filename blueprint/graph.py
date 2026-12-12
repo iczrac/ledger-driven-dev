@@ -38,8 +38,8 @@ from .template import load_template
 
 SCHEMA = "blueprint-graph/1"
 IMPACT_SCHEMA = "blueprint-impact/1"
-NODE_TYPES = ("component", "module", "capability", "system")
-EDGE_KINDS = ("contains", "depends")
+NODE_TYPES = ("component", "module", "capability", "system", "domain")
+EDGE_KINDS = ("contains", "depends", "realizes")
 
 # 与 governance/registry_codec.py 的 CODE_RE 模式逐字一致（该模块无 __init__.py，
 # 且本引擎必须独立运行、不触发治理链，故复制判据而非 import）。
@@ -390,12 +390,48 @@ def build_from_source(root: Path, registry_path: Path | None = None,
                 if target:
                     _add_edge(edges, capid, target, "contains")
 
+    _attach_domain(root, nodes, edges)
+
     return {
         "schema": SCHEMA,
         "root": ".",
         "nodes": [nodes[k] for k in sorted(nodes)],
         "edges": sorted(edges, key=lambda e: (e["from"], e["to"], e["kind"])),
     }
+
+
+def _attach_domain(root: Path, nodes: dict[str, dict], edges: list[dict]) -> None:
+    """有 domain/DOMAIN_MODEL.json 才挂领域节点与 realizes 边。没有该文件则图不变。"""
+    path = root / "domain" / "DOMAIN_MODEL.json"
+    if not path.is_file():
+        return
+    import importlib.util
+    script = Path(__file__).resolve().parents[1] / "scripts" / "domain_check.py"
+    spec = importlib.util.spec_from_file_location("domain_check", script)
+    if spec is None or spec.loader is None:
+        raise ValueError(f"无法加载领域校验器：{script}")
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    errors = checker.check_model(data)
+    if errors:
+        raise ValueError("领域模型不合法：" + "；".join(errors))
+    claimed: dict[str, str] = {}
+    for entity in data["entities"]:
+        eid = entity["id"]
+        nid = "domain:" + eid
+        nodes[nid] = _node(nid, "domain", eid, "domain/DOMAIN_MODEL.json",
+                           {"entity": eid, "realized_by": list(entity.get("realized_by") or [])})
+        _add_edge(edges, _SYSTEM_ID, nid, "contains")
+        for code in entity.get("realized_by") or []:
+            claimed.setdefault(str(code), nid)
+    for nid, node in list(nodes.items()):
+        if node.get("type") != "capability":
+            continue
+        code = str((node.get("meta") or {}).get("domain") or "")
+        target = claimed.get(code)
+        if target:
+            _add_edge(edges, nid, target, "realizes")
 
 
 # --------------------------------------------------------------------------- #

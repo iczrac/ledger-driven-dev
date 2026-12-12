@@ -1,0 +1,53 @@
+{
+  "digest": "ea909a64bd2dd573753e4fba8fa3dc498223a50475c527c43a4cb839d5c2a779",
+  "row": "行为时序",
+  "schema": "blueprint-row/1",
+  "sequences": [
+    {
+      "entity": "Order",
+      "id": "pay_order",
+      "schema": "sequence/1",
+      "steps": [
+        {
+          "action": "order_paid",
+          "actor": "Order",
+          "order": 1
+        }
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "entity": "Order",
+      "id": "order_lifecycle",
+      "initial": "created",
+      "schema": "state-machine/1",
+      "states": [
+        "created",
+        "paid",
+        "shipped",
+        "closed"
+      ],
+      "transitions": [
+        {
+          "event": "order_paid",
+          "from": "created",
+          "id": "pay",
+          "to": "paid"
+        },
+        {
+          "event": "order_shipped",
+          "from": "paid",
+          "id": "ship",
+          "to": "shipped"
+        },
+        {
+          "event": "order_closed",
+          "from": "shipped",
+          "id": "close",
+          "to": "closed"
+        }
+      ]
+    }
+  ]
+}

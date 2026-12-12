@@ -255,6 +255,33 @@ class BlueprintStageEvaluateTest(unittest.TestCase):
             x.get("reason") == "图纸扫描产物缺失"
             for x in result["evidence"]["checked"]))
 
+    def test_domain_view_drift_is_needs_run(self):
+        """有领域模型且 views --check 失败时，图纸阶段不能报同代。"""
+        ctx = self._fresh_ctx()
+        domain = ctx.target / "domain"
+        domain.mkdir()
+        (domain / "DOMAIN_MODEL.json").write_text("{}", encoding="utf-8")
+        ctx.runner.responses["views"] = (2, "{\"status\":\"drift\"}")
+        result = S8().evaluate(ctx)
+        self.assertEqual(result["status"], "needs_run")
+        self.assertIn("views", result["reason"])
+
+    def test_without_domain_model_views_are_not_checked(self):
+        ctx = self._fresh_ctx()
+        S8().evaluate(ctx)
+        joined = "\n".join(" ".join(call) for call in ctx.runner.calls)
+        self.assertNotIn(" views ", f" {joined} ")
+        self.assertNotIn(" rows ", f" {joined} ")
+
+    def test_behavior_sources_drift_is_needs_run(self):
+        ctx = self._fresh_ctx()
+        (ctx.target / "contracts").mkdir()
+        (ctx.target / "behavior").mkdir()
+        ctx.runner.responses[" rows "] = (2, "{\"status\":\"invalid\"}")
+        result = S8().evaluate(ctx)
+        self.assertEqual(result["status"], "needs_run")
+        self.assertIn("rows", result["reason"])
+
     def test_missing_tool_is_na(self):
         ctx = self._ctx()
         (ctx.target / "blueprint" / "cli.py").unlink()

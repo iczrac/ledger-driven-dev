@@ -2,6 +2,18 @@
 
 本项目版本遵循语义化版本（SemVer）。
 
+## [2.41.0] - 2026-12-12
+
+把 ODSD 空间路线图（`docs/plans/ODSD_SPATIAL_ROADMAP.md`）的 P1–P4 从工作树收进版控，并让账本第七轴与派生物重新同代。此前 P1–P4 已实作但 27 档未提交、4 个提交未推送，账本 `ontology_digest` 停在上一版（`dcfc67fe…`）而工作树重算为 `2f8448bf…`——正是 `docs/37` 警告的「检查全绿、打开却是旧数字」。
+
+- **领域事实源（P1）**：`scripts/domain_check.py`（只读校验）、`examples/demo-shop/domain/DOMAIN_MODEL.json`；`file_layout.py` 把 `domain/` 登记为 on-demand 事实源，`docs/15` 里「路径共 37 条」「registry 是唯一手写清单」两句过期描述已改。
+- **蓝图接领域（P2）**：`blueprint/graph.py` 在有领域模型时增加 `domain` 节点与 `realizes` 边；新增 `blueprint/views.py`（C4 切片 context/container/component）与 `blueprint/rows.py`（七行里的接口行与行为行）；`rebuild_all` 新增 S8 在领域模型存在时跑 `views --check`。
+- **补标缺三行（P3）**：`contracts/` 与 `behavior/` 入库；`rows` 只在两目录都有合法 JSON 时写 `interface.json` / `behavior.json`，事件与实体须已在领域模型声明；规则决策行只看账本 `entries.status`，demo-shop 无 `proposed`/`decided` 故如实标 `missing`。
+- **合成本体（P4）**：`ontology.py` 的 `domain_projection` 只读领域模型，对账 `entity_type_collision` / `unknown_realized_by` 两类硬冲突；`unrealized_capability_domain` 只命名、不打红；结果不写入账本第七轴。
+- **同代收束**：`scripts/ontology.py build --apply --approved-by iczrac` 重算投影，账本 `governance_meta.ontology_digest` 由 `dcfc67fe…` 更新为 `2f8448bf…`、`last_updated` 更新为 2026-12-12；`docs/15` 经 `doc_lifecycle batch-owner` + `batch-rebind`（批次 `A4-rebind-2410`，签名 iczrac）重绑 `source_hash=6e7ede07…`，只消除机械 suspect，不写 current/verified/covers/status。
+- **产证**：`finalize.sh` 十步全绿——`rebuild_all`（S3 产证 1542/1544 passed、2 skipped；护栏 34 条 32 pass + 2 na + 0 fail）、`rebuild_docs --with-blueprint --force`、`build_system_board`、`gen_cli_manifest`（48 条命令）、`gen_cli_guide`、四条 `--check` 归零。**注意**：本次产证环境为 Python 3.11.18（上一版为 3.13.12）；`python3` 若解析到 3.9.x，`tests/adoption/test_bootstrap.py` 与 `tests/core/test_evidence_strength.py` 会因 PEP 604 注解无法导入而使报告 `load_errors` 非空、`overall=fail`。
+- **边界**：不改 registry 数据形状、不改账本契约、不写能力等级、不把领域对账摘要写进第七轴、不建 `spatial-bridge/`；P5 空间通路与 P6 执行层未打开。`tests/fixtures/doc-sourcehash-rebind-A1-suspect19.json` 的 `docs/15` 摘要随本次重绑同步更新。
+
 ## [2.40.0] - 2026-12-08
 
 把 v2.39.0 的两处原子收尾工具缺陷回填进 ledger 的反向回流层，补齐「发现→triage→回归测试」闭环——此前只就地改脚本、写注释与发版文档，未进 `observations.jsonl`，工具层零测试覆盖。

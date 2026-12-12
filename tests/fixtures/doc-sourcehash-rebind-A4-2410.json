@@ -1,0 +1,27 @@
+{
+ "schema": "doc-sourcehash-rebind/1",
+ "batch": "A4-rebind-2410",
+ "reason": "A4-rebind-2410 已簽名批准 docs/15 當前正文；本批只重綁 registry source_hash 以消除機械 suspect，不寫 current/verified/covers/owner/role/过期語義。",
+ "policy": {
+  "writable_fields": [
+   "source_hash"
+  ],
+  "forbidden_fields": [
+   "status",
+   "verified",
+   "covers",
+   "owner",
+   "role",
+   "stale_after",
+   "staleness_policy",
+   "generated_from"
+  ],
+  "proof": "A4-rebind-2410 人工批准事件 scope 中的逐篇 sha256"
+ },
+ "scope": [
+  {
+   "path": "docs/15-文件架构.md",
+   "source_hash": "6e7ede07b14c5830"
+  }
+ ]
+}

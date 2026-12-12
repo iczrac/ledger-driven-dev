@@ -1,0 +1,12 @@
+{
+  "schema": "state-machine/1",
+  "id": "order_lifecycle",
+  "entity": "Order",
+  "initial": "created",
+  "states": ["created", "paid", "shipped", "closed"],
+  "transitions": [
+    {"id": "pay", "from": "created", "to": "paid", "event": "order_paid"},
+    {"id": "ship", "from": "paid", "to": "shipped", "event": "order_shipped"},
+    {"id": "close", "from": "shipped", "to": "closed", "event": "order_closed"}
+  ]
+}

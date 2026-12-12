@@ -1,0 +1,13 @@
+{
+ "schema": "doc-owner-batch/1",
+ "batch": "A4-rebind-2410",
+ "reason": "P1–P4 落地時修正 docs/15 兩句過期描述（「路徑共 37 條」「registry 是唯一手寫清單」），內容變更隨 P1 一併核可；本批次重新記錄當前正文的 sha256 範圍並把複核日推到 2027-12-12，不寫 current/verified/covers/status。",
+ "scope": [
+  {
+   "path": "docs/15-文件架构.md",
+   "owner": "iczrac",
+   "role": "ledger-steward",
+   "stale_after": "2027-12-12"
+  }
+ ]
+}

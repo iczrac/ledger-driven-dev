@@ -41,7 +41,7 @@
     {
       "path": "blueprint/graph.py",
       "role": "entity_types",
-      "sha256": "cf351f2c91664bc45b501b5add6dc5e6816cc0a038e5bd9d212e55c3d7f86e23"
+      "sha256": "57bdad9fd2f49c809c39108f29590563cecc8a0a5b31864ebff1a79f94e4912e"
     }
   ],
   "bounded_contexts": [
@@ -813,5 +813,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "dcfc67fe33c5486a186a75447e063c647e52feb50dc9a85a8613b2798cf20fb6"
+  "ontology_digest": "2f8448bf469f538bbdcebef41ec2898720cf9dbec0e6fca1451ab98573d658a9"
 }

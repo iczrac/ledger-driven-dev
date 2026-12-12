@@ -146,6 +146,18 @@
     },
     {
       "anchor_fields": [],
+      "command": "domain_check",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
+      "script": "scripts/domain_check.py",
+      "source": "scripts",
+      "source_digest": "2e48e64cf73213b7",
+      "summary": "领域模型只读校验：schema domain-model/1。",
+      "supports_json": true,
+      "tier": "primary",
+      "writes": false
+    },
+    {
+      "anchor_fields": [],
       "command": "evidence_strength",
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/evidence_strength.py",
@@ -174,7 +186,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/file_layout.py",
       "source": "scripts",
-      "source_digest": "e2c6f0fb58eae384",
+      "source_digest": "261a63bddcb40909",
       "summary": "被治理项目「引入方案后」文件布局的单一事实源。",
       "supports_json": true,
       "tier": "primary",
@@ -378,7 +390,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ontology.py",
       "source": "scripts",
-      "source_digest": "7bbb7f94e4d73731",
+      "source_digest": "928d4e6eb38f8529",
       "summary": "本体投影层：把散落在代码与文档里的隐式本体收成可机器校验的派生契约。",
       "supports_json": true,
       "tier": "primary",
@@ -414,7 +426,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/rebuild_all.py",
       "source": "scripts",
-      "source_digest": "b81c11b46d86d79c",
+      "source_digest": "59f2a5a9df2b0860",
       "summary": "全链重算入口：把「改代码 → 手跑一串派生物 → 人工盯顺序」变成一条命令。",
       "supports_json": true,
       "tier": "primary",
@@ -546,7 +558,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/upgrade.py",
       "source": "scripts",
-      "source_digest": "3fd2b9c23ea0efe3",
+      "source_digest": "435b8847bb5e4c43",
       "summary": "治理骨架升级器：把「方法论自身变了」也变成可判定、可回滚的一次动作。",
       "supports_json": true,
       "tier": "primary",
@@ -575,16 +587,16 @@
     "tests"
   ],
   "generator": "scripts/gen_cli_manifest.py",
-  "method_version": "2.40.0",
+  "method_version": "2.41.0",
   "scan_dirs": [
     "scripts",
     "governance"
   ],
   "schema": "cli-manifest/1",
   "summary": {
-    "commands": 47,
+    "commands": 48,
     "excluded": 0,
-    "with_json": 40,
+    "with_json": 41,
     "writes": 35
   }
 }

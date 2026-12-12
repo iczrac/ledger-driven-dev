@@ -1,0 +1,101 @@
+{
+  "digest": "2b520341d485dbfa377582e44b2bb2ac346b97a8bed994566df864c1dca75221",
+  "edges": [
+    {
+      "from": "capability:DEMO.CORE.ORDER.01",
+      "kind": "contains",
+      "to": "component:src/contracts/order_schema.py"
+    },
+    {
+      "from": "capability:DEMO.CORE.ORDER.01",
+      "kind": "contains",
+      "to": "component:src/domain/order.py"
+    },
+    {
+      "from": "capability:DEMO.CORE.ORDER.01",
+      "kind": "realizes",
+      "to": "domain:Order"
+    },
+    {
+      "from": "capability:DEMO.CORE.PRICE.02",
+      "kind": "contains",
+      "to": "component:src/domain/pricing.py"
+    },
+    {
+      "from": "capability:DEMO.CORE.PRICE.02",
+      "kind": "realizes",
+      "to": "domain:PriceQuote"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "capability:DEMO.CORE.ORDER.01",
+      "label": "订单领域模型",
+      "meta": {
+        "code": "DEMO.CORE.ORDER.01",
+        "domain": "ORDER",
+        "module": "核心领域"
+      },
+      "path": null,
+      "type": "capability"
+    },
+    {
+      "id": "capability:DEMO.CORE.PRICE.02",
+      "label": "定价服务",
+      "meta": {
+        "code": "DEMO.CORE.PRICE.02",
+        "domain": "PRICE",
+        "module": "核心领域"
+      },
+      "path": null,
+      "type": "capability"
+    },
+    {
+      "id": "component:src/contracts/order_schema.py",
+      "label": "order_schema.py",
+      "meta": {},
+      "path": "src/contracts/order_schema.py",
+      "type": "component"
+    },
+    {
+      "id": "component:src/domain/order.py",
+      "label": "order.py",
+      "meta": {},
+      "path": "src/domain/order.py",
+      "type": "component"
+    },
+    {
+      "id": "component:src/domain/pricing.py",
+      "label": "pricing.py",
+      "meta": {},
+      "path": "src/domain/pricing.py",
+      "type": "component"
+    },
+    {
+      "id": "domain:Order",
+      "label": "Order",
+      "meta": {
+        "entity": "Order",
+        "realized_by": [
+          "ORDER"
+        ]
+      },
+      "path": "domain/DOMAIN_MODEL.json",
+      "type": "domain"
+    },
+    {
+      "id": "domain:PriceQuote",
+      "label": "PriceQuote",
+      "meta": {
+        "entity": "PriceQuote",
+        "realized_by": [
+          "PRICE"
+        ]
+      },
+      "path": "domain/DOMAIN_MODEL.json",
+      "type": "domain"
+    }
+  ],
+  "schema": "blueprint-view/1",
+  "view": "component"
+}

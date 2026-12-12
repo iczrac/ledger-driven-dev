@@ -1726,11 +1726,48 @@ class S8Blueprints(Stage):
             argv += ["--root", "."]
         return argv
 
+    @staticmethod
+    def _has_domain(ctx: object) -> bool:
+        target = getattr(ctx, "target", None)
+        return bool(target) and (Path(target) / "domain" / "DOMAIN_MODEL.json").is_file()
+
+    def _views_argv(self, check: bool) -> list[str]:
+        argv = self._bp("views", "--root", ".", "--registry", REGISTRY_REL,
+                        "--out-dir", "blueprints/views")
+        if check:
+            argv.append("--check")
+        return argv
+
     def planned_commands(self, ctx: Context) -> list[list[str]]:
-        return [self._argv(cmd) for cmd, _, _ in BLUEPRINT_OUTPUTS]
+        cmds = [self._argv(cmd) for cmd, _, _ in BLUEPRINT_OUTPUTS]
+        if self._has_domain(ctx):
+            cmds.append(self._views_argv(False))
+        if self._has_behavior_sources(ctx):
+            cmds.append(self._rows_argv(False))
+        return cmds
+
+    @staticmethod
+    def _has_behavior_sources(ctx: object) -> bool:
+        target = getattr(ctx, "target", None)
+        if not target:
+            return False
+        root = Path(target)
+        return (root / "contracts").is_dir() and (root / "behavior").is_dir()
+
+    def _rows_argv(self, check: bool) -> list[str]:
+        argv = self._bp("rows", "--root", ".", "--out-dir", "blueprints/rows")
+        if check:
+            argv.append("--check")
+        return argv
 
     def planned_writes(self, ctx: Context) -> list[str]:
-        return [rel for _, rel, _ in BLUEPRINT_OUTPUTS]
+        rels = [rel for _, rel, _ in BLUEPRINT_OUTPUTS]
+        if self._has_domain(ctx):
+            rels += [f"blueprints/views/{name}" for name in (
+                "context.json", "container.json", "component.json")]
+        if self._has_behavior_sources(ctx):
+            rels += ["blueprints/rows/interface.json", "blueprints/rows/behavior.json"]
+        return rels
 
     def evaluate(self, ctx: Context) -> dict:
         if not ctx.tool("blueprint/cli.py"):
@@ -1772,14 +1809,35 @@ class S8Blueprints(Stage):
             if not entry["fresh"]:
                 stale.append(entry)
 
+        if self._has_domain(ctx):
+            proc = ctx.runner.run(self._views_argv(True) + ["--json"],
+                                  cwd=ctx.target, timeout=60)
+            entry = {"command": "views", "artifact": "blueprints/views/"}
+            entry["fresh"] = proc.rc == 0
+            if proc.rc != 0:
+                entry["reason"] = f"领域视图漂移或缺失（rc={proc.rc}）"
+                stale.append(entry)
+            evidence["checked"].append(entry)
+
+        if self._has_behavior_sources(ctx):
+            proc = ctx.runner.run(self._rows_argv(True) + ["--json"],
+                                  cwd=ctx.target, timeout=60)
+            entry = {"command": "rows", "artifact": "blueprints/rows/"}
+            entry["fresh"] = proc.rc == 0
+            if proc.rc != 0:
+                entry["reason"] = f"契约或行为行缺失、漂移或事实源不合法（rc={proc.rc}）"
+                stale.append(entry)
+            evidence["checked"].append(entry)
+
         checks = {"all_blueprints_fresh": not stale}
         evidence["checks"] = checks
+        checked = len(evidence["checked"])
         if not stale:
             return _result("skipped",
-                           f"图纸全部同代（{len(BLUEPRINT_OUTPUTS)} 张，摘要逐张核对）",
+                           f"图纸全部同代（{checked} 张，摘要逐张核对）",
                            evidence, criteria_ok=True)
         return _result("needs_run",
-                       f"{len(stale)}/{len(BLUEPRINT_OUTPUTS)} 张图纸过期："
+                       f"{len(stale)}/{checked} 张图纸过期："
                        + ", ".join(x["command"] for x in stale),
                        evidence, criteria_ok=False)
 
@@ -1805,6 +1863,24 @@ class S8Blueprints(Stage):
             if out.rc != 0:
                 return _result("failed", f"出图失败（{cmd}, rc={out.rc}）",
                                {"command": cmd, "tail": out.tail()},
+                               criteria_ok=False, commands=cmds)
+
+        if self._has_domain(ctx):
+            argv = self._views_argv(False)
+            cmds.append(argv)
+            out = ctx.runner.run(argv, cwd=ctx.target)
+            if out.rc != 0:
+                return _result("failed", f"领域视图写入失败（rc={out.rc}）",
+                               {"command": "views", "tail": out.tail()},
+                               criteria_ok=False, commands=cmds)
+
+        if self._has_behavior_sources(ctx):
+            argv = self._rows_argv(False)
+            cmds.append(argv)
+            out = ctx.runner.run(argv, cwd=ctx.target)
+            if out.rc != 0:
+                return _result("failed", f"契约或行为行写入失败（rc={out.rc}）",
+                               {"command": "rows", "tail": out.tail()},
                                criteria_ok=False, commands=cmds)
 
         after = self.reassess(ctx)

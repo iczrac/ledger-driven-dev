@@ -39,7 +39,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "route_expert", "expert_run", "asset_bundle", "agent_gateway",
     )),
     ("本体契约", (
-        "ontology", "scenario_matrix", "file_layout", "compare_graphs",
+        "ontology", "domain_check", "scenario_matrix", "file_layout", "compare_graphs",
     )),
 )
 

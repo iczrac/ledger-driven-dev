@@ -371,10 +371,24 @@
       "meta": {}
     },
     {
+      "id": "component:blueprint/rows.py",
+      "type": "component",
+      "label": "rows.py",
+      "path": "blueprint/rows.py",
+      "meta": {}
+    },
+    {
       "id": "component:blueprint/template.py",
       "type": "component",
       "label": "template.py",
       "path": "blueprint/template.py",
+      "meta": {}
+    },
+    {
+      "id": "component:blueprint/views.py",
+      "type": "component",
+      "label": "views.py",
+      "path": "blueprint/views.py",
       "meta": {}
     },
     {
@@ -732,6 +746,13 @@
       "type": "component",
       "label": "doc_lifecycle.py",
       "path": "scripts/doc_lifecycle.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/domain_check.py",
+      "type": "component",
+      "label": "domain_check.py",
+      "path": "scripts/domain_check.py",
       "meta": {}
     },
     {
@@ -1344,6 +1365,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_domain_check.py",
+      "type": "component",
+      "label": "test_domain_check.py",
+      "path": "tests/meta/test_domain_check.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_feedback.py",
       "type": "component",
       "label": "test_feedback.py",
@@ -1558,6 +1586,20 @@
       "type": "component",
       "label": "test_blueprint_module_row.py",
       "path": "tests/tooling/test_blueprint_module_row.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_blueprint_rows.py",
+      "type": "component",
+      "label": "test_blueprint_rows.py",
+      "path": "tests/tooling/test_blueprint_rows.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_blueprint_views.py",
+      "type": "component",
+      "label": "test_blueprint_views.py",
+      "path": "tests/tooling/test_blueprint_views.py",
       "meta": {}
     },
     {
@@ -2281,7 +2323,17 @@
     },
     {
       "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/rows.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
       "to": "component:blueprint/template.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/cli.py",
+      "to": "component:blueprint/views.py",
       "kind": "depends"
     },
     {
@@ -2337,6 +2389,11 @@
     {
       "from": "component:blueprint/render_module_row.py",
       "to": "component:blueprint/module_row.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:blueprint/views.py",
+      "to": "component:blueprint/graph.py",
       "kind": "depends"
     },
     {
@@ -2682,6 +2739,11 @@
     {
       "from": "component:scripts/lifecycle.py",
       "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ontology.py",
+      "to": "component:scripts/domain_check.py",
       "kind": "depends"
     },
     {
@@ -3160,6 +3222,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_domain_check.py",
+      "to": "component:scripts/domain_check.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_domain_check.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_feedback.py",
       "to": "component:scripts/ledger_feedback.py",
       "kind": "depends"
@@ -3517,6 +3589,21 @@
     {
       "from": "component:tests/tooling/test_blueprint_module_row.py",
       "to": "component:blueprint/render_module_row.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_rows.py",
+      "to": "component:blueprint/rows.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_views.py",
+      "to": "component:blueprint/graph.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_views.py",
+      "to": "component:blueprint/views.py",
       "kind": "depends"
     },
     {
@@ -3896,7 +3983,17 @@
     },
     {
       "from": "module:blueprint",
+      "to": "component:blueprint/rows.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
       "to": "component:blueprint/template.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:blueprint",
+      "to": "component:blueprint/views.py",
       "kind": "contains"
     },
     {
@@ -4197,6 +4294,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/doc_lifecycle.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/domain_check.py",
       "kind": "contains"
     },
     {
@@ -4676,6 +4778,11 @@
     },
     {
       "from": "module:tests/meta",
+      "to": "component:tests/meta/test_domain_check.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
       "to": "component:tests/meta/test_feedback.py",
       "kind": "contains"
     },
@@ -4827,6 +4934,16 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_blueprint_module_row.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_blueprint_rows.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_blueprint_views.py",
       "kind": "contains"
     },
     {
