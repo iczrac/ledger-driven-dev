@@ -254,6 +254,71 @@
       "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
     }
   ],
+  "execution_slots": [
+    {
+      "id": "lifecycle",
+      "type": "enum",
+      "cardinality": "1",
+      "authority": "build_loop",
+      "filled_by": "execution"
+    },
+    {
+      "id": "issue_refs",
+      "type": "id[]",
+      "cardinality": "0..n",
+      "authority": "DECISION_LEDGER.work_items",
+      "filled_by": "execution"
+    },
+    {
+      "id": "phase_goals",
+      "type": "object[]",
+      "cardinality": "0..n",
+      "authority": "goal_charter.success_criteria",
+      "filled_by": "human"
+    },
+    {
+      "id": "work_item_refs",
+      "type": "id[]",
+      "cardinality": "0..n",
+      "authority": "DECISION_LEDGER.work_items",
+      "filled_by": "execution"
+    },
+    {
+      "id": "evidence_refs",
+      "type": "id[]",
+      "cardinality": "0..n",
+      "authority": "build_loop.evidence",
+      "filled_by": "execution"
+    },
+    {
+      "id": "owner_approval",
+      "type": "object",
+      "cardinality": "0..1",
+      "authority": "goal_charter.approval / build_loop",
+      "filled_by": "human"
+    },
+    {
+      "id": "capacity",
+      "type": "number|unknown",
+      "cardinality": "0..1",
+      "authority": "capacity_declarations",
+      "filled_by": "human"
+    },
+    {
+      "id": "health",
+      "type": "enum",
+      "cardinality": "0..1",
+      "authority": "diagnose",
+      "filled_by": "execution"
+    },
+    {
+      "id": "last_event_ref",
+      "type": "id",
+      "cardinality": "0..1",
+      "authority": "DECISION_LEDGER.history",
+      "filled_by": "execution"
+    }
+  ],
   "coverage": {
     "defined_types": 26,
     "missing_types": 4,

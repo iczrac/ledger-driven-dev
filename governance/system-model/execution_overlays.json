@@ -1,0 +1,366 @@
+{
+  "schema": "execution-overlays/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "execution_digest": "sha256:c92ff60fc630be9e5175aad19e354d32bb7a3b7a95aba1caac40c15cb25cab9c",
+  "human_owned": true,
+  "state": "draft",
+  "read_only": false,
+  "slot_ref": "governance/system-model/ontology_projection.json#execution_slots",
+  "items": [
+    {
+      "node_id": "GOAL-LEDGER-SYSTEM-TWIN-01",
+      "lifecycle": "accepted",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [
+        "EV-GOAL"
+      ],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "C1",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "C2",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "C3",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "C4",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "CAP-GOAL-MODEL",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "CAP-BP-MODEL",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "CAP-VIEW-GEN",
+      "lifecycle": "accepted",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [
+        "EV-CAP"
+      ],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "CAP-GAP-DIAG",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "MOD-GOAL",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "MOD-BLUEPRINT",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "MOD-VIEW",
+      "lifecycle": "accepted",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [
+        "EV-MOD"
+      ],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "RUL-SOURCED",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "RUL-DIGEST",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "RUL-HUMAN-REVIEW",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "RUL-NO-PRESSURE",
+      "lifecycle": "unknown",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "TI-01",
+      "lifecycle": "accepted",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [
+        "TI-EV-01"
+      ],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "TI-02",
+      "lifecycle": "accepted",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [
+        "TI-EV-02"
+      ],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "TI-03",
+      "lifecycle": "accepted",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [
+        "EV-TEST",
+        "TI-EV-03"
+      ],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    },
+    {
+      "node_id": "TI-04",
+      "lifecycle": "accepted",
+      "issue_refs": [],
+      "phase_goals": [],
+      "work_item_refs": [],
+      "evidence_refs": [
+        "TI-EV-04"
+      ],
+      "owner_approval": null,
+      "capacity": "unknown",
+      "health": "unknown",
+      "last_event_ref": null,
+      "source_refs": {
+        "lifecycle": "governance/system-model/build_loop.json",
+        "issues": "governance/DECISION_LEDGER.json#work_items",
+        "capacity": "governance/system-model/capacity_declarations.json"
+      }
+    }
+  ]
+}

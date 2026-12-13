@@ -896,6 +896,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - 生成物目錄分層：35 個方法倉自我評估產物移至 `verification/generated/`，`docs/generated/` 只留 5 份項目級文檔；`file_layout --check` 70 條目全綠、`--diff --strict` unexpected 0，里程碑 M0–M4 exit 全 true。一般提交未升版未打 tag。
 - 改進第 1 批：views help 動態顯示 7 張；`diagnose --summary` ≤10 行人讀摘要，JSON 不變；測試 +2。一般提交未升版未打 tag。
 - 改進第 2 批：`artifact_envelope.py status --apply` 由 M5 計算 4 產物狀態（目前全 declared、shadow）；Julia 度量加 source_contract（M2 contract_only／M3 unsupported）。一般提交未升版未打 tag。
+- 本體執行槽位：ontology 宣告 9 槽位、execution_overlays 按 20 節點填引用值；`system_model.py execution --apply` 與 `finalize 5f/14` 同代重算。一般提交未升版未打 tag。
 
 ## Unreleased 发布硬项（防复发门禁）
 

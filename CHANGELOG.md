@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+本體執行槽位與覆蓋層（owner 2026-12-13 指示：模型選路徑、人做使用驗證）：`ontology_projection.json` 新增 `execution_slots` 宣告 9 個槽位（lifecycle／issue_refs／phase_goals／work_item_refs／evidence_refs／owner_approval／capacity／health／last_event_ref），只宣告型別／基數／權威源與填寫者，不填值；新增 `execution_overlays.json`（human_owned、模型 digest＋執行 digest）按 20 個具體節點填引用值，資料取自 `build_loop`／`DECISION_LEDGER.work_items`／`capacity_declarations`，不複製內容。`system_model.py` 新增 `execution --apply`，`check`／`diagnose` 納入核對；`finalize` 加 `5f/14`。一般提交，未升版、未打 tag。
+
 改進第 2 批（owner 2026-12-13 在 Item 51 選「M5 狀態＋度量資料源」）：`artifact_envelope.py` 新增 `status`（`--apply --approved-by`）子命令，由 M5 複核器只讀計算 4 個產物狀態並寫入 `verification/generated/ARTIFACT_STATUS.json`；規則＝內容摘要不符判 `stale`、缺 `generated_by`／`inputs`／`source_digest` 判 `declared`、齊全才 `verified`，描述檔的 `status` 仍不手改，blocking=false。Julia `metrics_report.py` 加 `source_contract`：M1/M4 computed、M2 contract_only（事件缺 first_pass/rework）、M3 unsupported（無成本統計），文件同步。測試 +3（ledger 2、Julia 1）。一般提交，未升版、未打 tag。
 
 改進第 1 批（owner 2026-12-13 在 Item 51 選「help＋人讀摘要」）：`system_model --help` 的 views 改為動態 `len(VIEWS)`（目前 7 張，含 V6/V9），不再寫死五張；`diagnose --summary` 輸出 ≤10 行人讀摘要（high／med／ok／pressure），JSON 輸出不變。新增 2 例測試（`test_system_model.py` 31→33）；CLI_GUIDE 由 help 重生成。一般提交，未升版、未打 tag。

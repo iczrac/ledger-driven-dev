@@ -123,6 +123,9 @@ fi
 step '5/14 artifact_envelope 描述檔同步（與報告同代）' \
   python3 scripts/artifact_envelope.py sync --apply --approved-by "$APPROVED_BY"
 
+step '5f/14 執行槽位與覆蓋層（本體只宣告）' \
+  python3 scripts/system_model.py execution --apply --approved-by "$APPROVED_BY"
+
 step '5d/14 M5 產物狀態計算（shadow）' \
   python3 scripts/artifact_envelope.py status --apply --approved-by "$APPROVED_BY"
 

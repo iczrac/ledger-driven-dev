@@ -101,6 +101,14 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertLess(cov_at, add_at)
         self.assertIn("coverage_map.py --apply", self.text)
 
+    def test_execution_overlays_recomputed_in_finalize(self):
+        """執行槽位是宣告、覆蓋層是值；兩者都要在 commit 前同代。"""
+        self.assertIn("step '5f/14 執行槽位與覆蓋層", self.text)
+        ex_at = self.text.index("step '5f/14 執行槽位與覆蓋層")
+        prod_at = self.text.index("step '5a/14 六產物投影重算")
+        self.assertLess(ex_at, prod_at)
+        self.assertIn("system_model.py execution --apply --approved-by", self.text)
+
     def test_m5_status_is_computed_before_product_views(self):
         """M5 狀態必須在產品投影前計算，且保持 shadow。"""
         self.assertIn("step '5d/14 M5 產物狀態計算", self.text)

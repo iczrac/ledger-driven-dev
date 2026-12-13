@@ -48,6 +48,13 @@
     "missing_products": 0,
     "exit_met": true
   },
+  "execution_overlays": {
+    "exists": true,
+    "ok": true,
+    "nodes": 20,
+    "unfilled": 13,
+    "exit_met": true
+  },
   "gaps": {
     "orphan_out": [],
     "orphan_in": [],
@@ -94,7 +101,22 @@
       "R13"
     ],
     "unbound_governance_rules": [],
-    "missing_products": []
+    "missing_products": [],
+    "execution_unfilled_nodes": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "CAP-GOAL-MODEL",
+      "CAP-BP-MODEL",
+      "CAP-GAP-DIAG",
+      "MOD-GOAL",
+      "MOD-BLUEPRINT",
+      "RUL-SOURCED",
+      "RUL-DIGEST",
+      "RUL-HUMAN-REVIEW",
+      "RUL-NO-PRESSURE"
+    ]
   },
   "unknowns": {
     "capacity": "unknown",

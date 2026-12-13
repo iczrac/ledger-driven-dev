@@ -2,16 +2,16 @@
   "schema": "coverage-map/1",
   "source": "working tree",
   "counts": {
-    "model": 32,
+    "model": 33,
     "code": 165,
     "config": 8,
     "tests": 125,
     "docs": 77,
-    "derived": 153,
+    "derived": 154,
     "ci": 2,
     "unowned": 0
   },
-  "total": 562,
+  "total": 564,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1479,6 +1479,11 @@
       "rule": "system-model projection"
     },
     {
+      "path": "governance/system-model/execution_overlays.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
       "path": "governance/system-model/goal_charter.json",
       "owner": "model",
       "rule": "system-model projection"
@@ -2710,6 +2715,11 @@
     },
     {
       "path": "verification/generated/EVIDENCE_MAP.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/EXECUTION_VALIDATION.md",
       "owner": "derived",
       "rule": "method-repo self-evaluation artifacts"
     },

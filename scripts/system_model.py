@@ -54,6 +54,8 @@ REGISTRY_BRIDGE = Path("governance/system-model/registry_bridge.json")
 ONTOLOGY = Path("verification/generated/ONTOLOGY.json")
 ONTO_PROJECTION = Path("governance/system-model/ontology_projection.json")
 GOVERNANCE_EDGES = Path("governance/system-model/governance_edges.json")
+EXECUTION_OVERLAYS = Path("governance/system-model/execution_overlays.json")
+EXECUTION_VALIDATION = Path("verification/generated/EXECUTION_VALIDATION.md")
 EDGES_HTML = Path("verification/generated/GOVERNANCE_EDGES.html")
 PRODUCT_VIEW_FILES = {
     "P06": Path("verification/generated/CONTRACT_VIEW.json"),
@@ -68,6 +70,17 @@ CAPACITY_DECLARATIONS = Path("governance/system-model/capacity_declarations.json
 CAPACITY_PROFILE = Path("governance/system-model/capacity_profile.json")
 CAPACITY_SIMULATION = Path("verification/generated/CAPACITY_SIMULATION.json")
 FOREIGN_SOURCE = "foreign:docs/ledger/02-終態設計.md"
+EXECUTION_SLOTS = (
+    ("lifecycle", "enum", "1", "build_loop", "execution"),
+    ("issue_refs", "id[]", "0..n", "DECISION_LEDGER.work_items", "execution"),
+    ("phase_goals", "object[]", "0..n", "goal_charter.success_criteria", "human"),
+    ("work_item_refs", "id[]", "0..n", "DECISION_LEDGER.work_items", "execution"),
+    ("evidence_refs", "id[]", "0..n", "build_loop.evidence", "execution"),
+    ("owner_approval", "object", "0..1", "goal_charter.approval / build_loop", "human"),
+    ("capacity", "number|unknown", "0..1", "capacity_declarations", "human"),
+    ("health", "enum", "0..1", "diagnose", "execution"),
+    ("last_event_ref", "id", "0..1", "DECISION_LEDGER.history", "execution"),
+)
 BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
 SCENE_MANIFEST = Path("verification/generated/scene.manifest.json")
@@ -183,9 +196,13 @@ def build_ontology_projection(md: str) -> dict:
               "source_ref": f"{FOREIGN_SOURCE}#5"} for i in range(1, 14)]
     defined_count, missing_count = len(defined), len(missing_types)
     ratio = missing_count / (defined_count + missing_count) if defined_count else 1.0
+    slots = [{"id": sid, "type": typ, "cardinality": card,
+              "authority": authority, "filled_by": filled_by}
+             for sid, typ, card, authority, filled_by in EXECUTION_SLOTS]
     return {"schema": "ontology-projection/1", "model_digest": md,
             "source": ONTOLOGY.as_posix(), "read_only": True,
             "defined": defined, "missing_types": missing_types, "rules": rules,
+            "execution_slots": slots,
             "coverage": {"defined_types": defined_count, "missing_types": missing_count,
                           "unsourced_ratio": round(ratio, 3), "stop": ratio > 0.5}}
 
@@ -536,6 +553,84 @@ def capacity_report(md: str) -> dict:
             "unknowns": len(want_sim["unknowns"])}
 
 
+def build_execution_overlays(md: str) -> dict:
+    """本體只宣告槽位；此檔由執行模型持有值，用 ID 指回權威源。"""
+    design = load(DESIGN)
+    charter = load(CHARTER)
+    loop = {}
+    if (ROOT / BUILD_LOOP).is_file():
+        loop = json.loads((ROOT / BUILD_LOOP).read_text(encoding="utf-8"))
+    ledger = {}
+    if (ROOT / "governance/DECISION_LEDGER.json").is_file():
+        ledger = json.loads((ROOT / "governance/DECISION_LEDGER.json").read_text(encoding="utf-8"))
+    work_items = ledger.get("work_items") or []
+    cap_decl = load_capacity_declarations(design, md)
+    node_ids = [charter.get("id")] + [charter_sc.get("id") for charter_sc in
+                                       (charter.get("success_criteria") or [])]
+    for kind, key in (("capability", "capabilities"), ("module", "module_groups"),
+                      ("rule", "rules"), ("test_intent", "test_intents")):
+        node_ids += [x.get("id") for x in (design.get(key) or []) if x.get("id")]
+    node_ids = [n for n in node_ids if n]
+    rows = []
+    for nid in node_ids:
+        lifecycle, evidence = "unknown", []
+        for item in (loop.get("items") or []) + (loop.get("test_intents") or []):
+            if item.get("node") == nid:
+                lifecycle = item.get("state", "unknown")
+                if item.get("evidence"):
+                    evidence.append(item["evidence"])
+        refs = [w.get("id") for w in work_items
+                if w.get("scope") == nid or
+                nid in [r.get("value") for r in (w.get("refs") or []) if isinstance(r, dict)]]
+        rows.append({"node_id": nid, "lifecycle": lifecycle, "issue_refs": refs,
+                     "phase_goals": [], "work_item_refs": refs, "evidence_refs": evidence,
+                     "owner_approval": None,
+                     "capacity": (cap_decl.get("items") or {}).get(nid, {}).get("capacity", "unknown"),
+                     "health": "unknown", "last_event_ref": None,
+                     "source_refs": {"lifecycle": BUILD_LOOP.as_posix(),
+                                      "issues": "governance/DECISION_LEDGER.json#work_items",
+                                      "capacity": CAPACITY_DECLARATIONS.as_posix()}})
+    return {"schema": "execution-overlays/1", "model_digest": md,
+            "execution_digest": digest({"loop": loop, "work_items": work_items,
+                                         "capacity": cap_decl.get("items") or {}}),
+            "human_owned": True, "state": "draft", "read_only": False,
+            "slot_ref": f"{ONTO_PROJECTION.as_posix()}#execution_slots",
+            "items": rows}
+
+
+def render_execution_validation(projection: dict, overlay: dict, md: str) -> str:
+    """給人做使用驗證的清單：只列可親自試的點，不代替人簽核。"""
+    unfilled = [i["node_id"] for i in overlay["items"] if i["lifecycle"] == "unknown"]
+    with_issues = [i["node_id"] for i in overlay["items"] if i["issue_refs"]]
+    no_goals = [i["node_id"] for i in overlay["items"] if not i["phase_goals"]]
+    return (f"# 執行覆蓋層使用驗證清單\n\n"
+            f"> model_digest `{md}`；本清單由模型生成，验证結果由人填，不由工具代簽。\n\n"
+            f"1. 生命週期：`{', '.join(unfilled[:6]) or '無'}` 仍 unknown——是否與你認知一致？\n"
+            f"2. 議題綁定：`{', '.join(with_issues[:6]) or '無'}` 有 issue_refs——點開是否真能到工作項？\n"
+            f"3. 階段目標：`{', '.join(no_goals[:6]) or '無'}` 無 phase_goals——應掛哪一條判準？\n"
+            f"4. 容量：`python3 scripts/system_model.py simulate --json` 是否仍 not_run？\n"
+            f"5. 人讀摘要：`python3 scripts/system_model.py diagnose --summary` 8 行是否夠判輕重？\n"
+            f"6. 覽圖：`verification/generated/V9_ONTOLOGY.html` 是否看得懂槽位與值？\n")
+
+
+def execution_report(md: str) -> dict:
+    p = ROOT / EXECUTION_OVERLAYS
+    if not p.is_file():
+        return {"exists": False, "ok": False, "errors": ["execution_overlays 尚未建立"]}
+    try:
+        disk = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return {"exists": True, "ok": False, "errors": [f"execution_overlays 無效：{exc}"]}
+    want = build_execution_overlays(md)
+    errors = []
+    if disk != want:
+        errors.append("execution_overlays 與模型／執行源不同代")
+    return {"exists": True, "ok": not errors, "errors": errors,
+            "nodes": len(want["items"]),
+            "unfilled": sum(1 for i in want["items"] if i["lifecycle"] == "unknown"),
+            "exit_met": not errors}
+
+
 def sha256_file(rel: Path) -> str:
     p = ROOT / rel
     if not p.is_file():
@@ -709,6 +804,11 @@ def diagnose() -> dict:
         edges_expected = build_governance_edges(report["model_digest"])
         gaps["unbound_governance_rules"] = edges_expected["gaps"]["unbound_rules"]
         gaps["missing_products"] = edges_expected["gaps"]["missing_products"]
+    ex_r = execution_report(md)
+    if ex_r["exists"]:
+        overlay_expected = build_execution_overlays(md)
+        gaps["execution_unfilled_nodes"] = [i["node_id"] for i in overlay_expected["items"]
+                                             if i["lifecycle"] == "unknown"]
     return {
         "schema": "system-model-diagnose/1",
         "model_digest": report["model_digest"],
@@ -724,6 +824,7 @@ def diagnose() -> dict:
                                                              "unsourced_ratio", "exit_met")},
         "governance_edges": {k: ge_r.get(k) for k in ("exists", "ok", "rules", "products",
                                                       "unbound_rules", "missing_products", "exit_met")},
+        "execution_overlays": {k: ex_r.get(k) for k in ("exists", "ok", "nodes", "unfilled", "exit_met")},
         "gaps": gaps,
         "unknowns": {"capacity": sim["capacity"], "load": sim["load"],
                       "pressure_result": sim["pressure_result"],
@@ -904,6 +1005,12 @@ def check() -> dict:
     else:
         warnings.append("governance_edges 尚未建立（R1–R13／19 產物未綁）")
 
+    ex = execution_report(md)
+    if ex["exists"]:
+        errors.extend(ex["errors"])
+    else:
+        warnings.append("execution_overlays 尚未建立（執行槽位未填）")
+
     pv = products_report(md)
     if not pv["exists"]:
         warnings.append("六項缺失產物投影尚未建立")
@@ -931,6 +1038,7 @@ def check() -> dict:
                                                           "unsourced_ratio", "exit_met")},
         "governance_edges": {k: ge.get(k) for k in ("exists", "ok", "rules", "products",
                                                     "unbound_rules", "missing_products", "exit_met")},
+        "execution_overlays": {k: ex.get(k) for k in ("exists", "ok", "nodes", "unfilled", "exit_met")},
         "product_views": {k: pv.get(k) for k in ("exists", "ok", "files", "drifted", "exit_met")},
         "capacity": {k: cap_r.get(k) for k in ("exists", "ok", "pressure_result", "unknowns")},
         "counts": {
@@ -1328,6 +1436,9 @@ def main() -> int:
     eg = sub.add_parser("edges", help="治理邊：R1–R13 governs/verifies＋20 項產物 covers")
     eg.add_argument("--apply", action="store_true")
     eg.add_argument("--approved-by", default="")
+    xe = sub.add_parser("execution", help="執行槽位與覆蓋層（本體只宣告，執行模型填值）")
+    xe.add_argument("--apply", action="store_true")
+    xe.add_argument("--approved-by", default="")
     pg = sub.add_parser("products", help="投影 P06/P08/P15/P16/P17/P18 六項缺失產物")
     pg.add_argument("--apply", action="store_true")
     pg.add_argument("--approved-by", default="")
@@ -1363,6 +1474,10 @@ def main() -> int:
             (ROOT / rel).parent.mkdir(parents=True, exist_ok=True)
             (ROOT / rel).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n",
                                     encoding="utf-8")
+        if (ROOT / EXECUTION_OVERLAYS).is_file():
+            (ROOT / EXECUTION_OVERLAYS).write_text(
+                json.dumps(build_execution_overlays(md), ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8")
         print(json.dumps({"capacity": True, "pressure_result": sim["pressure_result"],
                           "unknowns": len(sim["unknowns"]),
                           "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
@@ -1384,6 +1499,33 @@ def main() -> int:
         print(json.dumps({"products": True, "files": len(artifacts) + 1,
                           "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
               if args.json else f"已投影 {len(artifacts)} 項缺失產物＋1 張彙總視圖")
+        return 0
+
+    if args.cmd == "execution" and args.apply:
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不建立執行覆蓋層：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("execution 需要 --approved-by")
+        projection = build_ontology_projection(md)
+        overlay = build_execution_overlays(md)
+        (ROOT / ONTO_PROJECTION).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / ONTO_PROJECTION).write_text(
+            json.dumps(projection, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (ROOT / EXECUTION_OVERLAYS).write_text(
+            json.dumps(overlay, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        c, d = load(CHARTER), load(DESIGN)
+        for path, content in rendered_views(c, d, md, []):
+            (ROOT / path).write_text(content, encoding="utf-8")
+        diag = diagnose()
+        (ROOT / DIAG_SNAPSHOT).write_text(json.dumps(diag, ensure_ascii=False, indent=2) + "\n",
+                                           encoding="utf-8")
+        (ROOT / EXECUTION_VALIDATION).write_text(
+            render_execution_validation(projection, overlay, md), encoding="utf-8")
+        print(json.dumps({"execution": True, "slots": len(projection["execution_slots"]),
+                          "nodes": len(overlay["items"]),
+                          "unfilled": sum(1 for i in overlay["items"] if i["lifecycle"] == "unknown")},
+                         ensure_ascii=False, indent=2) if args.json else
+              f"已建立 {len(projection['execution_slots'])} 個槽位／{len(overlay['items'])} 個節點覆蓋")
         return 0
 
     if args.cmd == "edges" and args.apply:

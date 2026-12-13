@@ -204,6 +204,9 @@ class SystemModelTest(__import__("unittest").TestCase):
             a = subprocess.run([sys.executable, str(SCRIPT), "accept", "--apply",
                                 "--approved-by", "iczrac"], capture_output=True, text=True)
             self.assertEqual(a.returncode, 0, a.stdout + a.stderr)
+            ex = subprocess.run([sys.executable, str(SCRIPT), "execution", "--apply",
+                                 "--approved-by", "test"], capture_output=True, text=True)
+            self.assertEqual(ex.returncode, 0, ex.stdout + ex.stderr)
             r = M.check()
             self.assertTrue(r["ok"], r["errors"])
             self.assertTrue(r["build_loop"]["exit_met"])
@@ -322,6 +325,32 @@ class SystemModelTest(__import__("unittest").TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn(f"生成 {len(M.VIEWS)} 張單檔 HTML 視圖", r.stdout)
+
+    def test_execution_slots_and_overlays_are_aligned(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "execution", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        report = M.check()
+        self.assertTrue(report["ok"], report["errors"])
+        self.assertTrue(report["execution_overlays"]["exit_met"])
+        projection = json.loads((ROOT / M.ONTO_PROJECTION).read_text(encoding="utf-8"))
+        overlay = json.loads((ROOT / M.EXECUTION_OVERLAYS).read_text(encoding="utf-8"))
+        self.assertEqual(len(projection["execution_slots"]), len(M.EXECUTION_SLOTS))
+        self.assertTrue(overlay["human_owned"])
+        self.assertTrue(all("node_id" in i for i in overlay["items"]))
+
+    def test_execution_overlay_drift_is_detected(self):
+        p = ROOT / M.EXECUTION_OVERLAYS
+        original = p.read_bytes()
+        try:
+            obj = json.loads(original.decode("utf-8"))
+            obj["items"] = obj["items"][:-1]
+            p.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("execution_overlays" in e for e in r["errors"]))
+        finally:
+            p.write_bytes(original)
 
     def test_capacity_profile_and_simulation_are_aligned(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "capacity", "--apply",
