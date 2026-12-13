@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+第 3 批最小 guard（owner 2026-12-13 在 Item 53 選「只改 ledger_decide」）：`ledger_decide.py` 新增 `--approved-by`／`--reason`／`--approval-ref`／`--enforce`／`--json`；預設 shadow 缺欄位只警告，`--enforce` 才 fail-closed。寫入前取 `.ledger-write.lock`（flock，非阻塞），mutate 後用 `verify_ledger.fingerprint_state` 追加 `EV-DEC-###` 事件到 `history`（seq／before／after 由工具算），temp file＋`os.replace` 落盤、看板同步失敗即還原；Canonical repo 回填 execution_overlays 的 `last_decision`。新增 3 例測試（缺批准拒絕／shadow 警告／審計事件）。一般提交，未升版、未打 tag。
+
 本體執行槽位與覆蓋層（owner 2026-12-13 指示：模型選路徑、人做使用驗證）：`ontology_projection.json` 新增 `execution_slots` 宣告 9 個槽位（lifecycle／issue_refs／phase_goals／work_item_refs／evidence_refs／owner_approval／capacity／health／last_event_ref），只宣告型別／基數／權威源與填寫者，不填值；新增 `execution_overlays.json`（human_owned、模型 digest＋執行 digest）按 20 個具體節點填引用值，資料取自 `build_loop`／`DECISION_LEDGER.work_items`／`capacity_declarations`，不複製內容。`system_model.py` 新增 `execution --apply`，`check`／`diagnose` 納入核對；`finalize` 加 `5f/14`。一般提交，未升版、未打 tag。
 
 改進第 2 批（owner 2026-12-13 在 Item 51 選「M5 狀態＋度量資料源」）：`artifact_envelope.py` 新增 `status`（`--apply --approved-by`）子命令，由 M5 複核器只讀計算 4 個產物狀態並寫入 `verification/generated/ARTIFACT_STATUS.json`；規則＝內容摘要不符判 `stale`、缺 `generated_by`／`inputs`／`source_digest` 判 `declared`、齊全才 `verified`，描述檔的 `status` 仍不手改，blocking=false。Julia `metrics_report.py` 加 `source_contract`：M1/M4 computed、M2 contract_only（事件缺 first_pass/rework）、M3 unsupported（無成本統計），文件同步。測試 +3（ledger 2、Julia 1）。一般提交，未升版、未打 tag。

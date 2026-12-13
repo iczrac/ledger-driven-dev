@@ -595,6 +595,11 @@ def build_execution_overlays(md: str) -> dict:
                                          "capacity": cap_decl.get("items") or {}}),
             "human_owned": True, "state": "draft", "read_only": False,
             "slot_ref": f"{ONTO_PROJECTION.as_posix()}#execution_slots",
+            "last_decision": next(
+                ({"event_ref": e.get("id"), "approved_by": (e.get("changes") or {}).get("approved_by"),
+                  "reason": (e.get("changes") or {}).get("reason")}
+                 for e in reversed((ledger.get("history") or {}).get("events") or [])
+                 if e.get("type") == "decision_write"), None),
             "items": rows}
 
 

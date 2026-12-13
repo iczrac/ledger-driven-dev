@@ -1450,6 +1450,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_ledger_decide_guard.py",
+      "type": "component",
+      "label": "test_ledger_decide_guard.py",
+      "path": "tests/meta/test_ledger_decide_guard.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_lifecycle.py",
       "type": "component",
       "label": "test_lifecycle.py",
@@ -2813,6 +2820,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/ledger_decide.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_decide.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/ledger_feedback.py",
       "to": "component:scripts/board_path.py",
       "kind": "depends"
@@ -3364,6 +3381,11 @@
     },
     {
       "from": "component:tests/meta/test_layout.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_ledger_decide_guard.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -4930,6 +4952,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_layout.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_ledger_decide_guard.py",
       "kind": "contains"
     },
     {

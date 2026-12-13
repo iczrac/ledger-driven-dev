@@ -6,6 +6,7 @@
   "state": "draft",
   "read_only": false,
   "slot_ref": "governance/system-model/ontology_projection.json#execution_slots",
+  "last_decision": null,
   "items": [
     {
       "node_id": "GOAL-LEDGER-SYSTEM-TWIN-01",

@@ -7,12 +7,29 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
+import os
 import re
-from datetime import date
+import subprocess
+import sys
+import tempfile
+from datetime import date, datetime, timezone
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+GOV = ROOT / "governance"
+sys.path.insert(0, str(GOV))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from verify_ledger import fingerprint_state, snapshot_state  # noqa: E402
+from ledger_io import sync_board  # noqa: E402
+from board_path import resolve  # noqa: E402
+
 OPEN_STATUS = {"proposed", "decided"}
+LOCK_NAME = ".ledger-write.lock"
+EXIT_GATE = 2
+EXIT_LOCK = 3
+EXIT_BOARD = 4
 
 
 def next_id(entries: list[dict]) -> str:
@@ -165,6 +182,53 @@ def decide_release(ledger: dict, title: str, rationale: str,
     return entry
 
 
+def approval_fields(args) -> tuple[str, str, str | None]:
+    """最小 guard：批准人＋理由必填；approval_ref 可選，不偽造人簽。"""
+    who = str(getattr(args, "approved_by", "") or "").strip()
+    why = str(getattr(args, "reason", "") or "").strip()
+    ref = str(getattr(args, "approval_ref", "") or "").strip() or None
+    return who, why, ref
+
+
+def append_decision_event(ledger: dict, decision_id: str,
+                          who: str, why: str, ref: str | None) -> dict:
+    """追加一筆決策寫入事件；seq 與指紋鏈由工具算，不手填。"""
+    snap = snapshot_state(ledger.get("capability_model", {}))
+    after = fingerprint_state(snap)
+    history = ledger.setdefault("history", {})
+    events = history.setdefault("events", [])
+    last = events[-1] if events else {}
+    seq = int(last.get("seq", 0)) + 1
+    event = {
+        "id": f"EV-DEC-{seq:03d}",
+        "seq": seq,
+        "ts": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "type": "decision_write",
+        "fingerprint_before": last.get("fingerprint_after") or after,
+        "fingerprint_after": after,
+        "state_digest": snap,
+        "changes": {"decisions": [decision_id],
+                     "approved_by": who, "reason": why, "approval_ref": ref},
+        "note": "ledger_decide 最小 guard 寫入；不改寫既有歷史。",
+    }
+    events.append(event)
+    return event
+
+
+def atomic_write(path: Path, text: str, backup: bytes | None = None) -> None:
+    """同目錄 temp file＋os.replace；失敗時呼叫方以 backup 還原。"""
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--ledger", required=True, help="DECISION_LEDGER.json 路径")
@@ -180,31 +244,66 @@ def main() -> None:
     ap.add_argument("--evidence", action="append", default=[],
                     help="发版型决策的依据路径（可多次）")
     ap.add_argument("--supersedes", help="被本决策取代的决策 id")
+    ap.add_argument("--approved-by", default="", help="批准人（最小 guard；需與 --reason 同時給）")
+    ap.add_argument("--reason", default="", help="批准理由／依據")
+    ap.add_argument("--approval-ref", default="", help="可選：批准事件引用（item:<n>#<event>）")
+    ap.add_argument("--enforce", action="store_true",
+                    help="fail-closed：缺批准即拒絕；預設 shadow 只警告")
+    ap.add_argument("--json", action="store_true", help="輸出 JSON 摘要")
     args = ap.parse_args()
 
     path = Path(args.ledger)
-    ledger = json.loads(path.read_text())
-    try:
-        if args.release:
-            entry = decide_release(
-                ledger, args.title, args.rationale, args.evidence,
-                category=args.category,
-                scope=args.scope or "METHOD",
-                confidence=args.confidence,
-                supersedes=args.supersedes)
-        else:
-            if not args.code:
-                raise SystemExit("拒绝写入：能力型决策需要 --code")
-            entry = decide(ledger, args.code, args.title, args.rationale,
-                           args.category, args.scope, args.confidence)
-    except ValueError as exc:
-        raise SystemExit(f"拒绝写入：{exc}")
-    path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2))
-    if args.release:
-        print(f"已写入 {entry['id']} done（发版型，scope={entry['scope']}）")
-    else:
-        print(f"已写入 {entry['id']} proposed → {args.code}")
-        print("下一步：执行证据补齐后重跑生成器，达标再把状态流转为 done。")
+    gov, root = path.parent, path.parent.parent
+    who, why, ref = approval_fields(args)
+    missing = [n for n, v in (("approved_by", who), ("reason", why)) if not v]
+    mode = "enforce" if args.enforce else "shadow"
+    if missing:
+        msg = "最小 guard 缺欄位：" + "、".join(missing)
+        if args.enforce:
+            raise SystemExit(f"拒絕寫入[{mode}]：{msg}")
+        print(f"[GATE][SHADOW] {msg}；本次仍寫入，請補欄位後再升 --enforce", file=sys.stderr)
+
+    if fcntl is None:
+        raise SystemExit("拒絕寫入：本平台無 fcntl，無法取得寫入鎖")
+    lock_path = root / LOCK_NAME
+    with lock_path.open("a+") as lh:
+        try:
+            fcntl.flock(lh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"拒絕寫入：寫入鎖忙碌 {lock_path}", file=sys.stderr)
+            raise SystemExit(EXIT_LOCK)
+        original = path.read_bytes()
+        ledger = json.loads(original.decode("utf-8"))
+        try:
+            if args.release:
+                entry = decide_release(
+                    ledger, args.title, args.rationale, args.evidence,
+                    category=args.category, scope=args.scope or "METHOD",
+                    confidence=args.confidence, supersedes=args.supersedes)
+            else:
+                if not args.code:
+                    raise SystemExit("拒絕寫入：能力型決策需要 --code")
+                entry = decide(ledger, args.code, args.title, args.rationale,
+                               args.category, args.scope, args.confidence)
+        except ValueError as exc:
+            raise SystemExit(f"拒絕寫入：{exc}")
+        event = append_decision_event(ledger, entry["id"], who, why, ref)
+        atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
+        board = resolve(gov)
+        if board.is_file() and not sync_board(gov, ledger):
+            atomic_write(path, original.decode("utf-8"))
+            raise SystemExit(f"看板同步失敗，帳本已回滾（exit {EXIT_BOARD}）")
+        # 回填執行覆蓋層：讓 owner_approval／last_event_ref 由單一源重算，不手填。
+        if path.resolve() == (GOV / "DECISION_LEDGER.json").resolve():
+            subprocess.run([sys.executable, str(Path(__file__).parent / "system_model.py"),
+                            "execution", "--apply", "--approved-by", who or "shadow"],
+                           capture_output=True, text=True, check=False)
+        result = {"written": True, "id": entry["id"], "mode": mode,
+                  "event_ref": event["id"], "board_synced": bool(board.is_file()),
+                  "missing_fields": missing}
+        print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else
+              f"已寫入 {entry['id']}（{mode}，事件 {event['id']}）")
+        fcntl.flock(lh.fileno(), fcntl.LOCK_UN)
 
 
 if __name__ == "__main__":

@@ -354,9 +354,9 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ledger_decide.py",
       "source": "scripts",
-      "source_digest": "603f517fd333d9dd",
+      "source_digest": "5aba12321e3fa567",
       "summary": "从 next_queue 生成一条 proposed 决策写入账本。",
-      "supports_json": false,
+      "supports_json": true,
       "tier": "primary",
       "writes": true
     },
@@ -558,7 +558,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/system_model.py",
       "source": "scripts",
-      "source_digest": "87f897d413cf4aa1",
+      "source_digest": "ef07b2cfd0f6b0e0",
       "summary": "system_model — 全域系統模型 M0/M1（只讀檢查＋單檔視圖生成）。",
       "supports_json": true,
       "tier": "primary",
@@ -644,7 +644,7 @@
   "summary": {
     "commands": 52,
     "excluded": 0,
-    "with_json": 45,
+    "with_json": 46,
     "writes": 38
   }
 }

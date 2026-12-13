@@ -124,6 +124,7 @@
         "tests/meta/test_finalize_guard.py",
         "tests/meta/test_invariant_literal_drift.py",
         "tests/meta/test_layout.py",
+        "tests/meta/test_ledger_decide_guard.py",
         "tests/meta/test_lifecycle.py",
         "tests/meta/test_ontology.py",
         "tests/meta/test_platform_contract.py",
