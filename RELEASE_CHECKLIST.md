@@ -894,6 +894,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - P1-B 容量：`capacity_declarations.json` 為人持有模板（初始全 unknown），`capacity_profile.json`／`CAPACITY_SIMULATION.json` 為派生；`simulate --json` 可唯讀重算，`finalize` 加 `5a2/14`。一般提交未升版未打 tag。
 - 生成物清理與自身重套：11 個 `.rebuild_all_test_report.*.tmp` 已刪；`file_layout` 白名單補方法倉自身 governance 描述檔與兩個父目錄。
 - 生成物目錄分層：35 個方法倉自我評估產物移至 `verification/generated/`，`docs/generated/` 只留 5 份項目級文檔；`file_layout --check` 70 條目全綠、`--diff --strict` unexpected 0，里程碑 M0–M4 exit 全 true。一般提交未升版未打 tag。
+- 改進第 1 批：views help 動態顯示 7 張；`diagnose --summary` ≤10 行人讀摘要，JSON 不變；測試 +2。一般提交未升版未打 tag。
 
 ## Unreleased 发布硬项（防复发门禁）
 

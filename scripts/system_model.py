@@ -1260,6 +1260,31 @@ def scene_report(charter: dict, design: dict, md: str) -> dict:
             "exit_met": present and not errors}
 
 
+def render_diagnose_summary(diag: dict) -> str:
+    """≤10 行人讀摘要；JSON 輸出保持不變，供人快速判輕重。"""
+    gaps = diag.get("gaps") or {}
+    u = diag.get("unknowns") or {}
+    lines = [f"[M3] status={diag.get('status')} ok={diag.get('ok')}"]
+    high = (("terminal_modules", gaps.get("terminal_modules")),
+            ("unbound_rules", gaps.get("unbound_rules")),
+            ("capacity_unknown", gaps.get("capacity_unknown_modules")))
+    medium = (("ontology_missing_types", gaps.get("ontology_missing_types")),
+              ("ontology_external_rules", gaps.get("ontology_external_rules")),
+              ("registry_modules_without_caps", gaps.get("registry_modules_without_caps")),
+              ("missing_products", gaps.get("missing_products")))
+    for name, value in high:
+        if value:
+            lines.append(f"[HIGH] {name}={len(value) if isinstance(value, list) else value}")
+    for name, value in medium:
+        if value:
+            lines.append(f"[MED] {name}={len(value) if isinstance(value, list) else value}")
+    lines.append(f"[OK] orphan={len(diag.get('orphan_ports') or [])} "
+                 f"dangling={len(diag.get('dangling') or [])}")
+    lines.append(f"[PRESSURE] {u.get('pressure_result')} "
+                 f"first_to_saturate={u.get('first_to_saturate')}")
+    return "\n".join(lines[:10])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="全域系統模型 M0/M1（立項＋圖紙）")
     ap.add_argument("--json", action="store_true")
@@ -1269,6 +1294,8 @@ def main() -> int:
     dg = sub.add_parser("diagnose", help="M3 唯讀診斷：可達性／孤端口／覆蓋缺口")
     dg.add_argument("--json", action="store_true", dest="json_flag",
                     help="輸出 JSON（也可把全域 --json 放在子命令前）")
+    dg.add_argument("--summary", action="store_true",
+                    help="人讀摘要：≤10 行，分 high/medium/ok/pressure")
     dg.add_argument("--apply", action="store_true", dest="apply_diag",
                     help="把本次診斷快照寫為 evidence 產物")
     dg.add_argument("--approved-by", default="")
@@ -1279,7 +1306,8 @@ def main() -> int:
     rv.add_argument("--apply", action="store_true")
     rv.add_argument("--approved-by", default="")
     rv.add_argument("--note", action="append", default=[], help="審查發現，可重複")
-    v = sub.add_parser("views", help="生成五張單檔 HTML 視圖（含 V1/V5/V7）")
+    v = sub.add_parser("views",
+                       help=f"生成 {len(VIEWS)} 張單檔 HTML 視圖（含 V1/V5/V6/V7/V9）")
     v.add_argument("--apply", action="store_true")
     v.add_argument("--approved-by", default="")
     bd = sub.add_parser("build", help="AI 按節點施工：建立 build_loop，狀態 executed")
@@ -1449,7 +1477,10 @@ def main() -> int:
                               "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
                   if args.json else f"已固化診斷快照：{DIAG_SNAPSHOT.as_posix()}")
             return 0
-        print(json.dumps(diag, ensure_ascii=False, indent=2))
+        if getattr(args, "summary", False):
+            print(render_diagnose_summary(diag))
+        else:
+            print(json.dumps(diag, ensure_ascii=False, indent=2))
         return 0  # shadow：有缺口也不阻斷，缺口在報告里如實列出
 
     if args.cmd == "bind" and args.apply:

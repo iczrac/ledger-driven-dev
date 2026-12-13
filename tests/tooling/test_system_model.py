@@ -307,6 +307,22 @@ class SystemModelTest(__import__("unittest").TestCase):
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_diagnose_summary_is_concise_and_actionable(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "diagnose", "--summary"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        lines = r.stdout.strip().splitlines()
+        self.assertLessEqual(len(lines), 10)
+        self.assertTrue(any("[M3] status=" in x for x in lines))
+        self.assertTrue(any("[HIGH]" in x for x in lines))
+        self.assertTrue(any("[PRESSURE]" in x for x in lines))
+
+    def test_views_help_matches_view_count(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "--help"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"生成 {len(M.VIEWS)} 張單檔 HTML 視圖", r.stdout)
+
     def test_capacity_profile_and_simulation_are_aligned(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "capacity", "--apply",
                             "--approved-by", "test"], capture_output=True, text=True)

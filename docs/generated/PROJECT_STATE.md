@@ -96,6 +96,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 133 | change | 无结构化变更 |
-| 134 | doc_registry_owner_batch | scope=6 |
 | 135 | change | 无结构化变更 |
+| 136 | change | 无结构化变更 |
+| 137 | change | 无结构化变更 |

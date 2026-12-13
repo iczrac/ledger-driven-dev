@@ -216,7 +216,7 @@ class BlueprintStageEvaluateTest(unittest.TestCase):
             path = self.root / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f"<html>digest {digest}</html>", encoding="utf-8")
-        graph = self.root / "docs" / "generated" / "BLUEPRINT_GRAPH.json"
+        graph = self.root / "verification" / "generated" / "BLUEPRINT_GRAPH.json"
         graph.parent.mkdir(parents=True, exist_ok=True)
         graph.write_text("{}", encoding="utf-8")
         return self._ctx(responses)
@@ -248,7 +248,7 @@ class BlueprintStageEvaluateTest(unittest.TestCase):
     def test_missing_graph_artifact_is_needs_run(self):
         """图纸扫描产物缺失 → 判需要重算，不把命令报错当判据。"""
         ctx = self._fresh_ctx()
-        (ctx.target / "docs" / "generated" / "BLUEPRINT_GRAPH.json").unlink()
+        (ctx.target / "verification" / "generated" / "BLUEPRINT_GRAPH.json").unlink()
         result = S8().evaluate(ctx)
         self.assertEqual(result["status"], "needs_run")
         self.assertTrue(all(

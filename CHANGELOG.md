@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+改進第 1 批（owner 2026-12-13 在 Item 51 選「help＋人讀摘要」）：`system_model --help` 的 views 改為動態 `len(VIEWS)`（目前 7 張，含 V6/V9），不再寫死五張；`diagnose --summary` 輸出 ≤10 行人讀摘要（high／med／ok／pressure），JSON 輸出不變。新增 2 例測試（`test_system_model.py` 31→33）；CLI_GUIDE 由 help 重生成。一般提交，未升版、未打 tag。
+
 生成物目錄分層（owner 2026-12-12 選「完成 Item 49」）：`git mv` 35 個方法倉自我評估產物從 `docs/generated/` 到 `verification/generated/`；`docs/generated/` 只留 5 份項目級文檔。批量改寫引用、生成器輸出路徑、門禁／測試／評估工具：`rebuild_docs.py` 的 EVIDENCE_CHAIN、`blueprint.cli` 的圖紙檢查、`ontology.py`／`ontology_probe.py` 的 ONTOLOGY 路徑、`rebuild_all` S8 的 BLUEPRINT_GRAPH 路徑、Julia `milestone_eval` 的 scene 路徑。file_layout 新增兩層父目錄與方法倉白名單；history 以追加事件重新綁定 6 份文件的 source_hash（未改寫舊事件）。效果：file_layout 70 條目全綠、diff unexpected 0、temp 0、check.sh 全綠、里程碑 M0–M4 exit 全 true。一般提交，未升版、未打 tag。
 
 生成物清理與自身重套（owner 2026-12-12 授權「過去歷史的生成物可以刪除、重新應用到自身項目、評估效果」）：刪除 11 個 `governance/.rebuild_all_test_report.*.tmp` 暫存；`file_layout.py` 把方法倉自身 10 個 governance 描述檔與 `system-model/`／`onto/` 兩個父目錄列為合法條目（不再誤報越界）；重新對本倉跑 registry／ontology／scene／views／build／accept 與完整 finalize。效果：file_layout check 68 條目全綠、diff unexpected 0、temp 0、模型 7 視圖／8 模組／24 能力／26 defined 本體型別全數同代。一般提交，未升版、未打 tag。
