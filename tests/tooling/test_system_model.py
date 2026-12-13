@@ -307,6 +307,19 @@ class SystemModelTest(__import__("unittest").TestCase):
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_product_views_cover_six_missing_artifacts(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "products", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        report = M.check()
+        self.assertTrue(report["ok"], report["errors"])
+        pv = report["product_views"]
+        self.assertTrue(pv["exit_met"])
+        self.assertEqual(pv["files"], 7)
+        for pid, rel in M.PRODUCT_VIEW_FILES.items():
+            obj = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+            self.assertTrue(obj["schema"].endswith("/1"), pid)
+
     def test_governance_edges_are_aligned_and_missing_products_visible(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "edges", "--apply",
                             "--approved-by", "test"], capture_output=True, text=True)
@@ -318,7 +331,8 @@ class SystemModelTest(__import__("unittest").TestCase):
         self.assertEqual(ge["rules"], 13)
         self.assertEqual(ge["products"], 20)
         edges = json.loads((ROOT / M.GOVERNANCE_EDGES).read_text(encoding="utf-8"))
-        self.assertTrue(edges["gaps"]["missing_products"])
+        self.assertEqual(edges["gaps"]["missing_products"], [])
+        self.assertTrue(report["product_views"]["exit_met"])
         self.assertFalse(any(r["id"] in edges["gaps"]["unbound_rules"]
                              for r in edges["rules"]))
 

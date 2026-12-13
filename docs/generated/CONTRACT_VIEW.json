@@ -1,0 +1,52 @@
+{
+  "schema": "contract-view/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "read_only": true,
+  "scope": "blueprint slice + registry caps",
+  "contracts": [
+    {
+      "id": "P-GOAL-OUT",
+      "module": "MOD-GOAL",
+      "direction": "out",
+      "type": "goal-charter/1",
+      "capability": "CAP-GOAL-MODEL",
+      "related_impl": [],
+      "related_tests": [],
+      "state": "slice_only",
+      "source_ref": "governance/system-model/blueprint_design.json"
+    },
+    {
+      "id": "P-GOAL-IN",
+      "module": "MOD-BLUEPRINT",
+      "direction": "in",
+      "type": "goal-charter/1",
+      "capability": "CAP-GOAL-MODEL",
+      "related_impl": [],
+      "related_tests": [],
+      "state": "slice_only",
+      "source_ref": "governance/system-model/blueprint_design.json"
+    },
+    {
+      "id": "P-BP-OUT",
+      "module": "MOD-BLUEPRINT",
+      "direction": "out",
+      "type": "blueprint-view/1",
+      "capability": "CAP-BP-MODEL",
+      "related_impl": [],
+      "related_tests": [],
+      "state": "slice_only",
+      "source_ref": "governance/system-model/blueprint_design.json"
+    },
+    {
+      "id": "P-BP-IN",
+      "module": "MOD-VIEW",
+      "direction": "in",
+      "type": "blueprint-view/1",
+      "capability": "CAP-BP-MODEL",
+      "related_impl": [],
+      "related_tests": [],
+      "state": "slice_only",
+      "source_ref": "governance/system-model/blueprint_design.json"
+    }
+  ]
+}

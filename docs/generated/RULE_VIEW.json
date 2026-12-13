@@ -1,0 +1,348 @@
+{
+  "schema": "rule-view/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "read_only": true,
+  "source_ref": "foreign:docs/ledger/02-終態設計.md",
+  "rules": [
+    {
+      "id": "R1",
+      "title": "單一權威源",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "spec_check.json",
+        "tests/meta/test_spec_check.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R10",
+      "title": "人拍板不可逆",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/agent_gateway.py",
+        "tests/meta/test_agent_gateway.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R11",
+      "title": "觀察必分流",
+      "governs": [
+        "METHOD.GOV.FEEDBACK.01"
+      ],
+      "verifies": [
+        "scripts/ledger_feedback.py",
+        "tests/meta/test_feedback.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R12",
+      "title": "消費端唯讀",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/agent_gateway.py",
+        "tests/meta/test_agent_gateway.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R13",
+      "title": "覆蓋圖必須誠實",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/coverage_map.py",
+        "tests/tooling/test_coverage_map.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R2",
+      "title": "派生必須同代",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/rebuild_all.py",
+        "tests/core/test_rebuild_all_binding.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R3",
+      "title": "視圖不得手繪",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/system_model.py",
+        "tests/tooling/test_system_model.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R4",
+      "title": "本體是唯一詞彙",
+      "governs": [
+        "METHOD.GOV.ONTOLOGY.23"
+      ],
+      "verifies": [
+        "docs/generated/ONTOLOGY.json",
+        "tests/meta/test_ontology.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R5",
+      "title": "追溯必連",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "governance/system-model/registry_bridge.json",
+        "tests/tooling/test_system_model.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R6",
+      "title": "證據分層",
+      "governs": [
+        "METHOD.GOV.EVIDENCE.20"
+      ],
+      "verifies": [
+        "governance/test_report.json",
+        "tests/core/test_evidence_tier.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R7",
+      "title": "記憶只追加",
+      "governs": [
+        "METHOD.GOV.FEEDBACK.01"
+      ],
+      "verifies": [
+        "governance/DECISION_LEDGER.json",
+        "tests/core/test_history.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R8",
+      "title": "經驗必須被消費",
+      "governs": [
+        "METHOD.GOV.FEEDBACK.01"
+      ],
+      "verifies": [
+        "scripts/ledger_feedback.py",
+        "tests/meta/test_feedback.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R9",
+      "title": "機械才擋門禁",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/check.sh",
+        "tests/meta/test_check_gate.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    }
+  ]
+}

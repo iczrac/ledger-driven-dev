@@ -449,8 +449,8 @@
     {
       "id": "P06",
       "name": "契約視圖",
-      "state": "missing",
-      "source_ref": "missing"
+      "state": "present",
+      "source_ref": "docs/generated/CONTRACT_VIEW.json"
     },
     {
       "id": "P07",
@@ -461,8 +461,8 @@
     {
       "id": "P08",
       "name": "規則視圖",
-      "state": "missing",
-      "source_ref": "missing"
+      "state": "present",
+      "source_ref": "docs/generated/RULE_VIEW.json"
     },
     {
       "id": "P09",
@@ -503,26 +503,26 @@
     {
       "id": "P15",
       "name": "複核報告",
-      "state": "missing",
-      "source_ref": "missing"
+      "state": "present",
+      "source_ref": "docs/generated/REVIEW_REPORT.json"
     },
     {
       "id": "P16",
       "name": "提案",
-      "state": "missing",
-      "source_ref": "missing"
+      "state": "present",
+      "source_ref": "docs/generated/PROPOSALS.json"
     },
     {
       "id": "P17",
       "name": "任務卡",
-      "state": "missing",
-      "source_ref": "missing"
+      "state": "present",
+      "source_ref": "docs/generated/TASK_CARDS.json"
     },
     {
       "id": "P18",
       "name": "審計",
-      "state": "missing",
-      "source_ref": "missing"
+      "state": "present",
+      "source_ref": "docs/generated/AUDIT_STATUS.json"
     },
     {
       "id": "P19",
@@ -539,13 +539,6 @@
   ],
   "gaps": {
     "unbound_rules": [],
-    "missing_products": [
-      "P06",
-      "P08",
-      "P15",
-      "P16",
-      "P17",
-      "P18"
-    ]
+    "missing_products": []
   }
 }

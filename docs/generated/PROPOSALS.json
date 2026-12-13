@@ -1,0 +1,9 @@
+{
+  "schema": "proposals-index/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "read_only": true,
+  "files": [
+    "docs/plans/ODSD_SPATIAL_ROADMAP.md"
+  ],
+  "note": "僅索引本倉既有提案／計畫；不建立新提案，也不冒充 Julia 側文件。"
+}

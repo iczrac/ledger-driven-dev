@@ -45,7 +45,7 @@
     "rules": 13,
     "products": 20,
     "unbound_rules": 0,
-    "missing_products": 6,
+    "missing_products": 0,
     "exit_met": true
   },
   "gaps": {
@@ -89,14 +89,7 @@
       "R13"
     ],
     "unbound_governance_rules": [],
-    "missing_products": [
-      "P06",
-      "P08",
-      "P15",
-      "P16",
-      "P17",
-      "P18"
-    ]
+    "missing_products": []
   },
   "unknowns": {
     "capacity": "unknown",

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+P1-A 六產物補齊（owner 在 Item 48 選「補 P1-A 六個 missing 產物」）：`system_model.py products --apply --approved-by` 從既有權威源投影 P06 契約視圖（blueprint ports＋registry impl/tests）、P08 規則視圖（governance_edges R1–R13）、P15 複核報告（env／coverage／rules／products 分級 findings）、P16 提案索引（本倉 plans／revision-proposals）、P17 任務卡（DECISION_LEDGER.work_items＋build_loop）、P18 審計狀態（entries/history 與 write_gate 缺口）；`governance_edges` 的 missing 從 6 → 0。`finalize` 加 `5a/14`，且排在覆蓋圖與治理邊之前；測試 +5 例。一般提交，未升版、未打 tag。
+
 P1-A 治理邊綁定（owner 在 Item 48 選「規則／能力／證據綁邊」）：新增 `governance/system-model/governance_edges.json` 與 `GOVERNANCE_EDGES.html`，把終態規則 R1–R13 投影成 `governs`／`verifies` 邊（映射到既有 script／test 與 registry 能力，明標 `semantic_heuristic; human_review_required`）；原文件 19 項產物依表格實列 P01–P20（文件標 19、表格 20 列，如實記差異），其中 6 項 `missing`（契約／規則／複核／提案／任務卡／審計）。`system_model.py` 新增 `edges --apply`、`governance_edges` 同代核對與 diagnose 缺口；`finalize` 加 `5c/14` 與 `3c/14 CLI 預刷新`（`edges` 是 `system_model` 子命令，不新增 top-level command，故不改 guide_groups）。測試 25→29 例。一般提交，未升版、未打 tag。
 
 P0 可信度基本面（owner 2026-12-12 在 Item 47 選「finalize 冪等＋覆蓋圖」）：①找到 finalize 第一次假紅根因——`3/14 看板預刷新` 重建骨架時把 S5 才注入的 `GOAL_WINDOW` 沖回占位，S3 的 dogfood 讀到舊值；補 `3b/14 GOAL_WINDOW 預注入`，在 S3 前用同一份 `governance/goal_window.py` 重算注入。②新增 `scripts/coverage_map.py`（A5／R13）與 `docs/generated/COVERAGE_MAP.json/html`，逐檔歸屬 model/code/config/tests/docs/derived/ci/unowned；`finalize` 加 `5b/14` 重算，目前 560 檔、unowned 0。③新增 4 例測試（覆蓋圖 2、finalize 接線 2）。一般提交，未升版、未打 tag。

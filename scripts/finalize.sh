@@ -123,6 +123,9 @@ fi
 step '5/14 artifact_envelope 描述檔同步（與報告同代）' \
   python3 scripts/artifact_envelope.py sync --apply --approved-by "$APPROVED_BY"
 
+step '5a/14 六產物投影重算（P06/P08/P15/P16/P17/P18）' \
+  python3 scripts/system_model.py products --apply --approved-by "$APPROVED_BY"
+
 step '5b/14 覆蓋圖重算（R13 逐檔歸屬）' \
   python3 scripts/coverage_map.py --apply
 

@@ -99,6 +99,14 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertLess(cov_at, add_at)
         self.assertIn("coverage_map.py --apply", self.text)
 
+    def test_product_views_recomputed_before_edges(self):
+        """六產物必須先投影，governance_edges 才會把它們標為 present。"""
+        self.assertIn("step '5a/14 六產物投影重算", self.text)
+        prod_at = self.text.index("step '5a/14 六產物投影重算")
+        edges_at = self.text.index("step '5c/14 治理邊重算")
+        self.assertLess(prod_at, edges_at)
+        self.assertIn("system_model.py products --apply --approved-by", self.text)
+
     def test_governance_edges_recomputed_in_finalize(self):
         """R1–R13／產物邊必須在 commit 前重算，不能靠手動。"""
         self.assertIn("step '5c/14 治理邊重算", self.text)

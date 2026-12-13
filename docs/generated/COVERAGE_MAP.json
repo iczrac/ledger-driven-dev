@@ -7,11 +7,11 @@
     "config": 8,
     "tests": 125,
     "docs": 77,
-    "derived": 144,
+    "derived": 151,
     "ci": 2,
     "unowned": 0
   },
-  "total": 562,
+  "total": 569,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -539,6 +539,11 @@
       "rule": "generated/test-record artifacts"
     },
     {
+      "path": "docs/generated/AUDIT_STATUS.json",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
       "path": "docs/generated/BLUEPRINT_DESIGN.html",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
@@ -560,6 +565,11 @@
     },
     {
       "path": "docs/generated/CLI_GUIDE.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/CONTRACT_VIEW.json",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },
@@ -629,6 +639,11 @@
       "rule": "generated/test-record artifacts"
     },
     {
+      "path": "docs/generated/PRODUCT_VIEWS.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
       "path": "docs/generated/PROJECT_BRIEF.md",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
@@ -639,12 +654,32 @@
       "rule": "generated/test-record artifacts"
     },
     {
+      "path": "docs/generated/PROPOSALS.json",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/REVIEW_REPORT.json",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/RULE_VIEW.json",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
       "path": "docs/generated/SCENARIO_MATRIX.md",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },
     {
       "path": "docs/generated/SPATIAL_PREVIEW.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/TASK_CARDS.json",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },

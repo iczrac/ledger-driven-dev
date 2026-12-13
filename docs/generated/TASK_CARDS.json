@@ -1,0 +1,103 @@
+{
+  "schema": "task-cards/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "read_only": true,
+  "items": [
+    {
+      "id": "W-BIND-METHOD-GOV-BINDING-07",
+      "state": "open",
+      "scope": "METHOD.GOV.BINDING.07",
+      "source": "decision_ledger.work_items"
+    },
+    {
+      "id": "W-BIND-METHOD-GOV-ANALYTICS-14",
+      "state": "open",
+      "scope": "METHOD.GOV.ANALYTICS.14",
+      "source": "decision_ledger.work_items"
+    },
+    {
+      "id": "W-BIND-METHOD-GOV-DOCLIFE-17",
+      "state": "done",
+      "scope": "METHOD.GOV.DOCLIFE.17",
+      "source": "decision_ledger.work_items"
+    },
+    {
+      "id": "W-PLAN-METHOD-GOV-BOARD-11-OWNER-738583f8",
+      "state": "done",
+      "scope": "METHOD.GOV.BOARD.11",
+      "source": "decision_ledger.work_items"
+    },
+    {
+      "id": "W-PLAN-METHOD-GOV-VISUAL-12-OWNER-afac4541",
+      "state": "done",
+      "scope": "METHOD.GOV.VISUAL.12",
+      "source": "decision_ledger.work_items"
+    },
+    {
+      "id": "W-PLAN-METHOD-GOV-WORKBENCH-13-OWNER-ac19de2b",
+      "state": "done",
+      "scope": "METHOD.GOV.WORKBENCH.13",
+      "source": "decision_ledger.work_items"
+    },
+    {
+      "id": "W-TODO-001",
+      "state": "done",
+      "scope": "PROJECT",
+      "source": "decision_ledger.work_items"
+    },
+    {
+      "id": "TASK-GOAL",
+      "state": "accepted",
+      "scope": "GOAL-LEDGER-SYSTEM-TWIN-01",
+      "source": "build_loop.items"
+    },
+    {
+      "id": "TASK-CAP-VIEW",
+      "state": "accepted",
+      "scope": "CAP-VIEW-GEN",
+      "source": "build_loop.items"
+    },
+    {
+      "id": "TASK-MOD-VIEW",
+      "state": "accepted",
+      "scope": "MOD-VIEW",
+      "source": "build_loop.items"
+    },
+    {
+      "id": "TI-03",
+      "state": "accepted",
+      "scope": "TI-03",
+      "source": "build_loop.items"
+    },
+    {
+      "id": "EV-VIEW",
+      "state": "accepted",
+      "scope": "EV-VIEW",
+      "source": "build_loop.items"
+    },
+    {
+      "id": "TI-01",
+      "state": "accepted",
+      "scope": "TI-01",
+      "source": "build_loop.test_intents"
+    },
+    {
+      "id": "TI-02",
+      "state": "accepted",
+      "scope": "TI-02",
+      "source": "build_loop.test_intents"
+    },
+    {
+      "id": "TI-03",
+      "state": "accepted",
+      "scope": "TI-03",
+      "source": "build_loop.test_intents"
+    },
+    {
+      "id": "TI-04",
+      "state": "accepted",
+      "scope": "TI-04",
+      "source": "build_loop.test_intents"
+    }
+  ]
+}

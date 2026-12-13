@@ -55,6 +55,15 @@ ONTOLOGY = Path("docs/generated/ONTOLOGY.json")
 ONTO_PROJECTION = Path("governance/system-model/ontology_projection.json")
 GOVERNANCE_EDGES = Path("governance/system-model/governance_edges.json")
 EDGES_HTML = Path("docs/generated/GOVERNANCE_EDGES.html")
+PRODUCT_VIEW_FILES = {
+    "P06": Path("docs/generated/CONTRACT_VIEW.json"),
+    "P08": Path("docs/generated/RULE_VIEW.json"),
+    "P15": Path("docs/generated/REVIEW_REPORT.json"),
+    "P16": Path("docs/generated/PROPOSALS.json"),
+    "P17": Path("docs/generated/TASK_CARDS.json"),
+    "P18": Path("docs/generated/AUDIT_STATUS.json"),
+}
+PRODUCTS_HTML = Path("docs/generated/PRODUCT_VIEWS.html")
 FOREIGN_SOURCE = "foreign:docs/ledger/02-終態設計.md"
 BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
@@ -227,19 +236,19 @@ PRODUCT_ROWS = (
     ("P03", "本體", "docs/generated/ONTOLOGY.json"),
     ("P04", "領域模型", "examples/demo-shop/domain/DOMAIN_MODEL.json"),
     ("P05", "架構視圖", "docs/generated/ARCHITECTURE_MAP.html"),
-    ("P06", "契約視圖", None),
+    ("P06", "契約視圖", "docs/generated/CONTRACT_VIEW.json"),
     ("P07", "行為視圖", "examples/demo-shop/behavior/state_machines/order.json"),
-    ("P08", "規則視圖", None),
+    ("P08", "規則視圖", "docs/generated/RULE_VIEW.json"),
     ("P09", "實現視圖", "docs/generated/MODULE_MAP.md"),
     ("P10", "追溯圖", "docs/generated/EVIDENCE_CHAIN.md"),
     ("P11", "證據帳", "governance/test_report.json"),
     ("P12", "覆蓋圖", "docs/generated/COVERAGE_MAP.json"),
     ("P13", "迭代視圖", "governance/DECISION_LEDGER.json"),
     ("P14", "記憶", "governance/DECISION_LEDGER.json"),
-    ("P15", "複核報告", None),
-    ("P16", "提案", None),
-    ("P17", "任務卡", None),
-    ("P18", "審計", None),
+    ("P15", "複核報告", "docs/generated/REVIEW_REPORT.json"),
+    ("P16", "提案", "docs/generated/PROPOSALS.json"),
+    ("P17", "任務卡", "docs/generated/TASK_CARDS.json"),
+    ("P18", "審計", "docs/generated/AUDIT_STATUS.json"),
     ("P19", "註冊表", "governance/registry.json"),
     ("P20", "總覽圖", "docs/generated/PROJECT_BRIEF.md"),
 )
@@ -299,6 +308,126 @@ def render_governance_edges(edges: dict, md: str) -> str:
         rows.append(box(80 + (i % 5) * 290, 400 + (i // 5) * 62, 270, 52,
                         f"{p['id']} · {p['name']}", "mod", p["state"]))
     return page("治理邊投影 · R1–R13／產物", md, "\n".join(rows))
+
+
+def _payload_digest(payload: object) -> str:
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _strip_envelope(payload: dict) -> dict:
+    keys = {"schema", "authority", "supersedes", "generated_by", "generated_at",
+            "inputs", "source_digest", "digest_alg", "content_digest", "evidence_ref", "status"}
+    return {k: v for k, v in payload.items() if k not in keys}
+
+
+def build_product_views(md: str) -> tuple[dict, str]:
+    """把 6 個 missing 產物投影為可重算 JSON；沒來源的如實標缺口。"""
+    design = load(DESIGN)
+    reg = load(REGISTRY)
+    edges = build_governance_edges(md)
+    caps = {c.get("code"): c for m in reg.get("modules") or []
+            for c in (m.get("caps") or []) if c.get("code")}
+    contracts = []
+    for g in design.get("module_groups") or []:
+        for p in g.get("ports") or []:
+            cap_id = p.get("provides") or p.get("requires")
+            c = caps.get(cap_id)
+            contracts.append({"id": p.get("id"), "module": g.get("id"),
+                              "direction": p.get("direction"), "type": p.get("type"),
+                              "capability": cap_id,
+                              "related_impl": list((c or {}).get("impl") or []),
+                              "related_tests": list((c or {}).get("tests") or []),
+                              "state": "bound" if c else "slice_only",
+                              "source_ref": DESIGN.as_posix()})
+    contract_view = {"schema": "contract-view/1", "model_digest": md, "read_only": True,
+                     "scope": "blueprint slice + registry caps", "contracts": contracts}
+    rule_view = {"schema": "rule-view/1", "model_digest": md, "read_only": True,
+                 "source_ref": FOREIGN_SOURCE,
+                 "rules": [{"id": r["id"], "title": r["title"],
+                             "governs": r["governs"], "verifies": r["verifies"],
+                             "mapping_basis": r["mapping_basis"]} for r in edges["rules"]]}
+    desc_path = ROOT / "governance/artifact_envelopes.json"
+    descriptor = json.loads(desc_path.read_text(encoding="utf-8")) if desc_path.is_file() else {}
+    env_rows = []
+    for path, env in sorted((descriptor.get("artifacts") or {}).items()):
+        f = ROOT / path
+        if not f.is_file():
+            env_rows.append({"path": path, "verdict": "missing"})
+            continue
+        try:
+            actual = _payload_digest(_strip_envelope(json.loads(f.read_text(encoding="utf-8"))))
+            verdict = "pass" if actual == env.get("content_digest") else "fail"
+        except json.JSONDecodeError:
+            verdict = "fail"
+        env_rows.append({"path": path, "verdict": verdict})
+    cov_path = ROOT / "docs/generated/COVERAGE_MAP.json"
+    coverage = json.loads(cov_path.read_text(encoding="utf-8")) if cov_path.is_file() else {}
+    review_report = {"schema": "review-report/1", "model_digest": md, "read_only": True,
+                     "findings": [
+                         {"id": "F-ENV", "severity": "high" if any(r["verdict"] != "pass" for r in env_rows) else "info",
+                          "detail": env_rows},
+                         {"id": "F-COVERAGE",
+                          "severity": "high" if (coverage.get("counts") or {}).get("unowned") else "info",
+                          "detail": (coverage.get("counts") or {}).get("unowned")},
+                         {"id": "F-RULES", "severity": "medium",
+                          "detail": edges["gaps"]["unbound_rules"]},
+                         {"id": "F-PRODUCTS", "severity": "medium",
+                          "detail": edges["gaps"]["missing_products"]}]}
+    proposal_paths = sorted(p.relative_to(ROOT).as_posix() for pat in
+                            ("docs/plans/*.md", "docs/revision-proposals/*.md")
+                            for p in ROOT.glob(pat) if p.is_file())
+    proposals = {"schema": "proposals-index/1", "model_digest": md, "read_only": True,
+                 "files": proposal_paths,
+                 "note": "僅索引本倉既有提案／計畫；不建立新提案，也不冒充 Julia 側文件。"}
+    ledger = {}
+    if (ROOT / "governance/DECISION_LEDGER.json").is_file():
+        ledger = json.loads((ROOT / "governance/DECISION_LEDGER.json").read_text(encoding="utf-8"))
+    work_items = ledger.get("work_items") or []
+    loop = {}
+    if (ROOT / BUILD_LOOP).is_file():
+        loop = json.loads((ROOT / BUILD_LOOP).read_text(encoding="utf-8"))
+    tasks = [{"id": w.get("id"), "state": w.get("status"), "scope": w.get("scope"),
+              "source": "decision_ledger.work_items"} for w in work_items]
+    tasks += [{"id": i.get("id"), "state": i.get("state"), "scope": i.get("node"),
+               "source": "build_loop.items"} for i in (loop.get("items") or [])]
+    tasks += [{"id": i.get("id"), "state": i.get("state"), "scope": i.get("node"),
+               "source": "build_loop.test_intents"} for i in (loop.get("test_intents") or [])]
+    task_cards = {"schema": "task-cards/1", "model_digest": md, "read_only": True,
+                  "items": tasks}
+    history = ledger.get("history") or {}
+    audit_status = {"schema": "audit-status/1", "model_digest": md, "read_only": True,
+                    "entries": len(ledger.get("entries") or []),
+                    "history_events": len(history) if hasattr(history, "__len__") else 0,
+                    "gaps": ["ledger_decide bypass: approved_by/audit/board-sync/atomic 未強制"],
+                    "source_refs": ["governance/DECISION_LEDGER.json",
+                                     "scripts/write_gate_shadow.py"]}
+    artifacts = {PRODUCT_VIEW_FILES["P06"]: contract_view,
+                 PRODUCT_VIEW_FILES["P08"]: rule_view,
+                 PRODUCT_VIEW_FILES["P15"]: review_report,
+                 PRODUCT_VIEW_FILES["P16"]: proposals,
+                 PRODUCT_VIEW_FILES["P17"]: task_cards,
+                 PRODUCT_VIEW_FILES["P18"]: audit_status}
+    rows = "".join(
+        box(80 + (i % 3) * 480, 140 + (i // 3) * 250, 460, 220,
+            f"{pid} · {PRODUCT_VIEW_FILES[pid].name}", "mod", "present")
+        for i, pid in enumerate(sorted(PRODUCT_VIEW_FILES)))
+    html = page("P06/P08/P15/P16/P17/P18 產物投影", md, rows)
+    return artifacts, html
+
+
+def products_report(md: str) -> dict:
+    artifacts, html = build_product_views(md)
+    missing = [rel.as_posix() for rel, obj in artifacts.items()
+               if not (ROOT / rel).is_file() or
+               (ROOT / rel).read_text(encoding="utf-8") !=
+               json.dumps(obj, ensure_ascii=False, indent=2) + "\n"]
+    if (ROOT / PRODUCTS_HTML).read_text(encoding="utf-8") != html if (ROOT / PRODUCTS_HTML).is_file() else True:
+        missing.append(PRODUCTS_HTML.as_posix())
+    errors = [f"產物投影缺失／漂移：{p}" for p in missing]
+    return {"exists": not missing, "ok": not errors, "errors": errors,
+            "files": len(artifacts) + 1, "drifted": missing,
+            "exit_met": not errors}
 
 
 def sha256_file(rel: Path) -> str:
@@ -662,6 +791,12 @@ def check() -> dict:
     else:
         warnings.append("governance_edges 尚未建立（R1–R13／19 產物未綁）")
 
+    pv = products_report(md)
+    if not pv["exists"]:
+        warnings.append("六項缺失產物投影尚未建立")
+    else:
+        errors.extend(pv["errors"])
+
     return {
         "schema": "system-model-check/1",
         "charter_digest": cd,
@@ -679,6 +814,7 @@ def check() -> dict:
                                                           "unsourced_ratio", "exit_met")},
         "governance_edges": {k: ge.get(k) for k in ("exists", "ok", "rules", "products",
                                                     "unbound_rules", "missing_products", "exit_met")},
+        "product_views": {k: pv.get(k) for k in ("exists", "ok", "files", "drifted", "exit_met")},
         "counts": {
             "capabilities": len(design.get("capabilities") or []),
             "module_groups": len(groups),
@@ -1046,9 +1182,28 @@ def main() -> int:
     eg = sub.add_parser("edges", help="治理邊：R1–R13 governs/verifies＋20 項產物 covers")
     eg.add_argument("--apply", action="store_true")
     eg.add_argument("--approved-by", default="")
+    pg = sub.add_parser("products", help="投影 P06/P08/P15/P16/P17/P18 六項缺失產物")
+    pg.add_argument("--apply", action="store_true")
+    pg.add_argument("--approved-by", default="")
     args = ap.parse_args()
 
     report = check()
+    if args.cmd == "products" and args.apply:
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不生成產物投影：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("products 需要 --approved-by")
+        artifacts, html = build_product_views(report["model_digest"])
+        for rel, obj in artifacts.items():
+            (ROOT / rel).parent.mkdir(parents=True, exist_ok=True)
+            (ROOT / rel).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n",
+                                    encoding="utf-8")
+        (ROOT / PRODUCTS_HTML).write_text(html, encoding="utf-8")
+        print(json.dumps({"products": True, "files": len(artifacts) + 1,
+                          "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+              if args.json else f"已投影 {len(artifacts)} 項缺失產物＋1 張彙總視圖")
+        return 0
+
     if args.cmd == "edges" and args.apply:
         if not report["model_ok"]:
             raise SystemExit("模型檢查未過，不生成治理邊：" + "; ".join(report["errors"][:5]))
