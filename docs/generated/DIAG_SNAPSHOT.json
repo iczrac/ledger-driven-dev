@@ -28,7 +28,7 @@
     "exists": true,
     "ok": true,
     "modules": 8,
-    "caps": 22,
+    "caps": 24,
     "exit_met": true
   },
   "gaps": {
@@ -48,10 +48,7 @@
       "RUL-HUMAN-REVIEW",
       "RUL-NO-PRESSURE"
     ],
-    "registry_modules_without_caps": [
-      "M2",
-      "M4"
-    ],
+    "registry_modules_without_caps": [],
     "registry_caps_without_impl_or_tests": []
   },
   "unknowns": {

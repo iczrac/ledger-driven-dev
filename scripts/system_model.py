@@ -135,11 +135,15 @@ def registry_bridge_report(md: str) -> dict:
     if disk != want:
         errors.append("registry_bridge 與 registry／model 不同代")
     mods, caps = want["modules"], want["caps"]
-    if len(mods) != 8 or len(caps) != 22:
-        errors.append(f"registry_bridge 覆蓋不足：modules={len(mods)} caps={len(caps)}")
+    reg_modules = len(reg.get("modules") or [])
+    reg_caps = sum(len(m.get("caps") or []) for m in reg.get("modules") or [])
+    if (len(mods) != reg_modules or len(caps) != reg_caps or
+            reg_modules != 8 or reg_caps < 22):
+        errors.append(f"registry_bridge 覆蓋不足：modules={len(mods)}/{reg_modules} "
+                      f"caps={len(caps)}/{reg_caps}（至少 22）")
     return {"exists": True, "ok": not errors, "errors": errors,
             "modules": len(mods), "caps": len(caps),
-            "exit_met": not errors and len(mods) == 8 and len(caps) == 22}
+            "exit_met": not errors and reg_modules == 8 and reg_caps >= 22}
 
 
 def sha256_file(rel: Path) -> str:

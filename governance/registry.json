@@ -56,8 +56,31 @@
     {
       "code": "M2",
       "name": "本體引擎",
-      "src": [],
-      "caps": []
+      "src": [
+        "scripts/ontology.py",
+        "scripts/ontology_probe.py"
+      ],
+      "caps": [
+        {
+          "code": "METHOD.GOV.ONTOLOGY.23",
+          "name": "本體引擎：本體投影、詞表與同代守護",
+          "domain": "ONTOLOGY",
+          "impl": [
+            "scripts/ontology.py",
+            "scripts/ontology_probe.py"
+          ],
+          "tests": [
+            "tests/meta/test_ontology.py",
+            "tests/tooling/test_ontology_probe.py",
+            "tests/core/test_ontology_sync_flag.py"
+          ],
+          "test_records": ["docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md"],
+          "serves": [
+            "M2",
+            "M5"
+          ]
+        }
+      ]
     },
     {
       "code": "M3",
@@ -150,8 +173,33 @@
     {
       "code": "M4",
       "name": "追溯引擎",
-      "src": [],
-      "caps": []
+      "src": [
+        "scripts/trace_common.py",
+        "scripts/trace_git.py",
+        "scripts/provenance_view.py"
+      ],
+      "caps": [
+        {
+          "code": "METHOD.GOV.TRACE.24",
+          "name": "追溯引擎：Git／文檔追溯與來源投影",
+          "domain": "TRACE",
+          "impl": [
+            "scripts/trace_common.py",
+            "scripts/trace_git.py",
+            "scripts/provenance_view.py"
+          ],
+          "tests": [
+            "tests/traceability/test_trace_arch_git.py",
+            "tests/traceability/test_trace_docs.py",
+            "tests/routing/test_provenance_view.py"
+          ],
+          "test_records": ["docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md"],
+          "serves": [
+            "M4",
+            "M5"
+          ]
+        }
+      ]
     },
     {
       "code": "M5",

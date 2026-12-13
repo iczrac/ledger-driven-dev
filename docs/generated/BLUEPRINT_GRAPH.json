@@ -135,6 +135,17 @@
       }
     },
     {
+      "id": "capability:METHOD.GOV.ONTOLOGY.23",
+      "type": "capability",
+      "label": "本體引擎：本體投影、詞表與同代守護",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.ONTOLOGY.23",
+        "domain": "ONTOLOGY",
+        "module": "本體引擎"
+      }
+    },
+    {
       "id": "capability:METHOD.GOV.ORCH.09",
       "type": "capability",
       "label": "专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包",
@@ -209,6 +220,17 @@
         "code": "METHOD.GOV.TESTMAP.06",
         "domain": "TESTMAP",
         "module": "複核器"
+      }
+    },
+    {
+      "id": "capability:METHOD.GOV.TRACE.24",
+      "type": "capability",
+      "label": "追溯引擎：Git／文檔追溯與來源投影",
+      "path": null,
+      "meta": {
+        "code": "METHOD.GOV.TRACE.24",
+        "domain": "TRACE",
+        "module": "追溯引擎"
       }
     },
     {
@@ -2212,6 +2234,16 @@
       "kind": "contains"
     },
     {
+      "from": "capability:METHOD.GOV.ONTOLOGY.23",
+      "to": "component:scripts/ontology.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.ONTOLOGY.23",
+      "to": "component:scripts/ontology_probe.py",
+      "kind": "contains"
+    },
+    {
       "from": "capability:METHOD.GOV.ORCH.09",
       "to": "component:scripts/expert_run.py",
       "kind": "contains"
@@ -2259,6 +2291,21 @@
     {
       "from": "capability:METHOD.GOV.TESTMAP.06",
       "to": "component:scripts/test_modules.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.TRACE.24",
+      "to": "component:scripts/provenance_view.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.TRACE.24",
+      "to": "component:scripts/trace_common.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.TRACE.24",
+      "to": "component:scripts/trace_git.py",
       "kind": "contains"
     },
     {
@@ -5228,6 +5275,11 @@
     },
     {
       "from": "system:root",
+      "to": "capability:METHOD.GOV.ONTOLOGY.23",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
       "to": "capability:METHOD.GOV.ORCH.09",
       "kind": "contains"
     },
@@ -5259,6 +5311,11 @@
     {
       "from": "system:root",
       "to": "capability:METHOD.GOV.TESTMAP.06",
+      "kind": "contains"
+    },
+    {
+      "from": "system:root",
+      "to": "capability:METHOD.GOV.TRACE.24",
       "kind": "contains"
     },
     {

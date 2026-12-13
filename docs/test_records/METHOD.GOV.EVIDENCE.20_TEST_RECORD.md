@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.EVIDENCE.20
 - cap_name: 证据账本（原始依据层 / 过期检测）
 - source_report: governance/test_report.json
-- source_digest: 0b0215b2f965741e
-- source_sha256: 373d2a34866bf6ef3ff12429c379e03a779128c7ba8f14c79be22e57734c9a49
-- report_generated_at: 2026-12-13 09:02 HKT
-- generated_at: 2026-12-13T09:02:00+08:00
+- source_digest: 53a41dd3aa03a498
+- source_sha256: c668a4aeacf79b2b40fef39b532f4cf024dea8e3b35a963ea9d8848c7eb605b4
+- report_generated_at: 2026-12-13 09:51 HKT
+- generated_at: 2026-12-13T09:51:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/tooling/test_evidence_ledger.py"]
 - 声明未覆盖: []
 - 结果: 16 passed
-- cases: ["_lld_test_evidence_ledger_54106.LedgerTest.test_build_extracts_evidence", "_lld_test_evidence_ledger_54106.LedgerTest.test_build_freezes_four_states", "_lld_test_evidence_ledger_54106.LedgerTest.test_check_accepts_legacy_ledger_without_state", "_lld_test_evidence_ledger_54106.LedgerTest.test_check_rejects_absolute_path", "_lld_test_evidence_ledger_54106.LedgerTest.test_check_rejects_bad_sha256_and_wrong_summary", "_lld_test_evidence_ledger_54106.LedgerTest.test_check_rejects_invalid_state", "_lld_test_evidence_ledger_54106.LedgerTest.test_check_rejects_state_inconsistent_with_facts", "_lld_test_evidence_ledger_54106.LedgerTest.test_diff_catches_digest_and_freshness_change", "_lld_test_evidence_ledger_54106.LedgerTest.test_explain_distinguishes_digest_states", "_lld_test_evidence_ledger_54106.LedgerTest.test_explain_is_human_chinese", "_lld_test_evidence_ledger_54106.LedgerTest.test_explain_marks_missing_and_stale", "_lld_test_evidence_ledger_54106.LedgerTest.test_explain_unknown_cap", "_lld_test_evidence_ledger_54106.LedgerTest.test_frozen_state_covers_all_four_values", "_lld_test_evidence_ledger_54106.LedgerTest.test_missing_evidence_reported", "_lld_test_evidence_ledger_54106.LedgerTest.test_report_bound_false_when_not_in_report", "_lld_test_evidence_ledger_54106.LedgerTest.test_unbound_evidence_has_no_fabricated_digest"]
+- cases: ["_lld_test_evidence_ledger_45512.LedgerTest.test_build_extracts_evidence", "_lld_test_evidence_ledger_45512.LedgerTest.test_build_freezes_four_states", "_lld_test_evidence_ledger_45512.LedgerTest.test_check_accepts_legacy_ledger_without_state", "_lld_test_evidence_ledger_45512.LedgerTest.test_check_rejects_absolute_path", "_lld_test_evidence_ledger_45512.LedgerTest.test_check_rejects_bad_sha256_and_wrong_summary", "_lld_test_evidence_ledger_45512.LedgerTest.test_check_rejects_invalid_state", "_lld_test_evidence_ledger_45512.LedgerTest.test_check_rejects_state_inconsistent_with_facts", "_lld_test_evidence_ledger_45512.LedgerTest.test_diff_catches_digest_and_freshness_change", "_lld_test_evidence_ledger_45512.LedgerTest.test_explain_distinguishes_digest_states", "_lld_test_evidence_ledger_45512.LedgerTest.test_explain_is_human_chinese", "_lld_test_evidence_ledger_45512.LedgerTest.test_explain_marks_missing_and_stale", "_lld_test_evidence_ledger_45512.LedgerTest.test_explain_unknown_cap", "_lld_test_evidence_ledger_45512.LedgerTest.test_frozen_state_covers_all_four_values", "_lld_test_evidence_ledger_45512.LedgerTest.test_missing_evidence_reported", "_lld_test_evidence_ledger_45512.LedgerTest.test_report_bound_false_when_not_in_report", "_lld_test_evidence_ledger_45512.LedgerTest.test_unbound_evidence_has_no_fabricated_digest"]
 
 ## 覆盖明细
 

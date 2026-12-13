@@ -8,10 +8,12 @@
 |---|---|---|---|---|
 | METHOD.GOV.LAYOUT.04 | 文件布局契约 | L5 | verified | no_target |
 | METHOD.GOV.ASSETS.05 | 方法资产清单 | L5 | verified | no_target |
+| METHOD.GOV.ONTOLOGY.23 | 本體引擎：本體投影、詞表與同代守護 | L5 | verified | no_target |
 | METHOD.GOV.VISUAL.12 | 架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航 | L5 | verified | no_target |
 | METHOD.GOV.ANALYTICS.14 | 可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if | L5 | declared | no_target |
 | METHOD.GOV.D3.15 | 本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动 | L5 | verified | no_target |
 | METHOD.GOV.BLUEPRINT.19 | 架构图纸引擎（四层图 / 影响传导 / 解析模板） | L5 | verified | no_target |
+| METHOD.GOV.TRACE.24 | 追溯引擎：Git／文檔追溯與來源投影 | L5 | verified | no_target |
 | METHOD.GOV.TESTMAP.06 | 测试架构映射 | L5 | verified | no_target |
 | METHOD.GOV.BINDING.07 | 符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到） | L5 | declared | no_target |
 | METHOD.GOV.RUNTIME.16 | 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排 | L5 | verified | no_target |
@@ -94,6 +96,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 123 | change | 无结构化变更 |
-| 124 | change | 无结构化变更 |
 | 125 | change | 无结构化变更 |
+| 126 | change | added=2 |
+| 127 | change | 无结构化变更 |

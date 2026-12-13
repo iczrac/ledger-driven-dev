@@ -6,8 +6,8 @@
 ## 图纸概况
 
 - 图纸 schema：`blueprint-graph/1`
-- 节点：系统 1 / 模块 27 / 组件 229 / 能力点 22
-- 边：contains 313 / depends 332
+- 节点：系统 1 / 模块 27 / 组件 229 / 能力点 24
+- 边：contains 320 / depends 332
 - 数据源：`python3 -m blueprint.cli scan --root . --registry governance/registry.json`
 
 ## 能力点 → 实现载体 → 证据
@@ -16,10 +16,12 @@
 |---|---|---|---|---|---|---|---|
 | METHOD.GOV.LAYOUT.04 | 文件布局契约 | L5/verified | `scripts/file_layout.py` | `scripts/file_layout.py` | `tests/meta/test_layout.py` | `docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md` | D-009 |
 | METHOD.GOV.ASSETS.05 | 方法资产清单 | L5/verified | `scripts/method_assets.py` | `scripts/method_assets.py` | `tests/meta/test_platform_contract.py` | `docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md` | — |
+| METHOD.GOV.ONTOLOGY.23 | 本體引擎：本體投影、詞表與同代守護 | L5/verified | `scripts/ontology.py`, `scripts/ontology_probe.py` | `scripts/ontology.py`, `scripts/ontology_probe.py` | `tests/meta/test_ontology.py`, `tests/tooling/test_ontology_probe.py`, `tests/core/test_ontology_sync_flag.py` | `docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md` | — |
 | METHOD.GOV.VISUAL.12 | 架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航 | L5/verified | `scripts/board_contract.py`, `templates/index.html.template` | `scripts/board_contract.py` | `tests/views/test_board_visual_views.py` | `docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md` | — |
 | METHOD.GOV.ANALYTICS.14 | 可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if | L5/declared | `templates/build_capability_model.py`, `scripts/ontology.py` | `scripts/ontology.py`, `templates/build_capability_model.py` | `tests/core/test_maturity_analytics.py`, `tests/views/test_board_analytics_views.py` | `docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md` | D-008, D-009, D-013 |
 | METHOD.GOV.D3.15 | 本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动 | L5/verified | `templates/build_capability_model.py`, `templates/index.html.template`, `scripts/upgrade.py`, `scripts/file_layout.py` | `scripts/file_layout.py`, `scripts/upgrade.py`, `templates/build_capability_model.py` | `tests/core/test_maturity_analytics.py`, `tests/views/test_board_d3_views.py`, `tests/core/test_verify.py`, `tests/meta/test_upgrade.py` | `docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md` | D-009 |
 | METHOD.GOV.BLUEPRINT.19 | 架构图纸引擎（四层图 / 影响传导 / 解析模板） | L5/verified | `blueprint/graph.py`, `blueprint/render.py`, `blueprint/template.py`, `blueprint/cli.py` | `blueprint/cli.py`, `blueprint/graph.py`, `blueprint/render.py`, `blueprint/template.py` | `tests/tooling/test_blueprint_graph.py` | `docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md` | D-016 |
+| METHOD.GOV.TRACE.24 | 追溯引擎：Git／文檔追溯與來源投影 | L5/verified | `scripts/trace_common.py`, `scripts/trace_git.py`, `scripts/provenance_view.py` | `scripts/provenance_view.py`, `scripts/trace_common.py`, `scripts/trace_git.py` | `tests/traceability/test_trace_arch_git.py`, `tests/traceability/test_trace_docs.py`, `tests/routing/test_provenance_view.py` | `docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md` | D-009 |
 | METHOD.GOV.TESTMAP.06 | 测试架构映射 | L5/verified | `scripts/test_modules.py` | `scripts/test_modules.py` | `tests/views/test_test_modules.py` | `docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md` | — |
 | METHOD.GOV.BINDING.07 | 符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到） | L5/declared | `templates/binding_advisory.py` | `templates/binding_advisory.py` | `tests/core/test_binding_advisory.py` | `docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md` | — |
 | METHOD.GOV.RUNTIME.16 | 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排 | L5/verified | `scripts/runtime_signals.py`, `templates/build_capability_model.py` | `scripts/runtime_signals.py`, `templates/build_capability_model.py` | `tests/core/test_runtime_signals.py` | `docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md` | D-012, D-014 |

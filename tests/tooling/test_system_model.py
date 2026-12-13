@@ -307,7 +307,7 @@ class SystemModelTest(__import__("unittest").TestCase):
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
 
-    def test_registry_bridge_covers_eight_modules_and_22_caps(self):
+    def test_registry_bridge_covers_eight_modules_and_all_registry_caps(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "registry", "--apply",
                             "--approved-by", "test"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -316,7 +316,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         rb = report["registry_bridge"]
         self.assertTrue(rb["exit_met"])
         self.assertEqual(rb["modules"], 8)
-        self.assertEqual(rb["caps"], 22)
+        self.assertEqual(rb["caps"], 24)
         bridge = json.loads((ROOT / M.REGISTRY_BRIDGE).read_text(encoding="utf-8"))
         self.assertTrue(bridge["read_only"])
         self.assertTrue({m["id"] for m in bridge["modules"]} >= {"M1", "M8"})

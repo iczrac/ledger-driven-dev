@@ -1,7 +1,7 @@
 {
   "schema": "registry-bridge/1",
   "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
-  "registry_digest": "sha256:48c2d830efd1f6a2b158d071a41a2c933d8e1bc65349b7fc6615f4229715cb3c",
+  "registry_digest": "sha256:961cefddcc82d23cf4630f7441a96f7f1ea292e7cbd97969c42243b8d2e39c3c",
   "source": "governance/registry.json",
   "read_only": true,
   "modules": [
@@ -96,6 +96,29 @@
       "source_ref": "governance/registry.json#modules.M1.caps.METHOD.GOV.ASSETS.05"
     },
     {
+      "id": "METHOD.GOV.ONTOLOGY.23",
+      "name": "本體引擎：本體投影、詞表與同代守護",
+      "module": "M2",
+      "state": "derived",
+      "impl": [
+        "scripts/ontology.py",
+        "scripts/ontology_probe.py"
+      ],
+      "tests": [
+        "tests/meta/test_ontology.py",
+        "tests/tooling/test_ontology_probe.py",
+        "tests/core/test_ontology_sync_flag.py"
+      ],
+      "test_records": [
+        "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md"
+      ],
+      "serves": [
+        "M2",
+        "M5"
+      ],
+      "source_ref": "governance/registry.json#modules.M2.caps.METHOD.GOV.ONTOLOGY.23"
+    },
+    {
       "id": "METHOD.GOV.VISUAL.12",
       "name": "架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航",
       "module": "M3",
@@ -187,6 +210,30 @@
         "M4"
       ],
       "source_ref": "governance/registry.json#modules.M3.caps.METHOD.GOV.BLUEPRINT.19"
+    },
+    {
+      "id": "METHOD.GOV.TRACE.24",
+      "name": "追溯引擎：Git／文檔追溯與來源投影",
+      "module": "M4",
+      "state": "derived",
+      "impl": [
+        "scripts/trace_common.py",
+        "scripts/trace_git.py",
+        "scripts/provenance_view.py"
+      ],
+      "tests": [
+        "tests/traceability/test_trace_arch_git.py",
+        "tests/traceability/test_trace_docs.py",
+        "tests/routing/test_provenance_view.py"
+      ],
+      "test_records": [
+        "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md"
+      ],
+      "serves": [
+        "M4",
+        "M5"
+      ],
+      "source_ref": "governance/registry.json#modules.M4.caps.METHOD.GOV.TRACE.24"
     },
     {
       "id": "METHOD.GOV.TESTMAP.06",
