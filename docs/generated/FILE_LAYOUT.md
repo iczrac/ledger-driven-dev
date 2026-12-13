@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 56 · 引入后新增 51 项 · 账本内字段 12 项。
+> schema `file-layout/1` · 条目 68 · 引入后新增 63 项 · 账本内字段 12 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -78,6 +78,18 @@
 | `.ledger-upgrade/` | 运行时层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `write-if-absent` | 禁 | 不建议提交（本地临时产物） | 升级备份根目录；跑过 upgrade.py apply 后才出现。　保护：manifest 只存相对路径 / 路径不含 ..。　注：备份是时间戳快照，不是活跃状态；放在项目根而不在 governance/，避免分裂事实源。 |
 | `.ledger-upgrade/backups/` | 运行时层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `write-if-absent` | 禁 | 不建议提交（本地临时产物） | 每次升级一个目录：<UTC>-<账本摘要前 8 位>/manifest.json + 被改文件的副本。　保护：rollback 需 --approved-by。　注：manifest.json 列相对路径与 sha256；rollback 按清单逐文件恢复并记录到 upgrade_log。 |
 | `.ledger-write.lock` | 运行时层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | agent_gateway.py | `write-if-absent` | 禁 | 不建议提交（本地临时产物） | 多 Agent 写入网关的 OS 级互斥锁文件，保证读-判-写原子。　保护：fcntl.flock 锁内重读账本并重新判定。　注：瞬态协调文件，不是事实源；无 fcntl 的平台降级为告警（见 E6 边界）。 |
+| `governance/system-model/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身系統模型的描述與投影目錄，不進被治理項目。　保护：model_digest 同代／source_ref 不自指。　注：其下 capacity_declarations.json 是人持有模板，其餘為唯讀投影；禁止手改派生欄位。 |
+| `governance/onto/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | human | `write-if-absent` | 禁 | 建议提交 git | 方法倉自身的本體 schema 宣告目錄，不進被治理項目。　保护：onto.schemas 由人維護，不由工具覆寫。　注：此目錄是方法倉自身的一小部分，不應被 --diff 判為第二事實源。 |
+| `governance/artifact_envelopes.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/onto/schemas.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/system-model/blueprint_design.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/system-model/build_loop.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/system-model/capacity_declarations.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/system-model/capacity_profile.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/system-model/goal_charter.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/system-model/governance_edges.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/system-model/ontology_projection.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
+| `governance/system-model/registry_bridge.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
 
 ## 账本内字段（不是 governance/ 下的独立文件）
 

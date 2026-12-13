@@ -3,7 +3,7 @@
   "source": "working tree",
   "counts": {
     "model": 32,
-    "code": 176,
+    "code": 165,
     "config": 8,
     "tests": 125,
     "docs": 77,
@@ -11,7 +11,7 @@
     "ci": 2,
     "unowned": 0
   },
-  "total": 572,
+  "total": 561,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1557,61 +1557,6 @@
       "path": "feedback/post-v150.jsonl",
       "owner": "derived",
       "rule": "feedback visual artifact"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.1dd5eij8.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.29alwqn9.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.2jy5ioes.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.9thjzneb.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.abp424pp.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.e2pfo9pl.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.hbw2zu25.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.mv4k1_5q.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.s_g_6vv5.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.tq8y9xm7.tmp",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "governance/.rebuild_all_test_report.vwfviww6.tmp",
-      "owner": "code",
-      "rule": "implementation source"
     },
     {
       "path": "governance/ASSET_MANIFEST.json",

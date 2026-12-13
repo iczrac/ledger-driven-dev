@@ -471,6 +471,47 @@ LEDGER_FIELDS: list[dict] = [
          purpose="Agent 名册、编码租约、revision 与写入审计。**不是 AGENTS.yaml 或独立审计日志**。"),
 ]
 
+# 方法倉自身的治理描述檔：不進被治理項目，但對本倉是合法派生／宣告，
+#  不應被 ``--diff`` 當成「治理目錄越界」（見 2026-12-13 盤點）。
+ENTRIES.append(dict(
+    path="governance/system-model/", kind="dir", layer="派生层", origin="new",
+    presence="on-demand", owner="system_model.py", producer="scripts/system_model.py",
+    write="rewrite", commit="yes", guard="model_digest 同代／source_ref 不自指",
+    purpose="方法倉自身系統模型的描述與投影目錄，不進被治理項目。",
+    note="其下 capacity_declarations.json 是人持有模板，其餘為唯讀投影；禁止手改派生欄位。",
+    expect="system-model"))
+
+ENTRIES.append(dict(
+    path="governance/onto/", kind="dir", layer="事实源层", origin="new",
+    presence="on-demand", owner="human", producer="scripts/ontology.py",
+    write="write-if-absent", commit="yes", guard="onto.schemas 由人維護，不由工具覆寫",
+    purpose="方法倉自身的本體 schema 宣告目錄，不進被治理項目。",
+    note="此目錄是方法倉自身的一小部分，不應被 --diff 判為第二事實源。",
+    expect="onto"))
+
+METHOD_ONLY_GOVERNANCE = (
+    "governance/artifact_envelopes.json",
+    "governance/onto/schemas.json",
+    "governance/system-model/blueprint_design.json",
+    "governance/system-model/build_loop.json",
+    "governance/system-model/capacity_declarations.json",
+    "governance/system-model/capacity_profile.json",
+    "governance/system-model/goal_charter.json",
+    "governance/system-model/governance_edges.json",
+    "governance/system-model/ontology_projection.json",
+    "governance/system-model/registry_bridge.json",
+)
+ENTRIES.extend([
+    dict(path=p, kind="file", layer="派生层", origin="new", presence="on-demand",
+         owner="system_model.py / artifact_envelope.py / ontology.py",
+         producer="scripts/system_model.py", write="rewrite", commit="yes",
+         guard="model_digest／registry_digest 同代；禁止手改派生欄位",
+         purpose="方法倉自身治理模型的描述／投影，不進被治理項目。",
+         note="以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。",
+         expect=("" if p.endswith("schemas.json") else Path(p).name))
+    for p in METHOD_ONLY_GOVERNANCE
+])
+
 # 方法论仓库自身：不会进入被治理项目。
 NOT_IN_TARGET: list[dict] = [
     dict(path="experts/、skills/（权威源）", reason="方法论仓库里的专家与技能**原文**不进项目源码；"

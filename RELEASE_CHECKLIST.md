@@ -892,6 +892,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - P0 覆蓋圖（R13）：`scripts/coverage_map.py --apply` 生成 `COVERAGE_MAP.json/html`，560 檔逐檔歸屬、unowned 0，`finalize` 加 `5b/14` 重算；一般提交未升版未打 tag。
 - P1-A 治理邊：`governance_edges.json` 投影 R1–R13 governs/verifies 與 P01–P20 covers；六項 missing 已由 `products --apply` 投影補齊，missing 6→0；`finalize` 加 `3c/14 CLI 預刷新`、`5a/14`、`5b/14`、`5c/14`。一般提交未升版未打 tag。
 - P1-B 容量：`capacity_declarations.json` 為人持有模板（初始全 unknown），`capacity_profile.json`／`CAPACITY_SIMULATION.json` 為派生；`simulate --json` 可唯讀重算，`finalize` 加 `5a2/14`。一般提交未升版未打 tag。
+- 生成物清理與自身重套：11 個 `.rebuild_all_test_report.*.tmp` 已刪；`file_layout` 白名單補方法倉自身 governance 描述檔與兩個父目錄；`file_layout --check` 68 條目全綠、`--diff --strict` unexpected 0。一般提交未升版未打 tag。
 
 ## Unreleased 发布硬项（防复发门禁）
 

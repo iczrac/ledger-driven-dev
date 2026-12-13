@@ -72,6 +72,8 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
                       self.text[docs_at:board_at])
         self.assertIn("test_modules.py --emit-md docs/generated/TEST_MODULES.md",
                       self.text[docs_at:board_at])
+        self.assertIn("file_layout.py --emit-md docs/generated/FILE_LAYOUT.md",
+                      self.text[docs_at:board_at])
 
     def test_pending_ref_is_temporary(self):
         """提交前暫借 pending ref，不會留下假 tag；CI clone 仍認真 tag。"""

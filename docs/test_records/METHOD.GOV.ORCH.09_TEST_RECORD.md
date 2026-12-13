@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.ORCH.09
 - cap_name: 专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包
 - source_report: governance/test_report.json
-- source_digest: 92014d058c4339f3
-- source_sha256: 29d8107a25ef33f1ce8fa4b11636977e2b163113b0eea9ed661687a877f36d49
-- report_generated_at: 2026-12-13 19:05 HKT
-- generated_at: 2026-12-13T19:05:00+08:00
+- source_digest: 6693bd38f16467d0
+- source_sha256: 5d2f33163351da234db8c4db93ad7eecf010deb3b3e7b3168be166b62cbd6736
+- report_generated_at: 2026-12-13 19:22 HKT
+- generated_at: 2026-12-13T19:22:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/routing/test_expert_run.py"]
 - 声明未覆盖: []
 - 结果: 16 passed
-- cases: ["_lld_test_expert_run_19776.ClassifyCommandTest.test_approval_tokens_win", "_lld_test_expert_run_19776.ClassifyCommandTest.test_dry_run_init_project_is_readonly", "_lld_test_expert_run_19776.ClassifyCommandTest.test_readonly_commands", "_lld_test_expert_run_19776.ClassifyCommandTest.test_unknown_command_is_manual", "_lld_test_expert_run_19776.ClassifyCommandTest.test_write_commands_without_readonly_flag_are_approval", "_lld_test_expert_run_19776.OrchestrateTest.test_approval_bundle_aggregates_write_commands", "_lld_test_expert_run_19776.OrchestrateTest.test_chain_matches_route_handoff", "_lld_test_expert_run_19776.OrchestrateTest.test_deterministic_bytes", "_lld_test_expert_run_19776.OrchestrateTest.test_fail_closed_on_meta_intent", "_lld_test_expert_run_19776.OrchestrateTest.test_hardcoded_placeholder_absent", "_lld_test_expert_run_19776.OrchestrateTest.test_intent_file_only_recorded_as_source", "_lld_test_expert_run_19776.OrchestrateTest.test_no_new_judgement_authority", "_lld_test_expert_run_19776.OrchestrateTest.test_ready_intent_produces_chain", "_lld_test_expert_run_19776.OrchestrateTest.test_target_display_transmitted_to_commands", "_lld_test_expert_run_19776.RenderTest.test_render_halt", "_lld_test_expert_run_19776.RenderTest.test_render_ready"]
+- cases: ["_lld_test_expert_run_16534.ClassifyCommandTest.test_approval_tokens_win", "_lld_test_expert_run_16534.ClassifyCommandTest.test_dry_run_init_project_is_readonly", "_lld_test_expert_run_16534.ClassifyCommandTest.test_readonly_commands", "_lld_test_expert_run_16534.ClassifyCommandTest.test_unknown_command_is_manual", "_lld_test_expert_run_16534.ClassifyCommandTest.test_write_commands_without_readonly_flag_are_approval", "_lld_test_expert_run_16534.OrchestrateTest.test_approval_bundle_aggregates_write_commands", "_lld_test_expert_run_16534.OrchestrateTest.test_chain_matches_route_handoff", "_lld_test_expert_run_16534.OrchestrateTest.test_deterministic_bytes", "_lld_test_expert_run_16534.OrchestrateTest.test_fail_closed_on_meta_intent", "_lld_test_expert_run_16534.OrchestrateTest.test_hardcoded_placeholder_absent", "_lld_test_expert_run_16534.OrchestrateTest.test_intent_file_only_recorded_as_source", "_lld_test_expert_run_16534.OrchestrateTest.test_no_new_judgement_authority", "_lld_test_expert_run_16534.OrchestrateTest.test_ready_intent_produces_chain", "_lld_test_expert_run_16534.OrchestrateTest.test_target_display_transmitted_to_commands", "_lld_test_expert_run_16534.RenderTest.test_render_halt", "_lld_test_expert_run_16534.RenderTest.test_render_ready"]
 
 ## 覆盖明细
 

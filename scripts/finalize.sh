@@ -84,7 +84,7 @@ fi
 step '1/14 治理骨架自舉（S2 先落，派生才同代）' \
   python3 scripts/rebuild_all.py --target . --stages S2 --approved-by "$APPROVED_BY"
 step '2/14 rebuild_docs 預刷新（讓 S3 看到同代派生）' \
-  bash -c 'python3 scripts/rebuild_docs.py --target . --with-blueprint --force && python3 scripts/test_modules.py --emit-md docs/generated/TEST_MODULES.md'
+  bash -c 'python3 scripts/rebuild_docs.py --target . --with-blueprint --force && python3 scripts/test_modules.py --emit-md docs/generated/TEST_MODULES.md && python3 scripts/file_layout.py --emit-md docs/generated/FILE_LAYOUT.md'
 step '3/14 看板預刷新（GOAL_WINDOW 內嵌數據同代）' \
   python3 scripts/build_system_board.py build --apply --approved-by "$APPROVED_BY"
 
