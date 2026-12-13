@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.WORKBENCH.13
 - cap_name: 工作台视角（v2.10.0）：默认落点=工作台 + 今日焦点 + 可信度条 + 下一轮队列 + 入口矩阵
 - source_report: governance/test_report.json
-- source_digest: de3dd86711af4db5
-- source_sha256: 54d579218ae603591ffd2efeb4ccc8a71ed7e04523c008e737532bedc4016dc5
-- report_generated_at: 2026-12-13 14:16 HKT
-- generated_at: 2026-12-13T14:16:00+08:00
+- source_digest: 115b91cd4a0de6a5
+- source_sha256: 2ce35da18e7e68db71f7e602dc950ca18d99508d0e41aa9fce2420c2ec0e1aa1
+- report_generated_at: 2026-12-13 16:19 HKT
+- generated_at: 2026-12-13T16:19:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_board_workbench_views.py"]
 - 声明未覆盖: []
 - 结果: 1 passed
-- cases: ["_lld_test_board_workbench_views_2932.BoardWorkbenchViewsTest.test_board_workbench_contract"]
+- cases: ["_lld_test_board_workbench_views_16888.BoardWorkbenchViewsTest.test_board_workbench_contract"]
 
 ## 覆盖明细
 

@@ -764,6 +764,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/coverage_map.py",
+      "type": "component",
+      "label": "coverage_map.py",
+      "path": "scripts/coverage_map.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/discover_project.py",
       "type": "component",
       "label": "discover_project.py",
@@ -1671,6 +1678,13 @@
       "type": "component",
       "label": "test_cli_manifest.py",
       "path": "tests/tooling/test_cli_manifest.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_coverage_map.py",
+      "type": "component",
+      "label": "test_coverage_map.py",
+      "path": "tests/tooling/test_coverage_map.py",
       "meta": {}
     },
     {
@@ -3719,6 +3733,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_coverage_map.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_data_flow.py",
       "to": "component:blueprint/cli.py",
       "kind": "depends"
@@ -4381,6 +4400,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/contract_files.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/coverage_map.py",
       "kind": "contains"
     },
     {
@@ -5071,6 +5095,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_cli_manifest.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_coverage_map.py",
       "kind": "contains"
     },
     {

@@ -134,6 +134,18 @@
     },
     {
       "anchor_fields": [],
+      "command": "coverage_map",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
+      "script": "scripts/coverage_map.py",
+      "source": "scripts",
+      "source_digest": "3adceb07aee28b23",
+      "summary": "coverage_map — R13 覆蓋圖：逐檔標出管轄歸屬，未歸屬的明確列出。",
+      "supports_json": true,
+      "tier": "primary",
+      "writes": true
+    },
+    {
+      "anchor_fields": [],
       "command": "discover_project",
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/discover_project.py",
@@ -630,9 +642,9 @@
   ],
   "schema": "cli-manifest/1",
   "summary": {
-    "commands": 51,
+    "commands": 52,
     "excluded": 0,
-    "with_json": 44,
-    "writes": 37
+    "with_json": 45,
+    "writes": 38
   }
 }

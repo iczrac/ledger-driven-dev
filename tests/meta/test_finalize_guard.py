@@ -89,6 +89,16 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertLess(sync_at, check_at)
         self.assertIn("artifact_envelope.py sync --apply --approved-by", self.text)
 
+    def test_coverage_map_is_recomputed_in_finalize(self):
+        """R13 覆蓋圖必須在 commit 前重算，不能靠人手動跑。"""
+        self.assertIn("step '5b/14 覆蓋圖重算", self.text)
+        sync_at = self.text.index("step '5/14 artifact_envelope 描述檔同步")
+        cov_at = self.text.index("step '5b/14 覆蓋圖重算")
+        add_at = self.text.index("step '14/14 git add -A'")
+        self.assertLess(sync_at, cov_at)
+        self.assertLess(cov_at, add_at)
+        self.assertIn("coverage_map.py --apply", self.text)
+
     def test_cli_recompute_after_rebuild_all(self):
         """清单/指南依赖 METHOD_VERSION 与治理副本，必须排在 rebuild_all 产证之后。"""
         evidence_at = self.text.index("step '4/14 rebuild_all 全链产证'")

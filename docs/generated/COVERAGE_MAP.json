@@ -1,0 +1,2818 @@
+{
+  "schema": "coverage-map/1",
+  "source": "working tree",
+  "counts": {
+    "model": 29,
+    "code": 176,
+    "config": 8,
+    "tests": 125,
+    "docs": 77,
+    "derived": 143,
+    "ci": 2,
+    "unowned": 0
+  },
+  "total": 560,
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "owner": "ci",
+      "rule": "CI configuration"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "owner": "ci",
+      "rule": "CI configuration"
+    },
+    {
+      "path": ".gitignore",
+      "owner": "config",
+      "rule": "repository-level config/license"
+    },
+    {
+      "path": ".workbuddy/experts/evidence-auditor/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/experts/expert-router/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/experts/goal-orchestrator/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/experts/greenfield-architect/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/experts/ledger-steward/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/experts/loop-executor/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/experts/platform-steward/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/experts/project-archaeologist/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/experts/release-steward/EXPERT.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/agent-gate/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/asset-install/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/board-layout/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/doc-lifecycle/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/doc-rebuild/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/expert-route/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/expert-run/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/goal-orchestrate/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/graph-compare/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/intent-restate/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/layout-inspect/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/ledger-decide/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/ledger-guard/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/ledger-lesson/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/ledger-scan/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/ledger-upgrade/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/ledger-verify/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/method-assets/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/project-bootstrap/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/project-discover/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/scale-budget/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/scenario-guard/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/test-map/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/work-panel/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "LICENSE",
+      "owner": "config",
+      "rule": "repository-level config/license"
+    },
+    {
+      "path": "README.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "RELEASE_CHECKLIST.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "blueprint/__init__.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/blueprint_index.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/cli.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/data_flow.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/evidence_map.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/gate.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/goal_snapshot.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/graph.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/module_row.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/ontology_map.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/render.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/render_blueprint_index.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/render_data_flow.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/render_evidence_map.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/render_goal_snapshot.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/render_intent.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/render_module_row.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/render_ontology_map.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/rows.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/template.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/templates/javascript.json",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/templates/python.json",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "blueprint/views.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "cli_manifest.json",
+      "owner": "derived",
+      "rule": "explicit derived artifact"
+    },
+    {
+      "path": "docs/01-问题与原则.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/02-决策账本.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/03-编码与成熟度.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/04-嵌套组件与文档索引.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/05-循环协议.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/06-落地指南.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/07-反模式与边界.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/08-可信性校验.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/09-历史与经验.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/10-AI集成.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/11-证据分层.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/12-专家路由.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/13-可追溯性.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/14-场景矩阵.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/15-文件架构.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/16-升级与迁移.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/17-多Agent接入控制.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/18-规模化与版面契约.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/19-专家与技能可用.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/20-测试架构与模块映射.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/21-节点工作台与看板视图.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/22-反向回流.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/23-本体投影.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/24-复述门.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/25-专家团自动编排.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/26-来源投影与完成定义.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/27-自举闭环.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/28-看板体验.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/29-架构图与数据流.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/30-工作台视角.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/31-可视化分析层.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/32-本地D3可视化.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/33-目标编排监督者.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/34-运行时风险入口.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/35-投影新鲜度不变量.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/36-风险下降判据.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/37-派生物同代与图系判据.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/STANDARD.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/footprints/footprint-20261129-gate-confirm.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/generated/ARCHITECTURE_MAP.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/BLUEPRINT_DESIGN.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/BLUEPRINT_GRAPH.json",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/BLUEPRINT_INDEX.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/CAPABILITY_INDEX.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/CLI_GUIDE.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/DATA_FLOW.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/DIAG_SNAPSHOT.json",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/EVIDENCE_CHAIN.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/EVIDENCE_MAP.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/FILE_LAYOUT.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/GOAL_CHARTER.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/GOAL_SNAPSHOT.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/MODULE_MAP.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/MODULE_ROW.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/ONTOLOGY.json",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/ONTOLOGY.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/ONTOLOGY_MAP.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/PROJECT_BRIEF.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/PROJECT_STATE.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/SCENARIO_MATRIX.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/SPATIAL_PREVIEW.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/TEST_MODULES.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/V1_CAPABILITY_COMPOSITION.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/V5_DATA_FLOW.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/V6_REGISTRY_BRIDGE.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/V7_STATE.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/V9_ONTOLOGY.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/scene.manifest.json",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/plans/ODSD_SPATIAL_ROADMAP.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "evidence/EVIDENCE_LEDGER.json",
+      "owner": "derived",
+      "rule": "explicit derived artifact"
+    },
+    {
+      "path": "evidence/__init__.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "evidence/cli.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "evidence/ledger.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/README.md",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/behavior/sequences/pay_order.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/behavior/state_machines/order.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/blueprints/rows/behavior.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/blueprints/rows/interface.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/blueprints/views/component.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/blueprints/views/container.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/blueprints/views/context.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/contracts/order_query.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/docs/README.md",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/docs/plans/DATA_PIPELINE_PLAN.md",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/docs/plans/PRICING_ROADMAP.md",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/docs/test_records/DATA_READY_TEST_RECORD.md",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/docs/test_records/ORDER_TEST_RECORD.md",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/docs/test_records/PRICE_TEST_RECORD.md",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/domain/DOMAIN_MODEL.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/governance/DECISION_LEDGER.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/governance/binding_advisory.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/governance/board_path.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/governance/build_capability_model.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/governance/demo-shop.html",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/governance/derived_issues.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/governance/goal_window.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/governance/registry.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/governance/registry_codec.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/governance/run_tests.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/governance/test_report.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/governance/vendor/d3.v7.min.js",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/demo-shop/governance/verify_ledger.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/src/api/order_api.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/src/contracts/data_ready.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/src/contracts/order_schema.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/src/domain/order.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/src/domain/pricing.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/tests/unit/test_data_ready.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/tests/unit/test_order.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/demo-shop/tests/unit/test_pricing.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "examples/golden-walkthrough/README.md",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/golden-walkthrough/intent.json",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "examples/golden-walkthrough/run.sh",
+      "owner": "model",
+      "rule": "example domain/model artifact"
+    },
+    {
+      "path": "experts/evidence-auditor/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "experts/expert-router/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "experts/goal-orchestrator/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "experts/greenfield-architect/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "experts/ledger-steward/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "experts/loop-executor/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "experts/platform-steward/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "experts/project-archaeologist/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "experts/release-steward/EXPERT.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "feedback/A-EXECUTION-BLOCKED.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-TODO-FOR-ICZRAC-2026-12-01.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/A6-FACTS.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/index.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/knowledge_bottom.html",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/knowledge_graph.json",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/knowledge_learning_path.html",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/knowledge_middle.html",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/knowledge_top.html",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/make_ksb.py",
+      "owner": "code",
+      "rule": "feedback generator"
+    },
+    {
+      "path": "feedback/A6-visual-model/make_mbse.py",
+      "owner": "code",
+      "rule": "feedback generator"
+    },
+    {
+      "path": "feedback/A6-visual-model/make_sbr.py",
+      "owner": "code",
+      "rule": "feedback generator"
+    },
+    {
+      "path": "feedback/A6-visual-model/mbse.html",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/mbse.svg",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/sbr.html",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/sbr.svg",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/A6-visual-model/知识体系_CapabilityForge.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/ACCEPTANCE-1.6.0-CLOSEOUT.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/ACCEPTANCE-1.6.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/ACCEPTANCE-1.7.0-PRECONDITIONS.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/ACCEPTANCE-1.8.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/ACCEPTANCE-2.0.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/ACCEPTANCE-2.0.1.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.0.2.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.0.3.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.1.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.1.1.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.1.2.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.10.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.11.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.12.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.13.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.14.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.15.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.16.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.19.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.2.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.3.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.30.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.4.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.5.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.6.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.7.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.8.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-2.9.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-VERIFY-1.7.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-VERIFY-1.8.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-VERIFY-2.0.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-VERIFY-2.0.1.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DELIVERY-VERIFY-2026-11-18.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DESIGN-FIRST-PRINCIPLES-2026-11-27.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DESIGN-GOALS-SPEC-2026-12-01.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/DESIGN-GOALS-SPEC-v2-2026-12-01.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/EXISTING-ISSUES-AUDIT-2026-12-01.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/GOAL-PROMOTE-DRYRUN.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/GOAL-REFRESH-2026-12-01.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/JULIA-UPGRADE-RUNBOOK-2026-12-01.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/MAIN-ADOPTION-DRYRUN.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/P1-ADAPTATION-AUDIT.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/P1-MIGRATION-BLOCKED-CODE-CONTRACT.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/PROPOSAL-VERIFY-LATENCY-2026-12-08.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/RELEASE-1.6.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/RELEASE-1.7.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/RELEASE-1.8.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/RELEASE-2.0.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/RELEASE-2.0.1.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/REVERSE-FLOW-TRIAGE-2026-12-07.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/ROADMAP-AUDIT-1.6.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/RUNTIME-SIGNALS-SLICE1.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/RUNTIME-SIGNALS-SLICE2.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S1-1.7.0-BASELINE.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S1-1.8.0-BASELINE.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S1-2.0.0-BASELINE.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S1-REGISTRY-SCHEMA-V2-BASELINE.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S2-1.7.0-RED.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S2-1.8.0-RED.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S2-2.0.0-RED.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S2-2.0.1-RED.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S3-1.7.0-GREEN.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S3-1.8.0-GREEN.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S3-2.0.0-GREEN.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S3-2.0.1-GREEN.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S4-2.0.0-REBIND.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S4-2.0.1-REBIND.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/S4-REBIND-1.5.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/UPGRADE-DIFF-1.5.0.md",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/baseline.jsonl",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/observations.jsonl",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "feedback/post-v150.jsonl",
+      "owner": "derived",
+      "rule": "feedback visual artifact"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.1dd5eij8.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.29alwqn9.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.2jy5ioes.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.9thjzneb.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.abp424pp.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.e2pfo9pl.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.hbw2zu25.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.mv4k1_5q.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.s_g_6vv5.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.tq8y9xm7.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/.rebuild_all_test_report.vwfviww6.tmp",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/ASSET_MANIFEST.json",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/DECISION_LEDGER.json",
+      "owner": "config",
+      "rule": "authority/config artifact"
+    },
+    {
+      "path": "governance/artifact_envelopes.json",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/binding_advisory.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/board_path.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/build_capability_model.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/derived_issues.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/goal_window.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/ledger-driven-dev.html",
+      "owner": "derived",
+      "rule": "explicit derived artifact"
+    },
+    {
+      "path": "governance/onto/schemas.json",
+      "owner": "config",
+      "rule": "authority/config artifact"
+    },
+    {
+      "path": "governance/registry.json",
+      "owner": "config",
+      "rule": "authority/config artifact"
+    },
+    {
+      "path": "governance/registry_codec.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/run_tests.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "governance/system-model/blueprint_design.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/system-model/build_loop.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/system-model/goal_charter.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/system-model/ontology_projection.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/system-model/registry_bridge.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/test_report.json",
+      "owner": "derived",
+      "rule": "explicit derived artifact"
+    },
+    {
+      "path": "governance/vendor/d3.v7.min.js",
+      "owner": "config",
+      "rule": "authority/config artifact"
+    },
+    {
+      "path": "governance/verify_ledger.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "intent.json",
+      "owner": "config",
+      "rule": "authoritative intent"
+    },
+    {
+      "path": "ledger",
+      "owner": "code",
+      "rule": "CLI launcher"
+    },
+    {
+      "path": "ledger_cli/__init__.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "ledger_cli/__main__.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "ledger_cli/cli.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "ledger_cli/guide_groups.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "planner/__init__.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "planner/cli.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "planner/match.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "planner/plan.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/acceptance.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/agent_gateway.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/architect_from_docs.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/artifact_envelope.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/asset_bundle.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/board_contract.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/board_embed.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/board_path.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/build_system_board.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/check.sh",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/code_index.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/compare_graphs.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/contract_files.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/coverage_map.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/discover_project.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/doc_lifecycle.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/domain_check.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/evidence_strength.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/expert_run.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/file_layout.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/finalize.sh",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/gen_cli_guide.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/gen_cli_manifest.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/gen_test_records.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/goal_ledger.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/goal_loop.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/goal_window.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/init_project.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/intent_confirm.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/intent_restate.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/ledger_decide.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/ledger_feedback.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/ledger_io.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/ledger_lesson.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/lifecycle.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/method_assets.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/ontology.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/ontology_probe.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/provenance_view.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/rebuild_all.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/rebuild_docs.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/route_expert.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/run_tests.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/runtime_signals.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/scale_budget.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/scale_probe.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/scenario_guard.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/scenario_matrix.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/spec_check.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/system_model.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/test_modules.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/trace_common.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/trace_git.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/upgrade.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/work_item.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/work_panel.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/write_gate_shadow.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/agent-gate/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/asset-install/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/board-layout/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/doc-lifecycle/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/doc-rebuild/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/expert-route/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/expert-run/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/goal-orchestrate/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/graph-compare/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/intent-restate/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/layout-inspect/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/ledger-decide/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/ledger-guard/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/ledger-lesson/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/ledger-scan/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/ledger-upgrade/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/ledger-verify/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/method-assets/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/project-bootstrap/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/project-discover/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/scale-budget/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/scenario-guard/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/test-map/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/work-panel/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "spec_check.json",
+      "owner": "config",
+      "rule": "authority/config artifact"
+    },
+    {
+      "path": "templates/binding_advisory.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/board_path.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/build_capability_model.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/derived_issues.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/goal_window.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/index.html.template",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/registry.example.json",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/registry_codec.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/system_index.html.template",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/vendor/d3.v7.min.js",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "templates/verify_ledger.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "tests/MODULES.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/_base.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/__init__.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/test_bootstrap.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/test_discovery.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/__init__.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_binding_advisory.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_board_tristate.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_declared_evidence.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_derived_issues.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_evidence_adapter.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_evidence_strength.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_evidence_tier.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_feedback_friction_regression.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_gen_test_records.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_generation.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_history.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_lesson_handoff.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_lesson_invariants.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_maturity_analytics.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_ontology_sync_flag.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_path_scope.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_rebuild_all_binding.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_rebuild_all_blueprints.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_rebuild_all_stages.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_registry2.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_registry_schema.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_runtime_signals.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_test_record_evidence.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_upgrade_noop_rebind.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_upgrade_post_order.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_v237_release.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_verify.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-cover-batch-A1-placeholder10.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-cover-batch-A1-suspect-uncovered9.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-cover-batch-A5-decisions6.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-cover-batch-C1-generated.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-derived-refresh-C1.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-owner-batch-A1-docs-root.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-owner-batch-A2-generated.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-owner-batch-A3-footprints.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-owner-batch-A4-rebind-2410.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-owner-batch-C1-derived.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-sourcehash-rebind-A1-suspect19.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/doc-sourcehash-rebind-A4-2410.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/fixtures/health_equivalence.json",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/__init__.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_acceptance.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_acceptance_fraction.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_agent_gateway.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_check_gate.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_ci_workflow.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_doc_architecture.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_doc_execution_chain.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_doc_gate_truthfulness.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_doc_owner_batch.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_dogfood.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_domain_check.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_feedback.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_finalize_guard.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_invariant_literal_drift.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_layout.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_lifecycle.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_ontology.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_platform_contract.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_schema_registry.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_spec_check.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_spec_gate.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_system_board.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_test_hermetic.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_upgrade.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/__init__.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_contract_files.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_doc_contracts.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_doc_lifecycle_core.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_doc_lifecycle_skill.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_doc_routing.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_expert_run.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_goal_loop.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_intent_restate.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_provenance_view.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_routing.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_scenarios.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/routing/test_skills.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/__init__.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_artifact_envelope.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_blueprint_gate.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_blueprint_graph.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_blueprint_index.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_blueprint_module_row.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_blueprint_rows.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_blueprint_views.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_board_embed.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_cli_guide.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_cli_manifest.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_coverage_map.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_data_flow.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_evidence_ledger.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_evidence_map.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_goal_snapshot.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_ontology_map.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_ontology_probe.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_planner_plan.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_system_model.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_work_items.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tools/compare_health_equivalence.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tools/health_equivalence.js",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tools/health_equivalence_py.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/traceability/__init__.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/traceability/test_alias_suspect.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/traceability/test_compare_graphs.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/traceability/test_dep_topology.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/traceability/test_plan_input_scope.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/traceability/test_plan_status.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/traceability/test_trace_arch_git.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/traceability/test_trace_docs.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/__init__.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/test_assets.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/test_board_analytics_views.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/test_board_d3_views.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/test_board_views.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/test_board_visual_views.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/test_board_workbench_views.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/test_test_modules.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/views/test_work_panel.py",
+      "owner": "tests",
+      "rule": "test source"
+    }
+  ],
+  "unowned": []
+}

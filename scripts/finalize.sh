@@ -88,6 +88,11 @@ step '2/14 rebuild_docs 預刷新（讓 S3 看到同代派生）' \
 step '3/14 看板預刷新（GOAL_WINDOW 內嵌數據同代）' \
   python3 scripts/build_system_board.py build --apply --approved-by "$APPROVED_BY"
 
+# 3/14 會重建骨架並把 GOAL_WINDOW 沖回占位；S3 的 dogfood 直接讀該數據段，
+# 所以必須在 S3 前用同一份 governance/goal_window.py 重新注入，而不是等 S5。
+step '3b/14 GOAL_WINDOW 預注入（S3 前同源重算）' \
+  python3 -c 'import sys,json;from pathlib import Path;sys.path.insert(0,"governance");import goal_window as g;root=Path(".");ledger=json.loads((root/"governance/DECISION_LEDGER.json").read_text(encoding="utf-8"));p=root/"governance/ledger-driven-dev.html";html=p.read_text(encoding="utf-8");data=g.build_goal_window(root,ledger);p.write_text(g.inject(html,data),encoding="utf-8");print("[goal-window] injected before S3")'
+
 step '4/14 rebuild_all 全链产证' \
   python3 scripts/rebuild_all.py --target . --approved-by "$APPROVED_BY"
 
@@ -114,6 +119,9 @@ fi
 
 step '5/14 artifact_envelope 描述檔同步（與報告同代）' \
   python3 scripts/artifact_envelope.py sync --apply --approved-by "$APPROVED_BY"
+
+step '5b/14 覆蓋圖重算（R13 逐檔歸屬）' \
+  python3 scripts/coverage_map.py --apply
 
 step '6/14 rebuild_docs 派生文档 + 图纸' \
   python3 scripts/rebuild_docs.py --target . --with-blueprint --force
