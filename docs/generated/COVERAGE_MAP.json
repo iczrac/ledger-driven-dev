@@ -2,16 +2,16 @@
   "schema": "coverage-map/1",
   "source": "working tree",
   "counts": {
-    "model": 29,
+    "model": 30,
     "code": 176,
     "config": 8,
     "tests": 125,
     "docs": 77,
-    "derived": 143,
+    "derived": 144,
     "ci": 2,
     "unowned": 0
   },
-  "total": 560,
+  "total": 562,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -595,6 +595,11 @@
     },
     {
       "path": "docs/generated/GOAL_SNAPSHOT.html",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/GOVERNANCE_EDGES.html",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },
@@ -1645,6 +1650,11 @@
     },
     {
       "path": "governance/system-model/goal_charter.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/system-model/governance_edges.json",
       "owner": "model",
       "rule": "system-model projection"
     },

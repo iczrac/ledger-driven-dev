@@ -39,6 +39,15 @@
     "unsourced_ratio": 0.133,
     "exit_met": true
   },
+  "governance_edges": {
+    "exists": true,
+    "ok": true,
+    "rules": 13,
+    "products": 20,
+    "unbound_rules": 0,
+    "missing_products": 6,
+    "exit_met": true
+  },
   "gaps": {
     "orphan_out": [],
     "orphan_in": [],
@@ -78,6 +87,15 @@
       "R11",
       "R12",
       "R13"
+    ],
+    "unbound_governance_rules": [],
+    "missing_products": [
+      "P06",
+      "P08",
+      "P15",
+      "P16",
+      "P17",
+      "P18"
     ]
   },
   "unknowns": {

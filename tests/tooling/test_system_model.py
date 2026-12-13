@@ -307,6 +307,34 @@ class SystemModelTest(__import__("unittest").TestCase):
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_governance_edges_are_aligned_and_missing_products_visible(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "edges", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        report = M.check()
+        self.assertTrue(report["ok"], report["errors"])
+        ge = report["governance_edges"]
+        self.assertTrue(ge["exit_met"])
+        self.assertEqual(ge["rules"], 13)
+        self.assertEqual(ge["products"], 20)
+        edges = json.loads((ROOT / M.GOVERNANCE_EDGES).read_text(encoding="utf-8"))
+        self.assertTrue(edges["gaps"]["missing_products"])
+        self.assertFalse(any(r["id"] in edges["gaps"]["unbound_rules"]
+                             for r in edges["rules"]))
+
+    def test_governance_edges_drift_is_detected(self):
+        p = ROOT / M.GOVERNANCE_EDGES
+        original = p.read_bytes()
+        try:
+            edges = json.loads(original.decode("utf-8"))
+            edges["rules"] = edges["rules"][:-1]
+            p.write_text(json.dumps(edges, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("governance_edges" in e for e in r["errors"]))
+        finally:
+            p.write_bytes(original)
+
     def test_ontology_projection_marks_missing_types_and_external_rules(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "ontology", "--apply",
                             "--approved-by", "test"], capture_output=True, text=True)

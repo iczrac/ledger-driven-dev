@@ -1,0 +1,551 @@
+{
+  "schema": "governance-edges/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "read_only": true,
+  "sources": [
+    "foreign:docs/ledger/02-終態設計.md",
+    "governance/registry.json",
+    "governance/system-model/ontology_projection.json"
+  ],
+  "note": "原文件標 19 項產物，表格實際 20 列；如實列 P01–P20 供人裁決。",
+  "rules": [
+    {
+      "id": "R1",
+      "title": "單一權威源",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "spec_check.json",
+        "tests/meta/test_spec_check.py"
+      ],
+      "verifies_present": [
+        "spec_check.json",
+        "tests/meta/test_spec_check.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R10",
+      "title": "人拍板不可逆",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/agent_gateway.py",
+        "tests/meta/test_agent_gateway.py"
+      ],
+      "verifies_present": [
+        "scripts/agent_gateway.py",
+        "tests/meta/test_agent_gateway.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R11",
+      "title": "觀察必分流",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.FEEDBACK.01"
+      ],
+      "verifies": [
+        "scripts/ledger_feedback.py",
+        "tests/meta/test_feedback.py"
+      ],
+      "verifies_present": [
+        "scripts/ledger_feedback.py",
+        "tests/meta/test_feedback.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R12",
+      "title": "消費端唯讀",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/agent_gateway.py",
+        "tests/meta/test_agent_gateway.py"
+      ],
+      "verifies_present": [
+        "scripts/agent_gateway.py",
+        "tests/meta/test_agent_gateway.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R13",
+      "title": "覆蓋圖必須誠實",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/coverage_map.py",
+        "tests/tooling/test_coverage_map.py"
+      ],
+      "verifies_present": [
+        "scripts/coverage_map.py",
+        "tests/tooling/test_coverage_map.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R2",
+      "title": "派生必須同代",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/rebuild_all.py",
+        "tests/core/test_rebuild_all_binding.py"
+      ],
+      "verifies_present": [
+        "scripts/rebuild_all.py",
+        "tests/core/test_rebuild_all_binding.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R3",
+      "title": "視圖不得手繪",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/system_model.py",
+        "tests/tooling/test_system_model.py"
+      ],
+      "verifies_present": [
+        "scripts/system_model.py",
+        "tests/tooling/test_system_model.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R4",
+      "title": "本體是唯一詞彙",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.ONTOLOGY.23"
+      ],
+      "verifies": [
+        "docs/generated/ONTOLOGY.json",
+        "tests/meta/test_ontology.py"
+      ],
+      "verifies_present": [
+        "docs/generated/ONTOLOGY.json",
+        "tests/meta/test_ontology.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R5",
+      "title": "追溯必連",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "governance/system-model/registry_bridge.json",
+        "tests/tooling/test_system_model.py"
+      ],
+      "verifies_present": [
+        "governance/system-model/registry_bridge.json",
+        "tests/tooling/test_system_model.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R6",
+      "title": "證據分層",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.EVIDENCE.20"
+      ],
+      "verifies": [
+        "governance/test_report.json",
+        "tests/core/test_evidence_tier.py"
+      ],
+      "verifies_present": [
+        "governance/test_report.json",
+        "tests/core/test_evidence_tier.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R7",
+      "title": "記憶只追加",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.FEEDBACK.01"
+      ],
+      "verifies": [
+        "governance/DECISION_LEDGER.json",
+        "tests/core/test_history.py"
+      ],
+      "verifies_present": [
+        "governance/DECISION_LEDGER.json",
+        "tests/core/test_history.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R8",
+      "title": "經驗必須被消費",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.FEEDBACK.01"
+      ],
+      "verifies": [
+        "scripts/ledger_feedback.py",
+        "tests/meta/test_feedback.py"
+      ],
+      "verifies_present": [
+        "scripts/ledger_feedback.py",
+        "tests/meta/test_feedback.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    },
+    {
+      "id": "R9",
+      "title": "機械才擋門禁",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "governs": [
+        "METHOD.GOV.LAYOUT.04",
+        "METHOD.GOV.ASSETS.05",
+        "METHOD.GOV.ONTOLOGY.23",
+        "METHOD.GOV.VISUAL.12",
+        "METHOD.GOV.ANALYTICS.14",
+        "METHOD.GOV.D3.15",
+        "METHOD.GOV.BLUEPRINT.19",
+        "METHOD.GOV.TRACE.24",
+        "METHOD.GOV.TESTMAP.06",
+        "METHOD.GOV.BINDING.07",
+        "METHOD.GOV.RUNTIME.16",
+        "METHOD.GOV.DOCLIFE.17",
+        "METHOD.GOV.EVIDENCE.20",
+        "METHOD.GOV.REBUILD.21",
+        "METHOD.GOV.FEEDBACK.01",
+        "METHOD.GOV.UPGRADE.02",
+        "METHOD.GOV.RESTATE.08",
+        "METHOD.GOV.ORCH.09",
+        "METHOD.GOV.PLAN.18",
+        "METHOD.GOV.GATE.22",
+        "METHOD.GOV.PANEL.03",
+        "METHOD.GOV.ANNOT.10",
+        "METHOD.GOV.BOARD.11",
+        "METHOD.GOV.WORKBENCH.13"
+      ],
+      "verifies": [
+        "scripts/check.sh",
+        "tests/meta/test_check_gate.py"
+      ],
+      "verifies_present": [
+        "scripts/check.sh",
+        "tests/meta/test_check_gate.py"
+      ],
+      "mapping_basis": "semantic_heuristic; human_review_required"
+    }
+  ],
+  "products": [
+    {
+      "id": "P01",
+      "name": "需求與目標",
+      "state": "present",
+      "source_ref": "governance/system-model/goal_charter.json"
+    },
+    {
+      "id": "P02",
+      "name": "詞彙表",
+      "state": "present",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "P03",
+      "name": "本體",
+      "state": "present",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "P04",
+      "name": "領域模型",
+      "state": "present",
+      "source_ref": "examples/demo-shop/domain/DOMAIN_MODEL.json"
+    },
+    {
+      "id": "P05",
+      "name": "架構視圖",
+      "state": "present",
+      "source_ref": "docs/generated/ARCHITECTURE_MAP.html"
+    },
+    {
+      "id": "P06",
+      "name": "契約視圖",
+      "state": "missing",
+      "source_ref": "missing"
+    },
+    {
+      "id": "P07",
+      "name": "行為視圖",
+      "state": "present",
+      "source_ref": "examples/demo-shop/behavior/state_machines/order.json"
+    },
+    {
+      "id": "P08",
+      "name": "規則視圖",
+      "state": "missing",
+      "source_ref": "missing"
+    },
+    {
+      "id": "P09",
+      "name": "實現視圖",
+      "state": "present",
+      "source_ref": "docs/generated/MODULE_MAP.md"
+    },
+    {
+      "id": "P10",
+      "name": "追溯圖",
+      "state": "present",
+      "source_ref": "docs/generated/EVIDENCE_CHAIN.md"
+    },
+    {
+      "id": "P11",
+      "name": "證據帳",
+      "state": "present",
+      "source_ref": "governance/test_report.json"
+    },
+    {
+      "id": "P12",
+      "name": "覆蓋圖",
+      "state": "present",
+      "source_ref": "docs/generated/COVERAGE_MAP.json"
+    },
+    {
+      "id": "P13",
+      "name": "迭代視圖",
+      "state": "present",
+      "source_ref": "governance/DECISION_LEDGER.json"
+    },
+    {
+      "id": "P14",
+      "name": "記憶",
+      "state": "present",
+      "source_ref": "governance/DECISION_LEDGER.json"
+    },
+    {
+      "id": "P15",
+      "name": "複核報告",
+      "state": "missing",
+      "source_ref": "missing"
+    },
+    {
+      "id": "P16",
+      "name": "提案",
+      "state": "missing",
+      "source_ref": "missing"
+    },
+    {
+      "id": "P17",
+      "name": "任務卡",
+      "state": "missing",
+      "source_ref": "missing"
+    },
+    {
+      "id": "P18",
+      "name": "審計",
+      "state": "missing",
+      "source_ref": "missing"
+    },
+    {
+      "id": "P19",
+      "name": "註冊表",
+      "state": "present",
+      "source_ref": "governance/registry.json"
+    },
+    {
+      "id": "P20",
+      "name": "總覽圖",
+      "state": "present",
+      "source_ref": "docs/generated/PROJECT_BRIEF.md"
+    }
+  ],
+  "gaps": {
+    "unbound_rules": [],
+    "missing_products": [
+      "P06",
+      "P08",
+      "P15",
+      "P16",
+      "P17",
+      "P18"
+    ]
+  }
+}

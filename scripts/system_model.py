@@ -53,6 +53,8 @@ REGISTRY = Path("governance/registry.json")
 REGISTRY_BRIDGE = Path("governance/system-model/registry_bridge.json")
 ONTOLOGY = Path("docs/generated/ONTOLOGY.json")
 ONTO_PROJECTION = Path("governance/system-model/ontology_projection.json")
+GOVERNANCE_EDGES = Path("governance/system-model/governance_edges.json")
+EDGES_HTML = Path("docs/generated/GOVERNANCE_EDGES.html")
 FOREIGN_SOURCE = "foreign:docs/ledger/02-終態設計.md"
 BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
@@ -195,6 +197,108 @@ def ontology_report(md: str) -> dict:
             "missing": want["coverage"]["missing_types"],
             "unsourced_ratio": want["coverage"]["unsourced_ratio"],
             "exit_met": not errors}
+
+
+RULE_BINDINGS = {
+    "R1": ("單一權威源", ["spec_check.json", "tests/meta/test_spec_check.py"]),
+    "R2": ("派生必須同代", ["scripts/rebuild_all.py", "tests/core/test_rebuild_all_binding.py"]),
+    "R3": ("視圖不得手繪", ["scripts/system_model.py", "tests/tooling/test_system_model.py"]),
+    "R4": ("本體是唯一詞彙", ["docs/generated/ONTOLOGY.json", "tests/meta/test_ontology.py"]),
+    "R5": ("追溯必連", ["governance/system-model/registry_bridge.json", "tests/tooling/test_system_model.py"]),
+    "R6": ("證據分層", ["governance/test_report.json", "tests/core/test_evidence_tier.py"]),
+    "R7": ("記憶只追加", ["governance/DECISION_LEDGER.json", "tests/core/test_history.py"]),
+    "R8": ("經驗必須被消費", ["scripts/ledger_feedback.py", "tests/meta/test_feedback.py"]),
+    "R9": ("機械才擋門禁", ["scripts/check.sh", "tests/meta/test_check_gate.py"]),
+    "R10": ("人拍板不可逆", ["scripts/agent_gateway.py", "tests/meta/test_agent_gateway.py"]),
+    "R11": ("觀察必分流", ["scripts/ledger_feedback.py", "tests/meta/test_feedback.py"]),
+    "R12": ("消費端唯讀", ["scripts/agent_gateway.py", "tests/meta/test_agent_gateway.py"]),
+    "R13": ("覆蓋圖必須誠實", ["scripts/coverage_map.py", "tests/tooling/test_coverage_map.py"]),
+}
+RULE_SPECIFIC_CAPS = {
+    "R4": ["METHOD.GOV.ONTOLOGY.23"],
+    "R6": ["METHOD.GOV.EVIDENCE.20"],
+    "R7": ["METHOD.GOV.FEEDBACK.01"],
+    "R8": ["METHOD.GOV.FEEDBACK.01"],
+    "R11": ["METHOD.GOV.FEEDBACK.01"],
+}
+PRODUCT_ROWS = (
+    ("P01", "需求與目標", "governance/system-model/goal_charter.json"),
+    ("P02", "詞彙表", "docs/generated/ONTOLOGY.json"),
+    ("P03", "本體", "docs/generated/ONTOLOGY.json"),
+    ("P04", "領域模型", "examples/demo-shop/domain/DOMAIN_MODEL.json"),
+    ("P05", "架構視圖", "docs/generated/ARCHITECTURE_MAP.html"),
+    ("P06", "契約視圖", None),
+    ("P07", "行為視圖", "examples/demo-shop/behavior/state_machines/order.json"),
+    ("P08", "規則視圖", None),
+    ("P09", "實現視圖", "docs/generated/MODULE_MAP.md"),
+    ("P10", "追溯圖", "docs/generated/EVIDENCE_CHAIN.md"),
+    ("P11", "證據帳", "governance/test_report.json"),
+    ("P12", "覆蓋圖", "docs/generated/COVERAGE_MAP.json"),
+    ("P13", "迭代視圖", "governance/DECISION_LEDGER.json"),
+    ("P14", "記憶", "governance/DECISION_LEDGER.json"),
+    ("P15", "複核報告", None),
+    ("P16", "提案", None),
+    ("P17", "任務卡", None),
+    ("P18", "審計", None),
+    ("P19", "註冊表", "governance/registry.json"),
+    ("P20", "總覽圖", "docs/generated/PROJECT_BRIEF.md"),
+)
+
+
+def build_governance_edges(md: str) -> dict:
+    """把 R1–R13 與 20 項產物投影成 governs／verifies／covers 邊；無依據者標 missing。"""
+    reg = load(REGISTRY)
+    all_caps = [c.get("code") for m in reg.get("modules") or []
+                for c in (m.get("caps") or []) if c.get("code")]
+    rules = []
+    for rid, (title, verifies) in sorted(RULE_BINDINGS.items()):
+        rules.append({"id": rid, "title": title, "source_ref": f"{FOREIGN_SOURCE}#5",
+                      "governs": RULE_SPECIFIC_CAPS.get(rid, all_caps),
+                      "verifies": verifies,
+                      "verifies_present": [v for v in verifies if (ROOT / v).is_file()],
+                      "mapping_basis": "semantic_heuristic; human_review_required"})
+    products = [{"id": pid, "name": name,
+                 "state": "present" if rel and (ROOT / rel).is_file() else "missing",
+                 "source_ref": rel or "missing"} for pid, name, rel in PRODUCT_ROWS]
+    gaps = {"unbound_rules": [r["id"] for r in rules
+                               if not r["governs"] or not r["verifies_present"]],
+            "missing_products": [p["id"] for p in products if p["state"] == "missing"]}
+    return {"schema": "governance-edges/1", "model_digest": md, "read_only": True,
+            "sources": [FOREIGN_SOURCE, REGISTRY.as_posix(), ONTO_PROJECTION.as_posix()],
+            "note": "原文件標 19 項產物，表格實際 20 列；如實列 P01–P20 供人裁決。",
+            "rules": rules, "products": products, "gaps": gaps}
+
+
+def edges_report(md: str) -> dict:
+    p = ROOT / GOVERNANCE_EDGES
+    if not p.is_file():
+        return {"exists": False, "ok": False, "errors": ["governance_edges 尚未建立"]}
+    try:
+        disk = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return {"exists": True, "ok": False, "errors": [f"governance_edges 無效：{exc}"]}
+    want = build_governance_edges(md)
+    errors = []
+    if disk != want:
+        errors.append("governance_edges 與項目／模型不同代")
+    return {"exists": True, "ok": not errors, "errors": errors,
+            "rules": len(want["rules"]), "products": len(want["products"]),
+            "unbound_rules": len(want["gaps"]["unbound_rules"]),
+            "missing_products": len(want["gaps"]["missing_products"]),
+            "exit_met": not errors}
+
+
+def render_governance_edges(edges: dict, md: str) -> str:
+    rows = [box(80, 120, 1440, 60,
+                f"R1–R13 rules={len(edges['rules'])} · products={len(edges['products'])} · "
+                f"missing={len(edges['gaps']['missing_products'])}", "goal", "derived")]
+    for i, r in enumerate(edges["rules"]):
+        rows.append(box(80 + (i % 5) * 290, 200 + (i // 5) * 62, 270, 52,
+                        f"{r['id']} · {r['title']}", "cap", "external"))
+    for i, p in enumerate(edges["products"]):
+        rows.append(box(80 + (i % 5) * 290, 400 + (i // 5) * 62, 270, 52,
+                        f"{p['id']} · {p['name']}", "mod", p["state"]))
+    return page("治理邊投影 · R1–R13／產物", md, "\n".join(rows))
 
 
 def sha256_file(rel: Path) -> str:
@@ -359,6 +463,11 @@ def diagnose() -> dict:
         proj = build_ontology_projection(report["model_digest"])
         gaps["ontology_missing_types"] = [t["id"] for t in proj["missing_types"]]
         gaps["ontology_external_rules"] = [r["id"] for r in proj["rules"]]
+    ge_r = edges_report(report["model_digest"])
+    if ge_r["exists"]:
+        edges_expected = build_governance_edges(report["model_digest"])
+        gaps["unbound_governance_rules"] = edges_expected["gaps"]["unbound_rules"]
+        gaps["missing_products"] = edges_expected["gaps"]["missing_products"]
     return {
         "schema": "system-model-diagnose/1",
         "model_digest": report["model_digest"],
@@ -372,6 +481,8 @@ def diagnose() -> dict:
         "registry_bridge": {k: rb.get(k) for k in ("exists", "ok", "modules", "caps", "exit_met")},
         "ontology_projection": {k: onto_r.get(k) for k in ("exists", "ok", "defined", "missing",
                                                              "unsourced_ratio", "exit_met")},
+        "governance_edges": {k: ge_r.get(k) for k in ("exists", "ok", "rules", "products",
+                                                      "unbound_rules", "missing_products", "exit_met")},
         "gaps": gaps,
         "unknowns": {"capacity": "unknown", "load": "unknown",
                       "pressure_result": "not_run",
@@ -545,6 +656,12 @@ def check() -> dict:
     else:
         warnings.append("ontology_projection 尚未建立（本體型別未接入）")
 
+    ge = edges_report(md)
+    if ge["exists"]:
+        errors.extend(ge["errors"])
+    else:
+        warnings.append("governance_edges 尚未建立（R1–R13／19 產物未綁）")
+
     return {
         "schema": "system-model-check/1",
         "charter_digest": cd,
@@ -560,6 +677,8 @@ def check() -> dict:
         "registry_bridge": {k: rb.get(k) for k in ("exists", "ok", "modules", "caps", "exit_met")},
         "ontology_projection": {k: onto.get(k) for k in ("exists", "ok", "defined", "missing",
                                                           "unsourced_ratio", "exit_met")},
+        "governance_edges": {k: ge.get(k) for k in ("exists", "ok", "rules", "products",
+                                                    "unbound_rules", "missing_products", "exit_met")},
         "counts": {
             "capabilities": len(design.get("capabilities") or []),
             "module_groups": len(groups),
@@ -924,9 +1043,31 @@ def main() -> int:
     og = sub.add_parser("ontology", help="本體投影：18 型別＋4 缺源型別＋13 外部規則＋V9 視圖")
     og.add_argument("--apply", action="store_true")
     og.add_argument("--approved-by", default="")
+    eg = sub.add_parser("edges", help="治理邊：R1–R13 governs/verifies＋20 項產物 covers")
+    eg.add_argument("--apply", action="store_true")
+    eg.add_argument("--approved-by", default="")
     args = ap.parse_args()
 
     report = check()
+    if args.cmd == "edges" and args.apply:
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不生成治理邊：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("edges 需要 --approved-by")
+        edges = build_governance_edges(report["model_digest"])
+        (ROOT / GOVERNANCE_EDGES).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / GOVERNANCE_EDGES).write_text(
+            json.dumps(edges, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (ROOT / EDGES_HTML).write_text(render_governance_edges(edges, report["model_digest"]),
+                                        encoding="utf-8")
+        print(json.dumps({"edges": True, "rules": len(edges["rules"]),
+                          "products": len(edges["products"]),
+                          "missing_products": len(edges["gaps"]["missing_products"]),
+                          "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+              if args.json else f"已生成治理邊：{len(edges['rules'])} 規則／"
+                                f"{len(edges['products'])} 產物")
+        return 0
+
     if args.cmd == "ontology" and args.apply:
         if not report["model_ok"]:
             raise SystemExit("模型檢查未過，不生成本體投影：" + "; ".join(report["errors"][:5]))

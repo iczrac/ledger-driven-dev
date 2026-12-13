@@ -99,6 +99,24 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertLess(cov_at, add_at)
         self.assertIn("coverage_map.py --apply", self.text)
 
+    def test_governance_edges_recomputed_in_finalize(self):
+        """R1–R13／產物邊必須在 commit 前重算，不能靠手動。"""
+        self.assertIn("step '5c/14 治理邊重算", self.text)
+        cov_at = self.text.index("step '5b/14 覆蓋圖重算")
+        edges_at = self.text.index("step '5c/14 治理邊重算")
+        add_at = self.text.index("step '14/14 git add -A'")
+        self.assertLess(cov_at, edges_at)
+        self.assertLess(edges_at, add_at)
+        self.assertIn("system_model.py edges --apply --approved-by", self.text)
+
+    def test_cli_prerefresh_before_rebuild_all(self):
+        """guide_groups／manifest 改動後，S3 必須看到同代 CLI 產物。"""
+        pre_at = self.text.index("step '3c/14 CLI 清單／指南預刷新")
+        evidence_at = self.text.index("step '4/14 rebuild_all 全链产证'")
+        self.assertLess(pre_at, evidence_at)
+        self.assertIn("gen_cli_manifest.py --target .", self.text[pre_at:evidence_at])
+        self.assertIn("gen_cli_guide.py --target .", self.text[pre_at:evidence_at])
+
     def test_cli_recompute_after_rebuild_all(self):
         """清单/指南依赖 METHOD_VERSION 与治理副本，必须排在 rebuild_all 产证之后。"""
         evidence_at = self.text.index("step '4/14 rebuild_all 全链产证'")
