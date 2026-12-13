@@ -1,0 +1,263 @@
+{
+  "schema": "ontology-projection/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "source": "docs/generated/ONTOLOGY.json",
+  "read_only": true,
+  "defined": [
+    {
+      "id": "Project",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Module",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Capability",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "System",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Component",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Decision",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Rationale",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Evidence",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Claim",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Risk",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Action",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Outcome",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Observation",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Lesson",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Pattern",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Agent",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Asset",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "Invariant",
+      "kind": "entity",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "contains",
+      "kind": "relation",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "depends",
+      "kind": "relation",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "supersedes",
+      "kind": "relation",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "verifiedBy",
+      "kind": "relation",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "decides",
+      "kind": "relation",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "actsOn",
+      "kind": "relation",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "generalizesFrom",
+      "kind": "relation",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    },
+    {
+      "id": "detects",
+      "kind": "relation",
+      "state": "defined",
+      "source_ref": "docs/generated/ONTOLOGY.json"
+    }
+  ],
+  "missing_types": [
+    {
+      "id": "Event",
+      "kind": "type",
+      "state": "requires_local_source",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#3"
+    },
+    {
+      "id": "StateMachine",
+      "kind": "type",
+      "state": "requires_local_source",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#3"
+    },
+    {
+      "id": "Rule",
+      "kind": "type",
+      "state": "requires_local_source",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#3"
+    },
+    {
+      "id": "Contract",
+      "kind": "type",
+      "state": "requires_local_source",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#3"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R2",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R3",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R4",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R5",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R6",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R7",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R8",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R9",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R10",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R11",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R12",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    },
+    {
+      "id": "R13",
+      "state": "external",
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+    }
+  ],
+  "coverage": {
+    "defined_types": 26,
+    "missing_types": 4,
+    "unsourced_ratio": 0.133,
+    "stop": false
+  }
+}

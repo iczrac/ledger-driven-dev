@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+本體投影補齊（延續原文件對照盤點）：新增 `governance/system-model/ontology_projection.json`（`ontology-projection/1`），把 `ONTOLOGY.json` 的 18 實體／8 關係投影為 26 個 `defined` 型別；`Event`／`StateMachine`／`Rule`／`Contract` 標 `requires_local_source`（4/30＝0.133，未過 stop 0.5）；13 條原規則標 `foreign` 外部來源，不冒充本地本體。`system_model.py` 新增 `ontology --apply`、V9 單檔視圖（共 7 張）、`ontology_projection` 同代核對與 diagnose 缺口；測試 23→25 例。一般提交，未升版、未打 tag。
+
 補 M2/M4 空模組能力（owner 2026-12-12 在 Item 42 選「補 M2/M4 能力」）：只登錄**真實存在的實作與測試**，不生造能力。M2 本體引擎新增 `METHOD.GOV.ONTOLOGY.23`（impl：`scripts/ontology.py`／`scripts/ontology_probe.py`；tests：ontology／probe／sync_flag 三檔）；M4 追溯引擎新增 `METHOD.GOV.TRACE.24`（impl：`trace_common.py`／`trace_git.py`／`provenance_view.py`；tests：trace_arch_git／trace_docs／provenance_view 三檔）。registry 22→24 caps、8 modules 全數有 cap；`gen_test_records.py` 生成兩份可復算 L4 測試記錄（未用 skip／無用例檔案充數）；`registry_bridge` 核對改為「與 registry 實際數量相符且至少 22」，不再硬編碼 22。一般提交，未升版、未打 tag。
 
 既有 22 能力接入（owner 2026-12-12 在 Item 42 選「接既有 22 能力」）：**只讀投影，不改圖紙本體**。新增 `governance/system-model/registry_bridge.json`（`registry-bridge/1`）從 `registry.json` 投影 8 模組／22 能力，每節點帶 `source_ref` 指回 registry；`system_model.py` 新增 `registry --apply --approved-by` 子命令、`registry_bridge` 同代核對與 V6 單檔 HTML 視圖；`diagnose` 列出「無能力模組 M2/M4」與「無 impl/tests 能力 0」。測試 21→23 例。一般提交，未升版、未打 tag（不是 M0–M4 里程碑）。

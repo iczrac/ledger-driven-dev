@@ -127,7 +127,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         report = M.check()
         md = report["model_digest"]
         self.assertTrue(report["ok"], report["errors"])
-        self.assertEqual(report["views_checked"], 6)
+        self.assertEqual(report["views_checked"], 7)
         for rel in M.VIEWS:
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn(md, text, rel.as_posix())
@@ -306,6 +306,34 @@ class SystemModelTest(__import__("unittest").TestCase):
         finally:
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_ontology_projection_marks_missing_types_and_external_rules(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "ontology", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        report = M.check()
+        self.assertTrue(report["ok"], report["errors"])
+        op = report["ontology_projection"]
+        self.assertTrue(op["exit_met"])
+        self.assertEqual(op["missing"], 4)
+        self.assertLess(op["unsourced_ratio"], 0.5)
+        proj = json.loads((ROOT / M.ONTO_PROJECTION).read_text(encoding="utf-8"))
+        self.assertEqual([t["id"] for t in proj["missing_types"]],
+                         ["Event", "StateMachine", "Rule", "Contract"])
+        self.assertEqual(len(proj["rules"]), 13)
+
+    def test_ontology_projection_drift_is_detected(self):
+        p = ROOT / M.ONTO_PROJECTION
+        original = p.read_bytes()
+        try:
+            proj = json.loads(original.decode("utf-8"))
+            proj["defined"] = proj["defined"][:-1]
+            p.write_text(json.dumps(proj, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("ontology_projection" in e for e in r["errors"]))
+        finally:
+            p.write_bytes(original)
 
     def test_registry_bridge_covers_eight_modules_and_all_registry_caps(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "registry", "--apply",

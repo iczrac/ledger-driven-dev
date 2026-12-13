@@ -45,10 +45,15 @@ V1_CAPABILITIES = Path("docs/generated/V1_CAPABILITY_COMPOSITION.html")
 V5_FLOW = Path("docs/generated/V5_DATA_FLOW.html")
 V7_STATE = Path("docs/generated/V7_STATE.html")
 V6_REGISTRY = Path("docs/generated/V6_REGISTRY_BRIDGE.html")
-VIEWS = (VIEW_CHARTER, VIEW_DESIGN, V1_CAPABILITIES, V5_FLOW, V7_STATE, V6_REGISTRY)
+V9_ONTOLOGY = Path("docs/generated/V9_ONTOLOGY.html")
+VIEWS = (VIEW_CHARTER, VIEW_DESIGN, V1_CAPABILITIES, V5_FLOW, V7_STATE,
+         V6_REGISTRY, V9_ONTOLOGY)
 DEDICATED_VIEWS = (V1_CAPABILITIES, V5_FLOW, V7_STATE)
 REGISTRY = Path("governance/registry.json")
 REGISTRY_BRIDGE = Path("governance/system-model/registry_bridge.json")
+ONTOLOGY = Path("docs/generated/ONTOLOGY.json")
+ONTO_PROJECTION = Path("governance/system-model/ontology_projection.json")
+FOREIGN_SOURCE = "foreign:docs/ledger/02-終態設計.md"
 BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
 SCENE_MANIFEST = Path("docs/generated/scene.manifest.json")
@@ -144,6 +149,52 @@ def registry_bridge_report(md: str) -> dict:
     return {"exists": True, "ok": not errors, "errors": errors,
             "modules": len(mods), "caps": len(caps),
             "exit_met": not errors and reg_modules == 8 and reg_caps >= 22}
+
+
+def build_ontology_projection(md: str) -> dict:
+    """把 ONTOLOGY.json 的既有型別投影進模型，並如實標外部／缺源型別。"""
+    onto = load(ONTOLOGY)
+    defined = []
+    for key, kind in (("entity_types", "entity"), ("relations", "relation")):
+        for item in onto.get(key) or []:
+            name = item.get("id") or item.get("name")
+            if name:
+                defined.append({"id": name, "kind": kind, "state": "defined",
+                                "source_ref": ONTOLOGY.as_posix()})
+    missing_types = [
+        {"id": t, "kind": "type", "state": "requires_local_source",
+         "source_ref": f"{FOREIGN_SOURCE}#3"}
+        for t in ("Event", "StateMachine", "Rule", "Contract")]
+    rules = [{"id": f"R{i}", "state": "external",
+              "source_ref": f"{FOREIGN_SOURCE}#5"} for i in range(1, 14)]
+    defined_count, missing_count = len(defined), len(missing_types)
+    ratio = missing_count / (defined_count + missing_count) if defined_count else 1.0
+    return {"schema": "ontology-projection/1", "model_digest": md,
+            "source": ONTOLOGY.as_posix(), "read_only": True,
+            "defined": defined, "missing_types": missing_types, "rules": rules,
+            "coverage": {"defined_types": defined_count, "missing_types": missing_count,
+                          "unsourced_ratio": round(ratio, 3), "stop": ratio > 0.5}}
+
+
+def ontology_report(md: str) -> dict:
+    p = ROOT / ONTO_PROJECTION
+    if not p.is_file():
+        return {"exists": False, "ok": False, "errors": ["ontology_projection 尚未建立"]}
+    try:
+        disk = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return {"exists": True, "ok": False, "errors": [f"ontology_projection 無效：{exc}"]}
+    want = build_ontology_projection(md)
+    errors = []
+    if disk != want:
+        errors.append("ontology_projection 與 ONTOLOGY／model 不同代")
+    if want["coverage"]["stop"]:
+        errors.append("ontology 未來源型別過半，依文件 stop 條件停止擴充")
+    return {"exists": True, "ok": not errors, "errors": errors,
+            "defined": want["coverage"]["defined_types"],
+            "missing": want["coverage"]["missing_types"],
+            "unsourced_ratio": want["coverage"]["unsourced_ratio"],
+            "exit_met": not errors}
 
 
 def sha256_file(rel: Path) -> str:
@@ -303,6 +354,11 @@ def diagnose() -> dict:
         gaps["registry_caps_without_impl_or_tests"] = [
             c["id"] for c in bridge_expected["caps"]
             if not c.get("impl") or not c.get("tests")]
+    onto_r = ontology_report(report["model_digest"])
+    if onto_r["exists"]:
+        proj = build_ontology_projection(report["model_digest"])
+        gaps["ontology_missing_types"] = [t["id"] for t in proj["missing_types"]]
+        gaps["ontology_external_rules"] = [r["id"] for r in proj["rules"]]
     return {
         "schema": "system-model-diagnose/1",
         "model_digest": report["model_digest"],
@@ -314,6 +370,8 @@ def diagnose() -> dict:
         "orphan_ports": orphan_out + orphan_in,
         "dangling": dangling_realizes + dangling_tests,
         "registry_bridge": {k: rb.get(k) for k in ("exists", "ok", "modules", "caps", "exit_met")},
+        "ontology_projection": {k: onto_r.get(k) for k in ("exists", "ok", "defined", "missing",
+                                                             "unsourced_ratio", "exit_met")},
         "gaps": gaps,
         "unknowns": {"capacity": "unknown", "load": "unknown",
                       "pressure_result": "not_run",
@@ -481,6 +539,12 @@ def check() -> dict:
     else:
         warnings.append("registry_bridge 尚未建立（既有 22 能力未接入）")
 
+    onto = ontology_report(md)
+    if onto["exists"]:
+        errors.extend(onto["errors"])
+    else:
+        warnings.append("ontology_projection 尚未建立（本體型別未接入）")
+
     return {
         "schema": "system-model-check/1",
         "charter_digest": cd,
@@ -494,6 +558,8 @@ def check() -> dict:
                                                "all_tests_accepted", "exit_met")},
         "scene": {k: sc.get(k) for k in ("exists", "ok", "nodes", "edges", "exit_met")},
         "registry_bridge": {k: rb.get(k) for k in ("exists", "ok", "modules", "caps", "exit_met")},
+        "ontology_projection": {k: onto.get(k) for k in ("exists", "ok", "defined", "missing",
+                                                          "unsourced_ratio", "exit_met")},
         "counts": {
             "capabilities": len(design.get("capabilities") or []),
             "module_groups": len(groups),
@@ -684,14 +750,35 @@ def render_registry_bridge(bridge: dict, md: str) -> str:
     return page("V6 · 既有能力註冊橋接", md, "\n".join(rows))
 
 
+def render_ontology_projection(projection: dict, md: str) -> str:
+    defined = projection["defined"]
+    missing = projection["missing_types"]
+    rows = [box(80, 120, 1440, 60,
+                f"本體投影 · defined={len(defined)} · requires_local_source={len(missing)} · "
+                f"unsourced_ratio={projection['coverage']['unsourced_ratio']}", "goal", "derived")]
+    for i, item in enumerate(defined):
+        x = 80 + (i % 5) * 290
+        y = 200 + (i // 5) * 62
+        rows.append(box(x, y, 270, 52, f"{item['kind']} · {item['id']}", "cap", item["state"]))
+    for i, item in enumerate(missing):
+        y = 600 + i * 52
+        rows.append(box(80, y, 620, 44, f"缺本地來源 · {item['id']}", "bad", item["state"]))
+    rows.append(box(760, 600, 760, 92,
+                    "外部規則 R1–R13 標 foreign，不冒充本地本體；stop 條件：unsourced>1/2",
+                    "port", ""))
+    return page("V9 · 本體投影", md, "\n".join(rows))
+
+
 def rendered_views(charter: dict, design: dict, md: str, errors: list[str]):
     bridge = build_registry_bridge(load(REGISTRY), md)
+    projection = build_ontology_projection(md)
     return ((VIEW_CHARTER, render_charter(charter, md)),
             (VIEW_DESIGN, render_design(design, md, errors)),
             (V1_CAPABILITIES, render_capabilities(design, md)),
             (V5_FLOW, render_flow(design, md)),
             (V7_STATE, render_state(design, md)),
-            (V6_REGISTRY, render_registry_bridge(bridge, md)))
+            (V6_REGISTRY, render_registry_bridge(bridge, md)),
+            (V9_ONTOLOGY, render_ontology_projection(projection, md)))
 
 
 def build_scene_manifest(charter: dict, design: dict, md: str) -> dict:
@@ -834,9 +921,33 @@ def main() -> int:
     rg = sub.add_parser("registry", help="接入既有 registry：8 模組／22 能力投影＋V6 視圖")
     rg.add_argument("--apply", action="store_true")
     rg.add_argument("--approved-by", default="")
+    og = sub.add_parser("ontology", help="本體投影：18 型別＋4 缺源型別＋13 外部規則＋V9 視圖")
+    og.add_argument("--apply", action="store_true")
+    og.add_argument("--approved-by", default="")
     args = ap.parse_args()
 
     report = check()
+    if args.cmd == "ontology" and args.apply:
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不生成本體投影：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("ontology 需要 --approved-by")
+        projection = build_ontology_projection(report["model_digest"])
+        (ROOT / ONTO_PROJECTION).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / ONTO_PROJECTION).write_text(
+            json.dumps(projection, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        c, d = load(CHARTER), load(DESIGN)
+        for path, content in rendered_views(c, d, report["model_digest"], []):
+            (ROOT / path).write_text(content, encoding="utf-8")
+        print(json.dumps({"ontology": True, "defined": len(projection["defined"]),
+                          "missing": len(projection["missing_types"]),
+                          "rules": len(projection["rules"]),
+                          "model_digest": report["model_digest"],
+                          "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+              if args.json else f"已生成本體投影：{len(projection['defined'])} 型別／"
+                                f"{len(projection['missing_types'])} 缺源／{len(projection['rules'])} 外部規則")
+        return 0
+
     if args.cmd == "registry" and args.apply:
         if not report["model_ok"]:
             raise SystemExit("模型檢查未過，不接入 registry：" + "; ".join(report["errors"][:5]))

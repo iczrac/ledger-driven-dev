@@ -31,6 +31,14 @@
     "caps": 24,
     "exit_met": true
   },
+  "ontology_projection": {
+    "exists": true,
+    "ok": true,
+    "defined": 26,
+    "missing": 4,
+    "unsourced_ratio": 0.133,
+    "exit_met": true
+  },
   "gaps": {
     "orphan_out": [],
     "orphan_in": [],
@@ -49,7 +57,28 @@
       "RUL-NO-PRESSURE"
     ],
     "registry_modules_without_caps": [],
-    "registry_caps_without_impl_or_tests": []
+    "registry_caps_without_impl_or_tests": [],
+    "ontology_missing_types": [
+      "Event",
+      "StateMachine",
+      "Rule",
+      "Contract"
+    ],
+    "ontology_external_rules": [
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "R8",
+      "R9",
+      "R10",
+      "R11",
+      "R12",
+      "R13"
+    ]
   },
   "unknowns": {
     "capacity": "unknown",
