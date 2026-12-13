@@ -101,6 +101,14 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertLess(cov_at, add_at)
         self.assertIn("coverage_map.py --apply", self.text)
 
+    def test_m5_status_is_computed_before_product_views(self):
+        """M5 狀態必須在產品投影前計算，且保持 shadow。"""
+        self.assertIn("step '5d/14 M5 產物狀態計算", self.text)
+        status_at = self.text.index("step '5d/14 M5 產物狀態計算")
+        prod_at = self.text.index("step '5a/14 六產物投影重算")
+        self.assertLess(status_at, prod_at)
+        self.assertIn("artifact_envelope.py status --apply --approved-by", self.text)
+
     def test_capacity_binding_before_coverage_and_edges(self):
         """容量宣告必須在覆蓋圖／治理邊前綁定，且不能假造數值。"""
         self.assertIn("step '5a2/14 容量資料綁定", self.text)

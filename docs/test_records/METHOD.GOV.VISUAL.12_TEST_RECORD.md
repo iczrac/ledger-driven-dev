@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.VISUAL.12
 - cap_name: 架构图与数据流（v2.9.0）：账本驱动 SVG + 实时计数 + 可下钻节点 + 分组导航
 - source_report: governance/test_report.json
-- source_digest: 3f0ebcaa7ac122b5
-- source_sha256: 0e96e419a1638e23c22c4958e61754997bc27f5a0086e1c0180fa3e6821ab9fd
-- report_generated_at: 2026-12-13 22:46 HKT
-- generated_at: 2026-12-13T22:46:00+08:00
+- source_digest: c6394aba95b39b8d
+- source_sha256: 2ed254837bb1bb573343ee1c1b6e12f7a50e02b508ee84f63ed97f9174b016e5
+- report_generated_at: 2026-12-13 23:10 HKT
+- generated_at: 2026-12-13T23:10:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_board_visual_views.py"]
 - 声明未覆盖: []
 - 结果: 2 passed
-- cases: ["_lld_test_board_visual_views_28881.BoardVisualViewsTest.test_board_visual_contract", "_lld_test_board_visual_views_28881.BoardVisualViewsTest.test_goal_alignment_window_contract"]
+- cases: ["_lld_test_board_visual_views_22265.BoardVisualViewsTest.test_board_visual_contract", "_lld_test_board_visual_views_22265.BoardVisualViewsTest.test_goal_alignment_window_contract"]
 
 ## 覆盖明细
 

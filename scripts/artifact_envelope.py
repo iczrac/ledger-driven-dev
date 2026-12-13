@@ -28,6 +28,8 @@ from pathlib import Path
 SCHEMA = "ledger-artifact/1"
 DESCRIPTOR = "governance/artifact_envelopes.json"
 FIELDS = ("authority", "content_digest", "status")
+STATUS_OUT = "verification/generated/ARTIFACT_STATUS.json"
+LINK_FIELDS = ("generated_by", "inputs", "source_digest")
 
 
 def content_digest(payload: object) -> str:
@@ -75,6 +77,31 @@ def recompute(root: Path, descriptor: dict) -> dict:
             "note": "status 由 M5 計算；本描述檔不代替複核器判定。"}
 
 
+def compute_status(root: Path, descriptor: dict) -> dict:
+    """模組 M5（複核器）只讀計算狀態；產生者不自填，先 shadow 不擋。"""
+    report = recompute(root, descriptor)
+    rows = []
+    for r in report["rows"]:
+        env = descriptor.get("artifacts", {}).get(r["path"], {})
+        if "error" in r:
+            status, reason = "missing", r["error"]
+        elif not r["match"]:
+            status, reason = "stale", "content_digest 與實際產物不符"
+        else:
+            missing_links = [f for f in LINK_FIELDS if env.get(f) in (None, "", "missing")]
+            if missing_links:
+                status = "declared"
+                reason = "內容同代，但來源綁定缺欄位：" + "、".join(missing_links)
+            else:
+                status = "verified"
+                reason = "內容同代且來源欄位齊全"
+        rows.append({"path": r["path"], "status": status, "reason": reason,
+                     "content_match": bool(r.get("match"))})
+    return {"schema": "artifact-status/1", "computed_by": "M5-verifier",
+            "blocking": False, "rows": rows,
+            "note": "M5 只讀計算；描述檔的 status 欄位仍由產生者標 missing，不冒充已複核。"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="統一信封ledger-artifact/1：補 authority/content_digest/status（陰影、不阻擋）")
     ap.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
@@ -83,6 +110,11 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("check", help="只讀核對（exit 0）")
     sub.add_parser("emit", help="列出重算值（不落盤）")
+    st = sub.add_parser("status", help="M5 計算 envelope status（shadow）")
+    st.add_argument("--apply", action="store_true", help="寫入 ARTIFACT_STATUS.json")
+    st.add_argument("--approved-by", default="")
+    st.add_argument("--json", action="store_true", dest="json_flag",
+                    help="JSON 輸出（也可把全域 --json 放在子命令前）")
     sy = sub.add_parser("sync", help="把重算 content_digest 寫回描述檔（需批准人）")
     sy.add_argument("--apply", action="store_true")
     sy.add_argument("--approved-by", default="")
@@ -107,6 +139,27 @@ def main() -> int:
         print(json.dumps({"synced": True, "updated": updated,
                           "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
               if args.json else f"已同步描述檔摘要：{updated} 筆更新")
+        return 0
+
+    if args.cmd == "status":
+        as_json = args.json or getattr(args, "json_flag", False)
+        if args.apply and not args.approved_by:
+            raise SystemExit("status --apply 需要 --approved-by")
+        computed = compute_status(root, descriptor)
+        if args.apply:
+            out = root / STATUS_OUT
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(computed, ensure_ascii=False, indent=2) + "\n",
+                           encoding="utf-8")
+            print(json.dumps({"applied": True, "path": STATUS_OUT,
+                              "statuses": {r["path"]: r["status"] for r in computed["rows"]},
+                              "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+                  if as_json else f"已計算 {len(computed['rows'])} 個產物狀態（shadow）")
+        elif as_json:
+            print(json.dumps(computed, ensure_ascii=False, indent=2))
+        else:
+            for r in computed["rows"]:
+                print(f"  {r['status']:8s} {r['path']} ← {r['reason']}")
         return 0
 
     report = recompute(root, descriptor)

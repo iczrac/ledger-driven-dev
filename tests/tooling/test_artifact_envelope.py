@@ -57,6 +57,43 @@ class ArtifactEnvelopeTest(__import__("unittest").TestCase):
             self.assertIn("OK", clean.stdout)
             self.assertNotIn("DRIFT", clean.stdout)
 
+    def test_m5_status_uses_link_fields(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "governance").mkdir()
+            (root / "a.json").write_text('{"a": 1}\n', encoding="utf-8")
+            desc = {"schema": "artifact-envelopes/1", "mode": "shadow",
+                    "blocking": False, "artifacts": {"a.json": {
+                        "authority": "derived",
+                        "content_digest": M.content_digest({"a": 1})}}}
+            (root / "governance/artifact_envelopes.json").write_text(
+                json.dumps(desc, ensure_ascii=False, indent=2), encoding="utf-8")
+            result = M.compute_status(root, desc)
+            self.assertEqual(result["rows"][0]["status"], "declared")
+            self.assertIn("generated_by", result["rows"][0]["reason"])
+            desc["artifacts"]["a.json"].update({
+                "generated_by": "scripts/x.py", "inputs": ["src/x.py"],
+                "source_digest": "sha256:abc"})
+            verified = M.compute_status(root, desc)
+            self.assertEqual(verified["rows"][0]["status"], "verified")
+
+    def test_status_apply_requires_approver(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "governance").mkdir()
+            desc = {"schema": "artifact-envelopes/1", "mode": "shadow",
+                    "blocking": False, "artifacts": {}}
+            (root / "governance/artifact_envelopes.json").write_text(
+                json.dumps(desc, ensure_ascii=False, indent=2), encoding="utf-8")
+            bad = subprocess.run([sys.executable, str(SCRIPT), "--root", str(root),
+                                  "status", "--apply"], capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+            ok = subprocess.run([sys.executable, str(SCRIPT), "--root", str(root),
+                                 "status", "--apply", "--approved-by", "test"],
+                                capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+            self.assertTrue((root / M.STATUS_OUT).is_file())
+
     def test_sync_requires_approver(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)

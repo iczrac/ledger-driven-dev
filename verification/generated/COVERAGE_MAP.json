@@ -7,11 +7,11 @@
     "config": 8,
     "tests": 125,
     "docs": 77,
-    "derived": 152,
+    "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 561,
+  "total": 562,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2652,6 +2652,11 @@
       "path": "tests/views/test_work_panel.py",
       "owner": "tests",
       "rule": "test source"
+    },
+    {
+      "path": "verification/generated/ARTIFACT_STATUS.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
     },
     {
       "path": "verification/generated/AUDIT_STATUS.json",

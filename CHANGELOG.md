@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+改進第 2 批（owner 2026-12-13 在 Item 51 選「M5 狀態＋度量資料源」）：`artifact_envelope.py` 新增 `status`（`--apply --approved-by`）子命令，由 M5 複核器只讀計算 4 個產物狀態並寫入 `verification/generated/ARTIFACT_STATUS.json`；規則＝內容摘要不符判 `stale`、缺 `generated_by`／`inputs`／`source_digest` 判 `declared`、齊全才 `verified`，描述檔的 `status` 仍不手改，blocking=false。Julia `metrics_report.py` 加 `source_contract`：M1/M4 computed、M2 contract_only（事件缺 first_pass/rework）、M3 unsupported（無成本統計），文件同步。測試 +3（ledger 2、Julia 1）。一般提交，未升版、未打 tag。
+
 改進第 1 批（owner 2026-12-13 在 Item 51 選「help＋人讀摘要」）：`system_model --help` 的 views 改為動態 `len(VIEWS)`（目前 7 張，含 V6/V9），不再寫死五張；`diagnose --summary` 輸出 ≤10 行人讀摘要（high／med／ok／pressure），JSON 輸出不變。新增 2 例測試（`test_system_model.py` 31→33）；CLI_GUIDE 由 help 重生成。一般提交，未升版、未打 tag。
 
 生成物目錄分層（owner 2026-12-12 選「完成 Item 49」）：`git mv` 35 個方法倉自我評估產物從 `docs/generated/` 到 `verification/generated/`；`docs/generated/` 只留 5 份項目級文檔。批量改寫引用、生成器輸出路徑、門禁／測試／評估工具：`rebuild_docs.py` 的 EVIDENCE_CHAIN、`blueprint.cli` 的圖紙檢查、`ontology.py`／`ontology_probe.py` 的 ONTOLOGY 路徑、`rebuild_all` S8 的 BLUEPRINT_GRAPH 路徑、Julia `milestone_eval` 的 scene 路徑。file_layout 新增兩層父目錄與方法倉白名單；history 以追加事件重新綁定 6 份文件的 source_hash（未改寫舊事件）。效果：file_layout 70 條目全綠、diff unexpected 0、temp 0、check.sh 全綠、里程碑 M0–M4 exit 全 true。一般提交，未升版、未打 tag。

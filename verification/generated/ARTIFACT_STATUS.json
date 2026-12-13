@@ -1,0 +1,32 @@
+{
+  "schema": "artifact-status/1",
+  "computed_by": "M5-verifier",
+  "blocking": false,
+  "rows": [
+    {
+      "path": "evidence/EVIDENCE_LEDGER.json",
+      "status": "declared",
+      "reason": "內容同代，但來源綁定缺欄位：generated_by、inputs、source_digest",
+      "content_match": true
+    },
+    {
+      "path": "governance/test_report.json",
+      "status": "declared",
+      "reason": "內容同代，但來源綁定缺欄位：generated_by、inputs、source_digest",
+      "content_match": true
+    },
+    {
+      "path": "verification/generated/BLUEPRINT_GRAPH.json",
+      "status": "declared",
+      "reason": "內容同代，但來源綁定缺欄位：generated_by、inputs、source_digest",
+      "content_match": true
+    },
+    {
+      "path": "verification/generated/ONTOLOGY.json",
+      "status": "declared",
+      "reason": "內容同代，但來源綁定缺欄位：inputs",
+      "content_match": true
+    }
+  ],
+  "note": "M5 只讀計算；描述檔的 status 欄位仍由產生者標 missing，不冒充已複核。"
+}
