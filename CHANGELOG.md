@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+生成物目錄分層（owner 2026-12-12 選「完成 Item 49」）：`git mv` 35 個方法倉自我評估產物從 `docs/generated/` 到 `verification/generated/`；`docs/generated/` 只留 5 份項目級文檔。批量改寫引用、生成器輸出路徑、門禁／測試／評估工具：`rebuild_docs.py` 的 EVIDENCE_CHAIN、`blueprint.cli` 的圖紙檢查、`ontology.py`／`ontology_probe.py` 的 ONTOLOGY 路徑、`rebuild_all` S8 的 BLUEPRINT_GRAPH 路徑、Julia `milestone_eval` 的 scene 路徑。file_layout 新增兩層父目錄與方法倉白名單；history 以追加事件重新綁定 6 份文件的 source_hash（未改寫舊事件）。效果：file_layout 70 條目全綠、diff unexpected 0、temp 0、check.sh 全綠、里程碑 M0–M4 exit 全 true。一般提交，未升版、未打 tag。
+
 生成物清理與自身重套（owner 2026-12-12 授權「過去歷史的生成物可以刪除、重新應用到自身項目、評估效果」）：刪除 11 個 `governance/.rebuild_all_test_report.*.tmp` 暫存；`file_layout.py` 把方法倉自身 10 個 governance 描述檔與 `system-model/`／`onto/` 兩個父目錄列為合法條目（不再誤報越界）；重新對本倉跑 registry／ontology／scene／views／build／accept 與完整 finalize。效果：file_layout check 68 條目全綠、diff unexpected 0、temp 0、模型 7 視圖／8 模組／24 能力／26 defined 本體型別全數同代。一般提交，未升版、未打 tag。
 
 P1-B 容量資料契約與加壓模擬（owner 在 Item 48 選「容量資料與加壓」）：新增人持有 `capacity_declarations.json`（模板全 unknown，可填 capacity／load／unit／source_ref）、派生的 `capacity_profile.json` 與 `CAPACITY_SIMULATION.json`；`system_model.py` 新增 `capacity --apply` 與 `simulate --json`，以利用率排序、over／near／ok／upstream_pressure／unknown 分級，缺值如實 `pressure_result=not_run`、`first_to_saturate=unknown`。`finalize` 加 `5a2/14`，排在覆蓋圖／治理邊之前；`diagnose` 改讀模擬結果而非硬編碼 unknown。測試 +4 例（29→33）。一般提交，未升版、未打 tag。
@@ -12,7 +14,7 @@ P1-A 六產物補齊（owner 在 Item 48 選「補 P1-A 六個 missing 產物」
 
 P1-A 治理邊綁定（owner 在 Item 48 選「規則／能力／證據綁邊」）：新增 `governance/system-model/governance_edges.json` 與 `GOVERNANCE_EDGES.html`，把終態規則 R1–R13 投影成 `governs`／`verifies` 邊（映射到既有 script／test 與 registry 能力，明標 `semantic_heuristic; human_review_required`）；原文件 19 項產物依表格實列 P01–P20（文件標 19、表格 20 列，如實記差異），其中 6 項 `missing`（契約／規則／複核／提案／任務卡／審計）。`system_model.py` 新增 `edges --apply`、`governance_edges` 同代核對與 diagnose 缺口；`finalize` 加 `5c/14` 與 `3c/14 CLI 預刷新`（`edges` 是 `system_model` 子命令，不新增 top-level command，故不改 guide_groups）。測試 25→29 例。一般提交，未升版、未打 tag。
 
-P0 可信度基本面（owner 2026-12-12 在 Item 47 選「finalize 冪等＋覆蓋圖」）：①找到 finalize 第一次假紅根因——`3/14 看板預刷新` 重建骨架時把 S5 才注入的 `GOAL_WINDOW` 沖回占位，S3 的 dogfood 讀到舊值；補 `3b/14 GOAL_WINDOW 預注入`，在 S3 前用同一份 `governance/goal_window.py` 重算注入。②新增 `scripts/coverage_map.py`（A5／R13）與 `docs/generated/COVERAGE_MAP.json/html`，逐檔歸屬 model/code/config/tests/docs/derived/ci/unowned；`finalize` 加 `5b/14` 重算，目前 560 檔、unowned 0。③新增 4 例測試（覆蓋圖 2、finalize 接線 2）。一般提交，未升版、未打 tag。
+P0 可信度基本面（owner 2026-12-12 在 Item 47 選「finalize 冪等＋覆蓋圖」）：①找到 finalize 第一次假紅根因——`3/14 看板預刷新` 重建骨架時把 S5 才注入的 `GOAL_WINDOW` 沖回占位，S3 的 dogfood 讀到舊值；補 `3b/14 GOAL_WINDOW 預注入`，在 S3 前用同一份 `governance/goal_window.py` 重算注入。②新增 `scripts/coverage_map.py`（A5／R13）與 `verification/generated/COVERAGE_MAP.json/html`，逐檔歸屬 model/code/config/tests/docs/derived/ci/unowned；`finalize` 加 `5b/14` 重算，目前 560 檔、unowned 0。③新增 4 例測試（覆蓋圖 2、finalize 接線 2）。一般提交，未升版、未打 tag。
 
 本體投影補齊（延續原文件對照盤點）：新增 `governance/system-model/ontology_projection.json`（`ontology-projection/1`），把 `ONTOLOGY.json` 的 18 實體／8 關係投影為 26 個 `defined` 型別；`Event`／`StateMachine`／`Rule`／`Contract` 標 `requires_local_source`（4/30＝0.133，未過 stop 0.5）；13 條原規則標 `foreign` 外部來源，不冒充本地本體。`system_model.py` 新增 `ontology --apply`、V9 單檔視圖（共 7 張）、`ontology_projection` 同代核對與 diagnose 缺口；測試 23→25 例。一般提交，未升版、未打 tag。
 
@@ -23,7 +25,7 @@ P0 可信度基本面（owner 2026-12-12 在 Item 47 選「finalize 冪等＋覆
 M2 補齊（owner 2026-12-12 在 Item 42 選「補 M2 其餘 3 個 test_intent」）：**不升版、不打新 tag**，符合「一般提交不升版不打 tag」的里程碑制度。
 
 - `build_loop.json` 新增 `test_intents` 區塊：TI-01／TI-02／TI-03／TI-04 全數綁可重算證據並轉 `executed` → `accepted`（各帶 `accepted_by`／`accepted_at`）；M2 出口收緊為「五節點真實鏈＋4/4 測試意圖 accepted」。
-- 新增 `docs/generated/DIAG_SNAPSHOT.json`（`diagnose --apply --approved-by <人>` 固定診斷快照，供 TI-04 的證據綁定）；`check` 核對 TI 證據摘要、狀態與綁定，漂移即紅。
+- 新增 `verification/generated/DIAG_SNAPSHOT.json`（`diagnose --apply --approved-by <人>` 固定診斷快照，供 TI-04 的證據綁定）；`check` 核對 TI 證據摘要、狀態與綁定，漂移即紅。
 - 測試 `test_system_model.py` 19→21 例（4/4 TI accepted、TI-04 證據漂移擋驗收）；M2 `accepted=5/5`、TI `4/4`、M0–M4 exit 全 true。
 - 邊界：沒有新的能力里程碑，因此沒有 `v2.51.0`／新 tag；visionOS App、`capacity/load`、既有 22 能力整合仍未做。
 
@@ -38,7 +40,7 @@ M2 補齊（owner 2026-12-12 在 Item 42 選「補 M2 其餘 3 個 test_intent�
 M4 空間投影（owner 2026-12-12 在 Item 42 選「進 M4」）：做出唯讀 `scene.manifest.json` 與單檔桌面預覽；**visionOS App 未做**，App 不寫 JSON。
 
 - **投影**：`system_model.py scene --apply --approved-by <人>` 從 charter／blueprint／build_loop 投影 25 節點／15 邊，節點 id 與 2D 模型逐字相同；同一 `model_digest`，`read_only=true`、`writer` 指向產生器。
-- **桌面預覽**：`docs/generated/SPATIAL_PREVIEW.html` 單檔、固定 1600×900、inline SVG 等角投影；z 軸＝模型層級，容量／負載如實標 unknown，不加壓。
+- **桌面預覽**：`verification/generated/SPATIAL_PREVIEW.html` 單檔、固定 1600×900、inline SVG 等角投影；z 軸＝模型層級，容量／負載如實標 unknown，不加壓。
 - **漂移防護**：`check` 把 scene 兩檔納入逐位元組比對（手改即紅），並核對 `read_only` 與節點 id 集合；缺檔時只警告（未建立不算 M4 出口）。
 - **測試**：`test_system_model.py` 17→19 例（scene 只讀／id 對齊／unknown、手改 manifest 被抓）；`build_loop` 證據隨測試檔重新綁定，M2 仍 accepted=5/5。
 - **里程碑 tag**：本 commit 打 annotated `v2.50.0` 與 `M4-spatial`；tag 訊息明寫「桌面預覽，visionOS 未做」。
@@ -100,7 +102,7 @@ M1 出口補足（owner 2026-12-12 在 Item 42 選「補 M1 出口」）：不�
 - **立項模型**：`governance/system-model/goal_charter.json`（`goal-charter/1`）——問題、範圍（in/out）、三項假設、三條可量測驗收判準（各帶 `metric`／`target`／`how_to_measure`）、放棄條件、批准人。放棄條件已寫死：**若 `unsourced` 過半或兩張圖無法由同一模型重生成，就停止 M1**。
 - **圖紙模型**：`governance/system-model/blueprint_design.json`（`blueprint-design/1`）——4 個能力、3 個模組群、4 個端口（in/out 型別配對）、4 條規則、3 個測試意圖；`goal_ref.digest` 綁到 charter 的正規化摘要；`provenance=ai-inferred`、`state=draft`，人尚未審。
 - **工具**：`scripts/system_model.py` —— `check`（唯讀）、`bind --apply`（寫 goal_ref.digest）、`views --apply`（生成兩張單檔 HTML）。檢查包含必填欄位、判準可量測、id 唯一、`source_ref`、端口孤島／錯接、`realizes` 懸空、test_intent 懸空、`ai-inferred` 不得直接 approved。
-- **視圖**：`docs/generated/GOAL_CHARTER.html`（立項圖）與 `BLUEPRINT_DESIGN.html`（圖紙設計圖），固定 1600×900 畫布、形狀與箭頭語意固定、附圖例；兩張都帶同一 `model_digest`，實測外部連結數 **0**、檔案 5.7K／6.2K。
+- **視圖**：`verification/generated/GOAL_CHARTER.html`（立項圖）與 `BLUEPRINT_DESIGN.html`（圖紙設計圖），固定 1600×900 畫布、形狀與箭頭語意固定、附圖例；兩張都帶同一 `model_digest`，實測外部連結數 **0**、檔案 5.7K／6.2K。
 - **門禁**：`check.sh` 新增「系统模型（shadow）」階段（只報告不阻斷）；`tests/tooling/test_system_model.py` 5 例全綠（含 digest 竄改、孤端口、ai-inferred 不得 approved、視圖重生成與無外部連結）。命令數 50→51，`guide_groups.py` 補分組，`CLI_GUIDE.html` 同步。
 - **邊界**：**不碰既有 22 能力／8 模組宣告**、不寫帳本、不壓力模擬（`capacity/load` 缺）、不做 visionOS。模型仍須人審圖紙（`ai-inferred → reviewed`）。
 - **驗證**：`finalize.sh` 十步全綠、`check.sh` 全綠、報告全數 passed、`load_errors=0`。
@@ -195,7 +197,7 @@ A2 統一信封的第一增量（owner 2026-12-12 選「先補 authority/content
 - **第一性原理**：同一个页面出现三个都叫「健康度」的数字（工作侧 74 / work_health 84 / 综合 95），旧版只在图例写扣分公式，读者会把两套不同算法当成同一个数的前后不一致。本版把两套口径并列说清：工作侧是扣分制、综合是五维加权，各自回答不同问题，明确「不要相加或互相比大小」。
 - **使用体验**：新增「怎么读这一页」说明区，用账本真实字段叙述数据来源与条目数（不是硬编码结论）；健康度五维英文键改为中文名（证据新鲜度 / 测试通过率 / 待裁决积压 / 已验证覆盖 / 工作健康度），英文键缩为副行、原 detail 保留供核对；公式与 `declared` / `verified` / `L0–L5` 名词解释收进 `details`，默认收起；统计卡「项目健康度」正名为「工作侧健康度」，「绑定测试用例」悬浮说明通过 / 跳过 / 失败拆分；信托条英文 `verified` 改「已验证覆盖」、哈希改「数据快照」，各加悬浮释义。
 - **机器判据**：`HEALTH_LABELS` / `HEALTH_DESC` 与 `STATUS` / `W_STATUS` 同层，只做展示映射，不进本体、不进账本；`recomputeHealth()` 的权重与扣分公式、`HEALTH_WEIGHTS`、`deriveAnalytics()` 全部未动；`VISUAL_NEEDLES` / `WORKBENCH_NEEDLES` / `GOAL_WINDOW_NEEDLES` 三组锚点逐项核对无缺；模板 JS `node --check` 通过。
-- **统一 CLI 上手化**：新增 `scripts/gen_cli_guide.py` → `docs/generated/CLI_GUIDE.html`，从 `cli_manifest.json`（含本生成器，47 条命令）+ 47/47 真实 `--help` 派生六区单页说明书（速览 / 选路 / 闭环 / 命令黄页 / 避坑 / 权威源）。`ledger --help` 加三步引导；`ledger --list` 按 8 组场景展示（映射与 HTML 共用 `ledger_cli/guide_groups.py`）；未知命令唯一后缀提示（`verify_ledger` → `governance_verify_ledger`），不引入命令别名、不新增账本事实源。
+- **统一 CLI 上手化**：新增 `scripts/gen_cli_guide.py` → `verification/generated/CLI_GUIDE.html`，从 `cli_manifest.json`（含本生成器，47 条命令）+ 47/47 真实 `--help` 派生六区单页说明书（速览 / 选路 / 闭环 / 命令黄页 / 避坑 / 权威源）。`ledger --help` 加三步引导；`ledger --list` 按 8 组场景展示（映射与 HTML 共用 `ledger_cli/guide_groups.py`）；未知命令唯一后缀提示（`verify_ledger` → `governance_verify_ledger`），不引入命令别名、不新增账本事实源。
 - **复算纪律**：说明书钉 `COLUMNS` / `LC_ALL` / `PYTHONDONTWRITEBYTECODE`，并对 help 中的运行时绝对路径（argparse 折行的 `default=Path`）做归一化，禁止本机磁盘名写入生成物；`--check` 内存渲染逐字节比对；新增 `tests/tooling/test_cli_guide.py` 11 条断言（双射分组 / 46 唯一卡片 / 漂移判红 / 无绝对路径 / 静态边界）；`check.sh` 加 `stage_cli_guide`（在 shadow 之前）；`file_layout.py` 登记 NOT_IN_TARGET；四份 `goal_window.py` 同步 `CLI_GUIDE` 视图标签且逐字节一致。
 - **边界**：零新增账本事实源；说明区的每个数字都从 `VIEW_DATA` / `recomputeHealth()` 派生，不写死结论、不替人下判断；看板仍是只读投影，不手改生成物。
 
@@ -279,7 +281,7 @@ A2 統一信封的第一增量（owner 2026-12-12 選「先補 authority/content
 - **发版型决策走上正规通道**：新增 `ledger_decide.decide_release`（scope=METHOD、不绑 `next_queue` 能力码、落地即 `done`）与网关动作 `decide-release`（单写者 + CAS + 人批准 + 审计链）。既有 13 条发版决策历史上**全部是手工写进账本的**（git diff 里就是 `+ "id": "D-014"`），绕过纪律。
 - **证据强度诊断**定位三个名不副实的 L5 绿灯（`BOARD.11` / `VISUAL.12` / `WORKBENCH.13` 共用同一对实现与测试文件，三份 L4 记录除标题外逐字相同）。已全部进入账本待办（`unplanned_failures` 3 → 0），并把 `confirm_owner` 待办严重度从 `low` 修正为 `high`（归属被冒领 = L5 绿灯是假的，与缺文件/重取证据同级）。
 - **证据图红灯清单改为始终显示**：红灯进待办后从「迭代入口」变「红灯已被跟踪」，但不能从页面消失——否则页面从「有 3 个问题」变成「没问题」。
-- **图系**：四图位（目标图 / 架构地图 / 证据图 / 工作图）+ 七行对象维度（架构 / 模块 / 数据流 / 接口契约 / 行为时序 / 规则决策 / 本体）+ 四状态列。模块行与数据流行四列齐全、本体行覆盖现状与影响；接口契约 / 行为时序 / 规则决策三行**如实标缺**（缺事实源，不硬凑空图）。新增图系总览页 `docs/generated/BLUEPRINT_INDEX.html`（数据驱动，计数取自各图自己的模型）。
+- **图系**：四图位（目标图 / 架构地图 / 证据图 / 工作图）+ 七行对象维度（架构 / 模块 / 数据流 / 接口契约 / 行为时序 / 规则决策 / 本体）+ 四状态列。模块行与数据流行四列齐全、本体行覆盖现状与影响；接口契约 / 行为时序 / 规则决策三行**如实标缺**（缺事实源，不硬凑空图）。新增图系总览页 `verification/generated/BLUEPRINT_INDEX.html`（数据驱动，计数取自各图自己的模型）。
 - **版本**：本次一并发出此前累积未发的 11-25 变更（下列各节原为 `[Unreleased]`），并升 `METHOD_VERSION` 2.29.0 → 2.30.0；`spec_check.json` 的 `version.canonical` 同步 2.30.0。目标判据 c2（`method_version ≥ 2.30.0`，人已点头锁定）随之达成。
 
 C6 假绿修正 + 判据补洞 + ledger-guard 失步修正（本节变更随 v2.30.0 一并发出）：
@@ -397,7 +399,7 @@ P1 门禁盲区修复（防复发，使用者选 C；本节变更随 v2.30.0 一
 **决策依据（第一性原理）**：规范型仓库（主体是 Markdown 规范、无代码符号可绑定的包）的错误从不先出现在运行时——改名漏一处 CJK 相邻旧名、多处版本号失步、生成物被手改、链接指向已删除文件，这些都可判定，就必须交给判据而不是人工走查的运气。边界重划后（联合使用原则：真相与规则归本仓库、人与流程归执行层），这类通用自查判据属于「真相与规则」，理应在本仓库实现为通用工具，而不是让每个执行层仓库自建第二套检查器。
 
 - 新增 `scripts/spec_check.py`（schema `spec-check/1`）：配置驱动的规范型仓库自查器，五类判据——`forbidden_terms` 术语残留（ASCII 词自动按独立词匹配，用 ASCII 环视规避 `\b` 把汉字当词符的假阴性教训）、`version` 版本一致（canonical + 任意声明位置）、`generated` 派生漂移（快照→重建→逐字节比对→按快照还原，检查等效只读）、`required` 必备文件、`links` 相对链接解析。缺配置节报 `n/a` 不冒充 `0`；不可读 fail-closed；配置文件自身自动排除出扫描。
-- 新增 `tests/meta/test_spec_check.py`（13 条）：五类判据的正反向证明、0 与 n/a 口径、等效只读还原（changed 还原 / created 删除）、`--no-rebuild` 跳过、退出码 0/1/2。登记 `tests/MODULES.json` meta 模块并重渲染 `docs/generated/TEST_MODULES.md`。
+- 新增 `tests/meta/test_spec_check.py`（13 条）：五类判据的正反向证明、0 与 n/a 口径、等效只读还原（changed 还原 / created 删除）、`--no-rebuild` 跳过、退出码 0/1/2。登记 `tests/MODULES.json` meta 模块并重渲染 `verification/generated/TEST_MODULES.md`。
 - `METHOD_VERSION` 2.25.1 → 2.26.0；`upgrade apply` 重绑（M4/M5/M7，approved_by `iczrac`，backup `20261125T021453Z-0c0d635d`）；`method_assets=0778ea8f6fb8c14d...`（113 → 114 文件，scripts 36 → 37）。
 - README 新增「边界分工（联合使用原则）」节；与执行层仓库（julia-dev）README 的同名节互为对照。
 - 实测代价：单测 547 → 560（+13，1 skipped 与基线一致）；`bash scripts/check.sh` 17 节全绿 `CHECK_EXIT=0`（测试 560/560）；`upgrade verify` pass / `upgrade_complete=true`；`verify_ledger --strict` 30/31 pass、1 na（`goal_loop_valid`，与 v2.25.1 基线一致）。首个使用者 julia-dev 接入后首跑即抓到三条真实缺陷（多语言 README 版本号失步、plugin.json 成员旧名残留、语言切换链接路径错误），验证判据有效性；其间一条测试夹具因部分环境 mkdir shim 不认非 recursive `exist_ok` 而失败，夹具改用 `parents=True` 修复——产品行为（rebuild 失败如实上报 fail-closed）不受影响。
@@ -472,7 +474,7 @@ P1 门禁盲区修复（防复发，使用者选 C；本节变更随 v2.30.0 一
 - A（部分成立，commit `579ac0c`）：`depends_on` 同层稳定拓扑排序，环检测写入 `dep_cycles` 作 shadow warning；稀疏/全空依赖退化为原 `next_queue` 顺序，不改能力等级与证据。
 - D（部分成立，commit `4338a7d`）：`impl_hint` 与实际 `artifact_paths()` 按路径末 3 段归一化；同模块且实现相同或交集写双向 `alias_matches`，进入 `shadow_pairs(kind=alias_suspect)`；不改 `status` / `level`，不自动合并同义码。
 - 技能权威源：17 份 `SKILL.md` 补「执行语境（先读）」，目标项目内不要照抄 `scripts/xxx.py`，统一走单一入口；消除文档里的断链路径。
-- 文档：`docs/13-可追溯性.md` 同步四项权威口径与实测代价；`tests/MODULES.json` 与 `docs/generated/TEST_MODULES.md` 随新增 4 个测试模块同步。
+- 文档：`docs/13-可追溯性.md` 同步四项权威口径与实测代价；`tests/MODULES.json` 与 `verification/generated/TEST_MODULES.md` 随新增 4 个测试模块同步。
 - 实测代价：单测 476 → 495（+19）；`method_assets=476fb36e597eb6866`、`installed_assets=a344b3e9c84d3494`、`ontology_digest=137fb6cdab5b7b80f`；`feedback/` 未改。
 - 边界：本版只改判定与报告口径，不改账本事实、不改能力等级；主仓推广与账本重绑须单独批准，不随本版自动生效。
 
@@ -640,7 +642,7 @@ P1 门禁盲区修复（防复发，使用者选 C；本节变更随 v2.30.0 一
 
 **B · 看板术语接本体**：
 - 权威模板新增第二个数据段 `ONTO_TERMS`（与 EMBED 同范式）：由
-  `board_contract.normalize` 从 `docs/generated/ONTOLOGY.json` 注入 11 条
+  `board_contract.normalize` 从 `verification/generated/ONTOLOGY.json` 注入 11 条
   `ubiquitous_language`，骨架摘要归一化该段以保持稳定。
 - 「术语与实现」视图新增「本体投影词表」区（标注机器派生来源），
   与原 21 条概念解说、6 条思路、7 条实现并列——两类术语语义层次不同，
@@ -1213,7 +1215,7 @@ v1.5.0 之后出现两个必须按序处理的问题：
 - `docs/STANDARD.md` 第四章改写为 **18 个 `<Type>.field` 分型取值域**，
   并把 `level` / `evidence_tier` / `severity` / `confidence` 四条序数尺度解耦。
   只改代码不改词表判 `undeclared_value`，只改词表不改代码判 `undeclared_entity`。
-- `docs/generated/ONTOLOGY.json` + `ONTOLOGY.md` 为派生只读投影。
+- `verification/generated/ONTOLOGY.json` + `ONTOLOGY.md` 为派生只读投影。
 - `upgrade.py apply` 在 **M5 分支**写入 `governance_meta.ontology_digest`
   （第七轴，只存摘要不复制本体）；`verify` 新增 `ontology_binding`
   （`pass` / `na` / `warn`）。**8 条迁移与 19 步升级后流程保持不变**。
@@ -1396,7 +1398,7 @@ v1.5.0 之后出现两个必须按序处理的问题：
   `unittest discover -s tests` 与清单三方交叉验证，模块名避开 Python 标准库冲突。
 - **`scripts/test_modules.py`**：`--check` 校验清单 / `MODULE_ID` / 发现口径 / 语法；
   `--target P` 汇总目标项目每个能力模块的 `doc_index.unit_tests`，输出 `modules_without_tests[]`；
-  `--emit-md` 渲染 `docs/generated/TEST_MODULES.md`。
+  `--emit-md` 渲染 `verification/generated/TEST_MODULES.md`。
 - **技能 `test-map`**：测试模块映射与目标项目单测缺口。
 
 ### 新增：节点工作台
@@ -1561,7 +1563,7 @@ G4 有 shell 的 Agent 仍可绕过网关，强隔离需容器 / 只读挂载 / 
 - **`--diff --target P`**：全程只读，输出 `bootstrap / skeleton / governed` 阶段、
   已在位条目、缺失必需骨架、按需未跑产物，以及 `governance/` 下的越界文件
   （可能是第二事实源）；`--strict` 可直接进 CI。
-- **`--emit-md`**：渲染 `docs/generated/FILE_LAYOUT.md` 目录全量表，与定义逐字节同源。
+- **`--emit-md`**：渲染 `verification/generated/FILE_LAYOUT.md` 目录全量表，与定义逐字节同源。
 - **`docs/15-文件架构.md`**：引入前后目录树（greenfield / adopt 两种）、目录含义、
   五层所有权矩阵、生命周期时序、编码贯通链路、git 策略与反模式。
 - **第十二个技能 `layout-inspect`**；`route_expert.py` 五张专家卡接入布局技能，其中四张附 `--diff` 推荐命令。
@@ -1597,7 +1599,7 @@ G4 有 shell 的 Agent 仍可绕过网关，强隔离需容器 / 只读挂载 / 
 
 ### 新增
 
-- **`scripts/scenario_matrix.py`**：44 个场景的单一事实源，覆盖 6 条公理 / 6 个轴；`--check` 自检定义、`--emit-md` 渲染 `docs/generated/SCENARIO_MATRIX.md`。covered 必须有探针、gap 必须写代价，覆盖状态由测试复算。
+- **`scripts/scenario_matrix.py`**：44 个场景的单一事实源，覆盖 6 条公理 / 6 个轴；`--check` 自检定义、`--emit-md` 渲染 `verification/generated/SCENARIO_MATRIX.md`。covered 必须有探针、gap 必须写代价，覆盖状态由测试复算。
 - **`scripts/scenario_guard.py`**：`scenario-preflight/1`，14 项只读预检（版本契约、冻结/归档、证据绑定与新鲜度、并发 CAS、退役冲突、任务锁、看板同步、git、脱敏、模板、扫描截断），输出 `allowed_actions` / `blocked_actions` / `route_hint`。
 - **`scripts/lifecycle.py`**：冻结 / 解冻 / 归档 / 能力退役 / 任务领用的唯一写入口。状态写进账本内 `lifecycle` / `retired_caps` / `execution` 与 append-only `lifecycle.log`，**不新建第二事实源、不碰 history.events**，并自动同步看板 EMBED。
 - **证据时间维度**：`run_tests.py` 报告新增 `evidence_binding`（逐测试文件 sha256）；生成器 `check_freshness()` 重算，源码变化即回落 `declared`；`--strict-evidence` 拒绝未绑定报告。

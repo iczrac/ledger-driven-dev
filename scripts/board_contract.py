@@ -53,7 +53,7 @@ PLACEHOLDER = "const EMBED = /*LEDGER*/;\nlet DATA"
 ONTO_TERMS_RE = re.compile(
     r"const ONTO_TERMS = \[.*?\];\nlet ONTO_DATA = ONTO_TERMS;", re.S)
 ONTO_PLACEHOLDER = "const ONTO_TERMS = /*ONTO*/;\nlet ONTO_DATA = ONTO_TERMS;"
-ONTOLOGY_REL = "docs/generated/ONTOLOGY.json"
+ONTOLOGY_REL = "verification/generated/ONTOLOGY.json"
 # v2.32.0：目标对齐窗口数据段（第三数据段），与 EMBED/ONTO_TERMS 同范式。
 # 原始意图、设计基线、目标编排、决策链与版本轨迹由 goal_window 纯函数投影。
 STYLE_RE = re.compile(r"<style>(.*?)</style>", re.S)

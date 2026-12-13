@@ -7,16 +7,16 @@
       "path": "docs/generated/CAPABILITY_INDEX.md"
     },
     {
-      "path": "docs/generated/EVIDENCE_CHAIN.md"
+      "path": "verification/generated/EVIDENCE_CHAIN.md"
     },
     {
-      "path": "docs/generated/FILE_LAYOUT.md"
+      "path": "verification/generated/FILE_LAYOUT.md"
     },
     {
       "path": "docs/generated/MODULE_MAP.md"
     },
     {
-      "path": "docs/generated/ONTOLOGY.md"
+      "path": "verification/generated/ONTOLOGY.md"
     },
     {
       "path": "docs/generated/PROJECT_BRIEF.md"
@@ -25,10 +25,10 @@
       "path": "docs/generated/PROJECT_STATE.md"
     },
     {
-      "path": "docs/generated/SCENARIO_MATRIX.md"
+      "path": "verification/generated/SCENARIO_MATRIX.md"
     },
     {
-      "path": "docs/generated/TEST_MODULES.md"
+      "path": "verification/generated/TEST_MODULES.md"
     },
     {
       "path": "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md"

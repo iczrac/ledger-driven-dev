@@ -110,32 +110,32 @@
     },
     "EV-MOD": {
       "artifacts": {
-        "docs/generated/V1_CAPABILITY_COMPOSITION.html": "sha256:df85260fdc38e31a852b99a78acc1a763299304d5ccd095a417be7a5919f138e",
-        "docs/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "docs/generated/V7_STATE.html": "sha256:73c7debd155ceebbc180505757e1b919eb24df35bd4753d27e940e5240449510"
+        "verification/generated/V1_CAPABILITY_COMPOSITION.html": "sha256:df85260fdc38e31a852b99a78acc1a763299304d5ccd095a417be7a5919f138e",
+        "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
+        "verification/generated/V7_STATE.html": "sha256:73c7debd155ceebbc180505757e1b919eb24df35bd4753d27e940e5240449510"
       },
       "computed_by": "ai",
       "built_views": [
-        "docs/generated/GOAL_CHARTER.html",
-        "docs/generated/BLUEPRINT_DESIGN.html",
-        "docs/generated/V1_CAPABILITY_COMPOSITION.html",
-        "docs/generated/V5_DATA_FLOW.html",
-        "docs/generated/V7_STATE.html",
-        "docs/generated/V6_REGISTRY_BRIDGE.html",
-        "docs/generated/V9_ONTOLOGY.html"
+        "verification/generated/GOAL_CHARTER.html",
+        "verification/generated/BLUEPRINT_DESIGN.html",
+        "verification/generated/V1_CAPABILITY_COMPOSITION.html",
+        "verification/generated/V5_DATA_FLOW.html",
+        "verification/generated/V7_STATE.html",
+        "verification/generated/V6_REGISTRY_BRIDGE.html",
+        "verification/generated/V9_ONTOLOGY.html"
       ]
     },
     "EV-TEST": {
       "artifacts": {
-        "docs/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:b92e66c97a4e59f12e9f2606afb80c1b6892578faf55ee4724379071ff192728"
+        "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
+        "tests/tooling/test_system_model.py": "sha256:962ff5b668db481c4a32ee18f6de3e1b30beee7a82f8357239fd672766bf9c04"
       },
       "computed_by": "ai",
       "built_views": []
     },
     "EV-VIEW": {
       "artifacts": {
-        "docs/generated/V7_STATE.html": "sha256:73c7debd155ceebbc180505757e1b919eb24df35bd4753d27e940e5240449510"
+        "verification/generated/V7_STATE.html": "sha256:73c7debd155ceebbc180505757e1b919eb24df35bd4753d27e940e5240449510"
       },
       "computed_by": "ai",
       "built_views": []
@@ -143,7 +143,7 @@
     "TI-EV-01": {
       "artifacts": {
         "governance/system-model/goal_charter.json": "sha256:9306ae11a655af1462c59c27e06b74855e798a92f01bd1629ac354800a1ed6a6",
-        "docs/generated/V1_CAPABILITY_COMPOSITION.html": "sha256:df85260fdc38e31a852b99a78acc1a763299304d5ccd095a417be7a5919f138e"
+        "verification/generated/V1_CAPABILITY_COMPOSITION.html": "sha256:df85260fdc38e31a852b99a78acc1a763299304d5ccd095a417be7a5919f138e"
       },
       "computed_by": "ai",
       "built_views": []
@@ -151,22 +151,22 @@
     "TI-EV-02": {
       "artifacts": {
         "governance/system-model/blueprint_design.json": "sha256:5550c37cc53bc6e4c83ed4ec5a1b9c04008fa9a3db0c148f24e199d856978a3d",
-        "docs/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5"
+        "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5"
       },
       "computed_by": "ai",
       "built_views": []
     },
     "TI-EV-03": {
       "artifacts": {
-        "docs/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:b92e66c97a4e59f12e9f2606afb80c1b6892578faf55ee4724379071ff192728"
+        "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
+        "tests/tooling/test_system_model.py": "sha256:962ff5b668db481c4a32ee18f6de3e1b30beee7a82f8357239fd672766bf9c04"
       },
       "computed_by": "ai",
       "built_views": []
     },
     "TI-EV-04": {
       "artifacts": {
-        "docs/generated/DIAG_SNAPSHOT.json": "sha256:38b6403385737673da10e73072bdcf5415803d7e201718728f898f23064a0a2a"
+        "verification/generated/DIAG_SNAPSHOT.json": "sha256:38b6403385737673da10e73072bdcf5415803d7e201718728f898f23064a0a2a"
       },
       "computed_by": "ai",
       "built_views": []

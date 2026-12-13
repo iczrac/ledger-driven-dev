@@ -156,12 +156,12 @@ STAGE_ESTIMATE_S = {
 # 这些图原先不在任何阶段里：事实源变了它们悄悄过期，而 --check 全绿，
 # 正是「看着自洽其实撒谎」。2026-11-30 实测 6 张图里 5 张过期。
 BLUEPRINT_OUTPUTS: tuple[tuple[str, str, str], ...] = (
-    ("module-row", "docs/generated/MODULE_ROW.html", "digest"),
-    ("goal-snapshot", "docs/generated/GOAL_SNAPSHOT.html", "digest"),
-    ("evidence-map", "docs/generated/EVIDENCE_MAP.html", "digest"),
-    ("data-flow", "docs/generated/DATA_FLOW.html", "digest"),
-    ("ontology-map", "docs/generated/ONTOLOGY_MAP.html", "digest"),
-    ("index", "docs/generated/BLUEPRINT_INDEX.html", "digest"),
+    ("module-row", "verification/generated/MODULE_ROW.html", "digest"),
+    ("goal-snapshot", "verification/generated/GOAL_SNAPSHOT.html", "digest"),
+    ("evidence-map", "verification/generated/EVIDENCE_MAP.html", "digest"),
+    ("data-flow", "verification/generated/DATA_FLOW.html", "digest"),
+    ("ontology-map", "verification/generated/ONTOLOGY_MAP.html", "digest"),
+    ("index", "verification/generated/BLUEPRINT_INDEX.html", "digest"),
 )
 
 # 工具在目標倉裡的相對路徑（優先用目標倉自己的；缺則該階段 n/a）。
@@ -858,7 +858,7 @@ class S1Ontology(Stage):
         return [ctx.py(TOOL_ONTOLOGY) + ["build", "--apply", "--approved-by", "<人>"]]
 
     def planned_writes(self, ctx: Context) -> list[str]:
-        return ["docs/generated/ONTOLOGY.json", "docs/generated/ONTOLOGY.md"]
+        return ["verification/generated/ONTOLOGY.json", "verification/generated/ONTOLOGY.md"]
 
     def evaluate(self, ctx: Context) -> dict:
         if not ctx.tool(TOOL_ONTOLOGY):
@@ -1709,7 +1709,7 @@ class S8Blueprints(Stage):
         check 用的命令跟真跑的不一样，判据就成了另一套口径。"""
         argv = S8Blueprints._bp(cmd)
         if cmd in ("module-row", "data-flow", "ontology-map"):
-            argv += ["--graph", "docs/generated/BLUEPRINT_GRAPH.json"]
+            argv += ["--graph", "verification/generated/BLUEPRINT_GRAPH.json"]
         if cmd == "module-row":
             argv += ["--ledger", LEDGER_REL, "--registry", REGISTRY_REL,
                      "--evidence", EVIDENCE_LEDGER_REL]
@@ -1717,7 +1717,7 @@ class S8Blueprints(Stage):
             argv += ["--ledger", LEDGER_REL, "--registry", REGISTRY_REL,
                      "--evidence", EVIDENCE_LEDGER_REL]
         if cmd == "ontology-map":
-            argv += ["--onto", "docs/generated/ONTOLOGY.json"]
+            argv += ["--onto", "verification/generated/ONTOLOGY.json"]
         if cmd in ("goal-snapshot", "evidence-map", "index"):
             argv += ["--ledger", LEDGER_REL]
         if cmd == "goal-snapshot":
@@ -1777,7 +1777,7 @@ class S8Blueprints(Stage):
         stale: list[dict] = []
         evidence: dict = {"checked": [], "stale": stale}
         for cmd, rel, digest_key in BLUEPRINT_OUTPUTS:
-            graph = ctx.target / "docs" / "generated" / "BLUEPRINT_GRAPH.json"
+            graph = ctx.target / "verification" / "generated" / "BLUEPRINT_GRAPH.json"
             if not graph.is_file():
                 # 图纸扫描产物缺失：本阶段必须跑一次，不能用「命令报错」当判据。
                 entry = {"command": cmd, "artifact": rel, "fresh": False,
@@ -1844,7 +1844,7 @@ class S8Blueprints(Stage):
     def execute(self, ctx: Context) -> dict:
         cmds: list[list[str]] = []
         # 先 scan 出图纸——出图命令的输入，必须是本链当前版本的源码事实。
-        graph_rel = "docs/generated/BLUEPRINT_GRAPH.json"
+        graph_rel = "verification/generated/BLUEPRINT_GRAPH.json"
         graph_path = ctx.target / graph_rel
         graph_path.parent.mkdir(parents=True, exist_ok=True)
         scan = self._bp("scan", "--root", ".", "--registry", REGISTRY_REL,

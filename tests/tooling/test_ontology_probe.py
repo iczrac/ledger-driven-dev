@@ -196,9 +196,9 @@ class RealRepoSmokeTest(unittest.TestCase):
     """真实仓对账：收编后图纸词汇应全部被本体承认（2026-11-29 人拍板收编）。"""
 
     def test_real_repo_vocabulary_all_declared(self):
-        g = _ROOT / "docs" / "generated" / "ONTOLOGY.json"
+        g = _ROOT / "verification" / "generated" / "ONTOLOGY.json"
         if not g.is_file():          # 派生文件不在就跳过（CI 环境兜底）
-            self.skipTest("docs/generated/ONTOLOGY.json 不存在")
+            self.skipTest("verification/generated/ONTOLOGY.json 不存在")
         graph_p = _ROOT / ".tmp_probe_graph.json"
         graph_p.write_text(json.dumps(
             _graph(["system", "module", "capability", "component"],

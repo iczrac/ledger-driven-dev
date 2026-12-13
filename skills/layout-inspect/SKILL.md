@@ -53,7 +53,7 @@ python3 scripts/file_layout.py --diff --target /path/to/project
 python3 scripts/file_layout.py --diff --target /path/to/project --strict --json
 
 # 3) 需要完整目录全量表时渲染（生成物，勿手改）
-python3 scripts/file_layout.py --emit-md docs/generated/FILE_LAYOUT.md
+python3 scripts/file_layout.py --emit-md verification/generated/FILE_LAYOUT.md
 ```
 
 判断顺序：
@@ -98,5 +98,5 @@ unexpected 非空  → 不要直接删；先确认是不是人工报告，裁决
 ## 关联
 
 - [15 · 引入后的文件架构](../../docs/15-文件架构.md)
-- [FILE_LAYOUT 全量表](../../docs/generated/FILE_LAYOUT.md)
+- [FILE_LAYOUT 全量表](../../verification/generated/FILE_LAYOUT.md)
 - [06 · 落地指南](../../docs/06-落地指南.md)

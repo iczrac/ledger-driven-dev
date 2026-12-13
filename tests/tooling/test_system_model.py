@@ -290,7 +290,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         try:
             shutil.copytree(ROOT / "governance/system-model", tmp / "governance/system-model")
             shutil.copy2(ROOT / "governance/registry.json", tmp / "governance/registry.json")
-            shutil.copytree(ROOT / "docs/generated", tmp / "docs/generated")
+            shutil.copytree(ROOT / "verification/generated", tmp / "verification/generated")
             p = tmp / M.DESIGN
             d = json.loads(p.read_text(encoding="utf-8"))
             d["module_groups"][0].setdefault("ports", []).append(

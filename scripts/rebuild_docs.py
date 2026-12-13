@@ -251,6 +251,14 @@ def build_docs(target: Path, registry: dict, ledger: dict) -> dict[str, str]:
 BLUEPRINT_MAP_DOC = "ARCHITECTURE_MAP.html"
 BLUEPRINT_CHAIN_DOC = "EVIDENCE_CHAIN.md"
 BLUEPRINT_DOCS = (BLUEPRINT_MAP_DOC, BLUEPRINT_CHAIN_DOC)
+# 方法倉自我評估文檔不進項目級 docs/generated/（見 file_layout 分層）。
+METHOD_ONLY_DOCS = {BLUEPRINT_CHAIN_DOC}
+
+
+def target_for_doc(target: Path, project_out: Path, name: str) -> tuple[str, Path]:
+    if name in METHOD_ONLY_DOCS:
+        return f"verification/generated/{name}", target / "verification" / "generated" / name
+    return f"docs/generated/{name}", project_out / name
 
 
 def _import_blueprint():
@@ -455,8 +463,7 @@ def main(argv: list[str] | None = None) -> int:
         for name, content in sorted(docs.items()):
             if name not in wanted_docs:
                 continue
-            rel = f"docs/generated/{name}"
-            path = out / name
+            rel, path = target_for_doc(target, out, name)
             presence = presence_for(rel)  # 唯一事实源：file_layout.ENTRIES
             if not path.exists() and presence == "on-demand":
                 not_applicable.append({
@@ -493,7 +500,7 @@ def main(argv: list[str] | None = None) -> int:
         if name in blueprint_docs and not args.with_blueprint and not args.dry_run:
             statuses[name] = "skipped"
             continue
-        path = out / name
+        _rel, path = target_for_doc(target, out, name)
         statuses[name] = "dry-run" if args.dry_run else write_if_absent(path, content, args.force)
         if not args.dry_run and args.json is False:
             print(f"[{statuses[name]}] {path}")

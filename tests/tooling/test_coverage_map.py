@@ -27,7 +27,7 @@ M = _load()
 class CoverageMapTest(unittest.TestCase):
     def _fixture(self, root: Path):
         for rel in ("scripts/a.py", "docs/a.md", "tests/test_a.py", "mystery.bin",
-                    "docs/generated/COVERAGE_MAP.json", "docs/generated/COVERAGE_MAP.html"):
+                    "verification/generated/COVERAGE_MAP.json", "verification/generated/COVERAGE_MAP.html"):
             p = root / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text("x\n", encoding="utf-8")

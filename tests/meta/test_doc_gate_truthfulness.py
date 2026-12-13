@@ -66,7 +66,7 @@ class DocGateTruthfulnessTest(unittest.TestCase):
         self.assertEqual(len(data["not_applicable"]), 6)
         paths = {x["path"] for x in data["not_applicable"]}
         self.assertIn("docs/generated/ARCHITECTURE_MAP.html", paths)
-        self.assertIn("docs/generated/EVIDENCE_CHAIN.md", paths)
+        self.assertIn("verification/generated/EVIDENCE_CHAIN.md", paths)
         self.assertTrue(all("file_layout" in x["reason"] for x in data["not_applicable"]))
         self.assertEqual(run("file_layout.py", "--check").returncode, 0)
 

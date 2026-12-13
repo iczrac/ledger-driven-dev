@@ -86,9 +86,9 @@ EXEMPT_FILES = {"scripts/acceptance.py"}
 
 # 三个派生文件由既有生成器重算；这里只做编排，不定义新的渲染口径。
 DERIVED = (
-    ("docs/generated/FILE_LAYOUT.md", "scripts/file_layout.py"),
-    ("docs/generated/SCENARIO_MATRIX.md", "scripts/scenario_matrix.py"),
-    ("docs/generated/TEST_MODULES.md", "scripts/test_modules.py"),
+    ("verification/generated/FILE_LAYOUT.md", "scripts/file_layout.py"),
+    ("verification/generated/SCENARIO_MATRIX.md", "scripts/scenario_matrix.py"),
+    ("verification/generated/TEST_MODULES.md", "scripts/test_modules.py"),
 )
 
 # ---------------------------------------------------------------- L4

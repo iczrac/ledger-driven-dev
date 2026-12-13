@@ -151,7 +151,7 @@ class BlueprintStageContractTest(unittest.TestCase):
         rels = [x[1] for x in OUTS]
         self.assertEqual(len(rels), len(set(rels)))
         for rel in rels:
-            self.assertTrue(rel.startswith("docs/generated/"))
+            self.assertTrue(rel.startswith(("docs/generated/", "verification/generated/")))
             self.assertTrue(rel.endswith(".html"))
 
     def test_argv_is_shared_and_complete(self):
@@ -161,7 +161,7 @@ class BlueprintStageContractTest(unittest.TestCase):
             self.assertEqual(argv[:4], [sys.executable, "-m", "blueprint.cli", cmd])
             joined = " ".join(argv)
             if cmd in ("module-row", "data-flow", "ontology-map"):
-                self.assertIn("docs/generated/BLUEPRINT_GRAPH.json", joined)
+                self.assertIn("verification/generated/BLUEPRINT_GRAPH.json", joined)
             if cmd in ("module-row", "data-flow", "goal-snapshot", "evidence-map", "index"):
                 self.assertIn("DECISION_LEDGER.json", joined)
 

@@ -262,7 +262,7 @@ stage_test_modules(){
   tmp="$(mktemp -d)"
   python3 scripts/test_modules.py --emit-md "$tmp/TEST_MODULES.md" >/dev/null \
     || { rm -rf "$tmp"; return 1; }
-  cmp -s "$tmp/TEST_MODULES.md" docs/generated/TEST_MODULES.md \
+  cmp -s "$tmp/TEST_MODULES.md" verification/generated/TEST_MODULES.md \
     || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
   python3 scripts/test_modules.py --target examples/demo-shop --json >/dev/null || return 1
@@ -403,7 +403,7 @@ stage_scenarios(){
   tmp="$(mktemp -d)"
   python3 scripts/scenario_matrix.py --emit-md "$tmp/SCENARIO_MATRIX.md" >/dev/null \
     || { rm -rf "$tmp"; return 1; }
-  cmp -s "$tmp/SCENARIO_MATRIX.md" docs/generated/SCENARIO_MATRIX.md \
+  cmp -s "$tmp/SCENARIO_MATRIX.md" verification/generated/SCENARIO_MATRIX.md \
     || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
   python3 scripts/scenario_guard.py --target examples/demo-shop --strict >/dev/null || return 1
@@ -425,7 +425,7 @@ stage_layout(){
   tmp="$(mktemp -d)"
   python3 scripts/file_layout.py --emit-md "$tmp/FILE_LAYOUT.md" >/dev/null \
     || { rm -rf "$tmp"; return 1; }
-  cmp -s "$tmp/FILE_LAYOUT.md" docs/generated/FILE_LAYOUT.md \
+  cmp -s "$tmp/FILE_LAYOUT.md" verification/generated/FILE_LAYOUT.md \
     || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
   python3 scripts/file_layout.py --diff --target examples/demo-shop --strict >/dev/null || return 1

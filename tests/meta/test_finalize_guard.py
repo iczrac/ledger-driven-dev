@@ -70,9 +70,9 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertLess(board_at, evidence_at)
         self.assertIn("rebuild_docs.py --target . --with-blueprint --force",
                       self.text[docs_at:board_at])
-        self.assertIn("test_modules.py --emit-md docs/generated/TEST_MODULES.md",
+        self.assertIn("test_modules.py --emit-md verification/generated/TEST_MODULES.md",
                       self.text[docs_at:board_at])
-        self.assertIn("file_layout.py --emit-md docs/generated/FILE_LAYOUT.md",
+        self.assertIn("file_layout.py --emit-md verification/generated/FILE_LAYOUT.md",
                       self.text[docs_at:board_at])
 
     def test_pending_ref_is_temporary(self):

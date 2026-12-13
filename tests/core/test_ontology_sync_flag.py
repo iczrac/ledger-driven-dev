@@ -5,7 +5,7 @@
 `check` 同时报两个**互相独立**的事实：
 
     ok               = 本体层是否完全自洽（任何错误都让 ok=false）
-    generated_synced = 派生只读文件（docs/generated/ONTOLOGY.json|.md）是否与权威源同步
+    generated_synced = 派生只读文件（verification/generated/ONTOLOGY.json|.md）是否与权威源同步
 
 这两个字段语义不同，不能互相推导。2026-11-28 实测踩到的坑（假阴性）::
 
@@ -143,7 +143,7 @@ class OntologySyncFlagTest(unittest.TestCase):
     def write_derived(self) -> dict:
         """把与权威源**一致**的派生只读文件写进临时目录。"""
         onto = ONTO.build(self.root)
-        out = self.root / "docs" / "generated"
+        out = self.root / "verification" / "generated"
         out.mkdir(parents=True, exist_ok=True)
         (out / "ONTOLOGY.json").write_text(
             json.dumps(onto, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -152,7 +152,7 @@ class OntologySyncFlagTest(unittest.TestCase):
 
     def break_derived(self, kind: str) -> None:
         """按 4 条真错误各自的触发方式破坏派生文件。"""
-        out = self.root / "docs" / "generated"
+        out = self.root / "verification" / "generated"
         if kind == "json-unparsable":
             (out / "ONTOLOGY.json").write_text("{ 这不是合法 JSON", encoding="utf-8")
         elif kind == "json-mismatch":
@@ -204,8 +204,8 @@ class OntologySyncFlagTest(unittest.TestCase):
         """负向：4 条真错误任一出现 → generated_synced 必为 false。"""
         cases = (
             ("json-unparsable", "ONTOLOGY.json 不可解析"),
-            ("json-mismatch", "docs/generated/ONTOLOGY.json 与权威源 build 结果不一致"),
-            ("md-mismatch", "docs/generated/ONTOLOGY.md 与权威源渲染结果不一致"),
+            ("json-mismatch", "verification/generated/ONTOLOGY.json 与权威源 build 结果不一致"),
+            ("md-mismatch", "verification/generated/ONTOLOGY.md 与权威源渲染结果不一致"),
             ("missing-derived", "缺少派生只读文件：先跑 build --apply --approved-by <人>"),
         )
         for label, expected in cases:
@@ -220,7 +220,7 @@ class OntologySyncFlagTest(unittest.TestCase):
 
     def test_missing_derived_file_is_reported_and_flagged(self):
         """派生文件缺失：既要点名（可行动），也要把 generated_synced 打成 false。"""
-        (self.root / "docs" / "generated" / "ONTOLOGY.md").unlink()
+        (self.root / "verification" / "generated" / "ONTOLOGY.md").unlink()
         result = ONTO.check(self.root)
         self.assertIn("缺少派生只读文件：先跑 build --apply --approved-by <人>",
                       result["errors"])

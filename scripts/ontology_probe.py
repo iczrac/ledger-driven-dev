@@ -3,7 +3,7 @@
 
 第一性原理
 ----------
-本体（``docs/generated/ONTOLOGY.json``，``ledger-ontology/1``）已经声明了
+本体（``verification/generated/ONTOLOGY.json``，``ledger-ontology/1``）已经声明了
 **16 个实体类型**与 **7 个关系**，但图纸（``blueprint-graph/1``）只画
 **4 种节点类型**与 **2 种关系**。深層矛盾是：**图纸的词汇表比本体的
 词汇表小得多**——Decision / Evidence / Risk / Action / Outcome / Lesson
@@ -58,7 +58,7 @@ if str(_ROOT) not in sys.path:
 SCHEMA = "ontology-probe/1"
 GRAPH_SCHEMA = "blueprint-graph/1"
 ONTO_SCHEMA = "ledger-ontology/1"
-DEFAULT_ONTO = _ROOT / "docs" / "generated" / "ONTOLOGY.json"
+DEFAULT_ONTO = _ROOT / "verification" / "generated" / "ONTOLOGY.json"
 
 EXIT_OK = 0
 EXIT_USAGE = 1

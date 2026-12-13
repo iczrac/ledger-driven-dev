@@ -5,17 +5,17 @@
   "created": "2026-12-12",
   "reason": "A2 第一增量：先補 authority/content_digest/status，缺的標 missing；產物本身尚未內嵌信封。",
   "artifacts": {
-    "docs/generated/ONTOLOGY.json": {
+    "verification/generated/ONTOLOGY.json": {
       "authority": "derived",
       "supersedes": null,
       "generated_by": "scripts/ontology.py build",
       "inputs": "missing",
       "source_digest": "2f8448bf469f538bbdcebef41ec2898720cf9dbec0e6fca1451ab98573d658a9",
-      "content_digest": "sha256:1706723255613092ceb8531ed7517afc044254fce8754ddf33c3b44e8213a41c",
+      "content_digest": "sha256:751bcd34edd633baf7e555f8708107df067f1e12abc40629a0c40be1dd79ed0e",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     },
-    "docs/generated/BLUEPRINT_GRAPH.json": {
+    "verification/generated/BLUEPRINT_GRAPH.json": {
       "authority": "derived",
       "supersedes": null,
       "generated_by": "missing",
@@ -31,7 +31,7 @@
       "generated_by": "missing",
       "inputs": "missing",
       "source_digest": "missing",
-      "content_digest": "sha256:5f867d8a257d4717b9f0ae1d47cc752b302f5e89f2015784ba78d3dcdf59d12c",
+      "content_digest": "sha256:42e1b90c43ed9094220231723dd2c8086a031a5185784657f60ba0b9316f3826",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     },
@@ -41,7 +41,7 @@
       "generated_by": "missing",
       "inputs": "missing",
       "source_digest": "missing",
-      "content_digest": "sha256:46cd74d8742f367b8266442911bdd88bd35a4f84551dd2ca3a129e5d6a2ec6a4",
+      "content_digest": "sha256:37b89733fa49b4bdfaf4aa2eb110597b4e124e869de246987a9126804453a692",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     }

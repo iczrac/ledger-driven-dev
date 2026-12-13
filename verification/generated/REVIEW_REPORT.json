@@ -8,19 +8,19 @@
       "severity": "info",
       "detail": [
         {
-          "path": "docs/generated/BLUEPRINT_GRAPH.json",
-          "verdict": "pass"
-        },
-        {
-          "path": "docs/generated/ONTOLOGY.json",
-          "verdict": "pass"
-        },
-        {
           "path": "evidence/EVIDENCE_LEDGER.json",
           "verdict": "pass"
         },
         {
           "path": "governance/test_report.json",
+          "verdict": "pass"
+        },
+        {
+          "path": "verification/generated/BLUEPRINT_GRAPH.json",
+          "verdict": "pass"
+        },
+        {
+          "path": "verification/generated/ONTOLOGY.json",
           "verdict": "pass"
         }
       ]

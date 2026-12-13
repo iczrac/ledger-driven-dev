@@ -110,7 +110,7 @@
 
 两类都**不是人工文档**：不要长期手改，改事实源后重跑；需要保留人工补充时用不同文件名。
 生成文档必须无机器绝对路径、可逐字节复现，并默认跳过既有文件（`--force` 才覆盖）。
-权威的全量目录清单在 [`generated/FILE_LAYOUT.md`](generated/FILE_LAYOUT.md)，由 `scripts/file_layout.py --emit-md` 渲染，
+权威的全量目录清单在 [`generated/FILE_LAYOUT.md`](../verification/generated/FILE_LAYOUT.md)，由 `scripts/file_layout.py --emit-md` 渲染，
 不要在本节手抄第二份清单。
 
 ## 七、反模式

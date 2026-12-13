@@ -50,7 +50,7 @@ metadata:
 
 ```bash
 python3 scripts/test_modules.py --check
-python3 scripts/test_modules.py --emit-md docs/generated/TEST_MODULES.md
+python3 scripts/test_modules.py --emit-md verification/generated/TEST_MODULES.md
 python3 -m unittest discover -s tests -v
 python3 scripts/run_tests.py --dir tests --top . --out /tmp/repo-tests.json --label repo
 python3 scripts/test_modules.py --target P --json      # 被治理项目的模块单测缺口
@@ -69,7 +69,7 @@ python3 scripts/test_modules.py --target P --json      # 被治理项目的模�
 
 ## 禁止
 
-- 直接改 `docs/generated/TEST_MODULES.md`（生成物，改清单后重新渲染）；
+- 直接改 `verification/generated/TEST_MODULES.md`（生成物，改清单后重新渲染）；
 - 只把文件搬进模块目录却不改 `MODULES.json` 与 `MODULE_ID`；
 - 用 `platform` / `trace` 这类标准库同名目录；
 - 用测试目录重排代替真正的单测补齐（缺口报告只看 `doc_index.unit_tests` 真实路径）。

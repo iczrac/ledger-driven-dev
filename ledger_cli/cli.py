@@ -32,7 +32,7 @@ _HELP_EPILOG = (
     "第一次用？三步：\n"
     "  ./ledger --list                 看全部登记命令（按场景分组）\n"
     "  ./ledger <command> --help       看某条命令的全部参数\n"
-    "  打开 docs/generated/CLI_GUIDE.html  看单页上手指南（从清单派生）\n"
+    "  打开 verification/generated/CLI_GUIDE.html  看单页上手指南（从清单派生）\n"
     "子命令参数原样透传（含 --json）；只有 `ledger --list --json` 的 --json 属于本命令。"
 )
 

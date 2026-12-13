@@ -17,8 +17,8 @@ import sys
 from pathlib import Path
 
 SCHEMA = "coverage-map/1"
-JSON_OUT = Path("docs/generated/COVERAGE_MAP.json")
-HTML_OUT = Path("docs/generated/COVERAGE_MAP.html")
+JSON_OUT = Path("verification/generated/COVERAGE_MAP.json")
+HTML_OUT = Path("verification/generated/COVERAGE_MAP.html")
 OWNERS = ("model", "code", "config", "tests", "docs", "derived", "ci", "unowned")
 EXCLUDE_PARTS = {".git", ".ledger-upgrade", "__pycache__", "node_modules", "dist",
                  ".codegraph"}
@@ -27,6 +27,10 @@ EXCLUDE_NAMES = {".ledger-write.lock"}
 
 def classify(rel: str) -> tuple[str, str]:
     p = rel.replace("\\", "/")
+    if p.startswith("verification/generated/"):
+        return "derived", "method-repo self-evaluation artifacts"
+    if p.startswith("verification/") and p.endswith((".py", ".sh")):
+        return "code", "verification tool"
     if p.startswith("docs/generated/") or p.startswith("docs/test_records/"):
         return "derived", "generated/test-record artifacts"
     if p in {"governance/test_report.json", "cli_manifest.json", "governance/ledger-driven-dev.html",

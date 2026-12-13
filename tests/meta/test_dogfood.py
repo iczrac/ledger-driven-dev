@@ -23,7 +23,7 @@ GOV = ROOT / "governance"
 LEDGER = GOV / "DECISION_LEDGER.json"
 BOARD = existing_board(GOV)
 TEMPLATE = ROOT / "templates" / "index.html.template"
-ONTO_JSON = ROOT / "docs" / "generated" / "ONTOLOGY.json"
+ONTO_JSON = ROOT / "verification" / "generated" / "ONTOLOGY.json"
 
 
 class SelfHostingLedger(unittest.TestCase):

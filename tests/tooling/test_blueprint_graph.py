@@ -576,7 +576,9 @@ class BlueprintDocsDerivationTest(unittest.TestCase):
             [sys.executable, str(self.rebuild), "--target", str(self.root), *args],
             capture_output=True, text=True)
 
-    def _out(self) -> Path:
+    def _out(self, name: str = "") -> Path:
+        if name == "EVIDENCE_CHAIN.md":
+            return self.root / "verification" / "generated"
         return self.root / "docs" / "generated"
 
     def test_with_blueprint_writes_map_and_chain(self) -> None:
@@ -587,7 +589,7 @@ class BlueprintDocsDerivationTest(unittest.TestCase):
         self.assertEqual(sorted(data["blueprint"]["written"]),
                          ["ARCHITECTURE_MAP.html", "EVIDENCE_CHAIN.md"])
         self.assertTrue((self._out() / "ARCHITECTURE_MAP.html").exists())
-        self.assertTrue((self._out() / "EVIDENCE_CHAIN.md").exists())
+        self.assertTrue((self._out("EVIDENCE_CHAIN.md") / "EVIDENCE_CHAIN.md").exists())
 
     def test_map_is_clickable_and_expandable(self) -> None:
         self._run("--with-blueprint", "--force")
@@ -597,11 +599,11 @@ class BlueprintDocsDerivationTest(unittest.TestCase):
 
     def test_products_are_byte_identical_across_runs(self) -> None:
         self._run("--with-blueprint", "--force")
-        first = {n: (self._out() / n).read_bytes()
+        first = {n: (self._out(n) / n).read_bytes()
                  for n in ("ARCHITECTURE_MAP.html", "EVIDENCE_CHAIN.md")}
         self._run("--with-blueprint", "--force")
         for name, blob in first.items():
-            self.assertEqual(blob, (self._out() / name).read_bytes(),
+            self.assertEqual(blob, (self._out(name) / name).read_bytes(),
                              f"{name} 两次生成必须逐字节相同")
 
     def test_check_detects_hand_edited_blueprint_product(self) -> None:
@@ -620,13 +622,13 @@ class BlueprintDocsDerivationTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         data = json.loads(proc.stdout)
         self.assertFalse((self._out() / "ARCHITECTURE_MAP.html").exists())
-        self.assertFalse((self._out() / "EVIDENCE_CHAIN.md").exists())
+        self.assertFalse((self._out("EVIDENCE_CHAIN.md") / "EVIDENCE_CHAIN.md").exists())
         self.assertTrue((self._out() / "PROJECT_BRIEF.md").exists())
         self.assertEqual(data["files"]["ARCHITECTURE_MAP.html"], "skipped")
 
     def test_chain_lists_declared_carriers_and_flags_non_python_ones(self) -> None:
         self._run("--with-blueprint", "--force")
-        text = (self._out() / "EVIDENCE_CHAIN.md").read_text(encoding="utf-8")
+        text = (self._out("EVIDENCE_CHAIN.md") / "EVIDENCE_CHAIN.md").read_text(encoding="utf-8")
         self.assertIn("T.CORE.WEB.01", text)
         self.assertIn("src/core.py", text)
         self.assertIn("web/page.html.template", text)
@@ -638,9 +640,10 @@ class BlueprintDocsDerivationTest(unittest.TestCase):
         self.assertIn("不能作为 `verified` 的证据依据", text)
 
     def test_products_are_registered_in_file_layout(self) -> None:
-        for name in ("ARCHITECTURE_MAP.html", "EVIDENCE_CHAIN.md"):
-            self.assertEqual(self.presence_for(f"docs/generated/{name}"), "on-demand",
-                             f"{name} 未登记进派生清单：rebuild_docs --check 会判缺失")
+        for rel in ("docs/generated/ARCHITECTURE_MAP.html",
+                    "verification/generated/EVIDENCE_CHAIN.md"):
+            self.assertEqual(self.presence_for(rel), "on-demand",
+                             f"{rel} 未登记进派生清单：rebuild_docs --check 会判缺失")
 
     def test_main_repo_board_caps_declare_the_real_carriers(self) -> None:
         """主仓事实：看板三能力点的实现载体不能只写骨架摘要校验器。"""

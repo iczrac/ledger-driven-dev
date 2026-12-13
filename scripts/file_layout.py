@@ -7,7 +7,7 @@
 这里把每个目录 / 文件的分层、来源、写入者、写入方式、git 策略与保护机制
 定义成数据，并让：
   - ``--check``    自检定义 + 与产出脚本源码交叉验证（防清单漂移）；
-  - ``--emit-md``  从同一份定义渲染 docs/generated/FILE_LAYOUT.md；
+  - ``--emit-md``  从同一份定义渲染 verification/generated/FILE_LAYOUT.md；
   - ``--diff``     只读对比任意目标项目现状，报告新增 / 缺失 / 越界文件；
   - ``tests/test_layout.py`` 对以上行为做负向与幂等证明。
 
@@ -24,7 +24,7 @@ v1.2.0 起例外是专家与技能：由 asset_bundle.py 装成 .workbuddy/ 下�
 ----
     python3 scripts/file_layout.py --check
     python3 scripts/file_layout.py --json
-    python3 scripts/file_layout.py --emit-md docs/generated/FILE_LAYOUT.md
+    python3 scripts/file_layout.py --emit-md verification/generated/FILE_LAYOUT.md
     python3 scripts/file_layout.py --diff --target /path/to/project
     python3 scripts/file_layout.py --diff --target /path/to/project --strict --json
 
@@ -290,7 +290,7 @@ ENTRIES: list[dict] = [
          purpose="架构地图：系统 + 模块一屏看完，点模块卡片展开组件；由架构图纸引擎渲染。",
          note="与 blueprint.cli map 逐字节同源；图纸不接进派生链就会漂移，故并入 docs/generated/。",
          expect="ARCHITECTURE_MAP.html"),
-    dict(path="docs/generated/EVIDENCE_CHAIN.md", kind="file", layer="派生层", origin="new",
+    dict(path="verification/generated/EVIDENCE_CHAIN.md", kind="file", layer="派生层", origin="new",
          presence="on-demand", owner="rebuild_docs.py", producer="scripts/rebuild_docs.py",
          write="write-if-absent", commit="yes", guard="可逐字节复现 / --check 只读比对",
          purpose="证据链摘要：能力码 → 实现载体（声明 + 图纸扫描）→ 单测 → 测试记录 → 等级/证据分层。",
@@ -473,6 +473,22 @@ LEDGER_FIELDS: list[dict] = [
 
 # 方法倉自身的治理描述檔：不進被治理項目，但對本倉是合法派生／宣告，
 #  不應被 ``--diff`` 當成「治理目錄越界」（見 2026-12-13 盤點）。
+ENTRIES.extend([
+    dict(path="verification/", kind="dir", layer="派生层", origin="new",
+         presence="on-demand", owner="human / system_model.py", producer="scripts/system_model.py",
+         write="write-if-absent", commit="yes", guard="只放方法倉自我評估產物，不進被治理項目",
+         purpose="方法倉自身的唯讀評估與驗證產物目錄。",
+         note="與 docs/generated/（項目級 5 份）隔離，避免方法倉產物跟著進項目。",
+         expect="verification"),
+    dict(path="verification/generated/", kind="dir", layer="派生层", origin="new",
+         presence="on-demand", owner="system_model.py / rebuild_docs.py",
+         producer="scripts/system_model.py", write="rewrite", commit="yes",
+         guard="model_digest／registry_digest 同代；禁止手改",
+         purpose="方法倉自我評估的机器渲染產物，不進被治理項目。",
+         note="由 generators 重建；docs/generated/ 只留 5 份項目級文檔。",
+         expect="generated"),
+])
+
 ENTRIES.append(dict(
     path="governance/system-model/", kind="dir", layer="派生层", origin="new",
     presence="on-demand", owner="system_model.py", producer="scripts/system_model.py",
@@ -519,7 +535,7 @@ NOT_IN_TARGET: list[dict] = [
                                    "整包摘要写进 governance_meta.method_assets、副本清单写进 installed_assets。"),
     dict(path="scripts/、templates/、tests/", reason="方法论自身的工具、模板与测试；只有 3 个脚本副本落到 governance/。"),
     dict(path="docs/NN-方法论文档、docs/STANDARD.md", reason="方法论文档，属于本仓库而非被治理项目。"),
-    dict(path="docs/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md、CLI_GUIDE.html",
+    dict(path="verification/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md、CLI_GUIDE.html",
          reason="本仓库的机器渲染矩阵与统一 CLI 上手指南（由 gen_cli_guide.py 从 manifest + 各命令 --help 派生）；"
                 "目标项目只会得到 docs/generated/ 下那 5 份项目级文档。"),
     dict(path="cli_manifest.json", reason="方法论仓库自身的统一 CLI 机读能力清单：由 "

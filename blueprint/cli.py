@@ -525,9 +525,9 @@ def main(argv: list[str] | None = None) -> int:
             ledger_path = Path(args.ledger) if args.ledger else gov / "DECISION_LEDGER.json"
             registry_path = Path(args.registry) if args.registry else gov / "registry.json"
             evidence_path = Path(args.evidence) if args.evidence else root / "evidence" / "EVIDENCE_LEDGER.json"
-            onto_path = Path(args.onto) if args.onto else root / "docs" / "generated" / "ONTOLOGY.json"
+            onto_path = Path(args.onto) if args.onto else root / "verification" / "generated" / "ONTOLOGY.json"
             intent_path = Path(args.intent_file) if args.intent_file else root / "intent.json"
-            generated = root / "docs" / "generated"
+            generated = root / "verification" / "generated"
 
             # 图纸：显式给就用；否则实时 scan（只读推导，不写盘）。
             graph = None
@@ -579,7 +579,8 @@ def main(argv: list[str] | None = None) -> int:
             # 文件存在性：相对 generated 目录的链接是否真能打开。
             files: dict[str, bool] = {}
             for bp in BLUEPRINTS:
-                p = generated / bp["file"]
+                base = root / "docs" / "generated" if bp["file"] == "ARCHITECTURE_MAP.html" else generated
+                p = base / bp["file"]
                 files[bp["id"]] = p.is_file()
 
             sources = {}
@@ -612,7 +613,7 @@ def main(argv: list[str] | None = None) -> int:
                 return gated
             root = Path(args.root).resolve()
             onto_path = (Path(args.onto) if args.onto
-                         else root / "docs" / "generated" / "ONTOLOGY.json")
+                         else root / "verification" / "generated" / "ONTOLOGY.json")
             sources = {}
             for label, path in (("图纸", Path(args.graph)), ("本体", onto_path)):
                 if path.is_file():

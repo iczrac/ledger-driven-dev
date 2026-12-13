@@ -19,7 +19,7 @@ v1.2.0 把测试按六个开发模块重组，并用三处互相自证：
 ----
     python3 scripts/test_modules.py --check
     python3 scripts/test_modules.py --json
-    python3 scripts/test_modules.py --emit-md docs/generated/TEST_MODULES.md
+    python3 scripts/test_modules.py --emit-md verification/generated/TEST_MODULES.md
     python3 scripts/test_modules.py --target P --json
 
 退出码：0 通过；1 目标项目存在无测试模块；2 定义自检失败。

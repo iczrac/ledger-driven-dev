@@ -6,7 +6,7 @@
     {
       "path": "docs/STANDARD.md",
       "role": "ubiquitous_language",
-      "sha256": "cac4b3f7b49cc2149db035decd2c06b93b846d4cba777e470153ab476b4e561f"
+      "sha256": "d4f5958582890b0194542d0e881ac89ea40112edcf23fde0ffa516bf302b5995"
     },
     {
       "path": "scripts/work_panel.py",
@@ -16,7 +16,7 @@
     {
       "path": "scripts/scenario_matrix.py",
       "role": "value_domains",
-      "sha256": "95c9b571a01c1aa3b6f2a553889676dbff241c514b14fd1d5cd0f53fee58ca2f"
+      "sha256": "416225f95ccd980fc97d38a406b53069bddbb60d62a18c4c27e925b31c9bfab1"
     },
     {
       "path": "scripts/ledger_feedback.py",
@@ -813,5 +813,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "2f8448bf469f538bbdcebef41ec2898720cf9dbec0e6fca1451ab98573d658a9"
+  "ontology_digest": "6a0544aa5a59a02def994a8b7b2985e4b24b2885ed8f8194ad4e7c3dc275e99a"
 }

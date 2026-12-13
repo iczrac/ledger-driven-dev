@@ -257,17 +257,18 @@ class DerivedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "repo"
             root.mkdir()
-            for rel in ("scripts", "tests", "docs"):
+            for rel in ("scripts", "tests", "docs", "verification"):
                 shutil.copytree(ROOT / rel, root / rel,
                                 ignore=shutil.ignore_patterns("__pycache__"))
-            target = root / "docs" / "generated" / "TEST_MODULES.md"
+            target = root / "verification" / "generated" / "TEST_MODULES.md"
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(target.read_text(encoding="utf-8") + "\n手改一行\n",
                               encoding="utf-8")
             out = Path(td) / "out"
             out.mkdir()
             items = check_derived(root, out)
             stale = [x["path"] for x in items if not x["reproducible"]]
-            self.assertIn("docs/generated/TEST_MODULES.md", stale, items)
+            self.assertIn("verification/generated/TEST_MODULES.md", stale, items)
 
 
 class AppendOnlyTest(unittest.TestCase):

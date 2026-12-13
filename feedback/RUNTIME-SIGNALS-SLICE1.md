@@ -40,4 +40,4 @@
 
 - `scripts/runtime_signals.py` — 纯函数投影器（core 模块，已登记 `tests/MODULES.json`）
 - `tests/core/test_runtime_signals.py` — 9 个契约用例（解析 / fail-closed / 单调上升 / 重排 / 入参不变）
-- `docs/generated/TEST_MODULES.md` — 测试模块生成物已重渲染
+- `verification/generated/TEST_MODULES.md` — 测试模块生成物已重渲染

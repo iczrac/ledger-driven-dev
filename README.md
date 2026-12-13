@@ -165,7 +165,7 @@ ledger-driven-dev/
 
 ## 快速开始
 
-> **统一 CLI 入口**：所有命令都可用 `./ledger <command> [args...]` 调用（登记命令以 `cli_manifest.json` 为准，参数与退出码原样透传）。第一次用先看 `docs/generated/CLI_GUIDE.html`（单页上手指南，从 `cli_manifest.json` + 各命令 `--help` 派生），或执行 `./ledger --help` / `./ledger --list`。下面各节展示的 `python3 scripts/` 下脚本调用是等价的旧写法，两者别混用。
+> **统一 CLI 入口**：所有命令都可用 `./ledger <command> [args...]` 调用（登记命令以 `cli_manifest.json` 为准，参数与退出码原样透传）。第一次用先看 `verification/generated/CLI_GUIDE.html`（单页上手指南，从 `cli_manifest.json` + 各命令 `--help` 派生），或执行 `./ledger --help` / `./ledger --list`。下面各节展示的 `python3 scripts/` 下脚本调用是等价的旧写法，两者别混用。
 
 ### 方式一：看示例（30 秒）
 
@@ -247,7 +247,7 @@ python3 scripts/file_layout.py --diff --target /path/to/project --strict
 `--diff` 全程只读，返回 `bootstrap / skeleton / governed` 阶段、缺失必需骨架、
 `governance/` 下的越界文件（可能是第二事实源）与下一步提示。
 完整目录含义、七层所有权、git 策略与账本内字段澄清见
-[15-文件架构](docs/15-文件架构.md) 与 [目录全量表](docs/generated/FILE_LAYOUT.md)。
+[15-文件架构](docs/15-文件架构.md) 与 [目录全量表](verification/generated/FILE_LAYOUT.md)。
 
 ### 任意写入前的场景预检
 

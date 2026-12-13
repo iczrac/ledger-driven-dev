@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 68 · 引入后新增 63 项 · 账本内字段 12 项。
+> schema `file-layout/1` · 条目 70 · 引入后新增 65 项 · 账本内字段 12 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -59,7 +59,7 @@
 | `docs/generated/CAPABILITY_INDEX.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 能力索引：编码 → 文档 / 测试 / 代码 / 决策 / 等级。　保护：默认不覆盖。 |
 | `docs/generated/PROJECT_STATE.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 账本与 docs.registry 的只读状态投影：能力等级/证据分层、待复核文档、队列与最近变更。　保护：可逐字节复现 / --check 只读比对。　注：派生文档禁止手改；从账本与登记重算。 |
 | `docs/generated/ARCHITECTURE_MAP.html` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 架构地图：系统 + 模块一屏看完，点模块卡片展开组件；由架构图纸引擎渲染。　保护：可逐字节复现 / --check 只读比对 / 无绝对路径。　注：与 blueprint.cli map 逐字节同源；图纸不接进派生链就会漂移，故并入 docs/generated/。 |
-| `docs/generated/EVIDENCE_CHAIN.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 证据链摘要：能力码 → 实现载体（声明 + 图纸扫描）→ 单测 → 测试记录 → 等级/证据分层。　保护：可逐字节复现 / --check 只读比对。　注：派生文档禁止手改；图纸只扫 .py 模块，非 Python 载体单列一节等人确认。 |
+| `verification/generated/EVIDENCE_CHAIN.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 证据链摘要：能力码 → 实现载体（声明 + 图纸扫描）→ 单测 → 测试记录 → 等级/证据分层。　保护：可逐字节复现 / --check 只读比对。　注：派生文档禁止手改；图纸只扫 .py 模块，非 Python 载体单列一节等人确认。 |
 | `docs/generated/GRAPH_DIFF.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | compare_graphs.py | `write-if-absent` | 禁 | 建议提交 git | 规划图与实际图差异的人类可读报告与开发顺序。　保护：默认不覆盖。 |
 | `governance/registry.draft.json` | 草稿层 | 引入方案后新增 | 仅存量接入路径出现 | discover_project.py / 人 | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 存量项目盘点草稿，schema registry-draft/1。人工确认后才被 adopt 消费。　保护：只读发现 / 默认不覆盖 / 需人工精简。　注：草稿不是事实源；重复跑 discover 不会覆盖它。 |
 | `governance/ADOPTION_REPORT.md` | 草稿层 | 引入方案后新增 | 仅存量接入路径出现 | discover_project.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 人类可读的接入盘点报告：候选模块、能力点、置信度、风险与下一步。　保护：只读发现 / 截断与无测试告警。 |
@@ -78,6 +78,8 @@
 | `.ledger-upgrade/` | 运行时层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `write-if-absent` | 禁 | 不建议提交（本地临时产物） | 升级备份根目录；跑过 upgrade.py apply 后才出现。　保护：manifest 只存相对路径 / 路径不含 ..。　注：备份是时间戳快照，不是活跃状态；放在项目根而不在 governance/，避免分裂事实源。 |
 | `.ledger-upgrade/backups/` | 运行时层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `write-if-absent` | 禁 | 不建议提交（本地临时产物） | 每次升级一个目录：<UTC>-<账本摘要前 8 位>/manifest.json + 被改文件的副本。　保护：rollback 需 --approved-by。　注：manifest.json 列相对路径与 sha256；rollback 按清单逐文件恢复并记录到 upgrade_log。 |
 | `.ledger-write.lock` | 运行时层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | agent_gateway.py | `write-if-absent` | 禁 | 不建议提交（本地临时产物） | 多 Agent 写入网关的 OS 级互斥锁文件，保证读-判-写原子。　保护：fcntl.flock 锁内重读账本并重新判定。　注：瞬态协调文件，不是事实源；无 fcntl 的平台降级为告警（见 E6 边界）。 |
+| `verification/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | human / system_model.py | `write-if-absent` | 禁 | 建议提交 git | 方法倉自身的唯讀評估與驗證產物目錄。　保护：只放方法倉自我評估產物，不進被治理項目。　注：與 docs/generated/（項目級 5 份）隔離，避免方法倉產物跟著進項目。 |
+| `verification/generated/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / rebuild_docs.py | `rewrite` | 禁 | 建议提交 git | 方法倉自我評估的机器渲染產物，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改。　注：由 generators 重建；docs/generated/ 只留 5 份項目級文檔。 |
 | `governance/system-model/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身系統模型的描述與投影目錄，不進被治理項目。　保护：model_digest 同代／source_ref 不自指。　注：其下 capacity_declarations.json 是人持有模板，其餘為唯讀投影；禁止手改派生欄位。 |
 | `governance/onto/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | human | `write-if-absent` | 禁 | 建议提交 git | 方法倉自身的本體 schema 宣告目錄，不進被治理項目。　保护：onto.schemas 由人維護，不由工具覆寫。　注：此目錄是方法倉自身的一小部分，不應被 --diff 判為第二事實源。 |
 | `governance/artifact_envelopes.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。 |
@@ -115,7 +117,7 @@
 | `experts/、skills/（权威源）` | 方法论仓库里的专家与技能**原文**不进项目源码；v1.2.0 起由 asset_bundle.py 把逐字节只读副本装到 .workbuddy/，整包摘要写进 governance_meta.method_assets、副本清单写进 installed_assets。 |
 | `scripts/、templates/、tests/` | 方法论自身的工具、模板与测试；只有 3 个脚本副本落到 governance/。 |
 | `docs/NN-方法论文档、docs/STANDARD.md` | 方法论文档，属于本仓库而非被治理项目。 |
-| `docs/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md、CLI_GUIDE.html` | 本仓库的机器渲染矩阵与统一 CLI 上手指南（由 gen_cli_guide.py 从 manifest + 各命令 --help 派生）；目标项目只会得到 docs/generated/ 下那 5 份项目级文档。 |
+| `verification/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md、CLI_GUIDE.html` | 本仓库的机器渲染矩阵与统一 CLI 上手指南（由 gen_cli_guide.py 从 manifest + 各命令 --help 派生）；目标项目只会得到 docs/generated/ 下那 5 份项目级文档。 |
 | `cli_manifest.json` | 方法论仓库自身的统一 CLI 机读能力清单：由 scripts/gen_cli_manifest.py 从 scripts/*.py + governance/*.py 的 AST 派生，幂等且可被 --check 核对；不是被治理项目的文件，故不进治理骨架，也不得手改。 |
 | `ledger_cli/、ledger` | 方法论仓库自身的统一 CLI 分发层：只读取 cli_manifest.json 并透传子脚本参数与退出码，不实现治理逻辑、不进被治理项目；命令能力仍以清单为唯一事实源。 |
 | `examples/、.github/workflows/、CHANGELOG.md、RELEASE_CHECKLIST.md` | 示例、CI 与发布资产，属于方法论仓库。 |

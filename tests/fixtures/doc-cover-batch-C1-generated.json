@@ -4,12 +4,12 @@
   "reason": "方案 C′ 收口：4 篇 generated 派生文档的覆盖契约按生成器归属人工指定；只写 covers.codes/decisions，不改 owner/role/过期语义/信任字段。",
   "scope": [
     {
-      "path": "docs/generated/FILE_LAYOUT.md",
+      "path": "verification/generated/FILE_LAYOUT.md",
       "codes": ["METHOD.GOV.LAYOUT.04"],
       "decisions": []
     },
     {
-      "path": "docs/generated/ONTOLOGY.md",
+      "path": "verification/generated/ONTOLOGY.md",
       "codes": ["METHOD.GOV.ANALYTICS.14"],
       "decisions": []
     },
@@ -19,7 +19,7 @@
       "decisions": []
     },
     {
-      "path": "docs/generated/TEST_MODULES.md",
+      "path": "verification/generated/TEST_MODULES.md",
       "codes": ["METHOD.GOV.TESTMAP.06"],
       "decisions": []
     }

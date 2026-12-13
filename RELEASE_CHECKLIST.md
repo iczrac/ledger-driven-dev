@@ -78,7 +78,7 @@
 
 - [x] `file_layout.py` 自检通过：31 条目 / 12 账本内字段，产出脚本源码字面量交叉验证
 - [x] 引入前后目录树、greenfield / adopt 差异、七层所有权（含资产层）与 git 策略写入 docs/15
-- [x] 渲染生成物 `docs/generated/FILE_LAYOUT.md` 与定义同步，check.sh 校验无漂移
+- [x] 渲染生成物 `verification/generated/FILE_LAYOUT.md` 与定义同步，check.sh 校验无漂移
 - [x] `--diff` 只读：跑前后项目文件树哈希一致；三态与越界报告均有负向测试
 - [x] 第 3 个工具副本补齐并纳入逐字节同步门禁
 - [x] `lifecycle.log` / `capability_model` / `governance_meta` 明确为账本内字段，不产生同名文件
@@ -116,7 +116,7 @@
 - [x] `route_expert.py --check-assets` 通过；路由优先读项目内已安装副本，缺文件报 `incomplete`
 - [x] M7 纳入 `upgrade.py` 的 plan / 备份 / apply / verify / rollback；回滚只移除升级前不存在的副本
 - [x] `tests/MODULES.json`：6 个开发模块 / 23 个测试文件；`MODULE_ID` 自证、`rglob` 与 `unittest discover` 双口径一致
-- [x] `test_modules.py --check` 与 `docs/generated/TEST_MODULES.md` 渲染同步；`--target examples/demo-shop` 输出模块单测缺口
+- [x] `test_modules.py --check` 与 `verification/generated/TEST_MODULES.md` 渲染同步；`--target examples/demo-shop` 输出模块单测缺口
 - [x] `work_items` / `test_results` 两个账本内字段；`work_panel.py` 写动作全部需人批准；`sync-tests` 绑定报告字节
 - [x] 31 条不变量中的 `work_items_valid` / `work_item_refs_valid` / `test_results_binding_valid` 均有负向证明
 - [x] 看板 10 个 tab：工作台 / 工作项视图与节点工作条；Node DOM stub 证明空账本不崩；骨架归一到 `735bcd09…`
@@ -191,7 +191,7 @@
 
 - [x] **本版 `feedback_closed = 4`**：观察包 13 条，新增 1 条 `ontology` 轴观察（基数违例），triage 成 `tests/meta/test_ontology.py` 负向回归
 - [x] `scripts/ontology.py`：`build`（AST 抽取 18 个分型取值域 / 6 个 BC / 7 条关系 / 31 条公理，来源带 sha256）、`check`（同步 / 幂等 / 三类漂移 / 第七轴）、`diff`（复用 `make_obs` 输出 `affected_axis=ontology` 观察）、`emit-md`、`digest`
-- [x] 派生只读文件 `docs/generated/ONTOLOGY.json` + `ONTOLOGY.md`；`docs/STANDARD.md` 第四章改为分型词表，禁止裸 `status`
+- [x] 派生只读文件 `verification/generated/ONTOLOGY.json` + `ONTOLOGY.md`；`docs/STANDARD.md` 第四章改为分型词表，禁止裸 `status`
 - [x] 第七轴 `governance_meta.ontology_digest` 由 `upgrade.py apply` 在 M5 分支写入；`verify` 新增 `ontology_binding`（pass / na / warn）；**8 条迁移与 19 步 post_upgrade 不变**
 - [x] `check.sh` 新增「本体层」阶段（共 13 阶段）并在「升级与接入」阶段校验升级后绑定；注入非法状态词 / 伪造单项目 registry 必须被抓
 - [x] 12 个新回归（含「先失败后通过」与写盘无批准人被拒），测试架构清单纳管 23 个文件
@@ -609,7 +609,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 
 - [x] **判定与分提交**：A 部分成立 `579ac0c`、B 已证实 `ec94fdc`、C 部分成立 `f702cad`、D 部分成立 `4338a7d`；技能执行语境 `5667bb1`、权威口径文档 `247c003`。每笔写明复现依据，未改 `feedback/`，未加第三方依赖。
 - [x] **权威口径**：规划码唯一来源 `CAPABILITY_INDEX.md`（示例码污染 5/21=23.8% 归零）；`plan_status` 四态显式声明，规划图不可信时报告首行写明漂移结论不可采信；同层依赖稳定拓扑排序 + `dep_cycles` shadow；`alias_matches` → `shadow_pairs(kind=alias_suspect)` 只提示不裁决。
-- [x] **测试**：新增 4 个专项 TDD 模块（`test_plan_status` / `test_plan_input_scope` / `test_dep_topology` / `test_alias_suspect`），单测 476 → 495（+19）；`tests/MODULES.json` 与 `docs/generated/TEST_MODULES.md` 同步。
+- [x] **测试**：新增 4 个专项 TDD 模块（`test_plan_status` / `test_plan_input_scope` / `test_dep_topology` / `test_alias_suspect`），单测 476 → 495（+19）；`tests/MODULES.json` 与 `verification/generated/TEST_MODULES.md` 同步。
 - [x] **文档与技能**：`docs/13-可追溯性.md` 同步四项权威口径与实测代价；17 份 `SKILL.md` 补「执行语境（先读）」，目标项目内统一走单一入口，消除断链路径。
 - [x] **权威源重绑**：`METHOD_VERSION=2.21.0`；官方 upgrade 执行 M4/M5/M7（工具副本已在同步状态，无 M3），`method_assets=476fb36e597eb6866`、`installed_assets=a344b3e9c84d3494`、`ontology_digest=137fb6cdab5b7b80f`；`upgrade verify` 全 pass、`plan` 为 noop，自举账本与看板 EMBED 同步。
 - [x] **全量门禁**：`bash scripts/check.sh` EXIT=0，16 阶段全绿；单测 495/495，31 条不变量三态保持，literal_drift 无漂移。
@@ -692,7 +692,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - [x] **权威链**：只改 `templates/index.html.template`；`upgrade.py apply --approved-by iczrac` 收口 M5/M6，`rebuild_all` 全链重算；看板生成物未手改。
 - [x] **机器判据**：`HEALTH_LABELS` / `HEALTH_DESC` 只做展示映射，`recomputeHealth()` / `HEALTH_WEIGHTS` / 扣分公式未改；三组契约 needle（VISUAL 16 / WORKBENCH 12 / GOAL_WINDOW 18）逐项无缺；模板 JS `node --check` 通过。
 - [x] **视觉与交互验收**：Chrome headless 实渲染「怎么读这一页」显示真实条目数、中文维度名、两套公式可展开、统计卡悬浮释义生效；所有数字从 `VIEW_DATA` 派生。
-- [x] **CLI 上手指南**：`gen_cli_guide.py` 从 manifest + 47/47 真实 `--help` 派生 `docs/generated/CLI_GUIDE.html`，逐字节复算 `--check` 通过；`ledger --help` 三步引导、`--list` 八组、`verify_ledger` 后缀提示实测可达；`tests/tooling/test_cli_guide.py` 11/11；静态门 `ledger_cli` 仅自身包 + 标准库。
+- [x] **CLI 上手指南**：`gen_cli_guide.py` 从 manifest + 47/47 真实 `--help` 派生 `verification/generated/CLI_GUIDE.html`，逐字节复算 `--check` 通过；`ledger --help` 三步引导、`--list` 八组、`verify_ledger` 后缀提示实测可达；`tests/tooling/test_cli_guide.py` 11/11；静态门 `ledger_cli` 仅自身包 + 标准库。
 - [x] **边界**：零新增账本事实源；说明区不硬编码结论；两个健康度分数仍在各自既有位置，只澄清口径、不合并、不移除。
 - [x] **推送边界**：`origin/main` 与本地一致；`v2.36.0` tag 已推送。
 
@@ -752,7 +752,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 ## v2.41.0 发布检查（P1–P4 收束 + 账本第七轴同代）
 
 - [x] **版本锚**：`scripts/upgrade.py METHOD_VERSION=2.41.0`，`spec_check.json version.canonical=2.41.0`；本地 tag `v2.41.0` 与版本锚同 commit。
-- [x] **同代**：`ontology.py build --apply --approved-by iczrac` 后账本 `ontology_digest=2f8448bf…` == `docs/generated/ONTOLOGY.json`；`last_updated` 2026-12-12；`rebuild_all --check` 判「全链一致」。
+- [x] **同代**：`ontology.py build --apply --approved-by iczrac` 后账本 `ontology_digest=2f8448bf…` == `verification/generated/ONTOLOGY.json`；`last_updated` 2026-12-12；`rebuild_all --check` 判「全链一致」。
 - [x] **文档登记**：`docs/15` 经 `batch-owner` + `batch-rebind`（`A4-rebind-2410`，signed/approved=iczrac）重绑 `source_hash`；`tests/meta/test_doc_owner_batch.py` 27 条全绿（含 `test_real_rebind_spec_matches_approved_a1_scope`）。
 - [x] **产证**：`finalize.sh` 十步全绿；报告 `overall=pass`、1542/1544 passed、2 skipped、`load_errors=[]`、护栏 34 条 32 pass + 2 na + 0 fail。
 - [x] **环境差异（如实记录）**：本次产证用 Python 3.11.18；上一版报告为 3.13.12。3.9.x 会让两个测试模块因 PEP 604 注解导入失败，报告 `overall=fail`——换机器跑全链前先确认 `python3 -V` ≥ 3.10。
@@ -892,7 +892,8 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - P0 覆蓋圖（R13）：`scripts/coverage_map.py --apply` 生成 `COVERAGE_MAP.json/html`，560 檔逐檔歸屬、unowned 0，`finalize` 加 `5b/14` 重算；一般提交未升版未打 tag。
 - P1-A 治理邊：`governance_edges.json` 投影 R1–R13 governs/verifies 與 P01–P20 covers；六項 missing 已由 `products --apply` 投影補齊，missing 6→0；`finalize` 加 `3c/14 CLI 預刷新`、`5a/14`、`5b/14`、`5c/14`。一般提交未升版未打 tag。
 - P1-B 容量：`capacity_declarations.json` 為人持有模板（初始全 unknown），`capacity_profile.json`／`CAPACITY_SIMULATION.json` 為派生；`simulate --json` 可唯讀重算，`finalize` 加 `5a2/14`。一般提交未升版未打 tag。
-- 生成物清理與自身重套：11 個 `.rebuild_all_test_report.*.tmp` 已刪；`file_layout` 白名單補方法倉自身 governance 描述檔與兩個父目錄；`file_layout --check` 68 條目全綠、`--diff --strict` unexpected 0。一般提交未升版未打 tag。
+- 生成物清理與自身重套：11 個 `.rebuild_all_test_report.*.tmp` 已刪；`file_layout` 白名單補方法倉自身 governance 描述檔與兩個父目錄。
+- 生成物目錄分層：35 個方法倉自我評估產物移至 `verification/generated/`，`docs/generated/` 只留 5 份項目級文檔；`file_layout --check` 70 條目全綠、`--diff --strict` unexpected 0，里程碑 M0–M4 exit 全 true。一般提交未升版未打 tag。
 
 ## Unreleased 发布硬项（防复发门禁）
 

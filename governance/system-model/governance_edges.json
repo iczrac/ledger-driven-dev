@@ -274,11 +274,11 @@
         "METHOD.GOV.ONTOLOGY.23"
       ],
       "verifies": [
-        "docs/generated/ONTOLOGY.json",
+        "verification/generated/ONTOLOGY.json",
         "tests/meta/test_ontology.py"
       ],
       "verifies_present": [
-        "docs/generated/ONTOLOGY.json",
+        "verification/generated/ONTOLOGY.json",
         "tests/meta/test_ontology.py"
       ],
       "mapping_basis": "semantic_heuristic; human_review_required"
@@ -426,13 +426,13 @@
       "id": "P02",
       "name": "詞彙表",
       "state": "present",
-      "source_ref": "docs/generated/ONTOLOGY.json"
+      "source_ref": "verification/generated/ONTOLOGY.json"
     },
     {
       "id": "P03",
       "name": "本體",
       "state": "present",
-      "source_ref": "docs/generated/ONTOLOGY.json"
+      "source_ref": "verification/generated/ONTOLOGY.json"
     },
     {
       "id": "P04",
@@ -450,7 +450,7 @@
       "id": "P06",
       "name": "契約視圖",
       "state": "present",
-      "source_ref": "docs/generated/CONTRACT_VIEW.json"
+      "source_ref": "verification/generated/CONTRACT_VIEW.json"
     },
     {
       "id": "P07",
@@ -462,7 +462,7 @@
       "id": "P08",
       "name": "規則視圖",
       "state": "present",
-      "source_ref": "docs/generated/RULE_VIEW.json"
+      "source_ref": "verification/generated/RULE_VIEW.json"
     },
     {
       "id": "P09",
@@ -474,7 +474,7 @@
       "id": "P10",
       "name": "追溯圖",
       "state": "present",
-      "source_ref": "docs/generated/EVIDENCE_CHAIN.md"
+      "source_ref": "verification/generated/EVIDENCE_CHAIN.md"
     },
     {
       "id": "P11",
@@ -486,7 +486,7 @@
       "id": "P12",
       "name": "覆蓋圖",
       "state": "present",
-      "source_ref": "docs/generated/COVERAGE_MAP.json"
+      "source_ref": "verification/generated/COVERAGE_MAP.json"
     },
     {
       "id": "P13",
@@ -504,25 +504,25 @@
       "id": "P15",
       "name": "複核報告",
       "state": "present",
-      "source_ref": "docs/generated/REVIEW_REPORT.json"
+      "source_ref": "verification/generated/REVIEW_REPORT.json"
     },
     {
       "id": "P16",
       "name": "提案",
       "state": "present",
-      "source_ref": "docs/generated/PROPOSALS.json"
+      "source_ref": "verification/generated/PROPOSALS.json"
     },
     {
       "id": "P17",
       "name": "任務卡",
       "state": "present",
-      "source_ref": "docs/generated/TASK_CARDS.json"
+      "source_ref": "verification/generated/TASK_CARDS.json"
     },
     {
       "id": "P18",
       "name": "審計",
       "state": "present",
-      "source_ref": "docs/generated/AUDIT_STATUS.json"
+      "source_ref": "verification/generated/AUDIT_STATUS.json"
     },
     {
       "id": "P19",

@@ -6,7 +6,7 @@
 「我们支持这个场景」是一句会腐化的叙述。这里把每个场景的
 id / 公理 / 期望行为 / 探针函数写死，由
   - tests/test_scenarios.py 逐个跑探针证明期望成立；
-  - --emit-md 从同一份定义渲染 docs/generated/SCENARIO_MATRIX.md。
+  - --emit-md 从同一份定义渲染 verification/generated/SCENARIO_MATRIX.md。
 覆盖状态因此是**复算结果**，不是作者声明。
 
 状态语义
@@ -21,7 +21,7 @@ gap        已知缺漏，本期未实现（文档须写明代价与后续条件
     python3 scripts/scenario_matrix.py
     python3 scripts/scenario_matrix.py --json
     python3 scripts/scenario_matrix.py --check
-    python3 scripts/scenario_matrix.py --emit-md docs/generated/SCENARIO_MATRIX.md
+    python3 scripts/scenario_matrix.py --emit-md verification/generated/SCENARIO_MATRIX.md
 """
 from __future__ import annotations
 

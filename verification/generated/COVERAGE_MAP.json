@@ -539,112 +539,12 @@
       "rule": "generated/test-record artifacts"
     },
     {
-      "path": "docs/generated/AUDIT_STATUS.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/BLUEPRINT_DESIGN.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/BLUEPRINT_GRAPH.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/BLUEPRINT_INDEX.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
       "path": "docs/generated/CAPABILITY_INDEX.md",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },
     {
-      "path": "docs/generated/CAPACITY_SIMULATION.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/CLI_GUIDE.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/CONTRACT_VIEW.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/DATA_FLOW.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/DIAG_SNAPSHOT.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/EVIDENCE_CHAIN.md",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/EVIDENCE_MAP.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/FILE_LAYOUT.md",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/GOAL_CHARTER.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/GOAL_SNAPSHOT.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/GOVERNANCE_EDGES.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
       "path": "docs/generated/MODULE_MAP.md",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/MODULE_ROW.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/ONTOLOGY.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/ONTOLOGY.md",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/ONTOLOGY_MAP.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/PRODUCT_VIEWS.html",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },
@@ -655,71 +555,6 @@
     },
     {
       "path": "docs/generated/PROJECT_STATE.md",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/PROPOSALS.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/REVIEW_REPORT.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/RULE_VIEW.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/SCENARIO_MATRIX.md",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/SPATIAL_PREVIEW.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/TASK_CARDS.json",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/TEST_MODULES.md",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/V1_CAPABILITY_COMPOSITION.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/V5_DATA_FLOW.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/V6_REGISTRY_BRIDGE.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/V7_STATE.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/V9_ONTOLOGY.html",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/generated/scene.manifest.json",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },
@@ -2817,6 +2652,171 @@
       "path": "tests/views/test_work_panel.py",
       "owner": "tests",
       "rule": "test source"
+    },
+    {
+      "path": "verification/generated/AUDIT_STATUS.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/BLUEPRINT_DESIGN.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/BLUEPRINT_GRAPH.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/BLUEPRINT_INDEX.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/CAPACITY_SIMULATION.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/CLI_GUIDE.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/CONTRACT_VIEW.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/DATA_FLOW.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/DIAG_SNAPSHOT.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/EVIDENCE_CHAIN.md",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/EVIDENCE_MAP.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/FILE_LAYOUT.md",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/GOAL_CHARTER.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/GOAL_SNAPSHOT.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/GOVERNANCE_EDGES.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/MODULE_ROW.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/ONTOLOGY.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/ONTOLOGY.md",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/ONTOLOGY_MAP.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/PRODUCT_VIEWS.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/PROPOSALS.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/REVIEW_REPORT.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/RULE_VIEW.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/SCENARIO_MATRIX.md",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/SPATIAL_PREVIEW.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/TASK_CARDS.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/TEST_MODULES.md",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/V1_CAPABILITY_COMPOSITION.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/V5_DATA_FLOW.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/V6_REGISTRY_BRIDGE.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/V7_STATE.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/V9_ONTOLOGY.html",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/generated/scene.manifest.json",
+      "owner": "derived",
+      "rule": "method-repo self-evaluation artifacts"
     }
   ],
   "unowned": []

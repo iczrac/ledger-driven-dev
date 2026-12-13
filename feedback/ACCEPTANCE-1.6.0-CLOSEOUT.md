@@ -91,7 +91,7 @@ post-v150.jsonl     e8cf19aeb923e7d5…  15 行 / closed 2 / feedback_closed 1
 2. **`installed_assets` 也转 warn**。改过的 3 份权威资产在主仓 `.workbuddy/` 的
    只读部署副本字节已旧，所以 S4 的 M7 必须重装并重签 manifest，不只是 M5。
 3. **门禁自身有一处误判**。`stage_scenarios` 是唯一用
-   `git diff --exit-code -- docs/generated/SCENARIO_MATRIX.md` 检查派生的阶段：
+   `git diff --exit-code -- verification/generated/SCENARIO_MATRIX.md` 检查派生的阶段：
    它比较的是「与上次提交是否一致」，而合法重算必然产生 diff，于是把
    「改生成器源 + 重算」误判成「手改派生文件」（`stage_layout` / `stage_test_modules`
    用的才是正确的「临时重算 + `cmp`」口径）。已统一口径，门禁从此对该场景纯只读。

@@ -84,7 +84,7 @@ class LayoutDefinitionTest(unittest.TestCase):
             p = cli("--emit-md", str(out))
             self.assertEqual(p.returncode, 0, p.stderr)
             self.assertEqual(out.read_text(encoding="utf-8"), render_md())
-            committed = ROOT / "docs" / "generated" / "FILE_LAYOUT.md"
+            committed = ROOT / "verification" / "generated" / "FILE_LAYOUT.md"
             self.assertEqual(out.read_text(encoding="utf-8"),
                              committed.read_text(encoding="utf-8"),
                              "生成物与清单漂移：重跑 --emit-md 并提交")

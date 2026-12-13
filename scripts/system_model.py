@@ -18,11 +18,11 @@
     governance/system-model/blueprint_design.json （AI 起草，待人人審）
 
 視圖：
-    docs/generated/GOAL_CHARTER.html
-    docs/generated/BLUEPRINT_DESIGN.html
-    docs/generated/V1_CAPABILITY_COMPOSITION.html
-    docs/generated/V5_DATA_FLOW.html
-    docs/generated/V7_STATE.html
+    verification/generated/GOAL_CHARTER.html
+    verification/generated/BLUEPRINT_DESIGN.html
+    verification/generated/V1_CAPABILITY_COMPOSITION.html
+    verification/generated/V5_DATA_FLOW.html
+    verification/generated/V7_STATE.html
 五張圖共用同一 model_digest（charter 與 design 的雙重摘要）；單檔、無外部依賴；手改即漂移。
 """
 from __future__ import annotations
@@ -39,40 +39,40 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHARTER = Path("governance/system-model/goal_charter.json")
 DESIGN = Path("governance/system-model/blueprint_design.json")
-VIEW_CHARTER = Path("docs/generated/GOAL_CHARTER.html")
-VIEW_DESIGN = Path("docs/generated/BLUEPRINT_DESIGN.html")
-V1_CAPABILITIES = Path("docs/generated/V1_CAPABILITY_COMPOSITION.html")
-V5_FLOW = Path("docs/generated/V5_DATA_FLOW.html")
-V7_STATE = Path("docs/generated/V7_STATE.html")
-V6_REGISTRY = Path("docs/generated/V6_REGISTRY_BRIDGE.html")
-V9_ONTOLOGY = Path("docs/generated/V9_ONTOLOGY.html")
+VIEW_CHARTER = Path("verification/generated/GOAL_CHARTER.html")
+VIEW_DESIGN = Path("verification/generated/BLUEPRINT_DESIGN.html")
+V1_CAPABILITIES = Path("verification/generated/V1_CAPABILITY_COMPOSITION.html")
+V5_FLOW = Path("verification/generated/V5_DATA_FLOW.html")
+V7_STATE = Path("verification/generated/V7_STATE.html")
+V6_REGISTRY = Path("verification/generated/V6_REGISTRY_BRIDGE.html")
+V9_ONTOLOGY = Path("verification/generated/V9_ONTOLOGY.html")
 VIEWS = (VIEW_CHARTER, VIEW_DESIGN, V1_CAPABILITIES, V5_FLOW, V7_STATE,
          V6_REGISTRY, V9_ONTOLOGY)
 DEDICATED_VIEWS = (V1_CAPABILITIES, V5_FLOW, V7_STATE)
 REGISTRY = Path("governance/registry.json")
 REGISTRY_BRIDGE = Path("governance/system-model/registry_bridge.json")
-ONTOLOGY = Path("docs/generated/ONTOLOGY.json")
+ONTOLOGY = Path("verification/generated/ONTOLOGY.json")
 ONTO_PROJECTION = Path("governance/system-model/ontology_projection.json")
 GOVERNANCE_EDGES = Path("governance/system-model/governance_edges.json")
-EDGES_HTML = Path("docs/generated/GOVERNANCE_EDGES.html")
+EDGES_HTML = Path("verification/generated/GOVERNANCE_EDGES.html")
 PRODUCT_VIEW_FILES = {
-    "P06": Path("docs/generated/CONTRACT_VIEW.json"),
-    "P08": Path("docs/generated/RULE_VIEW.json"),
-    "P15": Path("docs/generated/REVIEW_REPORT.json"),
-    "P16": Path("docs/generated/PROPOSALS.json"),
-    "P17": Path("docs/generated/TASK_CARDS.json"),
-    "P18": Path("docs/generated/AUDIT_STATUS.json"),
+    "P06": Path("verification/generated/CONTRACT_VIEW.json"),
+    "P08": Path("verification/generated/RULE_VIEW.json"),
+    "P15": Path("verification/generated/REVIEW_REPORT.json"),
+    "P16": Path("verification/generated/PROPOSALS.json"),
+    "P17": Path("verification/generated/TASK_CARDS.json"),
+    "P18": Path("verification/generated/AUDIT_STATUS.json"),
 }
-PRODUCTS_HTML = Path("docs/generated/PRODUCT_VIEWS.html")
+PRODUCTS_HTML = Path("verification/generated/PRODUCT_VIEWS.html")
 CAPACITY_DECLARATIONS = Path("governance/system-model/capacity_declarations.json")
 CAPACITY_PROFILE = Path("governance/system-model/capacity_profile.json")
-CAPACITY_SIMULATION = Path("docs/generated/CAPACITY_SIMULATION.json")
+CAPACITY_SIMULATION = Path("verification/generated/CAPACITY_SIMULATION.json")
 FOREIGN_SOURCE = "foreign:docs/ledger/02-終態設計.md"
 BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
-SCENE_MANIFEST = Path("docs/generated/scene.manifest.json")
-SCENE_PREVIEW = Path("docs/generated/SPATIAL_PREVIEW.html")
-DIAG_SNAPSHOT = Path("docs/generated/DIAG_SNAPSHOT.json")
+SCENE_MANIFEST = Path("verification/generated/scene.manifest.json")
+SCENE_PREVIEW = Path("verification/generated/SPATIAL_PREVIEW.html")
+DIAG_SNAPSHOT = Path("verification/generated/DIAG_SNAPSHOT.json")
 TI_EVIDENCE = {"TI-01": "TI-EV-01", "TI-02": "TI-EV-02",
                "TI-03": "TI-EV-03", "TI-04": "TI-EV-04"}
 CHAIN_KINDS = (("goal", "EV-GOAL"), ("capability", "EV-CAP"),
@@ -215,7 +215,7 @@ RULE_BINDINGS = {
     "R1": ("單一權威源", ["spec_check.json", "tests/meta/test_spec_check.py"]),
     "R2": ("派生必須同代", ["scripts/rebuild_all.py", "tests/core/test_rebuild_all_binding.py"]),
     "R3": ("視圖不得手繪", ["scripts/system_model.py", "tests/tooling/test_system_model.py"]),
-    "R4": ("本體是唯一詞彙", ["docs/generated/ONTOLOGY.json", "tests/meta/test_ontology.py"]),
+    "R4": ("本體是唯一詞彙", ["verification/generated/ONTOLOGY.json", "tests/meta/test_ontology.py"]),
     "R5": ("追溯必連", ["governance/system-model/registry_bridge.json", "tests/tooling/test_system_model.py"]),
     "R6": ("證據分層", ["governance/test_report.json", "tests/core/test_evidence_tier.py"]),
     "R7": ("記憶只追加", ["governance/DECISION_LEDGER.json", "tests/core/test_history.py"]),
@@ -235,23 +235,23 @@ RULE_SPECIFIC_CAPS = {
 }
 PRODUCT_ROWS = (
     ("P01", "需求與目標", "governance/system-model/goal_charter.json"),
-    ("P02", "詞彙表", "docs/generated/ONTOLOGY.json"),
-    ("P03", "本體", "docs/generated/ONTOLOGY.json"),
+    ("P02", "詞彙表", "verification/generated/ONTOLOGY.json"),
+    ("P03", "本體", "verification/generated/ONTOLOGY.json"),
     ("P04", "領域模型", "examples/demo-shop/domain/DOMAIN_MODEL.json"),
     ("P05", "架構視圖", "docs/generated/ARCHITECTURE_MAP.html"),
-    ("P06", "契約視圖", "docs/generated/CONTRACT_VIEW.json"),
+    ("P06", "契約視圖", "verification/generated/CONTRACT_VIEW.json"),
     ("P07", "行為視圖", "examples/demo-shop/behavior/state_machines/order.json"),
-    ("P08", "規則視圖", "docs/generated/RULE_VIEW.json"),
+    ("P08", "規則視圖", "verification/generated/RULE_VIEW.json"),
     ("P09", "實現視圖", "docs/generated/MODULE_MAP.md"),
-    ("P10", "追溯圖", "docs/generated/EVIDENCE_CHAIN.md"),
+    ("P10", "追溯圖", "verification/generated/EVIDENCE_CHAIN.md"),
     ("P11", "證據帳", "governance/test_report.json"),
-    ("P12", "覆蓋圖", "docs/generated/COVERAGE_MAP.json"),
+    ("P12", "覆蓋圖", "verification/generated/COVERAGE_MAP.json"),
     ("P13", "迭代視圖", "governance/DECISION_LEDGER.json"),
     ("P14", "記憶", "governance/DECISION_LEDGER.json"),
-    ("P15", "複核報告", "docs/generated/REVIEW_REPORT.json"),
-    ("P16", "提案", "docs/generated/PROPOSALS.json"),
-    ("P17", "任務卡", "docs/generated/TASK_CARDS.json"),
-    ("P18", "審計", "docs/generated/AUDIT_STATUS.json"),
+    ("P15", "複核報告", "verification/generated/REVIEW_REPORT.json"),
+    ("P16", "提案", "verification/generated/PROPOSALS.json"),
+    ("P17", "任務卡", "verification/generated/TASK_CARDS.json"),
+    ("P18", "審計", "verification/generated/AUDIT_STATUS.json"),
     ("P19", "註冊表", "governance/registry.json"),
     ("P20", "總覽圖", "docs/generated/PROJECT_BRIEF.md"),
 )
@@ -364,7 +364,7 @@ def build_product_views(md: str) -> tuple[dict, str]:
         except json.JSONDecodeError:
             verdict = "fail"
         env_rows.append({"path": path, "verdict": verdict})
-    cov_path = ROOT / "docs/generated/COVERAGE_MAP.json"
+    cov_path = ROOT / "verification/generated/COVERAGE_MAP.json"
     coverage = json.loads(cov_path.read_text(encoding="utf-8")) if cov_path.is_file() else {}
     review_report = {"schema": "review-report/1", "model_digest": md, "read_only": True,
                      "findings": [

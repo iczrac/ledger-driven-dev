@@ -342,7 +342,7 @@ class DocCoverBatchTest(unittest.TestCase):
         self.assertEqual(len(data["scope"]), 4)
         for item in data["scope"]:
             self.assertTrue((ROOT / item["path"]).is_file(), item["path"])
-            self.assertTrue(item["path"].startswith("docs/generated/"))
+            self.assertTrue(item["path"].startswith(("docs/generated/", "verification/generated/")))
             self.assertTrue(item["codes"] or item["decisions"])
 
     def test_real_cover_spec_matches_suspect_uncovered_nine(self):
@@ -353,7 +353,7 @@ class DocCoverBatchTest(unittest.TestCase):
         self.assertEqual(len(data["scope"]), 9)
         for item in data["scope"]:
             self.assertTrue((ROOT / item["path"]).is_file(), item["path"])
-            self.assertFalse(item["path"].startswith("docs/generated/"))
+            self.assertFalse(item["path"].startswith(("docs/generated/", "verification/generated/")))
             self.assertTrue(item["codes"] or item["decisions"])
 
     def test_real_cover_spec_removes_placeholder_codes(self):

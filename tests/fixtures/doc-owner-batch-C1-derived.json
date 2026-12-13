@@ -27,14 +27,14 @@
       "staleness_policy": "source_hash"
     },
     {
-      "path": "docs/generated/EVIDENCE_CHAIN.md",
+      "path": "verification/generated/EVIDENCE_CHAIN.md",
       "owner": "iczrac",
       "role": "ledger-steward",
       "kind": "derived",
       "staleness_policy": "source_hash"
     },
     {
-      "path": "docs/generated/FILE_LAYOUT.md",
+      "path": "verification/generated/FILE_LAYOUT.md",
       "owner": "iczrac",
       "role": "ledger-steward",
       "kind": "derived",
@@ -48,7 +48,7 @@
       "staleness_policy": "source_hash"
     },
     {
-      "path": "docs/generated/ONTOLOGY.md",
+      "path": "verification/generated/ONTOLOGY.md",
       "owner": "iczrac",
       "role": "ledger-steward",
       "kind": "derived",
@@ -69,14 +69,14 @@
       "staleness_policy": "source_hash"
     },
     {
-      "path": "docs/generated/SCENARIO_MATRIX.md",
+      "path": "verification/generated/SCENARIO_MATRIX.md",
       "owner": "iczrac",
       "role": "ledger-steward",
       "kind": "derived",
       "staleness_policy": "source_hash"
     },
     {
-      "path": "docs/generated/TEST_MODULES.md",
+      "path": "verification/generated/TEST_MODULES.md",
       "owner": "iczrac",
       "role": "ledger-steward",
       "kind": "derived",

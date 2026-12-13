@@ -113,7 +113,7 @@ P3 已落地：`contracts/` 與 `behavior/` 是事實源。`blueprint.cli rows` 
 
 出口：衝突可命名；校驗過程不寫 `DECISION_LEDGER.json`。
 
-P4 已落地：`ontology.py` 的 `domain_projection` 只讀 `domain/DOMAIN_MODEL.json`。沒有這份檔時，方法倉的本體投影與 digest 保持原樣。有檔時對賬兩類硬衝突：領域實體與治理實體類型同名（`entity_type_collision`）、`realized_by` 對不上 registry 能力域（`unknown_realized_by`）。registry 裡還沒有領域實體承接的能力域記成 `unrealized_capability_domain`，只命名、不把檢查打紅。結果不寫入帳本第七軸。P2 改過 `blueprint/graph.py` 之後，派生投影 `docs/generated/ONTOLOGY.json` 與 `ONTOLOGY.md` 已按權威源重算；帳本裡既有的 `ontology_digest` 沒有跟著改。
+P4 已落地：`ontology.py` 的 `domain_projection` 只讀 `domain/DOMAIN_MODEL.json`。沒有這份檔時，方法倉的本體投影與 digest 保持原樣。有檔時對賬兩類硬衝突：領域實體與治理實體類型同名（`entity_type_collision`）、`realized_by` 對不上 registry 能力域（`unknown_realized_by`）。registry 裡還沒有領域實體承接的能力域記成 `unrealized_capability_domain`，只命名、不把檢查打紅。結果不寫入帳本第七軸。P2 改過 `blueprint/graph.py` 之後，派生投影 `verification/generated/ONTOLOGY.json` 與 `ONTOLOGY.md` 已按權威源重算；帳本裡既有的 `ontology_digest` 沒有跟著改。
 
 ### P5 · 空間通路
 

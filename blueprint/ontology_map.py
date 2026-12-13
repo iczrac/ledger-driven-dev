@@ -69,7 +69,7 @@ def build_ontology_map(*, graph: dict, onto: dict,
     """组装本体行模型（``blueprint-ontology-map/1``）。
 
     :param graph: ``blueprint-graph/1``
-    :param onto: ``docs/generated/ONTOLOGY.json``（本体派生投影）
+    :param onto: ``verification/generated/ONTOLOGY.json``（本体派生投影）
     :param sources: 输入文件摘要
     """
     problems: list[str] = []

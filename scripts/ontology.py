@@ -58,8 +58,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "ledger-ontology/1"
 SCHEMA_CHECK = "ledger-ontology-check/1"
-OUT_JSON = "docs/generated/ONTOLOGY.json"
-OUT_MD = "docs/generated/ONTOLOGY.md"
+OUT_JSON = "verification/generated/ONTOLOGY.json"
+OUT_MD = "verification/generated/ONTOLOGY.md"
 
 # 直接来源：只列本体定义真正依赖的文件。生成物 / 版本脚本不进来，避免每次
 # 改 METHOD_VERSION 都要重算 ontology_digest。
@@ -193,8 +193,8 @@ DOMAIN_ID = re.compile(r"^[A-Z][A-Za-z]*\.[a-z_]+$")
 # 这 4 条原文既是错误集合，也是 check() 里追加错误时用的唯一出处 ——
 # 同一份常量两处用，消息文本改动不会让集合与代码漂移。
 _ERR_DERIVED_JSON_UNPARSABLE = "ONTOLOGY.json 不可解析"
-_ERR_DERIVED_JSON_MISMATCH = "docs/generated/ONTOLOGY.json 与权威源 build 结果不一致"
-_ERR_DERIVED_MD_MISMATCH = "docs/generated/ONTOLOGY.md 与权威源渲染结果不一致"
+_ERR_DERIVED_JSON_MISMATCH = "verification/generated/ONTOLOGY.json 与权威源 build 结果不一致"
+_ERR_DERIVED_MD_MISMATCH = "verification/generated/ONTOLOGY.md 与权威源渲染结果不一致"
 _ERR_DERIVED_MISSING = "缺少派生只读文件：先跑 build --apply --approved-by <人>"
 _GENERATED_SYNC_ERRORS: tuple[str, ...] = (
     _ERR_DERIVED_JSON_UNPARSABLE,

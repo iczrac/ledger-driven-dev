@@ -63,5 +63,5 @@ Slice 1 只能把风险按域抬高：命中 `DATA` 域后，该域全部能力�
 - `templates/build_capability_model.py` — 新增 `--runtime-signals` / `_runtime_risk_index` /
   `diff_queue_risk`；三份副本（templates、governance、demo）逐字节一致
 - `tests/core/test_runtime_signals.py` — 19 个用例（Slice 1 的 9 个 + 精确映射 7 个 + 生成器 3 个）
-- `docs/generated/ONTOLOGY.json` / `ONTOLOGY.md` — 因权威源变化按可复算口径重渲染，0 漂移
+- `verification/generated/ONTOLOGY.json` / `ONTOLOGY.md` — 因权威源变化按可复算口径重渲染，0 漂移
 - 全量测试 437/437；`test_modules` 通过；`check.sh` 16 阶段全绿（EXIT=0）

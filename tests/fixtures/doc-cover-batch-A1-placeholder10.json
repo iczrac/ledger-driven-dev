@@ -49,7 +49,7 @@
       "decisions": ["D-016"]
     },
     {
-      "path": "docs/generated/SCENARIO_MATRIX.md",
+      "path": "verification/generated/SCENARIO_MATRIX.md",
       "codes": ["METHOD.GOV.GATE.22", "METHOD.GOV.EVIDENCE.20", "METHOD.GOV.REBUILD.21"],
       "decisions": ["D-016"]
     }

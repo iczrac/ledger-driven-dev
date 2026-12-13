@@ -63,8 +63,8 @@ verify_ids 12 个  ·  gate_ids 9 个
 | 手写文档 | `docs/17-多Agent接入控制.md` | 1 | 18 步 |
 | 手写文档 | `docs/18-规模化与版面契约.md` | 3 | 11 项 ×2 / 18 步 |
 | 手写文档 | `docs/19-专家与技能可用.md` | 1 | 八项（无版本限定的当前式陈述） |
-| 派生文件 | `docs/generated/FILE_LAYOUT.md` | 1 | 六轴 |
-| 派生文件 | `docs/generated/SCENARIO_MATRIX.md` | 1 | 18 步 |
+| 派生文件 | `verification/generated/FILE_LAYOUT.md` | 1 | 六轴 |
+| 派生文件 | `verification/generated/SCENARIO_MATRIX.md` | 1 | 18 步 |
 | 生成器源 | `scripts/upgrade.py` | 1 | 六轴（docstring） |
 | 生成器源 | `scripts/file_layout.py` | 1 | 六轴（`purpose` 文本） |
 | 生成器源 | `scripts/route_expert.py` | 1 | 六轴（注释） |

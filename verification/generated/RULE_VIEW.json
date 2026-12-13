@@ -233,7 +233,7 @@
         "METHOD.GOV.ONTOLOGY.23"
       ],
       "verifies": [
-        "docs/generated/ONTOLOGY.json",
+        "verification/generated/ONTOLOGY.json",
         "tests/meta/test_ontology.py"
       ],
       "mapping_basis": "semantic_heuristic; human_review_required"

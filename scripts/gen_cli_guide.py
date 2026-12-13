@@ -41,7 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "cli_manifest.json"
-OUTPUT = "docs/generated/CLI_GUIDE.html"
+OUTPUT = "verification/generated/CLI_GUIDE.html"
 SCHEMA = "cli-guide/1"
 
 # 固定 --help 运行环境：argparse 的换行随 COLUMNS 变，不钉住会逐字节漂移。
