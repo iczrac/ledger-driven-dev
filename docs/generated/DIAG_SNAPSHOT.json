@@ -24,6 +24,13 @@
   },
   "orphan_ports": [],
   "dangling": [],
+  "registry_bridge": {
+    "exists": true,
+    "ok": true,
+    "modules": 8,
+    "caps": 22,
+    "exit_met": true
+  },
   "gaps": {
     "orphan_out": [],
     "orphan_in": [],
@@ -40,7 +47,12 @@
       "RUL-DIGEST",
       "RUL-HUMAN-REVIEW",
       "RUL-NO-PRESSURE"
-    ]
+    ],
+    "registry_modules_without_caps": [
+      "M2",
+      "M4"
+    ],
+    "registry_caps_without_impl_or_tests": []
   },
   "unknowns": {
     "capacity": "unknown",

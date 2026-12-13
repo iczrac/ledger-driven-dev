@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+既有 22 能力接入（owner 2026-12-12 在 Item 42 選「接既有 22 能力」）：**只讀投影，不改圖紙本體**。新增 `governance/system-model/registry_bridge.json`（`registry-bridge/1`）從 `registry.json` 投影 8 模組／22 能力，每節點帶 `source_ref` 指回 registry；`system_model.py` 新增 `registry --apply --approved-by` 子命令、`registry_bridge` 同代核對與 V6 單檔 HTML 視圖；`diagnose` 列出「無能力模組 M2/M4」與「無 impl/tests 能力 0」。測試 21→23 例。一般提交，未升版、未打 tag（不是 M0–M4 里程碑）。
+
 M2 補齊（owner 2026-12-12 在 Item 42 選「補 M2 其餘 3 個 test_intent」）：**不升版、不打新 tag**，符合「一般提交不升版不打 tag」的里程碑制度。
 
 - `build_loop.json` 新增 `test_intents` 區塊：TI-01／TI-02／TI-03／TI-04 全數綁可重算證據並轉 `executed` → `accepted`（各帶 `accepted_by`／`accepted_at`）；M2 出口收緊為「五節點真實鏈＋4/4 測試意圖 accepted」。

@@ -127,7 +127,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         report = M.check()
         md = report["model_digest"]
         self.assertTrue(report["ok"], report["errors"])
-        self.assertEqual(report["views_checked"], 5)
+        self.assertEqual(report["views_checked"], 6)
         for rel in M.VIEWS:
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn(md, text, rel.as_posix())
@@ -289,6 +289,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         original_root = M.ROOT
         try:
             shutil.copytree(ROOT / "governance/system-model", tmp / "governance/system-model")
+            shutil.copy2(ROOT / "governance/registry.json", tmp / "governance/registry.json")
             shutil.copytree(ROOT / "docs/generated", tmp / "docs/generated")
             p = tmp / M.DESIGN
             d = json.loads(p.read_text(encoding="utf-8"))
@@ -305,6 +306,33 @@ class SystemModelTest(__import__("unittest").TestCase):
         finally:
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_registry_bridge_covers_eight_modules_and_22_caps(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "registry", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        report = M.check()
+        self.assertTrue(report["ok"], report["errors"])
+        rb = report["registry_bridge"]
+        self.assertTrue(rb["exit_met"])
+        self.assertEqual(rb["modules"], 8)
+        self.assertEqual(rb["caps"], 22)
+        bridge = json.loads((ROOT / M.REGISTRY_BRIDGE).read_text(encoding="utf-8"))
+        self.assertTrue(bridge["read_only"])
+        self.assertTrue({m["id"] for m in bridge["modules"]} >= {"M1", "M8"})
+
+    def test_registry_bridge_drift_is_detected(self):
+        p = ROOT / M.REGISTRY_BRIDGE
+        original = p.read_bytes()
+        try:
+            bridge = json.loads(original.decode("utf-8"))
+            bridge["caps"] = bridge["caps"][:-1]
+            p.write_text(json.dumps(bridge, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("registry_bridge" in e for e in r["errors"]))
+        finally:
+            p.write_bytes(original)
 
     def test_scene_is_read_only_and_aligned_with_model(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "scene", "--apply",

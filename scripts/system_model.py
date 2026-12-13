@@ -44,8 +44,11 @@ VIEW_DESIGN = Path("docs/generated/BLUEPRINT_DESIGN.html")
 V1_CAPABILITIES = Path("docs/generated/V1_CAPABILITY_COMPOSITION.html")
 V5_FLOW = Path("docs/generated/V5_DATA_FLOW.html")
 V7_STATE = Path("docs/generated/V7_STATE.html")
-VIEWS = (VIEW_CHARTER, VIEW_DESIGN, V1_CAPABILITIES, V5_FLOW, V7_STATE)
+V6_REGISTRY = Path("docs/generated/V6_REGISTRY_BRIDGE.html")
+VIEWS = (VIEW_CHARTER, VIEW_DESIGN, V1_CAPABILITIES, V5_FLOW, V7_STATE, V6_REGISTRY)
 DEDICATED_VIEWS = (V1_CAPABILITIES, V5_FLOW, V7_STATE)
+REGISTRY = Path("governance/registry.json")
+REGISTRY_BRIDGE = Path("governance/system-model/registry_bridge.json")
 BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
 SCENE_MANIFEST = Path("docs/generated/scene.manifest.json")
@@ -94,6 +97,49 @@ def iter_nodes(design: dict):
         yield "rule", r
     for t in design.get("test_intents") or []:
         yield "test_intent", t
+
+
+def build_registry_bridge(reg: dict, md: str) -> dict:
+    """把 registry 的 8 模組／22 能力投影成模型可查的只讀節點。"""
+    modules, caps = [], []
+    for m in reg.get("modules") or []:
+        code = m.get("code")
+        modules.append({"id": code, "name": m.get("name", code),
+                        "state": "derived",
+                        "source_ref": f"{REGISTRY.as_posix()}#modules.{code}"})
+        for c in m.get("caps") or []:
+            ccode = c.get("code")
+            caps.append({"id": ccode, "name": c.get("name", ccode),
+                         "module": code, "state": "derived",
+                         "impl": list(c.get("impl") or []),
+                         "tests": list(c.get("tests") or []),
+                         "test_records": list(c.get("test_records") or []),
+                         "serves": list(c.get("serves") or []),
+                         "source_ref": f"{REGISTRY.as_posix()}#modules.{code}.caps.{ccode}"})
+    return {"schema": "registry-bridge/1", "model_digest": md,
+            "registry_digest": digest(reg), "source": REGISTRY.as_posix(),
+            "read_only": True, "modules": modules, "caps": caps}
+
+
+def registry_bridge_report(md: str) -> dict:
+    p = ROOT / REGISTRY_BRIDGE
+    if not p.is_file():
+        return {"exists": False, "ok": False, "errors": ["registry_bridge 尚未建立"]}
+    try:
+        disk = json.loads(p.read_text(encoding="utf-8"))
+        reg = load(REGISTRY)
+    except (OSError, json.JSONDecodeError) as exc:
+        return {"exists": True, "ok": False, "errors": [f"registry_bridge 無效：{exc}"]}
+    want = build_registry_bridge(reg, md)
+    errors = []
+    if disk != want:
+        errors.append("registry_bridge 與 registry／model 不同代")
+    mods, caps = want["modules"], want["caps"]
+    if len(mods) != 8 or len(caps) != 22:
+        errors.append(f"registry_bridge 覆蓋不足：modules={len(mods)} caps={len(caps)}")
+    return {"exists": True, "ok": not errors, "errors": errors,
+            "modules": len(mods), "caps": len(caps),
+            "exit_met": not errors and len(mods) == 8 and len(caps) == 22}
 
 
 def sha256_file(rel: Path) -> str:
@@ -243,6 +289,16 @@ def diagnose() -> dict:
             "caps_without_test": caps_without_test,
             "modules_without_port": modules_without_port,
             "unbound_rules": unbound_rules}
+    rb = registry_bridge_report(report["model_digest"])
+    if rb["exists"]:
+        reg = load(REGISTRY)
+        bridge_expected = build_registry_bridge(reg, report["model_digest"])
+        gaps["registry_modules_without_caps"] = [
+            m["id"] for m in bridge_expected["modules"]
+            if not any(c.get("module") == m["id"] for c in bridge_expected["caps"])]
+        gaps["registry_caps_without_impl_or_tests"] = [
+            c["id"] for c in bridge_expected["caps"]
+            if not c.get("impl") or not c.get("tests")]
     return {
         "schema": "system-model-diagnose/1",
         "model_digest": report["model_digest"],
@@ -253,6 +309,7 @@ def diagnose() -> dict:
                           "evidence_reachable": evidence_reachable},
         "orphan_ports": orphan_out + orphan_in,
         "dangling": dangling_realizes + dangling_tests,
+        "registry_bridge": {k: rb.get(k) for k in ("exists", "ok", "modules", "caps", "exit_met")},
         "gaps": gaps,
         "unknowns": {"capacity": "unknown", "load": "unknown",
                       "pressure_result": "not_run",
@@ -414,6 +471,12 @@ def check() -> dict:
     else:
         warnings.append("scene 尚未建立（M4 未開始）")
 
+    rb = registry_bridge_report(md)
+    if rb["exists"]:
+        errors.extend(rb["errors"])
+    else:
+        warnings.append("registry_bridge 尚未建立（既有 22 能力未接入）")
+
     return {
         "schema": "system-model-check/1",
         "charter_digest": cd,
@@ -426,6 +489,7 @@ def check() -> dict:
                                                "tests_accepted", "tests_total",
                                                "all_tests_accepted", "exit_met")},
         "scene": {k: sc.get(k) for k in ("exists", "ok", "nodes", "edges", "exit_met")},
+        "registry_bridge": {k: rb.get(k) for k in ("exists", "ok", "modules", "caps", "exit_met")},
         "counts": {
             "capabilities": len(design.get("capabilities") or []),
             "module_groups": len(groups),
@@ -602,12 +666,28 @@ def render_state(d: dict, md: str) -> str:
     return page("V7 · 狀態圖 · " + str(d.get("id", "")), md, "\n".join(rows))
 
 
+def render_registry_bridge(bridge: dict, md: str) -> str:
+    caps = bridge.get("caps") or []
+    mods = bridge.get("modules") or []
+    rows = [box(80, 120, 1440, 60,
+                f"registry · modules={len(mods)} caps={len(caps)} · 只讀投影", "goal", "derived")]
+    for i, m in enumerate(mods):
+        y = 200 + i * 72
+        rows.append(box(80, y, 420, 62, f"{m['id']} · {m['name']}", "mod", m.get("state", "derived")))
+        own = [c for c in caps if c.get("module") == m["id"]]
+        rows.append(box(520, y, 1000, 62,
+                        "、".join(c["id"] for c in own) if own else "（無能力）", "cap", ""))
+    return page("V6 · 既有能力註冊橋接", md, "\n".join(rows))
+
+
 def rendered_views(charter: dict, design: dict, md: str, errors: list[str]):
+    bridge = build_registry_bridge(load(REGISTRY), md)
     return ((VIEW_CHARTER, render_charter(charter, md)),
             (VIEW_DESIGN, render_design(design, md, errors)),
             (V1_CAPABILITIES, render_capabilities(design, md)),
             (V5_FLOW, render_flow(design, md)),
-            (V7_STATE, render_state(design, md)))
+            (V7_STATE, render_state(design, md)),
+            (V6_REGISTRY, render_registry_bridge(bridge, md)))
 
 
 def build_scene_manifest(charter: dict, design: dict, md: str) -> dict:
@@ -747,9 +827,31 @@ def main() -> int:
     sp = sub.add_parser("scene", help="M4：生成唯讀 scene.manifest.json 與單檔桌面預覽")
     sp.add_argument("--apply", action="store_true")
     sp.add_argument("--approved-by", default="")
+    rg = sub.add_parser("registry", help="接入既有 registry：8 模組／22 能力投影＋V6 視圖")
+    rg.add_argument("--apply", action="store_true")
+    rg.add_argument("--approved-by", default="")
     args = ap.parse_args()
 
     report = check()
+    if args.cmd == "registry" and args.apply:
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不接入 registry：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("registry 需要 --approved-by")
+        bridge = build_registry_bridge(load(REGISTRY), report["model_digest"])
+        (ROOT / REGISTRY_BRIDGE).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / REGISTRY_BRIDGE).write_text(
+            json.dumps(bridge, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        c, d = load(CHARTER), load(DESIGN)
+        for path, content in rendered_views(c, d, report["model_digest"], []):
+            (ROOT / path).write_text(content, encoding="utf-8")
+        print(json.dumps({"registry": True, "modules": len(bridge["modules"]),
+                          "caps": len(bridge["caps"]),
+                          "model_digest": report["model_digest"],
+                          "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+              if args.json else f"已接入 registry：{len(bridge['modules'])} 模組／{len(bridge['caps'])} 能力")
+        return 0
+
     if args.cmd == "scene" and args.apply:
         if not report["model_ok"]:
             raise SystemExit("模型檢查未過，不生成空間投影：" + "; ".join(report["errors"][:5]))
