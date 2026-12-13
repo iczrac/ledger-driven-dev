@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.BOARD.11
 - cap_name: 看板体验契约（v2.8.0）：语义结构 + 当前状态可见 + 搜索/跳转可达 + 响应式
 - source_report: governance/test_report.json
-- source_digest: 9f8ea6feda3738b0
-- source_sha256: 65d5fef68d1759204a6b696de574f877e4a5acf52f66c4d248e2ddc55f7dac0a
-- report_generated_at: 2026-12-13 18:27 HKT
-- generated_at: 2026-12-13T18:27:00+08:00
+- source_digest: 92014d058c4339f3
+- source_sha256: 29d8107a25ef33f1ce8fa4b11636977e2b163113b0eea9ed661687a877f36d49
+- report_generated_at: 2026-12-13 19:05 HKT
+- generated_at: 2026-12-13T19:05:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_board_views.py"]
 - 声明未覆盖: []
 - 结果: 5 passed
-- cases: ["_lld_test_board_views_28475.BoardViewsTest.test_board_contract_and_budget_include_new_views", "_lld_test_board_views_28475.BoardViewsTest.test_board_ux_contract", "_lld_test_board_views_28475.BoardViewsTest.test_nav_tabs_never_require_horizontal_scroll", "_lld_test_board_views_28475.BoardViewsTest.test_template_has_all_work_views_and_anchors", "_lld_test_board_views_28475.BoardViewsTest.test_work_views_degrade_without_data"]
+- cases: ["_lld_test_board_views_46382.BoardViewsTest.test_board_contract_and_budget_include_new_views", "_lld_test_board_views_46382.BoardViewsTest.test_board_ux_contract", "_lld_test_board_views_46382.BoardViewsTest.test_nav_tabs_never_require_horizontal_scroll", "_lld_test_board_views_46382.BoardViewsTest.test_template_has_all_work_views_and_anchors", "_lld_test_board_views_46382.BoardViewsTest.test_work_views_degrade_without_data"]
 
 ## 覆盖明细
 

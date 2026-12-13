@@ -65,6 +65,11 @@
       "RUL-HUMAN-REVIEW",
       "RUL-NO-PRESSURE"
     ],
+    "capacity_unknown_modules": [
+      "MOD-GOAL",
+      "MOD-BLUEPRINT",
+      "MOD-VIEW"
+    ],
     "registry_modules_without_caps": [],
     "registry_caps_without_impl_or_tests": [],
     "ontology_missing_types": [
@@ -95,7 +100,8 @@
     "capacity": "unknown",
     "load": "unknown",
     "pressure_result": "not_run",
-    "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料，不輸出加壓結論"
+    "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料就不標綠；有宣告才模擬",
+    "first_to_saturate": "unknown"
   },
   "status": "gaps_found",
   "ok": true

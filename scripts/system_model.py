@@ -64,6 +64,9 @@ PRODUCT_VIEW_FILES = {
     "P18": Path("docs/generated/AUDIT_STATUS.json"),
 }
 PRODUCTS_HTML = Path("docs/generated/PRODUCT_VIEWS.html")
+CAPACITY_DECLARATIONS = Path("governance/system-model/capacity_declarations.json")
+CAPACITY_PROFILE = Path("governance/system-model/capacity_profile.json")
+CAPACITY_SIMULATION = Path("docs/generated/CAPACITY_SIMULATION.json")
 FOREIGN_SOURCE = "foreign:docs/ledger/02-終態設計.md"
 BUILD_LOOP = Path("governance/system-model/build_loop.json")
 BUILD_TEST = Path("tests/tooling/test_system_model.py")
@@ -430,6 +433,109 @@ def products_report(md: str) -> dict:
             "exit_met": not errors}
 
 
+def _numeric(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0
+
+
+def capacity_template(design: dict, md: str) -> dict:
+    items = {}
+    for g in design.get("module_groups") or []:
+        items[g.get("id")] = {"capacity": "unknown", "load": "unknown",
+                               "unit": "unknown", "source_ref": "missing",
+                               "state": "unknown"}
+    return {"schema": "capacity-declarations/1", "model_digest": md,
+            "human_owned": True, "state": "draft",
+            "note": "人填 capacity/load 與 source_ref；沒有真實值就保持 unknown。",
+            "items": items}
+
+
+def load_capacity_declarations(design: dict, md: str, create: bool = False) -> dict:
+    p = ROOT / CAPACITY_DECLARATIONS
+    if not p.is_file():
+        if not create:
+            return capacity_template(design, md)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(capacity_template(design, md), ensure_ascii=False, indent=2) + "\n",
+                     encoding="utf-8")
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def build_capacity_profile(design: dict, decl: dict, md: str) -> dict:
+    declared = decl.get("items") or {}
+    items = []
+    for g in design.get("module_groups") or []:
+        mid = g.get("id")
+        d = declared.get(mid) or {}
+        items.append({"module": mid, "capacity": d.get("capacity", "unknown"),
+                      "load": d.get("load", "unknown"),
+                      "unit": d.get("unit", "unknown"),
+                      "source_ref": d.get("source_ref", "missing"),
+                      "state": "declared" if _numeric(d.get("capacity")) and
+                                _numeric(d.get("load")) else "unknown"})
+    return {"schema": "capacity-profile/1", "model_digest": md, "read_only": True,
+            "declarations": CAPACITY_DECLARATIONS.as_posix(), "items": items}
+
+
+def simulate_capacity(design: dict, profile: dict, md: str) -> dict:
+    modules = {g.get("id"): g for g in design.get("module_groups") or []}
+    items = []
+    for row in profile.get("items") or []:
+        cap, load = row.get("capacity"), row.get("load")
+        if _numeric(cap) and _numeric(load) and cap > 0:
+            util = round(load / cap, 3)
+            state = "over" if util >= 1 else "near" if util >= 0.8 else "ok"
+        else:
+            util, state = "unknown", "unknown"
+        items.append({"module": row.get("module"), "capacity": cap, "load": load,
+                      "unit": row.get("unit", "unknown"), "utilization": util,
+                      "state": state, "source_ref": row.get("source_ref", "missing")})
+    edges = []
+    for src_id, src in modules.items():
+        src_types = {p.get("type") for p in (src.get("ports") or [])
+                     if p.get("direction") == "out"}
+        for dst_id, dst in modules.items():
+            if src_id == dst_id:
+                continue
+            if any(p.get("type") in src_types for p in (dst.get("ports") or [])
+                   if p.get("direction") == "in"):
+                edges.append({"from": src_id, "to": dst_id, "kind": "flow"})
+    by_module = {i["module"]: i for i in items}
+    for e in edges:
+        s = by_module.get(e["from"])
+        d = by_module.get(e["to"])
+        if s and d and s["state"] in ("over", "upstream_pressure") and d["state"] in ("ok", "near"):
+            d["state"] = "upstream_pressure"
+    ranked = sorted(items, key=lambda i: (i["utilization"] == "unknown",
+                                          -(i["utilization"] if isinstance(i["utilization"], (int, float)) else 0)))
+    numeric = [i for i in items if isinstance(i["utilization"], (int, float))]
+    return {"schema": "capacity-simulation/1", "model_digest": md,
+            "pressure_result": "computed" if numeric else "not_run",
+            "capacity": "declared" if numeric else "unknown",
+            "load": "declared" if numeric else "unknown",
+            "items": items, "edges": edges,
+            "ranking": [i["module"] for i in ranked],
+            "first_to_saturate": ranked[0]["module"] if numeric and ranked else "unknown",
+            "unknowns": [i["module"] for i in items if i["state"] == "unknown"],
+            "note": "沒有真實 capacity/load 就不標綠；注入數值才可模擬。"}
+
+
+def capacity_report(md: str) -> dict:
+    design = load(DESIGN)
+    decl = load_capacity_declarations(design, md)
+    want_profile = build_capacity_profile(design, decl, md)
+    want_sim = simulate_capacity(design, want_profile, md)
+    errors = []
+    for rel, obj in ((CAPACITY_PROFILE, want_profile), (CAPACITY_SIMULATION, want_sim)):
+        p = ROOT / rel
+        if not p.is_file():
+            errors.append(f"容量投影缺失：{rel.as_posix()}")
+        elif json.loads(p.read_text(encoding="utf-8")) != obj:
+            errors.append(f"容量投影漂移：{rel.as_posix()}")
+    return {"exists": not errors, "ok": not errors, "errors": errors,
+            "pressure_result": want_sim["pressure_result"],
+            "unknowns": len(want_sim["unknowns"])}
+
+
 def sha256_file(rel: Path) -> str:
     p = ROOT / rel
     if not p.is_file():
@@ -523,6 +629,7 @@ def diagnose() -> dict:
     """M3 診斷：可達性／孤端口／覆蓋缺口；缺容量資料就標 unknown，不加壓。"""
     charter, design = load(CHARTER), load(DESIGN)
     report = check()
+    md = report["model_digest"]
     caps = design.get("capabilities") or []
     groups = design.get("module_groups") or []
     tests = design.get("test_intents") or []
@@ -577,6 +684,11 @@ def diagnose() -> dict:
             "caps_without_test": caps_without_test,
             "modules_without_port": modules_without_port,
             "unbound_rules": unbound_rules}
+    capacity_profile = (json.loads((ROOT / CAPACITY_PROFILE).read_text(encoding="utf-8"))
+                        if (ROOT / CAPACITY_PROFILE).is_file() else
+                        build_capacity_profile(design, load_capacity_declarations(design, md), md))
+    sim = simulate_capacity(design, capacity_profile, md)
+    gaps["capacity_unknown_modules"] = sim["unknowns"]
     rb = registry_bridge_report(report["model_digest"])
     if rb["exists"]:
         reg = load(REGISTRY)
@@ -613,9 +725,10 @@ def diagnose() -> dict:
         "governance_edges": {k: ge_r.get(k) for k in ("exists", "ok", "rules", "products",
                                                       "unbound_rules", "missing_products", "exit_met")},
         "gaps": gaps,
-        "unknowns": {"capacity": "unknown", "load": "unknown",
-                      "pressure_result": "not_run",
-                      "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料，不輸出加壓結論"},
+        "unknowns": {"capacity": sim["capacity"], "load": sim["load"],
+                      "pressure_result": sim["pressure_result"],
+                      "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料就不標綠；有宣告才模擬",
+                      "first_to_saturate": sim["first_to_saturate"]},
         "status": "gaps_found" if any(gaps.values()) else "clear",
         "ok": True,  # 工具執行成功；不代表系統無缺口
     }
@@ -797,6 +910,10 @@ def check() -> dict:
     else:
         errors.extend(pv["errors"])
 
+    cap_r = capacity_report(md)
+    if not cap_r["exists"]:
+        errors.extend(cap_r["errors"])
+
     return {
         "schema": "system-model-check/1",
         "charter_digest": cd,
@@ -815,6 +932,7 @@ def check() -> dict:
         "governance_edges": {k: ge.get(k) for k in ("exists", "ok", "rules", "products",
                                                     "unbound_rules", "missing_products", "exit_met")},
         "product_views": {k: pv.get(k) for k in ("exists", "ok", "files", "drifted", "exit_met")},
+        "capacity": {k: cap_r.get(k) for k in ("exists", "ok", "pressure_result", "unknowns")},
         "counts": {
             "capabilities": len(design.get("capabilities") or []),
             "module_groups": len(groups),
@@ -1185,9 +1303,45 @@ def main() -> int:
     pg = sub.add_parser("products", help="投影 P06/P08/P15/P16/P17/P18 六項缺失產物")
     pg.add_argument("--apply", action="store_true")
     pg.add_argument("--approved-by", default="")
+    cp = sub.add_parser("capacity", help="建立／綁定容量宣告模板與模擬投影")
+    cp.add_argument("--apply", action="store_true")
+    cp.add_argument("--approved-by", default="")
+    sm = sub.add_parser("simulate", help="唯讀加壓模擬：缺值 unknown，不標綠")
+    sm.add_argument("--json", action="store_true", dest="json_flag",
+                    help="模擬固定輸出 JSON；此旗標只為與其他命令一致")
     args = ap.parse_args()
 
     report = check()
+    md = report["model_digest"]
+    if args.cmd == "simulate":
+        design = load(DESIGN)
+        profile = (json.loads((ROOT / CAPACITY_PROFILE).read_text(encoding="utf-8"))
+                   if (ROOT / CAPACITY_PROFILE).is_file() else
+                   build_capacity_profile(design, load_capacity_declarations(design, md), md))
+        sim = simulate_capacity(design, profile, md)
+        print(json.dumps(sim, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "capacity" and args.apply:
+        if not report["model_ok"]:
+            raise SystemExit("模型檢查未過，不綁定容量：" + "; ".join(report["errors"][:5]))
+        if not args.approved_by:
+            raise SystemExit("capacity 需要 --approved-by")
+        design = load(DESIGN)
+        decl = load_capacity_declarations(design, md, create=True)
+        profile = build_capacity_profile(design, decl, md)
+        sim = simulate_capacity(design, profile, md)
+        for rel, obj in ((CAPACITY_PROFILE, profile), (CAPACITY_SIMULATION, sim)):
+            (ROOT / rel).parent.mkdir(parents=True, exist_ok=True)
+            (ROOT / rel).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n",
+                                    encoding="utf-8")
+        print(json.dumps({"capacity": True, "pressure_result": sim["pressure_result"],
+                          "unknowns": len(sim["unknowns"]),
+                          "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
+              if args.json else f"已綁定容量宣告；pressure={sim['pressure_result']}、"
+                                f"unknown={len(sim['unknowns'])}")
+        return 0
+
     if args.cmd == "products" and args.apply:
         if not report["model_ok"]:
             raise SystemExit("模型檢查未過，不生成產物投影：" + "; ".join(report["errors"][:5]))

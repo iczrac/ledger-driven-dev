@@ -1,0 +1,60 @@
+{
+  "schema": "capacity-simulation/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "pressure_result": "not_run",
+  "capacity": "unknown",
+  "load": "unknown",
+  "items": [
+    {
+      "module": "MOD-GOAL",
+      "capacity": "unknown",
+      "load": "unknown",
+      "unit": "unknown",
+      "utilization": "unknown",
+      "state": "unknown",
+      "source_ref": "missing"
+    },
+    {
+      "module": "MOD-BLUEPRINT",
+      "capacity": "unknown",
+      "load": "unknown",
+      "unit": "unknown",
+      "utilization": "unknown",
+      "state": "unknown",
+      "source_ref": "missing"
+    },
+    {
+      "module": "MOD-VIEW",
+      "capacity": "unknown",
+      "load": "unknown",
+      "unit": "unknown",
+      "utilization": "unknown",
+      "state": "unknown",
+      "source_ref": "missing"
+    }
+  ],
+  "edges": [
+    {
+      "from": "MOD-GOAL",
+      "to": "MOD-BLUEPRINT",
+      "kind": "flow"
+    },
+    {
+      "from": "MOD-BLUEPRINT",
+      "to": "MOD-VIEW",
+      "kind": "flow"
+    }
+  ],
+  "ranking": [
+    "MOD-GOAL",
+    "MOD-BLUEPRINT",
+    "MOD-VIEW"
+  ],
+  "first_to_saturate": "unknown",
+  "unknowns": [
+    "MOD-GOAL",
+    "MOD-BLUEPRINT",
+    "MOD-VIEW"
+  ],
+  "note": "沒有真實 capacity/load 就不標綠；注入數值才可模擬。"
+}

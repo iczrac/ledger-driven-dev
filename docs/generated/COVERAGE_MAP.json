@@ -2,16 +2,16 @@
   "schema": "coverage-map/1",
   "source": "working tree",
   "counts": {
-    "model": 30,
+    "model": 32,
     "code": 176,
     "config": 8,
     "tests": 125,
     "docs": 77,
-    "derived": 151,
+    "derived": 152,
     "ci": 2,
     "unowned": 0
   },
-  "total": 569,
+  "total": 572,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -560,6 +560,11 @@
     },
     {
       "path": "docs/generated/CAPABILITY_INDEX.md",
+      "owner": "derived",
+      "rule": "generated/test-record artifacts"
+    },
+    {
+      "path": "docs/generated/CAPACITY_SIMULATION.json",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },
@@ -1680,6 +1685,16 @@
     },
     {
       "path": "governance/system-model/build_loop.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/system-model/capacity_declarations.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/system-model/capacity_profile.json",
       "owner": "model",
       "rule": "system-model projection"
     },

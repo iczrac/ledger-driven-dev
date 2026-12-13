@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+P1-B 容量資料契約與加壓模擬（owner 在 Item 48 選「容量資料與加壓」）：新增人持有 `capacity_declarations.json`（模板全 unknown，可填 capacity／load／unit／source_ref）、派生的 `capacity_profile.json` 與 `CAPACITY_SIMULATION.json`；`system_model.py` 新增 `capacity --apply` 與 `simulate --json`，以利用率排序、over／near／ok／upstream_pressure／unknown 分級，缺值如實 `pressure_result=not_run`、`first_to_saturate=unknown`。`finalize` 加 `5a2/14`，排在覆蓋圖／治理邊之前；`diagnose` 改讀模擬結果而非硬編碼 unknown。測試 +4 例（29→33）。一般提交，未升版、未打 tag。
+
 P1-A 六產物補齊（owner 在 Item 48 選「補 P1-A 六個 missing 產物」）：`system_model.py products --apply --approved-by` 從既有權威源投影 P06 契約視圖（blueprint ports＋registry impl/tests）、P08 規則視圖（governance_edges R1–R13）、P15 複核報告（env／coverage／rules／products 分級 findings）、P16 提案索引（本倉 plans／revision-proposals）、P17 任務卡（DECISION_LEDGER.work_items＋build_loop）、P18 審計狀態（entries/history 與 write_gate 缺口）；`governance_edges` 的 missing 從 6 → 0。`finalize` 加 `5a/14`，且排在覆蓋圖與治理邊之前；測試 +5 例。一般提交，未升版、未打 tag。
 
 P1-A 治理邊綁定（owner 在 Item 48 選「規則／能力／證據綁邊」）：新增 `governance/system-model/governance_edges.json` 與 `GOVERNANCE_EDGES.html`，把終態規則 R1–R13 投影成 `governs`／`verifies` 邊（映射到既有 script／test 與 registry 能力，明標 `semantic_heuristic; human_review_required`）；原文件 19 項產物依表格實列 P01–P20（文件標 19、表格 20 列，如實記差異），其中 6 項 `missing`（契約／規則／複核／提案／任務卡／審計）。`system_model.py` 新增 `edges --apply`、`governance_edges` 同代核對與 diagnose 缺口；`finalize` 加 `5c/14` 與 `3c/14 CLI 預刷新`（`edges` 是 `system_model` 子命令，不新增 top-level command，故不改 guide_groups）。測試 25→29 例。一般提交，未升版、未打 tag。

@@ -1,0 +1,30 @@
+{
+  "schema": "capacity-declarations/1",
+  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "human_owned": true,
+  "state": "draft",
+  "note": "人填 capacity/load 與 source_ref；沒有真實值就保持 unknown。",
+  "items": {
+    "MOD-GOAL": {
+      "capacity": "unknown",
+      "load": "unknown",
+      "unit": "unknown",
+      "source_ref": "missing",
+      "state": "unknown"
+    },
+    "MOD-BLUEPRINT": {
+      "capacity": "unknown",
+      "load": "unknown",
+      "unit": "unknown",
+      "source_ref": "missing",
+      "state": "unknown"
+    },
+    "MOD-VIEW": {
+      "capacity": "unknown",
+      "load": "unknown",
+      "unit": "unknown",
+      "source_ref": "missing",
+      "state": "unknown"
+    }
+  }
+}

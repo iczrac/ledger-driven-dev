@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.RESTATE.08
 - cap_name: 复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置
 - source_report: governance/test_report.json
-- source_digest: 9f8ea6feda3738b0
-- source_sha256: 65d5fef68d1759204a6b696de574f877e4a5acf52f66c4d248e2ddc55f7dac0a
-- report_generated_at: 2026-12-13 18:27 HKT
-- generated_at: 2026-12-13T18:27:00+08:00
+- source_digest: 92014d058c4339f3
+- source_sha256: 29d8107a25ef33f1ce8fa4b11636977e2b163113b0eea9ed661687a877f36d49
+- report_generated_at: 2026-12-13 19:05 HKT
+- generated_at: 2026-12-13T19:05:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/routing/test_intent_restate.py"]
 - 声明未覆盖: []
 - 结果: 11 passed
-- cases: ["_lld_test_intent_restate_56818.IntentRestateTest.test_collect_cap_codes_from_all_sources", "_lld_test_intent_restate_56818.IntentRestateTest.test_competing_intents_need_clarification", "_lld_test_intent_restate_56818.IntentRestateTest.test_deterministic", "_lld_test_intent_restate_56818.IntentRestateTest.test_gate_fail_closed_on_missing_inputs", "_lld_test_intent_restate_56818.IntentRestateTest.test_hallucinated_capability_is_rejected", "_lld_test_intent_restate_56818.IntentRestateTest.test_invalid_schema_and_intent", "_lld_test_intent_restate_56818.IntentRestateTest.test_meta_needs_open_questions", "_lld_test_intent_restate_56818.IntentRestateTest.test_readonly_intent_cannot_write", "_lld_test_intent_restate_56818.IntentRestateTest.test_real_project_anchors_real_capability", "_lld_test_intent_restate_56818.IntentRestateTest.test_restate_cannot_copy_raw", "_lld_test_intent_restate_56818.IntentRestateTest.test_schema_and_happy_path"]
+- cases: ["_lld_test_intent_restate_38131.IntentRestateTest.test_collect_cap_codes_from_all_sources", "_lld_test_intent_restate_38131.IntentRestateTest.test_competing_intents_need_clarification", "_lld_test_intent_restate_38131.IntentRestateTest.test_deterministic", "_lld_test_intent_restate_38131.IntentRestateTest.test_gate_fail_closed_on_missing_inputs", "_lld_test_intent_restate_38131.IntentRestateTest.test_hallucinated_capability_is_rejected", "_lld_test_intent_restate_38131.IntentRestateTest.test_invalid_schema_and_intent", "_lld_test_intent_restate_38131.IntentRestateTest.test_meta_needs_open_questions", "_lld_test_intent_restate_38131.IntentRestateTest.test_readonly_intent_cannot_write", "_lld_test_intent_restate_38131.IntentRestateTest.test_real_project_anchors_real_capability", "_lld_test_intent_restate_38131.IntentRestateTest.test_restate_cannot_copy_raw", "_lld_test_intent_restate_38131.IntentRestateTest.test_schema_and_happy_path"]
 
 ## 覆盖明细
 

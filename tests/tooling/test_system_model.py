@@ -307,6 +307,48 @@ class SystemModelTest(__import__("unittest").TestCase):
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_capacity_profile_and_simulation_are_aligned(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "capacity", "--apply",
+                            "--approved-by", "test"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        report = M.check()
+        self.assertTrue(report["ok"], report["errors"])
+        cap = report["capacity"]
+        self.assertTrue(cap["ok"])
+        self.assertEqual(cap["pressure_result"], "not_run")
+        self.assertTrue((ROOT / M.CAPACITY_DECLARATIONS).is_file())
+
+    def test_capacity_simulation_computes_overload_and_propagation(self):
+        design = M.load(M.DESIGN)
+        profile = {"items": [
+            {"module": "MOD-GOAL", "capacity": 10, "load": 12,
+             "unit": "req/s", "source_ref": "fixture"},
+            {"module": "MOD-BLUEPRINT", "capacity": 100, "load": 20,
+             "unit": "req/s", "source_ref": "fixture"},
+            {"module": "MOD-VIEW", "capacity": "unknown", "load": "unknown",
+             "unit": "unknown", "source_ref": "missing"},
+        ]}
+        sim = M.simulate_capacity(design, profile, "sha256:test")
+        self.assertEqual(sim["pressure_result"], "computed")
+        by = {i["module"]: i for i in sim["items"]}
+        self.assertEqual(by["MOD-GOAL"]["state"], "over")
+        self.assertEqual(by["MOD-BLUEPRINT"]["state"], "upstream_pressure")
+        self.assertEqual(by["MOD-VIEW"]["state"], "unknown")
+        self.assertEqual(sim["first_to_saturate"], "MOD-GOAL")
+
+    def test_capacity_drift_is_detected(self):
+        p = ROOT / M.CAPACITY_PROFILE
+        original = p.read_bytes()
+        try:
+            obj = json.loads(original.decode("utf-8"))
+            obj["items"] = obj["items"][:-1]
+            p.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            r = M.check()
+            self.assertFalse(r["ok"])
+            self.assertTrue(any("容量投影漂移" in e for e in r["errors"]))
+        finally:
+            p.write_bytes(original)
+
     def test_product_views_cover_six_missing_artifacts(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "products", "--apply",
                             "--approved-by", "test"], capture_output=True, text=True)

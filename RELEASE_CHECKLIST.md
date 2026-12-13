@@ -891,6 +891,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - 反向評估 P1 兩項已修：`spec_check.release_tag` 接受本機 pending ref、`finalize.sh` 提交前暫借收尾清理；其後查出第一次假紅根因是 board 重建沖掉 S5 才注入的 `GOAL_WINDOW`，已補 `3b/14 GOAL_WINDOW 預注入`。一般提交未升版未打 tag。
 - P0 覆蓋圖（R13）：`scripts/coverage_map.py --apply` 生成 `COVERAGE_MAP.json/html`，560 檔逐檔歸屬、unowned 0，`finalize` 加 `5b/14` 重算；一般提交未升版未打 tag。
 - P1-A 治理邊：`governance_edges.json` 投影 R1–R13 governs/verifies 與 P01–P20 covers；六項 missing 已由 `products --apply` 投影補齊，missing 6→0；`finalize` 加 `3c/14 CLI 預刷新`、`5a/14`、`5b/14`、`5c/14`。一般提交未升版未打 tag。
+- P1-B 容量：`capacity_declarations.json` 為人持有模板（初始全 unknown），`capacity_profile.json`／`CAPACITY_SIMULATION.json` 為派生；`simulate --json` 可唯讀重算，`finalize` 加 `5a2/14`。一般提交未升版未打 tag。
 
 ## Unreleased 发布硬项（防复发门禁）
 

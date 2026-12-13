@@ -99,6 +99,16 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertLess(cov_at, add_at)
         self.assertIn("coverage_map.py --apply", self.text)
 
+    def test_capacity_binding_before_coverage_and_edges(self):
+        """容量宣告必須在覆蓋圖／治理邊前綁定，且不能假造數值。"""
+        self.assertIn("step '5a2/14 容量資料綁定", self.text)
+        prod_at = self.text.index("step '5a/14 六產物投影重算")
+        cap_at = self.text.index("step '5a2/14 容量資料綁定")
+        cov_at = self.text.index("step '5b/14 覆蓋圖重算")
+        self.assertLess(prod_at, cap_at)
+        self.assertLess(cap_at, cov_at)
+        self.assertIn("system_model.py capacity --apply --approved-by", self.text)
+
     def test_product_views_recomputed_before_edges(self):
         """六產物必須先投影，governance_edges 才會把它們標為 present。"""
         self.assertIn("step '5a/14 六產物投影重算", self.text)
