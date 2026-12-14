@@ -36,6 +36,7 @@ class SystemModelTest(__import__("unittest").TestCase):
     MUTABLE_PATHS = (
         M.CHARTER, M.DESIGN, M.BUILD_LOOP, M.REGISTRY_BRIDGE,
         M.ONTO_PROJECTION, M.GOVERNANCE_EDGES, M.EXECUTION_OVERLAYS,
+        M.EXECUTION_INPUTS,
         M.CAPACITY_DECLARATIONS, M.CAPACITY_PROFILE, M.CAPACITY_SIMULATION,
         M.DIAG_SNAPSHOT, M.EXECUTION_VALIDATION, M.ONTOLOGY,
         M.EDGES_HTML, M.PRODUCTS_HTML, M.SCENE_MANIFEST, M.SCENE_PREVIEW,
@@ -313,8 +314,10 @@ class SystemModelTest(__import__("unittest").TestCase):
         self.assertTrue(d["ok"])  # 工具跑成功，不是系統無缺口
         self.assertEqual(d["status"], "gaps_found")
         self.assertIn("MOD-VIEW", d["gaps"]["terminal_modules"])
-        self.assertEqual(d["unknowns"]["capacity"], "unknown")
-        self.assertEqual(d["unknowns"]["pressure_result"], "not_run")
+        # 2026-12-14 容量改由本 repo 證據實算（blueprint_design 宣告節點數／build_loop
+        # accepted 節點數），非改診斷放水：診斷仍 gaps_found，只是容量缺口真的下降。
+        self.assertEqual(d["unknowns"]["capacity"], "declared")
+        self.assertEqual(d["unknowns"]["pressure_result"], "computed")
 
     def test_diagnose_catches_injected_faults(self):
         tmp = Path(tempfile.mkdtemp(prefix="m3-diagnose-"))
@@ -334,7 +337,8 @@ class SystemModelTest(__import__("unittest").TestCase):
             diag = M.diagnose()
             self.assertIn("P-GHOST", diag["orphan_ports"])
             self.assertTrue(any("CAP-NOPE" in x for x in diag["dangling"]))
-            self.assertEqual(diag["unknowns"]["load"], "unknown")
+            # 容量已改由可核實來源實算，負載不再是 unknown（見 test_diagnose_reports_gaps_without_pressure）。
+            self.assertEqual(diag["unknowns"]["load"], "declared")
         finally:
             M.ROOT = original_root
             shutil.rmtree(tmp, ignore_errors=True)
@@ -389,7 +393,8 @@ class SystemModelTest(__import__("unittest").TestCase):
         self.assertTrue(report["ok"], report["errors"])
         cap = report["capacity"]
         self.assertTrue(cap["ok"])
-        self.assertEqual(cap["pressure_result"], "not_run")
+        # 容量改由本 repo 證據實算後，模擬不再 not_run（宣告值來自 provenance，非人填）。
+        self.assertEqual(cap["pressure_result"], "computed")
         self.assertTrue((ROOT / M.CAPACITY_DECLARATIONS).is_file())
 
     def test_capacity_simulation_computes_overload_and_propagation(self):
@@ -547,6 +552,118 @@ class SystemModelTest(__import__("unittest").TestCase):
             self.assertTrue(any("scene 漂移" in e for e in r["errors"]))
         finally:
             p.write_bytes(original)
+
+    def test_capacity_declarations_are_computed_with_provenance(self):
+        decl = json.loads((ROOT / M.CAPACITY_DECLARATIONS).read_text(encoding="utf-8"))
+        design = M.load(M.DESIGN)
+        loop = json.loads((ROOT / M.BUILD_LOOP).read_text(encoding="utf-8"))
+        want = M.compute_capacity_declarations(design, loop, decl["model_digest"])
+        self.assertEqual(decl, want)
+        self.assertTrue(decl["human_owned"])
+        self.assertEqual(decl["state"], "draft")
+        self.assertIn("非人填值", decl["note"])
+        for mid, item in decl["items"].items():
+            self.assertTrue((ROOT / item["source_ref"].split("#")[0]).is_file(), mid)
+            self.assertNotEqual(item["unit"], "unknown")
+            for key in ("capacity", "load"):
+                prov = item["provenance"][key]
+                self.assertTrue((ROOT / prov["source_ref"].split("#")[0]).is_file(), mid)
+                self.assertTrue(prov["algorithm"])
+                self.assertTrue(prov["computed_by"])
+                self.assertEqual(prov["unit"], item["unit"])
+            # 值必須等於實算，不是手填常數
+            group = next(g for g in design["module_groups"] if g["id"] == mid)
+            self.assertEqual(item["capacity"], len(M._module_owned_nodes(group)))
+            accepted = {i["node"] for i in loop["items"] + loop["test_intents"]
+                        if i.get("state") == "accepted"}
+            self.assertEqual(item["load"],
+                             sum(1 for n in M._module_owned_nodes(group) if n in accepted))
+
+    def test_capacity_provenance_is_projected_into_profile_and_simulation(self):
+        profile = json.loads((ROOT / M.CAPACITY_PROFILE).read_text(encoding="utf-8"))
+        sim = json.loads((ROOT / M.CAPACITY_SIMULATION).read_text(encoding="utf-8"))
+        for row in profile["items"]:
+            self.assertIsNotNone(row["provenance"], row["module"])
+        for row in sim["items"]:
+            self.assertIsNotNone(row["provenance"], row["module"])
+        self.assertEqual(sim["pressure_result"], "computed")
+        self.assertEqual(sim["unknowns"], [])
+        self.assertNotEqual(sim["first_to_saturate"], "unknown")
+
+    def test_simulate_command_reports_computed_pressure(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "simulate", "--json"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        sim = json.loads(r.stdout)
+        self.assertEqual(sim["pressure_result"], "computed")
+        self.assertEqual(sim["unknowns"], [])
+        self.assertIn(sim["first_to_saturate"],
+                      {i["module"] for i in sim["items"]})
+
+    def test_capacity_unknown_modules_gap_is_gone_but_status_stays_gaps_found(self):
+        d = M.diagnose()
+        self.assertEqual(d["status"], "gaps_found")
+        self.assertEqual(d["gaps"]["capacity_unknown_modules"], [])
+        self.assertTrue(d["gaps"]["terminal_modules"])
+
+    def test_phase_goals_are_projected_from_charter_not_hardcoded(self):
+        overlay = M.build_execution_overlays(M.check()["model_digest"])
+        charter = M.load(M.CHARTER)
+        criteria = {c["id"]: c for c in charter["success_criteria"]}
+        by_node = {i["node_id"]: i for i in overlay["items"]}
+        self.assertTrue(any(i["phase_goals"] for i in overlay["items"]))
+        for nid, item in by_node.items():
+            for goal in item["phase_goals"]:
+                cid = goal["source_ref"].rsplit(".", 1)[-1]
+                self.assertIn(cid, criteria)
+                self.assertEqual(goal["metric"], criteria[cid]["metric"])
+                self.assertEqual(goal["target"], criteria[cid]["target"])
+        self.assertEqual({g["id"] for g in by_node[charter["id"]]["phase_goals"]},
+                         set(criteria))
+        for cid in criteria:
+            self.assertEqual([g["id"] for g in by_node[cid]["phase_goals"]], [cid])
+        # source_ref 指向 approval／scope 的節點沒有對應判準，必須誠實留空
+        self.assertEqual(by_node["RUL-HUMAN-REVIEW"]["phase_goals"], [])
+        self.assertEqual(by_node["RUL-NO-PRESSURE"]["phase_goals"], [])
+        self.assertEqual(by_node["CAP-VIEW-GEN"]["phase_goals"][0]["source_ref"],
+                         M.CHARTER.as_posix() + "#success_criteria.C3")
+
+    def test_issue_refs_stay_empty_without_ledger_match(self):
+        overlay = M.build_execution_overlays(M.check()["model_digest"])
+        inputs = json.loads((ROOT / M.EXECUTION_INPUTS).read_text(encoding="utf-8"))
+        ledger = json.loads((ROOT / "governance/DECISION_LEDGER.json").read_text(encoding="utf-8"))
+        node_ids = {i["node_id"] for i in overlay["items"]}
+        scopes = {w.get("scope") for w in ledger["work_items"]}
+        self.assertFalse(node_ids & scopes)  # 零命中是事實，不得造假 id
+        self.assertEqual(inputs["issue_bindings"]["bindings"], [])
+        for item in overlay["items"]:
+            self.assertEqual(item["issue_refs"], [])
+            self.assertEqual(item["work_item_refs"], [])
+            self.assertNotIn("TASK-GOAL", item["issue_refs"])
+        self.assertEqual(overlay["items"][0]["source_refs"]["phase_goals"],
+                         M.EXECUTION_INPUTS.as_posix() + "#phase_goals")
+
+    def test_execution_digest_tracks_execution_inputs(self):
+        md = M.check()["model_digest"]
+        before = M.build_execution_overlays(md)["execution_digest"]
+        p = ROOT / M.EXECUTION_INPUTS
+        original = p.read_text(encoding="utf-8")
+        try:
+            obj = json.loads(original)
+            obj["issue_bindings"]["note"] += "（測試用變更）"
+            p.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n",
+                         encoding="utf-8")
+            after = M.build_execution_overlays(md)["execution_digest"]
+            self.assertNotEqual(before, after)
+        finally:
+            p.write_text(original, encoding="utf-8")
+
+    def test_overlay_keeps_human_ownership_and_null_owner_approval(self):
+        overlay = json.loads((ROOT / M.EXECUTION_OVERLAYS).read_text(encoding="utf-8"))
+        self.assertTrue(overlay["human_owned"])
+        self.assertEqual(overlay["state"], "draft")
+        for item in overlay["items"]:
+            self.assertIsNone(item["owner_approval"])
 
     def test_model_digest_covers_both_models(self):
         baseline = M.check()["model_digest"]

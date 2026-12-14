@@ -55,6 +55,8 @@ ONTOLOGY = Path("verification/generated/ONTOLOGY.json")
 ONTO_PROJECTION = Path("governance/system-model/ontology_projection.json")
 GOVERNANCE_EDGES = Path("governance/system-model/governance_edges.json")
 EXECUTION_OVERLAYS = Path("governance/system-model/execution_overlays.json")
+EXECUTION_INPUTS = Path("governance/system-model/execution_inputs.json")
+CAPACITY_UNIT = "model_nodes（模型節點數）"
 EXECUTION_VALIDATION = Path("verification/generated/EXECUTION_VALIDATION.md")
 EDGES_HTML = Path("verification/generated/GOVERNANCE_EDGES.html")
 PRODUCT_VIEW_FILES = {
@@ -454,6 +456,69 @@ def _numeric(v: object) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0
 
 
+def _load_build_loop() -> dict:
+    p = ROOT / BUILD_LOOP
+    if not p.is_file():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _module_owned_nodes(group: dict) -> list:
+    """模組在圖紙上宣告持有的模型節點：realizes 的能力 + 自己的端口。"""
+    owned = [c for c in (group.get("realizes") or []) if c]
+    owned += [p.get("id") for p in (group.get("ports") or []) if p.get("id")]
+    return owned
+
+
+def _accepted_nodes(loop: dict) -> set:
+    return {i.get("node") for i in (loop.get("items") or []) + (loop.get("test_intents") or [])
+            if i.get("state") == "accepted" and i.get("node")}
+
+
+def compute_capacity_declarations(design: dict, loop: dict, md: str) -> dict:
+    """capacity/load 由本 repo 可核實來源實算，不接受人填常數。
+
+    capacity＝圖紙宣告由該模組持有的模型節點數（realizes + ports）。
+    load＝這些節點中，build_loop 記錄 state=accepted 的節點數。
+    兩者量綱相同（model_nodes），所以 utilization＝load/capacity 有意義；
+    這是「宣告節點的驗收進度」結構量，不是執行期吞吐量，note 內明講。
+    """
+    accepted = _accepted_nodes(loop)
+    items = {}
+    for g in design.get("module_groups") or []:
+        mid = g.get("id")
+        owned = _module_owned_nodes(g)
+        load = sum(1 for n in owned if n in accepted)
+        items[mid] = {
+            "capacity": len(owned), "load": load, "unit": CAPACITY_UNIT,
+            "source_ref": f"{DESIGN.as_posix()}#module_groups.{mid}",
+            "state": "computed",
+            "provenance": {
+                "capacity": {
+                    "source_ref": f"{DESIGN.as_posix()}#module_groups.{mid}",
+                    "field_semantics": "module_groups[].realizes[] ＋ module_groups[].ports[].id",
+                    "algorithm": "len(realizes) + len(ports)：圖紙宣告由該模組持有的模型節點數",
+                    "computed_by": "scripts/system_model.py capacity --apply",
+                    "unit": CAPACITY_UNIT,
+                },
+                "load": {
+                    "source_ref": f"{BUILD_LOOP.as_posix()}#items/test_intents",
+                    "field_semantics": "items[].node / items[].state、test_intents[].node / state",
+                    "algorithm": "自有節點中 build_loop 記錄 state=accepted 的節點數（未出現在 build_loop 者不計入，非把 unknown 當 0 的容量值）",
+                    "computed_by": "scripts/system_model.py capacity --apply",
+                    "unit": CAPACITY_UNIT,
+                },
+            },
+        }
+    return {"schema": "capacity-declarations/1", "model_digest": md,
+            "human_owned": True, "state": "draft", "unit": CAPACITY_UNIT,
+            "note": "capacity/load 由 scripts/system_model.py 依 provenance 實算，**非人填值**；"
+                    "human_owned=true 指最終簽核權在人，state=draft 指尚未經人簽核。"
+                    "量綱是模型節點數（宣告節點的驗收進度），不是執行期吞吐量；"
+                    "沒有可核實來源時保持 unknown，不得填假值。",
+            "items": items}
+
+
 def capacity_template(design: dict, md: str) -> dict:
     items = {}
     for g in design.get("module_groups") or []:
@@ -487,6 +552,7 @@ def build_capacity_profile(design: dict, decl: dict, md: str) -> dict:
                       "load": d.get("load", "unknown"),
                       "unit": d.get("unit", "unknown"),
                       "source_ref": d.get("source_ref", "missing"),
+                      "provenance": d.get("provenance"),
                       "state": "declared" if _numeric(d.get("capacity")) and
                                 _numeric(d.get("load")) else "unknown"})
     return {"schema": "capacity-profile/1", "model_digest": md, "read_only": True,
@@ -505,7 +571,8 @@ def simulate_capacity(design: dict, profile: dict, md: str) -> dict:
             util, state = "unknown", "unknown"
         items.append({"module": row.get("module"), "capacity": cap, "load": load,
                       "unit": row.get("unit", "unknown"), "utilization": util,
-                      "state": state, "source_ref": row.get("source_ref", "missing")})
+                      "state": state, "source_ref": row.get("source_ref", "missing"),
+                      "provenance": row.get("provenance")})
     edges = []
     for src_id, src in modules.items():
         src_types = {p.get("type") for p in (src.get("ports") or [])
@@ -539,9 +606,14 @@ def simulate_capacity(design: dict, profile: dict, md: str) -> dict:
 def capacity_report(md: str) -> dict:
     design = load(DESIGN)
     decl = load_capacity_declarations(design, md)
+    want_decl = compute_capacity_declarations(design, _load_build_loop(), md)
     want_profile = build_capacity_profile(design, decl, md)
     want_sim = simulate_capacity(design, want_profile, md)
     errors = []
+    p_decl = ROOT / CAPACITY_DECLARATIONS
+    if p_decl.is_file() and json.loads(p_decl.read_text(encoding="utf-8")) != want_decl:
+        errors.append("容量宣告與可核實來源不同代（capacity/load 必須由 "
+                      "capacity --apply 實算，不得手填）")
     for rel, obj in ((CAPACITY_PROFILE, want_profile), (CAPACITY_SIMULATION, want_sim)):
         p = ROOT / rel
         if not p.is_file():
@@ -553,18 +625,71 @@ def capacity_report(md: str) -> dict:
             "unknowns": len(want_sim["unknowns"])}
 
 
+def load_execution_inputs() -> dict:
+    """投影規則檔（只宣告來源與規則，不存值）；缺檔時回空字典，由 execution_report 報錯。"""
+    p = ROOT / EXECUTION_INPUTS
+    if not p.is_file():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def design_source_refs(design: dict) -> dict:
+    refs = {}
+    for key in ("capabilities", "module_groups", "rules", "test_intents"):
+        for x in design.get(key) or []:
+            if x.get("id"):
+                refs[x["id"]] = x.get("source_ref") or ""
+    return refs
+
+
+def project_phase_goals(nid: str, source_ref: str, charter: dict, inputs: dict) -> list:
+    """依 execution_inputs.phase_goals 的規則，把 success_criteria 投影成 phase_goals。"""
+    spec = inputs.get("phase_goals") or {}
+    fields = [f for f in (spec.get("fields") or
+                          ["id", "metric", "target", "how_to_measure", "source_ref"])
+              if f != "source_ref"]
+    criteria = {c.get("id"): c for c in (charter.get("success_criteria") or []) if c.get("id")}
+    selected: list = []
+    if nid == charter.get("id"):
+        selected = list(criteria.values())                      # PG-1
+    elif nid in criteria:
+        selected = [criteria[nid]]                              # PG-2
+    else:                                                       # PG-3
+        path, sep, frag = str(source_ref or "").partition("#")
+        if sep and path == CHARTER.as_posix() and frag.startswith("success_criteria."):
+            cid = frag.split(".", 1)[1]
+            if cid in criteria:
+                selected = [criteria[cid]]
+    rows = []
+    for c in selected:
+        row = {f: c.get(f) for f in fields}
+        row["source_ref"] = f"{CHARTER.as_posix()}#success_criteria.{c.get('id')}"
+        rows.append(row)
+    return rows
+
+
+def project_issue_refs(nid: str, inputs: dict, work_items: list) -> list:
+    """只認 execution_inputs.issue_bindings 裡「存在於帳本 work_items」的 id；湊數的不算。"""
+    known = {w.get("id") for w in work_items if w.get("id")}
+    out = []
+    for b in (inputs.get("issue_bindings") or {}).get("bindings") or []:
+        if isinstance(b, dict) and b.get("node_id") == nid and b.get("issue_id") in known:
+            out.append(b["issue_id"])
+    return out
+
+
 def build_execution_overlays(md: str) -> dict:
     """本體只宣告槽位；此檔由執行模型持有值，用 ID 指回權威源。"""
     design = load(DESIGN)
     charter = load(CHARTER)
-    loop = {}
-    if (ROOT / BUILD_LOOP).is_file():
-        loop = json.loads((ROOT / BUILD_LOOP).read_text(encoding="utf-8"))
+    loop = _load_build_loop()
     ledger = {}
     if (ROOT / "governance/DECISION_LEDGER.json").is_file():
         ledger = json.loads((ROOT / "governance/DECISION_LEDGER.json").read_text(encoding="utf-8"))
     work_items = ledger.get("work_items") or []
     cap_decl = load_capacity_declarations(design, md)
+    inputs = load_execution_inputs()
+    src_refs = design_source_refs(design)
     node_ids = [charter.get("id")] + [charter_sc.get("id") for charter_sc in
                                        (charter.get("success_criteria") or [])]
     for kind, key in (("capability", "capabilities"), ("module", "module_groups"),
@@ -582,17 +707,24 @@ def build_execution_overlays(md: str) -> dict:
         refs = [w.get("id") for w in work_items
                 if w.get("scope") == nid or
                 nid in [r.get("value") for r in (w.get("refs") or []) if isinstance(r, dict)]]
-        rows.append({"node_id": nid, "lifecycle": lifecycle, "issue_refs": refs,
-                     "phase_goals": [], "work_item_refs": refs, "evidence_refs": evidence,
+        issue_refs = project_issue_refs(nid, inputs, work_items)
+        rows.append({"node_id": nid, "lifecycle": lifecycle, "issue_refs": issue_refs,
+                     "phase_goals": project_phase_goals(nid, src_refs.get(nid, ""),
+                                                        charter, inputs),
+                     "work_item_refs": refs, "evidence_refs": evidence,
                      "owner_approval": None,
                      "capacity": (cap_decl.get("items") or {}).get(nid, {}).get("capacity", "unknown"),
                      "health": "unknown", "last_event_ref": None,
                      "source_refs": {"lifecycle": BUILD_LOOP.as_posix(),
                                       "issues": "governance/DECISION_LEDGER.json#work_items",
+                                      "issue_bindings": f"{EXECUTION_INPUTS.as_posix()}#issue_bindings",
+                                      "work_items": "governance/DECISION_LEDGER.json#work_items",
+                                      "phase_goals": f"{EXECUTION_INPUTS.as_posix()}#phase_goals",
                                       "capacity": CAPACITY_DECLARATIONS.as_posix()}})
     return {"schema": "execution-overlays/1", "model_digest": md,
             "execution_digest": digest({"loop": loop, "work_items": work_items,
-                                         "capacity": cap_decl.get("items") or {}}),
+                                         "capacity": cap_decl.get("items") or {},
+                                         "execution_inputs": inputs}),
             "human_owned": True, "state": "draft", "read_only": False,
             "slot_ref": f"{ONTO_PROJECTION.as_posix()}#execution_slots",
             "last_decision": next(
@@ -628,6 +760,8 @@ def execution_report(md: str) -> dict:
         return {"exists": True, "ok": False, "errors": [f"execution_overlays 無效：{exc}"]}
     want = build_execution_overlays(md)
     errors = []
+    if not (ROOT / EXECUTION_INPUTS).is_file():
+        errors.append(f"執行輸入規則檔缺失：{EXECUTION_INPUTS.as_posix()}")
     if disk != want:
         # 兩種不同代要分開講：節點值真的變了（要人重看），還是只有 execution_digest
         # 漂移（執行源改了覆蓋層沒用到的欄位，例如 work_items.closed_at）。後者仍是
@@ -1479,7 +1613,10 @@ def main() -> int:
         if not args.approved_by:
             raise SystemExit("capacity 需要 --approved-by")
         design = load(DESIGN)
-        decl = load_capacity_declarations(design, md, create=True)
+        decl = compute_capacity_declarations(design, _load_build_loop(), md)
+        (ROOT / CAPACITY_DECLARATIONS).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / CAPACITY_DECLARATIONS).write_text(
+            json.dumps(decl, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         profile = build_capacity_profile(design, decl, md)
         sim = simulate_capacity(design, profile, md)
         for rel, obj in ((CAPACITY_PROFILE, profile), (CAPACITY_SIMULATION, sim)):

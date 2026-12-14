@@ -1,7 +1,7 @@
 {
   "schema": "execution-overlays/1",
   "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
-  "execution_digest": "sha256:4b0b53703caf8911de41893d97a86e5b253a0d12b0637dbbfc5aa027c10be38d",
+  "execution_digest": "sha256:3dca3d379a6171683644c5d63621fe0e53bfb17f4c5b36cac3e426966a9bb7a2",
   "human_owned": true,
   "state": "draft",
   "read_only": false,
@@ -12,7 +12,36 @@
       "node_id": "GOAL-LEDGER-SYSTEM-TWIN-01",
       "lifecycle": "accepted",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C1",
+          "metric": "charter.check",
+          "target": "goal_charter check 無錯；必填欄位齊備；每條判準有 metric 與 target",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C1"
+        },
+        {
+          "id": "C2",
+          "metric": "blueprint.check",
+          "target": "blueprint_design check 無錯；所有 capability/module/port/rule 有 id 與 source_ref（或 unsourced）",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C2"
+        },
+        {
+          "id": "C3",
+          "metric": "views.generated",
+          "target": "兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0",
+          "how_to_measure": "python3 scripts/system_model.py views --apply --approved-by iczrac 後 grep http",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C3"
+        },
+        {
+          "id": "C4",
+          "metric": "graph.diagnostics",
+          "target": "孤端口／懸空 realizes／test_intent 懸空三類注入錯誤全數被 check 抓到",
+          "how_to_measure": "python3 scripts/system_model.py check --json（另見 tests/tooling/test_system_model.py 負向例）",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C4"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [
         "EV-GOAL"
@@ -24,6 +53,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -31,7 +63,15 @@
       "node_id": "C1",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C1",
+          "metric": "charter.check",
+          "target": "goal_charter check 無錯；必填欄位齊備；每條判準有 metric 與 target",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C1"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -41,6 +81,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -48,7 +91,15 @@
       "node_id": "C2",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C2",
+          "metric": "blueprint.check",
+          "target": "blueprint_design check 無錯；所有 capability/module/port/rule 有 id 與 source_ref（或 unsourced）",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C2"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -58,6 +109,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -65,7 +119,15 @@
       "node_id": "C3",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C3",
+          "metric": "views.generated",
+          "target": "兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0",
+          "how_to_measure": "python3 scripts/system_model.py views --apply --approved-by iczrac 後 grep http",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C3"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -75,6 +137,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -82,7 +147,15 @@
       "node_id": "C4",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C4",
+          "metric": "graph.diagnostics",
+          "target": "孤端口／懸空 realizes／test_intent 懸空三類注入錯誤全數被 check 抓到",
+          "how_to_measure": "python3 scripts/system_model.py check --json（另見 tests/tooling/test_system_model.py 負向例）",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C4"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -92,6 +165,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -99,7 +175,15 @@
       "node_id": "CAP-GOAL-MODEL",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C1",
+          "metric": "charter.check",
+          "target": "goal_charter check 無錯；必填欄位齊備；每條判準有 metric 與 target",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C1"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -109,6 +193,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -116,7 +203,15 @@
       "node_id": "CAP-BP-MODEL",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C2",
+          "metric": "blueprint.check",
+          "target": "blueprint_design check 無錯；所有 capability/module/port/rule 有 id 與 source_ref（或 unsourced）",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C2"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -126,6 +221,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -133,7 +231,15 @@
       "node_id": "CAP-VIEW-GEN",
       "lifecycle": "accepted",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C3",
+          "metric": "views.generated",
+          "target": "兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0",
+          "how_to_measure": "python3 scripts/system_model.py views --apply --approved-by iczrac 後 grep http",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C3"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [
         "EV-CAP"
@@ -145,6 +251,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -152,7 +261,15 @@
       "node_id": "CAP-GAP-DIAG",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C4",
+          "metric": "graph.diagnostics",
+          "target": "孤端口／懸空 realizes／test_intent 懸空三類注入錯誤全數被 check 抓到",
+          "how_to_measure": "python3 scripts/system_model.py check --json（另見 tests/tooling/test_system_model.py 負向例）",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C4"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -162,6 +279,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -169,16 +289,27 @@
       "node_id": "MOD-GOAL",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C1",
+          "metric": "charter.check",
+          "target": "goal_charter check 無錯；必填欄位齊備；每條判準有 metric 與 target",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C1"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
-      "capacity": "unknown",
+      "capacity": 2,
       "health": "unknown",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -186,16 +317,27 @@
       "node_id": "MOD-BLUEPRINT",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C2",
+          "metric": "blueprint.check",
+          "target": "blueprint_design check 無錯；所有 capability/module/port/rule 有 id 與 source_ref（或 unsourced）",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C2"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
-      "capacity": "unknown",
+      "capacity": 3,
       "health": "unknown",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -203,18 +345,29 @@
       "node_id": "MOD-VIEW",
       "lifecycle": "accepted",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C3",
+          "metric": "views.generated",
+          "target": "兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0",
+          "how_to_measure": "python3 scripts/system_model.py views --apply --approved-by iczrac 後 grep http",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C3"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [
         "EV-MOD"
       ],
       "owner_approval": null,
-      "capacity": "unknown",
+      "capacity": 3,
       "health": "unknown",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -222,7 +375,15 @@
       "node_id": "RUL-SOURCED",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C2",
+          "metric": "blueprint.check",
+          "target": "blueprint_design check 無錯；所有 capability/module/port/rule 有 id 與 source_ref（或 unsourced）",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C2"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -232,6 +393,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -239,7 +403,15 @@
       "node_id": "RUL-DIGEST",
       "lifecycle": "unknown",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C3",
+          "metric": "views.generated",
+          "target": "兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0",
+          "how_to_measure": "python3 scripts/system_model.py views --apply --approved-by iczrac 後 grep http",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C3"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [],
       "owner_approval": null,
@@ -249,6 +421,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -266,6 +441,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -283,6 +461,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -290,7 +471,15 @@
       "node_id": "TI-01",
       "lifecycle": "accepted",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C1",
+          "metric": "charter.check",
+          "target": "goal_charter check 無錯；必填欄位齊備；每條判準有 metric 與 target",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C1"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [
         "TI-EV-01"
@@ -302,6 +491,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -309,7 +501,15 @@
       "node_id": "TI-02",
       "lifecycle": "accepted",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C2",
+          "metric": "blueprint.check",
+          "target": "blueprint_design check 無錯；所有 capability/module/port/rule 有 id 與 source_ref（或 unsourced）",
+          "how_to_measure": "python3 scripts/system_model.py check --json",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C2"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [
         "TI-EV-02"
@@ -321,6 +521,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -328,7 +531,15 @@
       "node_id": "TI-03",
       "lifecycle": "accepted",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C3",
+          "metric": "views.generated",
+          "target": "兩張單檔 HTML 由同一 model_digest 生成；外部連結數 0",
+          "how_to_measure": "python3 scripts/system_model.py views --apply --approved-by iczrac 後 grep http",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C3"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [
         "EV-TEST",
@@ -341,6 +552,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     },
@@ -348,7 +562,15 @@
       "node_id": "TI-04",
       "lifecycle": "accepted",
       "issue_refs": [],
-      "phase_goals": [],
+      "phase_goals": [
+        {
+          "id": "C4",
+          "metric": "graph.diagnostics",
+          "target": "孤端口／懸空 realizes／test_intent 懸空三類注入錯誤全數被 check 抓到",
+          "how_to_measure": "python3 scripts/system_model.py check --json（另見 tests/tooling/test_system_model.py 負向例）",
+          "source_ref": "governance/system-model/goal_charter.json#success_criteria.C4"
+        }
+      ],
       "work_item_refs": [],
       "evidence_refs": [
         "TI-EV-04"
@@ -360,6 +582,9 @@
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
         "issues": "governance/DECISION_LEDGER.json#work_items",
+        "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
+        "work_items": "governance/DECISION_LEDGER.json#work_items",
+        "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
         "capacity": "governance/system-model/capacity_declarations.json"
       }
     }

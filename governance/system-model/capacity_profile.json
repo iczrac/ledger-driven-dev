@@ -6,27 +6,75 @@
   "items": [
     {
       "module": "MOD-GOAL",
-      "capacity": "unknown",
-      "load": "unknown",
-      "unit": "unknown",
-      "source_ref": "missing",
-      "state": "unknown"
+      "capacity": 2,
+      "load": 0,
+      "unit": "model_nodes（模型節點數）",
+      "source_ref": "governance/system-model/blueprint_design.json#module_groups.MOD-GOAL",
+      "provenance": {
+        "capacity": {
+          "source_ref": "governance/system-model/blueprint_design.json#module_groups.MOD-GOAL",
+          "field_semantics": "module_groups[].realizes[] ＋ module_groups[].ports[].id",
+          "algorithm": "len(realizes) + len(ports)：圖紙宣告由該模組持有的模型節點數",
+          "computed_by": "scripts/system_model.py capacity --apply",
+          "unit": "model_nodes（模型節點數）"
+        },
+        "load": {
+          "source_ref": "governance/system-model/build_loop.json#items/test_intents",
+          "field_semantics": "items[].node / items[].state、test_intents[].node / state",
+          "algorithm": "自有節點中 build_loop 記錄 state=accepted 的節點數（未出現在 build_loop 者不計入，非把 unknown 當 0 的容量值）",
+          "computed_by": "scripts/system_model.py capacity --apply",
+          "unit": "model_nodes（模型節點數）"
+        }
+      },
+      "state": "declared"
     },
     {
       "module": "MOD-BLUEPRINT",
-      "capacity": "unknown",
-      "load": "unknown",
-      "unit": "unknown",
-      "source_ref": "missing",
-      "state": "unknown"
+      "capacity": 3,
+      "load": 0,
+      "unit": "model_nodes（模型節點數）",
+      "source_ref": "governance/system-model/blueprint_design.json#module_groups.MOD-BLUEPRINT",
+      "provenance": {
+        "capacity": {
+          "source_ref": "governance/system-model/blueprint_design.json#module_groups.MOD-BLUEPRINT",
+          "field_semantics": "module_groups[].realizes[] ＋ module_groups[].ports[].id",
+          "algorithm": "len(realizes) + len(ports)：圖紙宣告由該模組持有的模型節點數",
+          "computed_by": "scripts/system_model.py capacity --apply",
+          "unit": "model_nodes（模型節點數）"
+        },
+        "load": {
+          "source_ref": "governance/system-model/build_loop.json#items/test_intents",
+          "field_semantics": "items[].node / items[].state、test_intents[].node / state",
+          "algorithm": "自有節點中 build_loop 記錄 state=accepted 的節點數（未出現在 build_loop 者不計入，非把 unknown 當 0 的容量值）",
+          "computed_by": "scripts/system_model.py capacity --apply",
+          "unit": "model_nodes（模型節點數）"
+        }
+      },
+      "state": "declared"
     },
     {
       "module": "MOD-VIEW",
-      "capacity": "unknown",
-      "load": "unknown",
-      "unit": "unknown",
-      "source_ref": "missing",
-      "state": "unknown"
+      "capacity": 3,
+      "load": 1,
+      "unit": "model_nodes（模型節點數）",
+      "source_ref": "governance/system-model/blueprint_design.json#module_groups.MOD-VIEW",
+      "provenance": {
+        "capacity": {
+          "source_ref": "governance/system-model/blueprint_design.json#module_groups.MOD-VIEW",
+          "field_semantics": "module_groups[].realizes[] ＋ module_groups[].ports[].id",
+          "algorithm": "len(realizes) + len(ports)：圖紙宣告由該模組持有的模型節點數",
+          "computed_by": "scripts/system_model.py capacity --apply",
+          "unit": "model_nodes（模型節點數）"
+        },
+        "load": {
+          "source_ref": "governance/system-model/build_loop.json#items/test_intents",
+          "field_semantics": "items[].node / items[].state、test_intents[].node / state",
+          "algorithm": "自有節點中 build_loop 記錄 state=accepted 的節點數（未出現在 build_loop 者不計入，非把 unknown 當 0 的容量值）",
+          "computed_by": "scripts/system_model.py capacity --apply",
+          "unit": "model_nodes（模型節點數）"
+        }
+      },
+      "state": "declared"
     }
   ]
 }

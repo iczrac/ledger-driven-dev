@@ -1,0 +1,61 @@
+{
+  "schema": "execution-inputs/1",
+  "read_only": true,
+  "note": "執行覆蓋層的投影規則檔：只宣告「值從哪個可核實來源、用哪條規則投影」，不存值本身。phase_goals 由 goal_charter.success_criteria 投影；issue_bindings 目前無任何可核實綁定，如實留空。",
+  "sources": [
+    {
+      "id": "charter",
+      "path": "governance/system-model/goal_charter.json",
+      "fields": "success_criteria[].id / metric / target / how_to_measure",
+      "used_by": "phase_goals"
+    },
+    {
+      "id": "design",
+      "path": "governance/system-model/blueprint_design.json",
+      "fields": "capabilities[] / module_groups[] / rules[] / test_intents[] 的 id 與 source_ref",
+      "used_by": "phase_goals（以節點自己的 source_ref 反查判準）"
+    },
+    {
+      "id": "ledger",
+      "path": "governance/DECISION_LEDGER.json",
+      "fields": "work_items[].id / scope / refs[].value",
+      "used_by": "issue_bindings（人工綁定清單）與 work_item_refs（程式投影）"
+    }
+  ],
+  "phase_goals": {
+    "value_shape": "object[]",
+    "fields": [
+      "id",
+      "metric",
+      "target",
+      "how_to_measure",
+      "source_ref"
+    ],
+    "rules": [
+      {
+        "id": "PG-1",
+        "when": "node_id == goal_charter.id",
+        "select": "goal_charter.success_criteria 全部",
+        "why": "立項節點本身即全部判準的上游；判準由人簽核（charter.approval）。"
+      },
+      {
+        "id": "PG-2",
+        "when": "node_id 出現在 goal_charter.success_criteria[].id",
+        "select": "id 相等的那一條判準",
+        "why": "判準節點掛自己，不重複掛別條。"
+      },
+      {
+        "id": "PG-3",
+        "when": "節點（capability / module_group / rule / test_intent）的 source_ref 形如 goal_charter.json#success_criteria.<ID>",
+        "select": "source_ref 片段指向的那一條判準",
+        "why": "圖紙節點的 source_ref 是人審過的上游指標（blueprint_design.review.findings 審前修正1），可直接反查；指向 approval／scope 等非判準片段者不投影，保持空。"
+      }
+    ],
+    "not_projected": "source_ref 指向 #approval.* 或 #scope.* 的節點沒有對應判準，phase_goals 保持空；不得為了填滿而捏造判準。"
+  },
+  "issue_bindings": {
+    "value_shape": "id[]",
+    "bindings": [],
+    "note": "零命中：governance/DECISION_LEDGER.json 的 work_items 共 7 筆，scope 與 refs[].value 全為 METHOD.GOV.* 能力碼，與本模型節點 id（GOAL-／CAP-／MOD-／RUL-／TI-／C1–C4）無任何對應，因此沒有可核實的議題綁定。不得改用 build_loop.items[].id（TASK-GOAL 等施工節點）湊數——那是施工鏈節點，不是工作項，綁上去會讓議題看起來有值卻點不到。不得新增 work_items、不得改帳本。"
+  }
+}

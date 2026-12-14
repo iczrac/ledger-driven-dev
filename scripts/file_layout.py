@@ -512,6 +512,7 @@ METHOD_ONLY_GOVERNANCE = (
     "governance/system-model/build_loop.json",
     "governance/system-model/capacity_declarations.json",
     "governance/system-model/capacity_profile.json",
+    "governance/system-model/execution_inputs.json",
     "governance/system-model/execution_overlays.json",
     "governance/system-model/goal_charter.json",
     "governance/system-model/governance_edges.json",
