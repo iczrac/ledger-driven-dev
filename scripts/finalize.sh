@@ -96,6 +96,33 @@ step '3b/14 GOAL_WINDOW 預注入（S3 前同源重算）' \
 step '3c/14 CLI 清單／指南預刷新（S3 前同代）' \
   bash -c 'python3 scripts/gen_cli_manifest.py --target . && python3 scripts/gen_cli_guide.py --target .'
 
+step '3d/14 charter digest 綁定（S3 前）' \
+  python3 scripts/system_model.py bind --apply --approved-by "$APPROVED_BY"
+step '3e/14 視圖重生（S3 前）' \
+  python3 scripts/system_model.py views --apply --approved-by "$APPROVED_BY"
+step '3f/14 本體投影重生（S3 前）' \
+  python3 scripts/system_model.py ontology --apply --approved-by "$APPROVED_BY"
+step '3g/14 空間投影重生（S3 前）' \
+  python3 scripts/system_model.py scene --apply --approved-by "$APPROVED_BY"
+
+step '3h/14 registry 投影重生（S3 前）' \
+  python3 scripts/system_model.py registry --apply --approved-by "$APPROVED_BY"
+step '3i/14 六產物投影重生（S3 前）' \
+  python3 scripts/system_model.py products --apply --approved-by "$APPROVED_BY"
+step '3j/14 容量資料重生（S3 前）' \
+  python3 scripts/system_model.py capacity --apply --approved-by "$APPROVED_BY"
+step '3k/14 治理邊重生（S3 前）' \
+  python3 scripts/system_model.py edges --apply --approved-by "$APPROVED_BY"
+step '3l/14 執行覆蓋層重生（S3 前）' \
+  python3 scripts/system_model.py execution --apply --approved-by "$APPROVED_BY"
+step '3m/14 診斷快照重生（S3 前）' \
+  python3 scripts/system_model.py diagnose --apply --approved-by "$APPROVED_BY"
+
+step '3n/14 施工鏈重 bind（S3 前）' \
+  python3 scripts/system_model.py build --apply --approved-by "$APPROVED_BY"
+step '3o/14 施工鏈人審回填（S3 前）' \
+  python3 scripts/system_model.py accept --apply --approved-by "$APPROVED_BY"
+
 step '4/14 rebuild_all 全链产证' \
   python3 scripts/rebuild_all.py --target . --approved-by "$APPROVED_BY"
 
@@ -122,6 +149,11 @@ fi
 
 step '5/14 artifact_envelope 描述檔同步（與報告同代）' \
   python3 scripts/artifact_envelope.py sync --apply --approved-by "$APPROVED_BY"
+
+step '5e/14 charter digest 回補' \
+  python3 scripts/system_model.py bind --apply --approved-by "$APPROVED_BY"
+step '5e2/14 視圖回補' \
+  python3 scripts/system_model.py views --apply --approved-by "$APPROVED_BY"
 
 step '5f/14 執行槽位與覆蓋層（本體只宣告）' \
   python3 scripts/system_model.py execution --apply --approved-by "$APPROVED_BY"

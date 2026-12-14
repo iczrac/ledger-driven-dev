@@ -898,6 +898,7 @@ E7 `cardinality_contradiction`（`ontology.py check --target P` 仍 `ok=false`�
 - 改進第 2 批：`artifact_envelope.py status --apply` 由 M5 計算 4 產物狀態（目前全 declared、shadow）；Julia 度量加 source_contract（M2 contract_only／M3 unsupported）。一般提交未升版未打 tag。
 - 本體執行槽位：ontology 宣告 9 槽位、execution_overlays 按 20 節點填引用值；`system_model.py execution --apply` 與 `finalize 5f/14` 同代重算。一般提交未升版未打 tag。
 - 第 3 批最小 guard：`ledger_decide` 加批准欄位／鎖／審計事件／原子寫入／看板失敗回滾；預設 shadow，`--enforce` 才 fail-closed；測試 +3。一般提交未升版未打 tag。
+- finalize 首次漂移根因：模型派生產物改在 S3 前重生（3d–3o）；改 charter 標題的 probe 單次 finalize 即綠，probe 已還原。一般提交未升版未打 tag。
 
 ## Unreleased 发布硬项（防复发门禁）
 

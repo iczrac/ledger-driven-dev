@@ -101,6 +101,20 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
         self.assertLess(cov_at, add_at)
         self.assertIn("coverage_map.py --apply", self.text)
 
+    def test_model_binding_precedes_evidence_and_execution(self):
+        """charter 改動後先修 goal_ref／view drift，再產證與執行覆蓋層。"""
+        self.assertIn("step '3d/14 charter digest 綁定", self.text)
+        self.assertIn("step '3e/14 視圖重生", self.text)
+        bind_at = self.text.index("step '3d/14 charter digest 綁定")
+        evidence_at = self.text.index("step '4/14 rebuild_all 全链产证")
+        overlay_at = self.text.index("step '5f/14 執行槽位與覆蓋層")
+        self.assertLess(bind_at, evidence_at)
+        self.assertLess(evidence_at, overlay_at)
+        self.assertIn("system_model.py bind --apply --approved-by", self.text[bind_at:evidence_at])
+        self.assertIn("system_model.py views --apply --approved-by", self.text[bind_at:evidence_at])
+        self.assertIn("step '3n/14 施工鏈重 bind", self.text[bind_at:evidence_at])
+        self.assertIn("step '3o/14 施工鏈人審回填", self.text[bind_at:evidence_at])
+
     def test_execution_overlays_recomputed_in_finalize(self):
         """執行槽位是宣告、覆蓋層是值；兩者都要在 commit 前同代。"""
         self.assertIn("step '5f/14 執行槽位與覆蓋層", self.text)
