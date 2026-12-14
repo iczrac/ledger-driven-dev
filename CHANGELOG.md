@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+owner 2026-12-14 在 Item 72 選「接受，保留可追溯來源與草案標記」：`capacity_declarations.json` 的 capacity/load（由 `blueprint_design.json` 與 `build_loop.json` 實算）與 execution overlay 的 `phase_goals`（由 `goal_charter.json` 成功判準投影）視為正式值，但刻意維持 `human_owned=true`、`state=draft`、「非人填值」note 與每筆 `provenance`；overlay 的 `owner_approval` 仍為 null，工具不代簽。接受的是「值的地位」，不是把實算值改寫成人填值；`capacity_report` 的「宣告必須等於實算」同代判據不變。一般提交，未升版、未打 tag。
+
 finalize 首次漂移根因修復（owner 2026-12-13 在 Item 55 選「修根因」）：重現證實 charter／registry 等模型變更後，S3 產證讀到舊的 model 派生產物（`build_loop.model_digest` 與 EV-* 摘要失配、視圖漂移），所以第一次紅、S5 重建後第二次才綠。`finalize.sh` 在 S3 前新增 3d–3o：bind／views／ontology／scene／registry／products／capacity／edges／execution／diagnose／build／accept 全部先同代重生；5e 只做回補。重現 probe（改 charter 標題）後單次 finalize 即綠，probe 已還原。一般提交，未升版、未打 tag。
 
 第 3 批最小 guard（owner 2026-12-13 在 Item 53 選「只改 ledger_decide」）：`ledger_decide.py` 新增 `--approved-by`／`--reason`／`--approval-ref`／`--enforce`／`--json`；預設 shadow 缺欄位只警告，`--enforce` 才 fail-closed。寫入前取 `.ledger-write.lock`（flock，非阻塞），mutate 後用 `verify_ledger.fingerprint_state` 追加 `EV-DEC-###` 事件到 `history`（seq／before／after 由工具算），temp file＋`os.replace` 落盤、看板同步失敗即還原；Canonical repo 回填 execution_overlays 的 `last_decision`。新增 3 例測試（缺批准拒絕／shadow 警告／審計事件）。一般提交，未升版、未打 tag。
