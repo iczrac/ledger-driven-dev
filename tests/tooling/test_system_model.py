@@ -30,6 +30,35 @@ M = _load()
 
 
 class SystemModelTest(__import__("unittest").TestCase):
+    # 任何 --apply 測試都不能把 repo-owned 產物留在測試狀態。
+    # 2026-12-14 的 execution_overlays 不同代就是 build/accept/execution 測試
+    # 只還原 build_loop、沒還原覆蓋層造成的。這裡在每個測試前後做全量快照。
+    MUTABLE_PATHS = (
+        M.CHARTER, M.DESIGN, M.BUILD_LOOP, M.REGISTRY_BRIDGE,
+        M.ONTO_PROJECTION, M.GOVERNANCE_EDGES, M.EXECUTION_OVERLAYS,
+        M.CAPACITY_DECLARATIONS, M.CAPACITY_PROFILE, M.CAPACITY_SIMULATION,
+        M.DIAG_SNAPSHOT, M.EXECUTION_VALIDATION, M.ONTOLOGY,
+        M.EDGES_HTML, M.PRODUCTS_HTML, M.SCENE_MANIFEST, M.SCENE_PREVIEW,
+        *M.VIEWS, *M.PRODUCT_VIEW_FILES.values(),
+    )
+
+    def setUp(self):
+        self._mutable_backup = {}
+        for rel in self.MUTABLE_PATHS:
+            p = ROOT / rel
+            self._mutable_backup[rel] = p.read_bytes() if p.is_file() else None
+
+    def tearDown(self):
+        M.ROOT = ROOT
+        for rel, data in self._mutable_backup.items():
+            p = ROOT / rel
+            if data is None:
+                if p.is_file():
+                    p.unlink()
+                continue
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+
     def test_check_ok_on_committed_model(self):
         r = M.check()
         self.assertTrue(r["ok"], r["errors"])

@@ -5,15 +5,15 @@
   "findings": [
     {
       "id": "F-ENV",
-      "severity": "info",
+      "severity": "high",
       "detail": [
         {
           "path": "evidence/EVIDENCE_LEDGER.json",
-          "verdict": "pass"
+          "verdict": "fail"
         },
         {
           "path": "governance/test_report.json",
-          "verdict": "pass"
+          "verdict": "fail"
         },
         {
           "path": "verification/generated/BLUEPRINT_GRAPH.json",

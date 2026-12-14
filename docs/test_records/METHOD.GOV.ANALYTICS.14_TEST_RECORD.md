@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.ANALYTICS.14
 - cap_name: 可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if
 - source_report: governance/test_report.json
-- source_digest: 306cfbcfa0dcbeb0
-- source_sha256: add9102891b20102eda772d58ce86e12f0b37333472d0e777a33774668fe70f5
-- report_generated_at: 2026-12-14 09:17 HKT
-- generated_at: 2026-12-14T09:17:00+08:00
+- source_digest: 77f3a8b52217e3aa
+- source_sha256: 4059e47203c4db7394fbf4dcaeab38dac9605f770d5da7c8c6ae70fc67fdc345
+- report_generated_at: 2026-12-14 14:00 HKT
+- generated_at: 2026-12-14T14:00:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/core/test_maturity_analytics.py", "tests/views/test_board_analytics_views.py"]
 - 声明未覆盖: []
 - 结果: 11 passed
-- cases: ["_lld_test_maturity_analytics_6873.HealthNaContractTest.test_empty_test_cases_mark_na_and_renormalize", "_lld_test_maturity_analytics_6873.HealthNaContractTest.test_half_up_not_bankers_rounding", "_lld_test_maturity_analytics_6873.HealthNaContractTest.test_opted_out_projection_cases_are_not_counted", "_lld_test_maturity_analytics_6873.HealthNaContractTest.test_real_cases_keep_legacy_formula", "_lld_test_maturity_analytics_6873.HealthNaContractTest.test_t4b_static_contract_python_and_js", "_lld_test_maturity_analytics_6873.HealthNaContractTest.test_zero_capabilities_marks_verified_na", "_lld_test_maturity_analytics_6873.MaturityAnalyticsTest.test_analytics_has_series_change_summary_and_actions", "_lld_test_maturity_analytics_6873.MaturityAnalyticsTest.test_d3_projection_is_tree_shaped_and_traceable", "_lld_test_maturity_analytics_6873.MaturityAnalyticsTest.test_health_dimensions_are_precomputed_and_bounded", "_lld_test_maturity_analytics_6873.MaturityAnalyticsTest.test_next_queue_carries_health_impact", "_lld_test_board_analytics_views_26440.BoardAnalyticsViewsTest.test_board_analytics_contract"]
+- cases: ["_lld_test_maturity_analytics_ad4b.HealthNaContractTest.test_empty_test_cases_mark_na_and_renormalize", "_lld_test_maturity_analytics_ad4b.HealthNaContractTest.test_half_up_not_bankers_rounding", "_lld_test_maturity_analytics_ad4b.HealthNaContractTest.test_opted_out_projection_cases_are_not_counted", "_lld_test_maturity_analytics_ad4b.HealthNaContractTest.test_real_cases_keep_legacy_formula", "_lld_test_maturity_analytics_ad4b.HealthNaContractTest.test_t4b_static_contract_python_and_js", "_lld_test_maturity_analytics_ad4b.HealthNaContractTest.test_zero_capabilities_marks_verified_na", "_lld_test_maturity_analytics_ad4b.MaturityAnalyticsTest.test_analytics_has_series_change_summary_and_actions", "_lld_test_maturity_analytics_ad4b.MaturityAnalyticsTest.test_d3_projection_is_tree_shaped_and_traceable", "_lld_test_maturity_analytics_ad4b.MaturityAnalyticsTest.test_health_dimensions_are_precomputed_and_bounded", "_lld_test_maturity_analytics_ad4b.MaturityAnalyticsTest.test_next_queue_carries_health_impact", "_lld_test_board_analytics_views_bf54.BoardAnalyticsViewsTest.test_board_analytics_contract"]
 
 ## 覆盖明细
 

@@ -218,7 +218,9 @@ def run(test_dir: Path | list[Path], pattern: str = "test_*.py",
         for path in d.rglob(pattern):
             discovered.setdefault(str(path.resolve()), path)
     for path in sorted(discovered.values(), key=lambda p: str(p.resolve())):
-        mod_name = f"_lld_{path.stem}_{abs(hash(str(path))) & 0xffff}"
+        # 不要用內建 hash():它有 PYTHONHASHSEED 隨機化，會讓每次證據報告的 case id
+        # 整批漂移。用路徑的 sha256 前 4 位，跨行程穩定、仍靈活處理同名檔案。
+        mod_name = f"_lld_{path.stem}_{hashlib.sha256(str(path).encode()).hexdigest()[:4]}"
         try:
             spec = importlib.util.spec_from_file_location(mod_name, path)
             if spec is None or spec.loader is None:

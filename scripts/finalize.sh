@@ -5,6 +5,7 @@
 #       「提交 → 发现派生漂移 → 补提交」的返工。
 #
 # 固定顺序（两条 --check 在 git add 之前；CLI 派生链由 v2.39.0 补齐）：
+#  13b. system_model.py --json check（系統模型同代門禁；execution_overlays 不同代即中止）
 #   1. rebuild_all 全链产证（含 S2 upgrade apply、S3 产证重跑）
 #   1b. 版本锚守卫：报告 method_version 落后于权威版本时强制 S3 产证（升版场景）
 #   2. rebuild_docs.py --with-blueprint --force（派生文档 + 图纸）
@@ -26,6 +27,12 @@
 # 升版只改 METHOD_VERSION、不改 tests 时，S3 会被判「跳过」，报告里的
 # method_version 停在旧版，check.sh 的 stage_tests 随即判红（v2.38.0 踩过）。
 # 守卫幂等：报告已同代则零操作；落后才强制 S3 重跑，不碰其他权威源。
+#
+# 为什么需要 13b 系統模型同代門禁：execution_overlays 是純派生檔（值由 build_loop／
+# DECISION_LEDGER.work_items／capacity_declarations 重算），鏈內雖有 3l／5f／5a2
+# 三個重生點，但沒有任何一步在 git add 前驗證它真的同代。2026-12-14 就出現過
+# 「work_items.closed_at 改過、覆蓋層沒重生成」被提交進版（check 從此報不同代）。
+# 門禁只讀、零寫入：紅就中止且不暫存，逼人回到正規流程重生成，而不是手改 JSON。
 #
 # 纪律：
 #   - 任一步非 0 立即中止，且**不执行 git add**。
@@ -189,6 +196,9 @@ step '12/14 gen_cli_manifest --check（CLI 清单归零）' \
   python3 scripts/gen_cli_manifest.py --check --target .
 step '13/14 gen_cli_guide --check（CLI 指南归零）' \
   python3 scripts/gen_cli_guide.py --target . --check
+step '13b/14 系統模型同代門禁（不同代即中止，不 git add）' \
+  python3 scripts/system_model.py --json check
+
 step '14/14 git add -A' \
   git add -A
 

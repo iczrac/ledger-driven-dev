@@ -629,7 +629,14 @@ def execution_report(md: str) -> dict:
     want = build_execution_overlays(md)
     errors = []
     if disk != want:
-        errors.append("execution_overlays 與模型／執行源不同代")
+        # 兩種不同代要分開講：節點值真的變了（要人重看），還是只有 execution_digest
+        # 漂移（執行源改了覆蓋層沒用到的欄位，例如 work_items.closed_at）。後者仍是
+        # 不同代——覆蓋層必須由正規流程重生成，不得手改——但訊息要讓人知道值沒變。
+        values_same = (disk.get("items") == want["items"]
+                       and disk.get("model_digest") == want["model_digest"])
+        errors.append("execution_overlays 與模型／執行源不同代"
+                      + ("（節點值未變，僅 execution_digest 漂移："
+                         "執行源有覆蓋層未使用的欄位變更）" if values_same else ""))
     return {"exists": True, "ok": not errors, "errors": errors,
             "nodes": len(want["items"]),
             "unfilled": sum(1 for i in want["items"] if i["lifecycle"] == "unknown"),
