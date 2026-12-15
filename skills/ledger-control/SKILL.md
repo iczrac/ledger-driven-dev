@@ -1,0 +1,93 @@
+---
+name: ledger-control
+description: |
+  账本控制入口的技能封面（只读）：把一句人话意图投影成「下一步用哪个技能、要不要人批准、
+  写入只能走哪里」，并只读呈现账本状态、生命周期、队列笔数与已安装资产摘要。
+  只 plan / status，不 run、不代签、不写任何文件。
+  Triggers: "控制 ledger", "ledger control", "下一步", "下一步该用什么", "用哪个 skill",
+  "该用哪个技能", "这件事要不要人批", "写入走哪里", "账本现在什么状态",
+  "plan", "status", "只读投影"
+license: MIT
+metadata:
+  author: ledger-driven-dev
+  version: "2.0.0"
+  risk_level: read_only
+  related_skills: [expert-route, ledger-guard, ledger-decide, lifecycle, execution]
+---
+
+# Ledger Control（只读控制入口）
+
+## 执行语境（先读）
+
+本文命令示例中的 `scripts/xxx.py` 是**方法论仓库**（`ledger-driven-dev/`）内的权威工具路径，只在该仓库根目录执行才成立。
+
+在已安装本体系的目标项目根目录下：
+
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/ledger_control.py` 一类命令会 file not found，不要照抄。
+- 需要方法仓工具本体时，切到方法仓根目录执行。
+
+## When to Use
+
+- 不知道现在该用哪个技能，想先要一份**只读**的「下一步」投影；
+- 想确认某件事要不要人批准、写入只能走哪个入口；
+- 想在不碰任何文件的前提下看账本状态、生命周期、队列笔数与已安装资产摘要。
+
+不适用：真正执行动作（写码、冻结、决策、升级）、跑门禁（`ledger-guard`）、
+决定业务优先级（人与账本治理侧）。
+
+## 只做两件事
+
+| 命令 | 作用 | 副作用 |
+|---|---|---|
+| `plan` | 意图 → `phase` / `next_skills` / `write_entry` / `approval_required` / `evidence_refs` / `stop_conditions` | **无** |
+| `status` | 只读呈现账本状态、lifecycle、next_queue 笔数、installed_assets 摘要 | **无** |
+
+**不做**：不 run、不 apply、不代签、不建自动化、不写任何文件、不改账本、
+不把 `missing` / `n/a` 当成 `0`。
+
+## Step by step
+
+```bash
+# 1) 意图投影（只读）
+python3 scripts/ledger_control.py plan --target P --intent "校验账本" --json
+python3 scripts/ledger_control.py plan --target P --intent "初始化项目" --json
+python3 scripts/ledger_control.py plan --target P --intent "冻结项目" --json
+
+# 2) 状态投影（只读）
+python3 scripts/ledger_control.py status --target P --json
+
+# 3) 真正要动手时：按投影结果切到对应技能，写入一律经唯一写入口
+python3 scripts/agent_gateway.py --target P status --json
+```
+
+## 输入 / 输出契约
+
+| 项 | 值 |
+|---|---|
+| 输入 | 目标项目根 `P`；`governance/DECISION_LEDGER.json` 与 `governance/registry.json`（只读） |
+| 输出 | `ledger-control/1`：`phase` / `next_skills` / `write_entry` / `approval_required` + `approval_who` / `evidence_refs`（`source_ref` + `sha16`）/ `stop_conditions` / `readonly=true` |
+| 缺档 | 一律标 `missing`（摘要留空），不猜、不用默认值顶替 |
+| 退出码 | 0 权威档齐备；1 有权威档缺失（输出仍完整）；2 用法错误 |
+
+## 纪律
+
+- **不猜**：意图未命中固定关键词表时明说 `unknown`、`next_skills` 为空，请人补充意图或改走专家路由。
+- **不凭造技能**：`next_skills` 只能指向权威源里真实存在的技能目录；命中但不存在的一律剔除并写进 `stop_conditions`。
+- **不代签**：需要人批准的动作只报告「要人批、批准人不得等于执行 Agent」，不替人填 `--approved-by`。
+- **不写**：所有写动作走 `scripts/agent_gateway.py`；本技能不提供 run / apply。
+- **不越权判断**：输出是规则投影，不是裁决；优先级、范围与取舍回到人和账本治理侧。
+
+## 失败与停止条件
+
+| 情况 | 处理 |
+|---|---|
+| 账本或 registry 缺失 / 不可读 | 输出仍完整但标 `missing`，退出码 1；先补治理骨架或接入盘点 |
+| 意图 `unknown` | 不猜；补充意图或改走 `expert-route` |
+| `approval_required=true` | 停下来向人取批准人姓名，不代填、不换 Agent id 重试 |
+| 需要真正执行动作 | 交回对应技能；本入口不执行 |
+
+## 与其他技能的边界
+
+- 不重复实现路由：`expert-route` 负责「该找哪个专家」，本技能负责「该用哪个技能 + 要不要人批 + 写到哪」。
+- 不执行门禁、不产证、不改账本；`ledger-guard` / `ledger-verify` 才是校验入口。
+- 不做生命周期状态转换（`lifecycle`）、不写码（`execution`）、不立项（`ledger-decide`）。

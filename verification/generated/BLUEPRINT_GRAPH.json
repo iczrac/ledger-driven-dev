@@ -876,6 +876,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/ledger_control.py",
+      "type": "component",
+      "label": "ledger_control.py",
+      "path": "scripts/ledger_control.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/ledger_decide.py",
       "type": "component",
       "label": "ledger_decide.py",
@@ -1580,6 +1587,13 @@
       "type": "component",
       "label": "test_intent_restate.py",
       "path": "tests/routing/test_intent_restate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/routing/test_ledger_control.py",
+      "type": "component",
+      "label": "test_ledger_control.py",
+      "path": "tests/routing/test_ledger_control.py",
       "meta": {}
     },
     {
@@ -3590,6 +3604,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/routing/test_ledger_control.py",
+      "to": "component:scripts/ledger_control.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/routing/test_ledger_control.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/routing/test_provenance_view.py",
       "to": "component:scripts/provenance_view.py",
       "kind": "depends"
@@ -4506,6 +4530,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/ledger_control.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/ledger_decide.py",
       "kind": "contains"
     },
@@ -5047,6 +5076,11 @@
     {
       "from": "module:tests/routing",
       "to": "component:tests/routing/test_intent_restate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/routing",
+      "to": "component:tests/routing/test_ledger_control.py",
       "kind": "contains"
     },
     {

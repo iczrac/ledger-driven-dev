@@ -5,13 +5,13 @@
   "items": [
     {
       "id": "W-BIND-METHOD-GOV-BINDING-07",
-      "state": "open",
+      "state": "done",
       "scope": "METHOD.GOV.BINDING.07",
       "source": "decision_ledger.work_items"
     },
     {
       "id": "W-BIND-METHOD-GOV-ANALYTICS-14",
-      "state": "open",
+      "state": "done",
       "scope": "METHOD.GOV.ANALYTICS.14",
       "source": "decision_ledger.work_items"
     },

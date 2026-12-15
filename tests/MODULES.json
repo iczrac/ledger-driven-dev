@@ -72,6 +72,7 @@
         "scripts/scenario_matrix.py",
         "scripts/ledger_decide.py",
         "scripts/ledger_lesson.py",
+        "scripts/ledger_control.py",
         "scripts/goal_ledger.py",
         "scripts/goal_loop.py"
       ],
@@ -84,6 +85,7 @@
         "tests/routing/test_goal_loop.py",
         "tests/routing/test_intent_restate.py",
         "tests/routing/test_contract_files.py",
+        "tests/routing/test_ledger_control.py",
         "tests/routing/test_provenance_view.py",
         "tests/routing/test_routing.py",
         "tests/routing/test_scenarios.py",
