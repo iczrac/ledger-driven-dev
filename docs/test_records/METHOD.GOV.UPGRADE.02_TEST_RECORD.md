@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.UPGRADE.02
 - cap_name: 升级与迁移引擎
 - source_report: governance/test_report.json
-- source_digest: 2c708a867c09a9aa
-- source_sha256: ec69019b566dab6e0cd92cdccb3ca399428a4c5df7d2eda57f7de399d4baf4a2
-- report_generated_at: 2026-12-15 21:25 HKT
-- generated_at: 2026-12-15T21:25:00+08:00
+- source_digest: df234406d851496a
+- source_sha256: f0775367f0f5017c7235359ba9c2ad351004832d470d6207facdbc8f4a428e7f
+- report_generated_at: 2026-12-15 22:47 HKT
+- generated_at: 2026-12-15T22:47:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/meta/test_upgrade.py"]
 - 声明未覆盖: []

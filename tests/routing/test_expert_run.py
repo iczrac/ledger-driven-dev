@@ -140,5 +140,32 @@ class RenderTest(unittest.TestCase):
         self.assertIn("停止原因", text)
 
 
+class NewSkillRoutingTest(unittest.TestCase):
+    """2026-12-15：新技能封面要真的被路由卡引用，不是只存在於 skills/。"""
+
+    def test_execution_and_lifecycle_linked_in_expert_cards(self):
+        self.assertIn("execution", route.EXPERT_CARDS["loop-executor"]["skills"])
+        self.assertIn("lifecycle", route.EXPERT_CARDS["release-steward"]["skills"])
+        # 既有技能不可被移除（向後相容）
+        self.assertIn("test-map", route.EXPERT_CARDS["loop-executor"]["skills"])
+        self.assertIn("ledger-verify", route.EXPERT_CARDS["release-steward"]["skills"])
+
+    def test_archive_intent_routes_to_release_steward(self):
+        out = route.build(REAL_TARGET, "归档交付", "auto", str(REAL_TARGET))
+        self.assertEqual(out["route"]["expert"], "release-steward")
+        self.assertEqual(out["route"]["confidence"], "high")
+        self.assertTrue(any("archive" in x for x in out["intents"]))
+
+    def test_task_card_intent_routes_to_loop_executor(self):
+        out = route.build(REAL_TARGET, "按任务卡开发", "auto", str(REAL_TARGET))
+        self.assertEqual(out["route"]["expert"], "loop-executor")
+        self.assertTrue(any("code" in x for x in out["intents"]))
+
+    def test_check_assets_still_ok_with_linked_skills(self):
+        out = route.check_assets(REAL_TARGET)
+        self.assertTrue(out["ok"], out["errors"])
+        self.assertEqual(out["skill_count"], 27)
+
+
 if __name__ == "__main__":
     unittest.main()
