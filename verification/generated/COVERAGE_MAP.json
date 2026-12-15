@@ -2,7 +2,7 @@
   "schema": "coverage-map/1",
   "source": "working tree",
   "counts": {
-    "model": 33,
+    "model": 35,
     "code": 165,
     "config": 8,
     "tests": 126,
@@ -11,7 +11,7 @@
     "ci": 2,
     "unowned": 0
   },
-  "total": 565,
+  "total": 567,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1479,6 +1479,11 @@
       "rule": "system-model projection"
     },
     {
+      "path": "governance/system-model/execution_inputs.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
       "path": "governance/system-model/execution_overlays.json",
       "owner": "model",
       "rule": "system-model projection"
@@ -1495,6 +1500,11 @@
     },
     {
       "path": "governance/system-model/ontology_projection.json",
+      "owner": "model",
+      "rule": "system-model projection"
+    },
+    {
+      "path": "governance/system-model/ontology_sources.json",
       "owner": "model",
       "rule": "system-model projection"
     },

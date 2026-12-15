@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.LAYOUT.04
 - cap_name: 文件布局契约
 - source_report: governance/test_report.json
-- source_digest: 115e2e8d436b6c0e
-- source_sha256: cb1addc6fdb1433fe95344d380531922ac20902116802f5c79eacb240d3b8def
-- report_generated_at: 2026-12-14 19:52 HKT
-- generated_at: 2026-12-14T19:52:00+08:00
+- source_digest: b7227f383a78fd31
+- source_sha256: 68698f315715b5a18c7251dbd5fd74c38cbbc6484e6fd510dedcd6f9867ad58f
+- report_generated_at: 2026-12-15 10:13 HKT
+- generated_at: 2026-12-15T10:13:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/meta/test_layout.py"]
 - 声明未覆盖: []

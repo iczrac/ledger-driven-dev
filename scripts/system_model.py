@@ -53,6 +53,7 @@ REGISTRY = Path("governance/registry.json")
 REGISTRY_BRIDGE = Path("governance/system-model/registry_bridge.json")
 ONTOLOGY = Path("verification/generated/ONTOLOGY.json")
 ONTO_PROJECTION = Path("governance/system-model/ontology_projection.json")
+ONTO_SOURCES = Path("governance/system-model/ontology_sources.json")
 GOVERNANCE_EDGES = Path("governance/system-model/governance_edges.json")
 EXECUTION_OVERLAYS = Path("governance/system-model/execution_overlays.json")
 EXECUTION_INPUTS = Path("governance/system-model/execution_inputs.json")
@@ -180,9 +181,93 @@ def registry_bridge_report(md: str) -> dict:
             "exit_met": not errors and reg_modules == 8 and reg_caps >= 22}
 
 
+def _resolve_pointer(obj: object, pointer: str) -> object:
+    """點路徑解析：dict 取鍵、list 可用索引或元素的 id 欄位取值；解析不到回 None。"""
+    cur: object = obj
+    for part in pointer.split("."):
+        if isinstance(cur, list):
+            if part.isdigit() and int(part) < len(cur):
+                cur = cur[int(part)]
+            else:
+                cur = next((x for x in cur if isinstance(x, dict) and x.get("id") == part),
+                           None)
+        elif isinstance(cur, dict):
+            cur = cur.get(part)
+        else:
+            return None
+        if cur is None:
+            return None
+    return cur
+
+
+def verify_source(path: str, field: str, spec: dict) -> tuple[bool, str]:
+    """機械核實一個本地來源：檔案存在＋欄位解析成功＋元素欄位／取值域齊備。
+
+    回 (是否通過, 失敗原因)。核實不過不代表要放寬——呼叫端會退回 fallback 狀態
+    並把原因寫進投影，讓「來源不見了」與「來源還在」在派生檔裡看得出來。
+    """
+    p = ROOT / path
+    if not p.is_file():
+        return False, f"來源檔不存在：{path}"
+    kind = spec.get("kind", "json")
+    if kind == "text":
+        token = str(spec.get("token") or "")
+        text = p.read_text(encoding="utf-8")
+        if token and token not in text:
+            return False, f"{path} 內找不到 {token}"
+        return True, ""
+    try:
+        obj = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return False, f"{path} 不是合法 JSON：{exc}"
+    pointer = spec.get("pointer") or field
+    value = _resolve_pointer(obj, pointer)
+    if value is None:
+        return False, f"{path}#{pointer} 解析不到"
+    if spec.get("require", "non_empty") == "non_empty" and not value:
+        return False, f"{path}#{pointer} 為空"
+    if isinstance(value, dict):
+        for key in spec.get("element_fields") or []:
+            if key not in value:
+                return False, f"{path}#{pointer} 缺欄位 {key}"
+    if isinstance(value, list):
+        for key in spec.get("element_fields") or []:
+            bad = next((i for i, x in enumerate(value)
+                        if not (isinstance(x, dict) and key in x)), None)
+            if bad is not None:
+                return False, f"{path}#{pointer}[{bad}] 缺欄位 {key}"
+        for key, allowed in (spec.get("element_values") or {}).items():
+            bad = next((x.get(key) for x in value
+                        if isinstance(x, dict) and x.get(key) not in allowed), None)
+            if bad is not None:
+                return False, f"{path}#{pointer} 的 {key} 出現非法值：{bad}"
+        for key, rules in (spec.get("element_list_fields") or {}).items():
+            for i, x in enumerate(value):
+                items = x.get(key) if isinstance(x, dict) else None
+                if not isinstance(items, list) or not items:
+                    return False, f"{path}#{pointer}[{i}].{key} 不是非空清單"
+                for it in items:
+                    if not isinstance(it, dict):
+                        return False, f"{path}#{pointer}[{i}].{key} 元素不是物件"
+                    for need in rules.get("required") or []:
+                        if need not in it:
+                            return False, f"{path}#{pointer}[{i}].{key} 元素缺 {need}"
+                    any_of = rules.get("any_of") or []
+                    if any_of and not any(k in it for k in any_of):
+                        return False, (f"{path}#{pointer}[{i}].{key} 元素缺 "
+                                       f"{'/'.join(any_of)} 之一")
+    return True, ""
+
+
 def build_ontology_projection(md: str) -> dict:
-    """把 ONTOLOGY.json 的既有型別投影進模型，並如實標外部／缺源型別。"""
+    """把 ONTOLOGY.json 的既有型別投影進模型，缺源型別與外部規則改由來源登錄檔投影。
+
+    來源登錄檔（ontology_sources.json）逐項宣告 repo 內可核實的來源；這裡只做
+    機械核實與投影，不把 foreign 內容當本地事實：核實不過就退回 fallback 狀態。
+    """
     onto = load(ONTOLOGY)
+    sources = load(ONTO_SOURCES)
+    catalogue = sources.get("sources") or {}
     defined = []
     for key, kind in (("entity_types", "entity"), ("relations", "relation")):
         for item in onto.get(key) or []:
@@ -190,12 +275,52 @@ def build_ontology_projection(md: str) -> dict:
             if name:
                 defined.append({"id": name, "kind": kind, "state": "defined",
                                 "source_ref": ONTOLOGY.as_posix()})
-    missing_types = [
-        {"id": t, "kind": "type", "state": "requires_local_source",
-         "source_ref": f"{FOREIGN_SOURCE}#3"}
-        for t in ("Event", "StateMachine", "Rule", "Contract")]
-    rules = [{"id": f"R{i}", "state": "external",
-              "source_ref": f"{FOREIGN_SOURCE}#5"} for i in range(1, 14)]
+    sourced_types, missing_types = [], []
+    for entry in sources.get("types") or []:
+        src = catalogue.get(entry.get("source")) or {}
+        path, field = src.get("path", ""), src.get("field", "")
+        ref = f"{path}#{field}" if path else "unknown"
+        ok, err = (verify_source(path, field, src.get("verify") or {})
+                   if path else (False, f"來源登錄缺 {entry.get('source')}"))
+        also_refs = []
+        for extra in entry.get("also") or []:
+            esrc = catalogue.get(extra) or {}
+            epath, efield = esrc.get("path", ""), esrc.get("field", "")
+            eok, eerr = (verify_source(epath, efield, esrc.get("verify") or {})
+                         if epath else (False, f"來源登錄缺 {extra}"))
+            if not eok:
+                ok, err = False, eerr
+            also_refs.append(f"{epath}#{efield}")
+        item = {"id": entry["id"], "kind": entry.get("kind", "type"),
+                "state": entry["state"] if ok else entry.get("fallback_state",
+                                                            "requires_local_source"),
+                "source_ref": ref if ok else entry.get("fallback_ref", "unknown"),
+                "verified": ok, "also_source_refs": also_refs,
+                "provenance": entry.get("provenance") or {},
+                "unknowns": entry.get("unknowns") or []}
+        if not ok:
+            item["verify_error"] = err
+        (sourced_types if ok else missing_types).append(item)
+    rules = []
+    for entry in sources.get("rules") or []:
+        src = catalogue.get(entry.get("local_source")) or {}
+        path = src.get("path", "")
+        field = entry.get("field") or src.get("field", "")
+        spec = dict(src.get("verify") or {})
+        if entry.get("token"):
+            spec["token"] = entry["token"]
+        ok, err = (verify_source(path, field, spec) if path
+                   else (False, f"來源登錄缺 {entry.get('local_source')}"))
+        item = {"id": entry["id"], "state": entry["state"],
+                "source_ref": entry.get("authority_ref", "unknown"),
+                "authority": "foreign" if str(entry.get("authority_ref", "")).startswith(
+                    "foreign:") else "unknown",
+                "local_ref": f"{path}#{field}" if path else "unknown",
+                "local_verified": ok, "provenance": entry.get("provenance") or {},
+                "unknown": entry.get("unknown", "unknown")}
+        if not ok:
+            item["verify_error"] = err
+        rules.append(item)
     defined_count, missing_count = len(defined), len(missing_types)
     ratio = missing_count / (defined_count + missing_count) if defined_count else 1.0
     slots = [{"id": sid, "type": typ, "cardinality": card,
@@ -203,9 +328,14 @@ def build_ontology_projection(md: str) -> dict:
              for sid, typ, card, authority, filled_by in EXECUTION_SLOTS]
     return {"schema": "ontology-projection/1", "model_digest": md,
             "source": ONTOLOGY.as_posix(), "read_only": True,
-            "defined": defined, "missing_types": missing_types, "rules": rules,
+            "sources": ONTO_SOURCES.as_posix(), "sources_digest": digest(sources),
+            "sources_note": sources.get("note", ""),
+            "defined": defined, "sourced_types": sourced_types,
+            "missing_types": missing_types, "rules": rules,
             "execution_slots": slots,
-            "coverage": {"defined_types": defined_count, "missing_types": missing_count,
+            "coverage": {"defined_types": defined_count,
+                          "sourced_types": len(sourced_types),
+                          "missing_types": missing_count,
                           "unsourced_ratio": round(ratio, 3), "stop": ratio > 0.5}}
 
 
@@ -220,11 +350,12 @@ def ontology_report(md: str) -> dict:
     want = build_ontology_projection(md)
     errors = []
     if disk != want:
-        errors.append("ontology_projection 與 ONTOLOGY／model 不同代")
+        errors.append("ontology_projection 與 ONTOLOGY／model／ontology_sources 不同代")
     if want["coverage"]["stop"]:
         errors.append("ontology 未來源型別過半，依文件 stop 條件停止擴充")
     return {"exists": True, "ok": not errors, "errors": errors,
             "defined": want["coverage"]["defined_types"],
+            "sourced": want["coverage"]["sourced_types"],
             "missing": want["coverage"]["missing_types"],
             "unsourced_ratio": want["coverage"]["unsourced_ratio"],
             "exit_met": not errors}
@@ -966,8 +1097,9 @@ def diagnose() -> dict:
         "orphan_ports": orphan_out + orphan_in,
         "dangling": dangling_realizes + dangling_tests,
         "registry_bridge": {k: rb.get(k) for k in ("exists", "ok", "modules", "caps", "exit_met")},
-        "ontology_projection": {k: onto_r.get(k) for k in ("exists", "ok", "defined", "missing",
-                                                             "unsourced_ratio", "exit_met")},
+        "ontology_projection": {k: onto_r.get(k) for k in ("exists", "ok", "defined", "sourced",
+                                                             "missing", "unsourced_ratio",
+                                                             "exit_met")},
         "governance_edges": {k: ge_r.get(k) for k in ("exists", "ok", "rules", "products",
                                                       "unbound_rules", "missing_products", "exit_met")},
         "execution_overlays": {k: ex_r.get(k) for k in ("exists", "ok", "nodes", "unfilled", "exit_met")},
@@ -1180,8 +1312,9 @@ def check() -> dict:
                                                "all_tests_accepted", "exit_met")},
         "scene": {k: sc.get(k) for k in ("exists", "ok", "nodes", "edges", "exit_met")},
         "registry_bridge": {k: rb.get(k) for k in ("exists", "ok", "modules", "caps", "exit_met")},
-        "ontology_projection": {k: onto.get(k) for k in ("exists", "ok", "defined", "missing",
-                                                          "unsourced_ratio", "exit_met")},
+        "ontology_projection": {k: onto.get(k) for k in ("exists", "ok", "defined", "sourced",
+                                                          "missing", "unsourced_ratio",
+                                                          "exit_met")},
         "governance_edges": {k: ge.get(k) for k in ("exists", "ok", "rules", "products",
                                                     "unbound_rules", "missing_products", "exit_met")},
         "execution_overlays": {k: ex.get(k) for k in ("exists", "ok", "nodes", "unfilled", "exit_met")},
@@ -1379,20 +1512,32 @@ def render_registry_bridge(bridge: dict, md: str) -> str:
 
 def render_ontology_projection(projection: dict, md: str) -> str:
     defined = projection["defined"]
+    sourced = projection.get("sourced_types") or []
     missing = projection["missing_types"]
+    rules = projection["rules"]
+    cov = projection["coverage"]
     rows = [box(80, 120, 1440, 60,
-                f"本體投影 · defined={len(defined)} · requires_local_source={len(missing)} · "
-                f"unsourced_ratio={projection['coverage']['unsourced_ratio']}", "goal", "derived")]
+                f"本體投影 · defined={len(defined)} · sourced_local={len(sourced)} · "
+                f"requires_local_source={len(missing)} · "
+                f"unsourced_ratio={cov['unsourced_ratio']}", "goal", "derived")]
     for i, item in enumerate(defined):
         x = 80 + (i % 5) * 290
         y = 200 + (i // 5) * 62
         rows.append(box(x, y, 270, 52, f"{item['kind']} · {item['id']}", "cap", item["state"]))
+    for i, item in enumerate(sourced):
+        y = 560 + i * 46
+        rows.append(box(80, y, 700, 40,
+                        f"本地來源 · {item['id']} · {item['source_ref']}", "cap",
+                        item["state"]))
     for i, item in enumerate(missing):
-        y = 600 + i * 52
-        rows.append(box(80, y, 620, 44, f"缺本地來源 · {item['id']}", "bad", item["state"]))
-    rows.append(box(760, 600, 760, 92,
-                    "外部規則 R1–R13 標 foreign，不冒充本地本體；stop 條件：unsourced>1/2",
-                    "port", ""))
+        y = 560 + i * 46
+        rows.append(box(820, y, 700, 40, f"缺本地來源 · {item['id']}", "bad", item["state"]))
+    local_ok = sum(1 for r in rules if r.get("local_verified"))
+    states = "/".join(sorted({r["state"] for r in rules})) or "none"
+    rows.append(box(80, 760, 1440, 60,
+                    f"規則 {len(rules)} 條 · state={states} · 本地綁定已核實 {local_ok}/{len(rules)}"
+                    f" · 權威陳述仍屬 foreign，不冒充本地本體"
+                    f" · stop 條件：unsourced>1/2", "port", ""))
     return page("V9 · 本體投影", md, "\n".join(rows))
 
 
@@ -1576,7 +1721,7 @@ def main() -> int:
     rg = sub.add_parser("registry", help="接入既有 registry：8 模組／22 能力投影＋V6 視圖")
     rg.add_argument("--apply", action="store_true")
     rg.add_argument("--approved-by", default="")
-    og = sub.add_parser("ontology", help="本體投影：18 型別＋4 缺源型別＋13 外部規則＋V9 視圖")
+    og = sub.add_parser("ontology", help="本體投影：18 型別＋本地來源型別＋13 外部規則＋V9 視圖")
     og.add_argument("--apply", action="store_true")
     og.add_argument("--approved-by", default="")
     eg = sub.add_parser("edges", help="治理邊：R1–R13 governs/verifies＋20 項產物 covers")
@@ -1709,12 +1854,15 @@ def main() -> int:
         for path, content in rendered_views(c, d, report["model_digest"], []):
             (ROOT / path).write_text(content, encoding="utf-8")
         print(json.dumps({"ontology": True, "defined": len(projection["defined"]),
+                          "sourced": len(projection["sourced_types"]),
                           "missing": len(projection["missing_types"]),
                           "rules": len(projection["rules"]),
                           "model_digest": report["model_digest"],
                           "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
               if args.json else f"已生成本體投影：{len(projection['defined'])} 型別／"
-                                f"{len(projection['missing_types'])} 缺源／{len(projection['rules'])} 外部規則")
+                                f"{len(projection['sourced_types'])} 本地來源／"
+                                f"{len(projection['missing_types'])} 缺源／"
+                                f"{len(projection['rules'])} 外部規則")
         return 0
 
     if args.cmd == "registry" and args.apply:

@@ -35,7 +35,7 @@ class SystemModelTest(__import__("unittest").TestCase):
     # 只還原 build_loop、沒還原覆蓋層造成的。這裡在每個測試前後做全量快照。
     MUTABLE_PATHS = (
         M.CHARTER, M.DESIGN, M.BUILD_LOOP, M.REGISTRY_BRIDGE,
-        M.ONTO_PROJECTION, M.GOVERNANCE_EDGES, M.EXECUTION_OVERLAYS,
+        M.ONTO_PROJECTION, M.ONTO_SOURCES, M.GOVERNANCE_EDGES, M.EXECUTION_OVERLAYS,
         M.EXECUTION_INPUTS,
         M.CAPACITY_DECLARATIONS, M.CAPACITY_PROFILE, M.CAPACITY_SIMULATION,
         M.DIAG_SNAPSHOT, M.EXECUTION_VALIDATION, M.ONTOLOGY,
@@ -471,6 +471,9 @@ class SystemModelTest(__import__("unittest").TestCase):
             p.write_bytes(original)
 
     def test_ontology_projection_marks_missing_types_and_external_rules(self):
+        # 2026-12-15 需求變更：四個型別改由 ontology_sources.json 登錄的本地來源投影，
+        # 不再硬編碼 foreign 指標；因此 missing 由 4 降為 0、sourced_types 為 4。
+        # R1–R13 的權威陳述仍在外部設計檔，狀態維持 external（13 條不變）。
         r = subprocess.run([sys.executable, str(SCRIPT), "ontology", "--apply",
                             "--approved-by", "test"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -478,12 +481,85 @@ class SystemModelTest(__import__("unittest").TestCase):
         self.assertTrue(report["ok"], report["errors"])
         op = report["ontology_projection"]
         self.assertTrue(op["exit_met"])
-        self.assertEqual(op["missing"], 4)
+        self.assertEqual(op["missing"], 0)
+        self.assertEqual(op["sourced"], 4)
         self.assertLess(op["unsourced_ratio"], 0.5)
         proj = json.loads((ROOT / M.ONTO_PROJECTION).read_text(encoding="utf-8"))
-        self.assertEqual([t["id"] for t in proj["missing_types"]],
+        self.assertEqual([t["id"] for t in proj["sourced_types"]],
                          ["Event", "StateMachine", "Rule", "Contract"])
+        self.assertEqual(proj["missing_types"], [])
         self.assertEqual(len(proj["rules"]), 13)
+        self.assertTrue(all(r["state"] == "external" for r in proj["rules"]))
+
+    def test_ontology_sources_reference_existing_repo_files(self):
+        sources = json.loads((ROOT / M.ONTO_SOURCES).read_text(encoding="utf-8"))
+        for key in ("schema", "sources", "types", "rules", "note"):
+            self.assertIn(key, sources)
+        for name, src in sources["sources"].items():
+            self.assertTrue((ROOT / src["path"]).is_file(), f"{name} → {src['path']}")
+            self.assertTrue(src["field"], name)
+            self.assertTrue(src["semantics"], name)
+        md = M.check()["model_digest"]
+        proj = M.build_ontology_projection(md)
+        for item in proj["sourced_types"] + proj["missing_types"]:
+            path = item["source_ref"].split("#")[0]
+            self.assertTrue((ROOT / path).is_file(), item["id"])
+            for extra in item.get("also_source_refs") or []:
+                self.assertTrue((ROOT / extra.split("#")[0]).is_file(), extra)
+        for item in proj["rules"]:
+            self.assertTrue((ROOT / item["local_ref"].split("#")[0]).is_file(), item["id"])
+            self.assertTrue(item["local_verified"], item.get("verify_error"))
+            # 規則的權威陳述仍是 foreign；本地只有綁定，不得冒充本地本體
+            self.assertEqual(item["authority"], "foreign")
+            self.assertTrue(item["source_ref"].startswith("foreign:"))
+            self.assertTrue(item["unknown"])
+
+    def test_ontology_projection_is_same_generation_with_sources_file(self):
+        md = M.check()["model_digest"]
+        want = M.build_ontology_projection(md)
+        disk = json.loads((ROOT / M.ONTO_PROJECTION).read_text(encoding="utf-8"))
+        self.assertEqual(disk, want)
+        sources = json.loads((ROOT / M.ONTO_SOURCES).read_text(encoding="utf-8"))
+        self.assertEqual(want["sources_digest"], M.digest(sources))
+        self.assertEqual(want["sources"], M.ONTO_SOURCES.as_posix())
+
+    def test_ontology_gaps_drop_but_status_stays_gaps_found(self):
+        d = M.diagnose()
+        self.assertEqual(d["status"], "gaps_found")
+        # 真下降：四個型別已有本地來源，缺口由 4 降為 0
+        self.assertEqual(d["gaps"]["ontology_missing_types"], [])
+        # 結構性仍在：R1–R13 的權威陳述仍在外部，13 條不降
+        self.assertEqual(len(d["gaps"]["ontology_external_rules"]), 13)
+        self.assertTrue(d["gaps"]["terminal_modules"])
+
+    def test_ontology_coverage_ratio_and_stop_rule_are_computed(self):
+        md = M.check()["model_digest"]
+        proj = M.build_ontology_projection(md)
+        cov = proj["coverage"]
+        total = cov["defined_types"] + cov["missing_types"]
+        self.assertEqual(cov["unsourced_ratio"], round(cov["missing_types"] / total, 3))
+        self.assertEqual(cov["stop"], cov["missing_types"] / total > 0.5)
+        self.assertFalse(cov["stop"])
+        # 來源不見了：型別必須退回 requires_local_source，比例與 stop 仍由實算產生
+        p = ROOT / M.ONTO_SOURCES
+        original = p.read_text(encoding="utf-8")
+        try:
+            broken = json.loads(original)
+            for entry in broken["types"]:
+                entry["source"] = "missing_source"
+            p.write_text(json.dumps(broken, ensure_ascii=False, indent=2) + "\n",
+                         encoding="utf-8")
+            degraded = M.build_ontology_projection(md)
+            self.assertEqual([t["id"] for t in degraded["missing_types"]],
+                             ["Event", "StateMachine", "Rule", "Contract"])
+            self.assertTrue(all(t["state"] == "requires_local_source"
+                                for t in degraded["missing_types"]))
+            self.assertTrue(all(t["verify_error"] for t in degraded["missing_types"]))
+            self.assertEqual(degraded["coverage"]["missing_types"], 4)
+            self.assertEqual(degraded["coverage"]["unsourced_ratio"], 0.133)
+            self.assertFalse(degraded["coverage"]["stop"])
+        finally:
+            p.write_text(original, encoding="utf-8")
 
     def test_ontology_projection_drift_is_detected(self):
         p = ROOT / M.ONTO_PROJECTION

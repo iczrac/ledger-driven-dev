@@ -35,8 +35,9 @@
     "exists": true,
     "ok": true,
     "defined": 26,
-    "missing": 4,
-    "unsourced_ratio": 0.133,
+    "sourced": 4,
+    "missing": 0,
+    "unsourced_ratio": 0.0,
     "exit_met": true
   },
   "governance_edges": {
@@ -75,12 +76,7 @@
     "capacity_unknown_modules": [],
     "registry_modules_without_caps": [],
     "registry_caps_without_impl_or_tests": [],
-    "ontology_missing_types": [
-      "Event",
-      "StateMachine",
-      "Rule",
-      "Contract"
-    ],
+    "ontology_missing_types": [],
     "ontology_external_rules": [
       "R1",
       "R2",

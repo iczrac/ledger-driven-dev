@@ -16,7 +16,7 @@
       "state": "accepted",
       "evidence": "EV-GOAL",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     },
     {
       "id": "TASK-CAP-VIEW",
@@ -25,7 +25,7 @@
       "state": "accepted",
       "evidence": "EV-CAP",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     },
     {
       "id": "TASK-MOD-VIEW",
@@ -34,7 +34,7 @@
       "state": "accepted",
       "evidence": "EV-MOD",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     },
     {
       "id": "TI-03",
@@ -43,7 +43,7 @@
       "state": "accepted",
       "evidence": "EV-TEST",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     },
     {
       "id": "EV-VIEW",
@@ -52,7 +52,7 @@
       "state": "accepted",
       "evidence": "EV-VIEW",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     }
   ],
   "test_intents": [
@@ -63,7 +63,7 @@
       "state": "accepted",
       "evidence": "TI-EV-01",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     },
     {
       "id": "TI-02",
@@ -72,7 +72,7 @@
       "state": "accepted",
       "evidence": "TI-EV-02",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     },
     {
       "id": "TI-03",
@@ -81,7 +81,7 @@
       "state": "accepted",
       "evidence": "TI-EV-03",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     },
     {
       "id": "TI-04",
@@ -90,7 +90,7 @@
       "state": "accepted",
       "evidence": "TI-EV-04",
       "accepted_by": "iczrac",
-      "accepted_at": "2026-12-14"
+      "accepted_at": "2026-12-15"
     }
   ],
   "evidence": {
@@ -128,7 +128,7 @@
     "EV-TEST": {
       "artifacts": {
         "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:a4e5e85533ec79e8d1db7dd16b6b39e77b63293427471bf76410236ec8de366c"
+        "tests/tooling/test_system_model.py": "sha256:5f19a73f96970be894eb944f0a1930de51a290aeed56c7baea7560e94d9f4e80"
       },
       "computed_by": "ai",
       "built_views": []
@@ -159,22 +159,22 @@
     "TI-EV-03": {
       "artifacts": {
         "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:a4e5e85533ec79e8d1db7dd16b6b39e77b63293427471bf76410236ec8de366c"
+        "tests/tooling/test_system_model.py": "sha256:5f19a73f96970be894eb944f0a1930de51a290aeed56c7baea7560e94d9f4e80"
       },
       "computed_by": "ai",
       "built_views": []
     },
     "TI-EV-04": {
       "artifacts": {
-        "verification/generated/DIAG_SNAPSHOT.json": "sha256:dd422efe6d11ccfb194313afeb2bea91abe20a7214e1bbe376cd2c5da12c4c53"
+        "verification/generated/DIAG_SNAPSHOT.json": "sha256:873bf670de4e8dad62fc3671e754b8260ad04979f9de91b3ac6d4b76794d4930"
       },
       "computed_by": "ai",
       "built_views": []
     }
   },
-  "built_at": "2026-12-14",
+  "built_at": "2026-12-15",
   "built_by": "ai",
   "authorized_by": "iczrac",
   "accepted_by": "iczrac",
-  "accepted_at": "2026-12-14"
+  "accepted_at": "2026-12-15"
 }

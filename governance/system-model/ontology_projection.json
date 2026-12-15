@@ -3,6 +3,9 @@
   "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
   "source": "verification/generated/ONTOLOGY.json",
   "read_only": true,
+  "sources": "governance/system-model/ontology_sources.json",
+  "sources_digest": "sha256:083e9145c3c7bccbc616e510259578be59ad6323b0e8d41e69c4ff340e5ced65",
+  "sources_note": "本體投影的本地來源登錄檔：逐項說明 Event／StateMachine／Rule／Contract 四個型別與 R1–R13 十三條規則各自由哪個 repo 內檔案的哪個欄位投影而來。build_ontology_projection 只讀這裡的登錄並逐項機械核實（檔案存在＋欄位解析成功＋元素欄位齊備），核實不過就退回 fallback 狀態並記 verify_error，不硬湊、不把 foreign 內容貼進本體。規則 R1–R13 的權威陳述仍在外部設計檔（authority_ref 標 foreign），本地只有 RULE_BINDINGS 的 id／標題／verifies 綁定，故狀態維持 external 並記 unknown。",
   "defined": [
     {
       "id": "Project",
@@ -161,97 +164,282 @@
       "source_ref": "verification/generated/ONTOLOGY.json"
     }
   ],
-  "missing_types": [
+  "sourced_types": [
     {
       "id": "Event",
       "kind": "type",
-      "state": "requires_local_source",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#3"
+      "state": "sourced_local",
+      "source_ref": "governance/DECISION_LEDGER.json#history.events",
+      "verified": true,
+      "also_source_refs": [
+        "governance/DECISION_LEDGER.json#history.spec"
+      ],
+      "provenance": {
+        "source_file": "governance/DECISION_LEDGER.json",
+        "field": "history.events[]（定義處：history.spec）",
+        "algorithm": "讀 history.events，逐筆核實含 seq／ts／type／fingerprint_before／fingerprint_after／changes／state_digest；非空即視為 Event 型別在本地有實例來源。",
+        "basis": "外部設計檔 §3 的 Event 型別 ↔ 本 repo 帳本歷史層的事件帳（append-only，由 tests/core/test_history.py 守）。",
+        "not_established": "本地來源只提供事件實例與事件帳語意；未在 ONTOLOGY.json 宣告 Event 型別，是否納入本體詞彙由人裁決。"
+      },
+      "unknowns": [
+        "Event 是否應升為 ONTOLOGY.json 的 entity_types：unknown（未經人裁決，本輪不寫本體）"
+      ]
     },
     {
       "id": "StateMachine",
       "kind": "type",
-      "state": "requires_local_source",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#3"
+      "state": "sourced_local",
+      "source_ref": "governance/system-model/build_loop.json#items",
+      "verified": true,
+      "also_source_refs": [
+        "governance/system-model/build_loop.json#test_intents"
+      ],
+      "provenance": {
+        "source_file": "governance/system-model/build_loop.json",
+        "field": "items[].state、test_intents[].state",
+        "algorithm": "讀 items 與 test_intents，逐筆核實 state ∈ {planned, executed, accepted}；狀態轉移由 scripts/system_model.py 的 build --apply（planned→executed）與 accept --apply（executed→accepted）執行，非法狀態由 build_loop_report 判錯。",
+        "basis": "外部設計檔 §3 的 StateMachine 型別 ↔ 本 repo 施工閉環的狀態欄位與受機械檢查的轉移。",
+        "not_established": "本地只有單步狀態機（狀態集合＋兩個轉移），沒有完整轉移表檔；轉移規則寫在程式裡而非資料檔。"
+      },
+      "unknowns": [
+        "完整轉移表是否要落成獨立資料檔：unknown（本輪不新增轉移表）"
+      ]
     },
     {
       "id": "Rule",
       "kind": "type",
-      "state": "requires_local_source",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#3"
+      "state": "sourced_local",
+      "source_ref": "governance/system-model/blueprint_design.json#rules",
+      "verified": true,
+      "also_source_refs": [],
+      "provenance": {
+        "source_file": "governance/system-model/blueprint_design.json",
+        "field": "rules[]",
+        "algorithm": "讀 rules，逐筆核實含 id／text／mechanical／source_ref；圖紙 state=reviewed 且 provenance=human-reviewed，source_ref 指回人批准的 goal_charter。",
+        "basis": "外部設計檔 §3 的 Rule 型別 ↔ 本 repo 圖紙層規則（RUL-SOURCED／RUL-DIGEST／RUL-HUMAN-REVIEW／RUL-NO-PRESSURE）。",
+        "not_established": "此來源只覆蓋圖紙層的 4 條 RUL-* 規則，不等於 R1–R13；R1–R13 的本地狀態另見 rules 區段。"
+      },
+      "unknowns": [
+        "R1–R13 是否應改由本地圖紙規則承接：unknown（語意對照屬 heuristic，需人審）"
+      ]
     },
     {
       "id": "Contract",
       "kind": "type",
-      "state": "requires_local_source",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#3"
+      "state": "sourced_local",
+      "source_ref": "governance/system-model/blueprint_design.json#module_groups",
+      "verified": true,
+      "also_source_refs": [
+        "verification/generated/ONTOLOGY.json#cardinality_axioms"
+      ],
+      "provenance": {
+        "source_file": "governance/system-model/blueprint_design.json",
+        "field": "module_groups[].ports[]（provides／requires／type／direction）",
+        "algorithm": "讀 module_groups，逐組核實 ports 非空且每個端口含 id／direction／type，並至少含 provides 或 requires 之一；另核實 ONTOLOGY.json 的 cardinality_axioms 非空且每條含 id／statement／check。",
+        "basis": "外部設計檔 §3 的 Contract 型別 ↔ 本 repo 端口契約（in/out 以 type 配對、provides/requires 綁能力）與本體層基數公理。",
+        "not_established": "端口契約只覆蓋圖紙層 3 個模組；未涵蓋既有 8 模組／22 能力的接口契約。"
+      },
+      "unknowns": [
+        "既有 registry 8 模組的端口契約是否要納入：unknown（本輪範圍外）"
+      ]
     }
   ],
+  "missing_types": [],
   "rules": [
     {
       "id": "R1",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R1",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R1\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R1\": 條目；該條目給出標題與 verifies 檔案清單，governance_edges.json 由它派生。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R1 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R2",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R2",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R2\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R2\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R2 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R3",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R3",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R3\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R3\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R3 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R4",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R4",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R4\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R4\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R4 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R5",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R5",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R5\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R5\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R5 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R6",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R6",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R6\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R6\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R6 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R7",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R7",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R7\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R7\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R7 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R8",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R8",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R8\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R8\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R8 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R9",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R9",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R9\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R9\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R9 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R10",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R10",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R10\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R10\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R10 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R11",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R11",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R11\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R11\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R11 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R12",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R12",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R12\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R12\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R12 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     },
     {
       "id": "R13",
       "state": "external",
-      "source_ref": "foreign:docs/ledger/02-終態設計.md#5"
+      "source_ref": "foreign:docs/ledger/02-終態設計.md#5",
+      "authority": "foreign",
+      "local_ref": "scripts/system_model.py#RULE_BINDINGS.R13",
+      "local_verified": true,
+      "provenance": {
+        "source_file": "scripts/system_model.py",
+        "field": "RULE_BINDINGS[\"R13\"]",
+        "algorithm": "以文字核實 RULE_BINDINGS 內含 \"R13\": 條目；該條目給出標題與 verifies 檔案清單。",
+        "basis": "本地可核實的只有規則 id／標題／verifies 綁定；規則陳述的權威來源仍是外部設計檔 §5。"
+      },
+      "unknown": "本地沒有 R13 的權威陳述；governance_edges.json 的映射標 semantic_heuristic; human_review_required，未經人審不得升為本地來源。"
     }
   ],
   "execution_slots": [
@@ -321,8 +509,9 @@
   ],
   "coverage": {
     "defined_types": 26,
-    "missing_types": 4,
-    "unsourced_ratio": 0.133,
+    "sourced_types": 4,
+    "missing_types": 0,
+    "unsourced_ratio": 0.0,
     "stop": false
   }
 }

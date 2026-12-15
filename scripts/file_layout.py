@@ -517,15 +517,26 @@ METHOD_ONLY_GOVERNANCE = (
     "governance/system-model/goal_charter.json",
     "governance/system-model/governance_edges.json",
     "governance/system-model/ontology_projection.json",
+    "governance/system-model/ontology_sources.json",
     "governance/system-model/registry_bridge.json",
 )
+# ontology_sources.json 是人維護的本地來源登錄檔（事實源層），不是唯讀投影；
+# 其餘條目仍是 system_model 重算的派生層，兩者不可混用同一組語意欄位。
+_ONT_SOURCES = "governance/system-model/ontology_sources.json"
 ENTRIES.extend([
-    dict(path=p, kind="file", layer="派生层", origin="new", presence="on-demand",
-         owner="system_model.py / artifact_envelope.py / ontology.py",
-         producer="scripts/system_model.py", write="rewrite", commit="yes",
-         guard="model_digest／registry_digest 同代；禁止手改派生欄位",
+    dict(path=p, kind="file",
+         layer="事实源层" if p == _ONT_SOURCES else "派生层",
+         origin="new", presence="on-demand",
+         owner="人维护（本体本地来源登录）" if p == _ONT_SOURCES
+               else "system_model.py / artifact_envelope.py / ontology.py",
+         producer="scripts/system_model.py",
+         write="manual" if p == _ONT_SOURCES else "rewrite", commit="yes",
+         guard=("build_ontology_projection 逐项机械核实；核实不过退回 requires_local_source 并记 verify_error"
+                if p == _ONT_SOURCES else
+                "model_digest／registry_digest 同代；禁止手改派生欄位"),
          purpose="方法倉自身治理模型的描述／投影，不進被治理項目。",
-         note="以 source_ref 指回權威源；capacity_declarations 是人持有模板，其餘為唯讀投影。",
+         note=("ontology_sources.json 是人維護的來源對照；capacity_declarations 是人持有模板；"
+               "其餘為唯讀投影，以 source_ref 指回權威源。"),
          expect=("" if p.endswith("schemas.json") else Path(p).name))
     for p in METHOD_ONLY_GOVERNANCE
 ])
