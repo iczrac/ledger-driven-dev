@@ -826,8 +826,10 @@ def build(target: Path, intent: str, explicit_mode: str,
         "intents": decision["intents"],
         "needs_clarification": clarification,
         "route": route,
+        # 正常路由只給摘要與狀態；逐檔 sha256 只在 --check-assets 對帳時需要。
+        # 2026-12-16：files 約佔輸出 59%，但沒有任何既有消費者讀它。
         "assets": {k: v for k, v in assets.items()
-                   if k not in ("experts", "skills")},
+                   if k not in ("experts", "skills", "files")},
     }
     if restate_result is not None:
         result["restate_gate"] = restate_result

@@ -166,6 +166,16 @@ class NewSkillRoutingTest(unittest.TestCase):
         self.assertTrue(out["ok"], out["errors"])
         self.assertEqual(out["skill_count"], 27)
 
+    def test_normal_route_output_omits_per_file_hashes(self):
+        # 2026-12-16：正常路由只給摘要，逐檔 sha256 只在 --check-assets 對帳。
+        out = route.build(REAL_TARGET, "校验账本", "auto", str(REAL_TARGET))
+        assets = out["assets"]
+        self.assertNotIn("files", assets)
+        for key in ("digest", "asset_count", "expert_count", "skill_count", "status"):
+            self.assertIn(key, assets)
+        # 決策欄位不受影響
+        self.assertEqual(out["route"]["expert"], "evidence-auditor")
+
 
 if __name__ == "__main__":
     unittest.main()
