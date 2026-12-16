@@ -189,6 +189,18 @@ class NewSkillRoutingTest(unittest.TestCase):
         self.assertIn("首選技能：lifecycle", text)
         self.assertIn("路由 → release-steward", text)
 
+    def test_skill_first_marks_low_confidence_as_advisory(self):
+        # governed 專案收到 new 意圖：既有路由是 ledger-steward + low confidence
+        # （先確認範圍，不覆蓋既有帳本）。技能是建議，不能解讀成裁決。
+        out = route.build(REAL_TARGET, "初始化项目", "auto", str(REAL_TARGET))
+        sf = out["skill_first"]
+        self.assertEqual(out["route"]["confidence"], "low")
+        self.assertIs(sf["advisory_only"], True)
+        self.assertIn("project-bootstrap", sf["primary_skills"])
+        self.assertIn("建議", sf["note"])
+        high = route.build(REAL_TARGET, "校验账本", "auto", str(REAL_TARGET))["skill_first"]
+        self.assertIs(high["advisory_only"], False)
+
     def test_skill_first_never_invents_skills(self):
         out = route.build(REAL_TARGET, "今天天气怎么样", "auto", str(REAL_TARGET))
         sf = out["skill_first"]

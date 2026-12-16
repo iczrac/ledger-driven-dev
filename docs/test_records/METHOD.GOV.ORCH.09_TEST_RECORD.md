@@ -4,21 +4,21 @@
 - cap_code: METHOD.GOV.ORCH.09
 - cap_name: 专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包
 - source_report: governance/test_report.json
-- source_digest: 5a44cde41a1db63c
-- source_sha256: c80085890461303e67bb4fb071c0e8ed3d4da8f4a3e4654bee3ae9d2a3fcb1bb
-- report_generated_at: 2026-12-16 12:49 HKT
-- generated_at: 2026-12-16T12:49:00+08:00
+- source_digest: 9f82e2b434a17b7d
+- source_sha256: 57c2ec69c58c500bdb97ab2d1d77c67b78ad02898c8d54b1eef1c359db8224c8
+- report_generated_at: 2026-12-16 13:23 HKT
+- generated_at: 2026-12-16T13:23:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/routing/test_expert_run.py"]
 - 声明未覆盖: []
-- 结果: 24 passed
-- cases: ["_lld_test_expert_run_c05f.ClassifyCommandTest.test_approval_tokens_win", "_lld_test_expert_run_c05f.ClassifyCommandTest.test_dry_run_init_project_is_readonly", "_lld_test_expert_run_c05f.ClassifyCommandTest.test_readonly_commands", "_lld_test_expert_run_c05f.ClassifyCommandTest.test_unknown_command_is_manual", "_lld_test_expert_run_c05f.ClassifyCommandTest.test_write_commands_without_readonly_flag_are_approval", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_archive_intent_routes_to_release_steward", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_check_assets_still_ok_with_linked_skills", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_execution_and_lifecycle_linked_in_expert_cards", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_normal_route_output_omits_per_file_hashes", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_render_shows_skill_first", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_skill_first_never_invents_skills", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_skill_first_projection_maps_intent_to_real_skills", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_task_card_intent_routes_to_loop_executor", "_lld_test_expert_run_c05f.OrchestrateTest.test_approval_bundle_aggregates_write_commands", "_lld_test_expert_run_c05f.OrchestrateTest.test_chain_matches_route_handoff", "_lld_test_expert_run_c05f.OrchestrateTest.test_deterministic_bytes", "_lld_test_expert_run_c05f.OrchestrateTest.test_fail_closed_on_meta_intent", "_lld_test_expert_run_c05f.OrchestrateTest.test_hardcoded_placeholder_absent", "_lld_test_expert_run_c05f.OrchestrateTest.test_intent_file_only_recorded_as_source", "_lld_test_expert_run_c05f.OrchestrateTest.test_no_new_judgement_authority", "_lld_test_expert_run_c05f.OrchestrateTest.test_ready_intent_produces_chain", "_lld_test_expert_run_c05f.OrchestrateTest.test_target_display_transmitted_to_commands", "_lld_test_expert_run_c05f.RenderTest.test_render_halt", "_lld_test_expert_run_c05f.RenderTest.test_render_ready"]
+- 结果: 25 passed
+- cases: ["_lld_test_expert_run_c05f.ClassifyCommandTest.test_approval_tokens_win", "_lld_test_expert_run_c05f.ClassifyCommandTest.test_dry_run_init_project_is_readonly", "_lld_test_expert_run_c05f.ClassifyCommandTest.test_readonly_commands", "_lld_test_expert_run_c05f.ClassifyCommandTest.test_unknown_command_is_manual", "_lld_test_expert_run_c05f.ClassifyCommandTest.test_write_commands_without_readonly_flag_are_approval", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_archive_intent_routes_to_release_steward", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_check_assets_still_ok_with_linked_skills", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_execution_and_lifecycle_linked_in_expert_cards", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_normal_route_output_omits_per_file_hashes", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_render_shows_skill_first", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_skill_first_marks_low_confidence_as_advisory", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_skill_first_never_invents_skills", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_skill_first_projection_maps_intent_to_real_skills", "_lld_test_expert_run_c05f.NewSkillRoutingTest.test_task_card_intent_routes_to_loop_executor", "_lld_test_expert_run_c05f.OrchestrateTest.test_approval_bundle_aggregates_write_commands", "_lld_test_expert_run_c05f.OrchestrateTest.test_chain_matches_route_handoff", "_lld_test_expert_run_c05f.OrchestrateTest.test_deterministic_bytes", "_lld_test_expert_run_c05f.OrchestrateTest.test_fail_closed_on_meta_intent", "_lld_test_expert_run_c05f.OrchestrateTest.test_hardcoded_placeholder_absent", "_lld_test_expert_run_c05f.OrchestrateTest.test_intent_file_only_recorded_as_source", "_lld_test_expert_run_c05f.OrchestrateTest.test_no_new_judgement_authority", "_lld_test_expert_run_c05f.OrchestrateTest.test_ready_intent_produces_chain", "_lld_test_expert_run_c05f.OrchestrateTest.test_target_display_transmitted_to_commands", "_lld_test_expert_run_c05f.RenderTest.test_render_halt", "_lld_test_expert_run_c05f.RenderTest.test_render_ready"]
 
 ## 覆盖明细
 
 | 测试文件 | 用例数 | 通过 | 未通过 |
 | --- | --- | --- | --- |
-| tests/routing/test_expert_run.py | 24 | 24 | 0 |
+| tests/routing/test_expert_run.py | 25 | 25 | 0 |
 
 ## 复算说明
 

@@ -798,11 +798,16 @@ def skill_first_projection(route: dict, intents: list[str],
                 wanted.append(sid)
             if len(wanted) >= 3:
                 break
+    confidence = route.get("confidence")
     return {
         "primary_skills": wanted[:3],
         "expert_alias": route.get("expert"),
         "role_label": "gateway 權限標籤／向後相容路由鍵",
-        "note": "首選技能；專家 id 不再是唯一負責人的語意主體，仍供 gateway 權限使用。",
+        "confidence": confidence,
+        "advisory_only": confidence == "low",
+        "note": ("低置信度路由：技能是建議，不是裁決；先消除 open_questions。"
+                 if confidence == "low" else
+                 "首選技能；專家 id 不再是唯一負責人的語意主體，仍供 gateway 權限使用。"),
     }
 
 
