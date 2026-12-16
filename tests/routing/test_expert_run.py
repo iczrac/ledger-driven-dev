@@ -166,6 +166,35 @@ class NewSkillRoutingTest(unittest.TestCase):
         self.assertTrue(out["ok"], out["errors"])
         self.assertEqual(out["skill_count"], 27)
 
+    def test_skill_first_projection_maps_intent_to_real_skills(self):
+        cases = {
+            "归档交付": "lifecycle",
+            "按任务卡开发": "execution",
+            "校验账本": "ledger-guard",
+        }
+        for intent, expected in cases.items():
+            out = route.build(REAL_TARGET, intent, "auto", str(REAL_TARGET))
+            sf = out["skill_first"]
+            self.assertIn(expected, sf["primary_skills"], intent)
+            self.assertEqual(sf["expert_alias"], out["route"]["expert"])
+            self.assertIn("gateway", sf["role_label"])
+            # 既有路由欄位未被取代
+            self.assertEqual(out["route"]["expert"],
+                             route.build(REAL_TARGET, intent, "auto",
+                                         str(REAL_TARGET))["route"]["expert"])
+
+    def test_render_shows_skill_first(self):
+        out = route.build(REAL_TARGET, "归档交付", "auto", str(REAL_TARGET))
+        text = route.render(out)
+        self.assertIn("首選技能：lifecycle", text)
+        self.assertIn("路由 → release-steward", text)
+
+    def test_skill_first_never_invents_skills(self):
+        out = route.build(REAL_TARGET, "今天天气怎么样", "auto", str(REAL_TARGET))
+        sf = out["skill_first"]
+        for sid in sf["primary_skills"]:
+            self.assertTrue((ROOT / "skills" / sid / "SKILL.md").is_file(), sid)
+
     def test_normal_route_output_omits_per_file_hashes(self):
         # 2026-12-16：正常路由只給摘要，逐檔 sha256 只在 --check-assets 對帳。
         out = route.build(REAL_TARGET, "校验账本", "auto", str(REAL_TARGET))

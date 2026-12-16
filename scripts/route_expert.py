@@ -762,6 +762,50 @@ def commands_for(expert: str, target_display: str) -> list[str]:
     }.get(expert, ["python3 scripts/route_expert.py --help"])
 
 
+# 2026-12-16：技能優先投影。專家 id 仍做 gateway 權限鍵與向後相容路由，
+# 但人讀／AI 消費的首選是技能；此表刻意與 INTENT_PATTERNS 分開，避免改權限語意。
+SKILL_FIRST_BY_INTENT = {
+    "verify": ("ledger-guard", "ledger-verify"),
+    "new": ("project-bootstrap",),
+    "adopt": ("project-discover",),
+    "plan": ("ledger-scan", "ledger-decide"),
+    "code": ("execution", "test-map"),
+    "lesson": ("ledger-lesson",),
+    "route": ("intent-restate", "expert-route"),
+    "archive": ("lifecycle",),
+    "migrate": ("ledger-upgrade", "method-assets"),
+    "access": ("agent-gate",),
+    "retire": ("lifecycle",),
+    "resume": ("execution",),
+    "goal": ("goal-orchestrate",),
+    "doc": ("doc-lifecycle", "doc-rebuild"),
+}
+
+
+def skill_first_projection(route: dict, intents: list[str],
+                           available: set[str]) -> dict:
+    """唯讀投影：首選技能；專家 id 降為 gateway 權限標籤／向後相容別名。"""
+    wanted: list[str] = []
+    for raw in intents:
+        # decision['intents'] 是 ['archive(1)'] 這種帶分數的形式，取 key 本體。
+        key = str(raw).split("(", 1)[0]
+        for sid in SKILL_FIRST_BY_INTENT.get(key, ()):
+            if sid in available and sid not in wanted:
+                wanted.append(sid)
+    if not wanted:
+        for sid in route.get("skills") or []:
+            if sid in available and sid not in wanted:
+                wanted.append(sid)
+            if len(wanted) >= 3:
+                break
+    return {
+        "primary_skills": wanted[:3],
+        "expert_alias": route.get("expert"),
+        "role_label": "gateway 權限標籤／向後相容路由鍵",
+        "note": "首選技能；專家 id 不再是唯一負責人的語意主體，仍供 gateway 權限使用。",
+    }
+
+
 def build(target: Path, intent: str, explicit_mode: str,
           target_display: str, max_files: int = 2000,
           assets_root: Path | None = None,
@@ -826,6 +870,8 @@ def build(target: Path, intent: str, explicit_mode: str,
         "intents": decision["intents"],
         "needs_clarification": clarification,
         "route": route,
+        "skill_first": skill_first_projection(
+            route, decision["intents"], set(assets["skills"])),
         # 正常路由只給摘要與狀態；逐檔 sha256 只在 --check-assets 對帳時需要。
         # 2026-12-16：files 約佔輸出 59%，但沒有任何既有消費者讀它。
         "assets": {k: v for k, v in assets.items()
@@ -845,6 +891,11 @@ def render(result: dict) -> str:
         lines.append(f"复述门：{g['verdict']}（{len(g['checks'])} 项校验）")
     lines.extend([
         f"路由 → {r['expert']}（{r['title']}，置信度 {r['confidence']}）",
+    ])
+    sf = result.get("skill_first") or {}
+    if sf.get("primary_skills"):
+        lines.append("首選技能：" + " → ".join(sf["primary_skills"]))
+    lines.extend([
         f"项目状态：{result['detected_mode']} | ledger={f['ledger']} | "
         f"registry={f['registry']} | 源码/测试/文档="
         f"{f['counts']['source']}/{f['counts']['test']}/{f['counts']['doc']}",
