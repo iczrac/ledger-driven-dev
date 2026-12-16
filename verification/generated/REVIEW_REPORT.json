@@ -5,19 +5,19 @@
   "findings": [
     {
       "id": "F-ENV",
-      "severity": "high",
+      "severity": "info",
       "detail": [
         {
           "path": "evidence/EVIDENCE_LEDGER.json",
-          "verdict": "fail"
+          "verdict": "pass"
         },
         {
           "path": "governance/test_report.json",
-          "verdict": "fail"
+          "verdict": "pass"
         },
         {
           "path": "verification/generated/BLUEPRINT_GRAPH.json",
-          "verdict": "fail"
+          "verdict": "pass"
         },
         {
           "path": "verification/generated/ONTOLOGY.json",

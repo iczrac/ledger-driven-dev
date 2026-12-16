@@ -62,6 +62,21 @@ class BindingAdvisoryTest(unittest.TestCase):
         (self.tmp / "src/domain/order.py").write_text(
             "def place_order(x):\n    return x\n")
 
+    def test_symbol_index_is_machine_independent(self):
+        """升级备份与本机缓存不进索引；同名候选按路径排序，与文件系统顺序无关。
+
+        2026-12-16 CI 判红根因：本机 .ledger-upgrade/backups/ 里的旧副本进了索引，
+        os.walk 又不排序，lookup 取第一个候选，本机与 CI 的绑定结论不同。
+        """
+        for rel in ("zeta/mod.py", "alpha/mod.py",
+                    ".ledger-upgrade/backups/x/governance/mod.py",
+                    ".codegraph/mod.py"):
+            (self.tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.tmp / rel).write_text("X = 1\n")
+        idx = adv_mod.SymbolIndex(self.tmp)
+        self.assertEqual(idx._index["mod"], ["alpha/mod.py", "zeta/mod.py"])
+        self.assertEqual(idx.lookup("mod"), "alpha/mod.py")
+
     def test_direct_import_is_bound(self):
         self._write_impl()
         (self.tmp / "tests/unit").mkdir(parents=True)

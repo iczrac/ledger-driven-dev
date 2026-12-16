@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+CI 轉綠：CLI 上手指南與 checkout 路徑、Python 版本無關（2026-12-16，Julia；owner 在 Item 104 選「開始修」）：遠端 CI 自 2026-12-07 起連續判紅。根因是 `gen_cli_guide.py` 先讓 argparse 依終端寬度折行、再用路徑前綴正則歸一，默認值的絕對路徑被切在不同位置，換個目錄就生成不同字節；另 Python 3.13 起 argparse 對共用 metavar 的選項改了寫法。修法：`COLUMNS` 釘極大值讓 argparse 不折行，倉庫根各形態精確整串替換為 `<repo>`，usage 由生成器按固定寬度重排，選項寫法由 `canonical_option` 跨版本歸一，歸一後仍有隨機器漂移的路徑即 fail-closed。第二個根因：`run_tests.py`（含 governance 與 demo-shop 兩份同步副本）的 case id 用絕對路徑的 sha256 命名模組，本機產生的測試記錄在 CI 路徑重算後對不上（S5 判紅），改為雜湊相對 import 根的 POSIX 路徑，全部 case id 一次性換名並重產證據。第三個根因（即 CI 上系統模型測試失敗）：`binding_advisory.py` 的符號索引（templates 與兩份副本）把 gitignore 的升級備份 `.ledger-upgrade/backups/` 也收進來，且 `os.walk` 未排序、多候選取第一個，本機與 CI 的綁定結論不同；派生的「綁定未達標」工作項因此在 open／done 間翻轉，帶動 `execution_overlays` 的 execution_digest 不同代。改為跳過 `.ledger-upgrade`／`.codegraph` 並排序走訪。新增路徑搬移、fail-closed、case id 位置無關與符號索引機器無關的測試；在 Linux＋Python 3.13 容器以 CI 路徑複跑 rebuild_all 與 check.sh 驗證。一般提交，未升版、未打 tag。
+
 owner 2026-12-14 在 Item 72 選「接受，保留可追溯來源與草案標記」：`capacity_declarations.json` 的 capacity/load（由 `blueprint_design.json` 與 `build_loop.json` 實算）與 execution overlay 的 `phase_goals`（由 `goal_charter.json` 成功判準投影）視為正式值，但刻意維持 `human_owned=true`、`state=draft`、「非人填值」note 與每筆 `provenance`；overlay 的 `owner_approval` 仍為 null，工具不代簽。接受的是「值的地位」，不是把實算值改寫成人填值；`capacity_report` 的「宣告必須等於實算」同代判據不變。一般提交，未升版、未打 tag。
 
 finalize 首次漂移根因修復（owner 2026-12-13 在 Item 55 選「修根因」）：重現證實 charter／registry 等模型變更後，S3 產證讀到舊的 model 派生產物（`build_loop.model_digest` 與 EV-* 摘要失配、視圖漂移），所以第一次紅、S5 重建後第二次才綠。`finalize.sh` 在 S3 前新增 3d–3o：bind／views／ontology／scene／registry／products／capacity／edges／execution／diagnose／build／accept 全部先同代重生；5e 只做回補。重現 probe（改 charter 標題）後單次 finalize 即綠，probe 已還原。一般提交，未升版、未打 tag。

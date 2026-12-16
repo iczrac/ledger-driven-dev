@@ -6,8 +6,10 @@
 """
 MODULE_ID = "tooling"
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -15,7 +17,7 @@ from _base import ROOT
 
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "ledger_cli"))
-from gen_cli_guide import OUTPUT, render  # noqa: E402
+from gen_cli_guide import OUTPUT, help_info, render  # noqa: E402
 from guide_groups import GROUPS, QUICKSTART, validate  # noqa: E402
 
 
@@ -78,6 +80,46 @@ class CliGuideDerivation(unittest.TestCase):
         # 这里只禁运行时才产生的字段与路径。
         for needle in (str(ROOT), "/Users/", "/Volumes/", "generated_at", "datetime.now"):
             self.assertNotIn(needle, text, f"生成物含不稳定内容 {needle!r}")
+
+    def test_render_is_independent_of_checkout_path(self):
+        """换到另一个长度、含连字符的 checkout 路径，生成物必须逐字节相同。
+
+        回归 2026-12-16：argparse 按终端列数折行，把 --onto 默认值的绝对路径从
+        中间切开，旧的前缀正则归一漏掉残片——同一份源码换个目录就判红。
+        """
+        base, _ = render(ROOT)
+        with tempfile.TemporaryDirectory() as td:
+            moved = (Path(td) / "a-much-longer-hyphenated-checkout-path-for-ledger-driven-dev"
+                     / "repo")
+            shutil.copytree(ROOT, moved,
+                            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc"))
+            self.assertGreater(len(str(moved)), len(str(ROOT)))
+            moved_text, _ = render(moved)
+        self.assertEqual(base, moved_text, "生成物随 checkout 路径漂移")
+
+    def test_default_path_under_root_is_normalised_and_leak_is_fail_closed(self):
+        """根内默认值归一为 <repo>；根外（随机器漂移）的绝对路径必须 fail-closed。"""
+        with tempfile.TemporaryDirectory() as td:
+            # 多包一层：根的「上级目录」深度 ≥ 2，残留检查才认得出根外的同级路径。
+            root = Path(td) / "outer" / "fake-repo"
+            (root / "scripts").mkdir(parents=True)
+            (root / "scripts" / "inside.py").write_text(
+                "import argparse\n"
+                "ap = argparse.ArgumentParser()\n"
+                "ap.add_argument('--onto', default=__file__, help='默认 %(default)s')\n"
+                "ap.parse_args()\n", encoding="utf-8")
+            (root / "scripts" / "outside.py").write_text(
+                "import argparse\n"
+                "from pathlib import Path\n"
+                "ap = argparse.ArgumentParser()\n"
+                "ap.add_argument('--onto', default=str(Path(__file__).resolve().parents[2] / 'x.json'),\n"
+                "                help='默认 %(default)s')\n"
+                "ap.parse_args()\n", encoding="utf-8")
+            inside = help_info(root, "scripts/inside.py")
+            self.assertIn(f"<repo>/scripts/inside.py", dict(inside["options"])["--onto ONTO"])
+            with self.assertRaises(ValueError) as ctx:
+                help_info(root, "scripts/outside.py")
+        self.assertIn("outside.py", str(ctx.exception))
 
     def test_quickstart_commands_exist(self):
         names = set(self._manifest_names())

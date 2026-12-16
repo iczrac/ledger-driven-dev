@@ -3,15 +3,15 @@
   "source": "working tree",
   "counts": {
     "model": 35,
-    "code": 165,
+    "code": 169,
     "config": 8,
-    "tests": 126,
-    "docs": 77,
+    "tests": 127,
+    "docs": 81,
     "derived": 154,
     "ci": 2,
     "unowned": 0
   },
-  "total": 567,
+  "total": 576,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -99,6 +99,11 @@
       "rule": "methodology document"
     },
     {
+      "path": ".workbuddy/skills/execution/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
       "path": ".workbuddy/skills/expert-route/SKILL.md",
       "owner": "docs",
       "rule": "methodology document"
@@ -129,6 +134,11 @@
       "rule": "methodology document"
     },
     {
+      "path": ".workbuddy/skills/ledger-control/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
       "path": ".workbuddy/skills/ledger-decide/SKILL.md",
       "owner": "docs",
       "rule": "methodology document"
@@ -155,6 +165,11 @@
     },
     {
       "path": ".workbuddy/skills/ledger-verify/SKILL.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": ".workbuddy/skills/lifecycle/SKILL.md",
       "owner": "docs",
       "rule": "methodology document"
     },
@@ -1729,6 +1744,11 @@
       "rule": "implementation source"
     },
     {
+      "path": "scripts/ledger_control.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
       "path": "scripts/ledger_decide.py",
       "owner": "code",
       "rule": "implementation source"
@@ -1889,6 +1909,11 @@
       "rule": "implementation source"
     },
     {
+      "path": "skills/execution/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
       "path": "skills/expert-route/SKILL.md",
       "owner": "code",
       "rule": "implementation source"
@@ -1919,6 +1944,11 @@
       "rule": "implementation source"
     },
     {
+      "path": "skills/ledger-control/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
       "path": "skills/ledger-decide/SKILL.md",
       "owner": "code",
       "rule": "implementation source"
@@ -1945,6 +1975,11 @@
     },
     {
       "path": "skills/ledger-verify/SKILL.md",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "skills/lifecycle/SKILL.md",
       "owner": "code",
       "rule": "implementation source"
     },
@@ -2449,6 +2484,11 @@
       "rule": "test source"
     },
     {
+      "path": "tests/routing/test_ledger_control.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
       "path": "tests/routing/test_provenance_view.py",
       "owner": "tests",
       "rule": "test source"
@@ -2847,6 +2887,11 @@
       "path": "verification/generated/scene.manifest.json",
       "owner": "derived",
       "rule": "method-repo self-evaluation artifacts"
+    },
+    {
+      "path": "verification/ledger-expert-skill-mapping.md",
+      "owner": "docs",
+      "rule": "methodology document"
     }
   ],
   "unowned": []

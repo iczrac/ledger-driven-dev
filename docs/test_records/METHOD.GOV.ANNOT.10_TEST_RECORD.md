@@ -4,15 +4,15 @@
 - cap_code: METHOD.GOV.ANNOT.10
 - cap_name: 来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生
 - source_report: governance/test_report.json
-- source_digest: 9f82e2b434a17b7d
-- source_sha256: 57c2ec69c58c500bdb97ab2d1d77c67b78ad02898c8d54b1eef1c359db8224c8
-- report_generated_at: 2026-12-16 13:23 HKT
-- generated_at: 2026-12-16T13:23:00+08:00
+- source_digest: 22ee0e19aa62cfbe
+- source_sha256: 35e436f1a0889d5e0d3b5db9b40fab526f207ff59874c8afa602441019f4cbdd
+- report_generated_at: 2026-12-16 22:24 HKT
+- generated_at: 2026-12-16T22:24:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/routing/test_provenance_view.py"]
 - 声明未覆盖: []
 - 结果: 10 passed
-- cases: ["_lld_test_provenance_view_44dd.CliTest.test_bad_ledger_path", "_lld_test_provenance_view_44dd.ProjectionTest.test_decision_provenance_groups", "_lld_test_provenance_view_44dd.ProjectionTest.test_definition_of_done_derived", "_lld_test_provenance_view_44dd.ProjectionTest.test_deterministic_bytes", "_lld_test_provenance_view_44dd.ProjectionTest.test_issue_provenance_groups", "_lld_test_provenance_view_44dd.ProjectionTest.test_kind_filter", "_lld_test_provenance_view_44dd.ProjectionTest.test_labels_present", "_lld_test_provenance_view_44dd.ProjectionTest.test_no_mutation_of_ledger", "_lld_test_provenance_view_44dd.ProjectionTest.test_no_new_fields_in_ledger", "_lld_test_provenance_view_44dd.ProjectionTest.test_real_ledger_projects"]
+- cases: ["_lld_test_provenance_view_4de7.CliTest.test_bad_ledger_path", "_lld_test_provenance_view_4de7.ProjectionTest.test_decision_provenance_groups", "_lld_test_provenance_view_4de7.ProjectionTest.test_definition_of_done_derived", "_lld_test_provenance_view_4de7.ProjectionTest.test_deterministic_bytes", "_lld_test_provenance_view_4de7.ProjectionTest.test_issue_provenance_groups", "_lld_test_provenance_view_4de7.ProjectionTest.test_kind_filter", "_lld_test_provenance_view_4de7.ProjectionTest.test_labels_present", "_lld_test_provenance_view_4de7.ProjectionTest.test_no_mutation_of_ledger", "_lld_test_provenance_view_4de7.ProjectionTest.test_no_new_fields_in_ledger", "_lld_test_provenance_view_4de7.ProjectionTest.test_real_ledger_projects"]
 
 ## 覆盖明细
 

@@ -220,7 +220,14 @@ def run(test_dir: Path | list[Path], pattern: str = "test_*.py",
     for path in sorted(discovered.values(), key=lambda p: str(p.resolve())):
         # 不要用內建 hash():它有 PYTHONHASHSEED 隨機化，會讓每次證據報告的 case id
         # 整批漂移。用路徑的 sha256 前 4 位，跨行程穩定、仍靈活處理同名檔案。
-        mod_name = f"_lld_{path.stem}_{hashlib.sha256(str(path).encode()).hexdigest()[:4]}"
+        # 雜湊的是「相對 import 根的 POSIX 路徑」而不是絕對路徑：絕對路徑隨
+        # checkout 位置變（本機 /Volumes/... vs CI /home/runner/...），case id 整批
+        # 漂移，已提交的測試記錄在別的機器上就對不上當前報告（2026-12-16 CI 判紅根因）。
+        try:
+            id_key = path.resolve().relative_to(top_dir).as_posix()
+        except ValueError:
+            id_key = path.name
+        mod_name = f"_lld_{path.stem}_{hashlib.sha256(id_key.encode()).hexdigest()[:4]}"
         try:
             spec = importlib.util.spec_from_file_location(mod_name, path)
             if spec is None or spec.loader is None:

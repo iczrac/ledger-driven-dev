@@ -59,15 +59,21 @@ class SymbolIndex:
     耦合（v2.1.2 前的探针就漏过，险些误判为「无关系」）。
     """
 
-    SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".workbuddy"}
+    # .ledger-upgrade 是升级备份（gitignore 的运行期产物，内含 governance/*.py 旧副本）；
+    # .codegraph 是本机索引缓存。二者只存在于部分机器，若进索引，同名候选的有无与
+    # 顺序就随机器变化，绑定判据在本机与 CI 得出不同结论（2026-12-16 CI 判红根因）。
+    SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".workbuddy",
+                 ".ledger-upgrade", ".codegraph"}
 
     def __init__(self, repo_root: Path, scope=None):
         self.repo_root = Path(repo_root)
         self._index: dict[str, list[str]] = {}
         self._ast_cache: dict[str, ast.Module | None] = {}
         for dp, dn, fn in os.walk(self.repo_root):
-            dn[:] = [d for d in dn if d not in self.SKIP_DIRS]
-            for f in fn:
+            # os.walk 的顺序取决于文件系统（APFS 与 ext4 不同）；lookup 在多候选时取
+            # 第一个，所以必须排序，否则同一份源码在不同机器绑定到不同文件。
+            dn[:] = sorted(d for d in dn if d not in self.SKIP_DIRS)
+            for f in sorted(fn):
                 if not f.endswith(".py"):
                     continue
                 full = Path(dp) / f

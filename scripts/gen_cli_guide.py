@@ -16,9 +16,27 @@ README 有 37KB，命令写法还是 ``python3 scripts/xxx.py``，与统一入�
 
 确定性纪律
 ----------
-固定 UTF-8 / ``\\n`` / 相对路径 / 固定环境变量（COLUMNS=120 等），不嵌时间戳、
-git HEAD、绝对磁盘路径。页脚嵌 manifest 的 sha256 供核对，不嵌自身摘要
-（否则 --check 永远追不上自己）。``--check`` 只在内存渲染比对，不写盘。
+固定 UTF-8 / ``\\n`` / 相对路径 / 固定环境变量，不嵌时间戳、git HEAD、绝对磁盘
+路径。页脚嵌 manifest 的 sha256 供核对，不嵌自身摘要（否则 --check 永远追不上
+自己）。``--check`` 只在内存渲染比对，不写盘。
+
+**路径无关**（2026-12-16 根因修复）：``--help`` 文本里可能出现运行时绝对路径
+（argparse 把 ``default=<Path>`` 拼进 help），而 argparse 的折行宽度取自终端列数
+——路径越长越容易在连字符处或词中间被切开，切点随 checkout 路径漂移。旧实现
+「先折行、再用路径前缀正则归一」必然漏掉折行残片，于是同一份源码换个目录就
+生成不同字节（CI 连续判红）。现在改为：
+
+  1. ``COLUMNS`` 钉到极大值 → argparse **不折行** → 路径必完整；
+  2. 用仓库根的精确字符串（解析前 / 解析后各形态）整体替换为 ``<repo>``；
+  3. 展示用的折行由本文件按固定宽度贪心重排（纯函数，与路径长度无关）；
+  4. 归一后若仍出现以仓库根的上级目录为前缀的路径（或 ``~``），fail-closed
+     报错，而不是把随机器漂移的字节写进派生物。
+
+**Python 版本无关**（同一次修复）：argparse 在 3.13 改了「多个选项共用一个
+metavar」的写法（``--stages, --only STAGES``，3.12 及以前是
+``--stages STAGES, --only STAGES``）。CI 的权威版本是 3.13、矩阵还有
+3.10–3.12，同一份派生物必须在这四个版本逐字节相同，故选项调用写法统一由
+``canonical_option`` 归一。
 
 用法
 ----
@@ -44,13 +62,27 @@ MANIFEST = "cli_manifest.json"
 OUTPUT = "verification/generated/CLI_GUIDE.html"
 SCHEMA = "cli-guide/1"
 
-# 固定 --help 运行环境：argparse 的换行随 COLUMNS 变，不钉住会逐字节漂移。
+# 固定 --help 运行环境。
+# COLUMNS 钉到极大值：argparse 用终端列数决定折行宽度，折行会把默认值的绝对
+# 路径切开（切点随 checkout 路径长度漂移），归一就再也对不上整串——所以先让
+# argparse 不折行，折行改由本文件在归一之后按固定宽度重排（见 _wrap_usage）。
 HELP_ENV = {
-    "COLUMNS": "120",
+    "COLUMNS": "100000",
     "LC_ALL": "C.UTF-8",
+    "LANG": "C.UTF-8",
     "PYTHONDONTWRITEBYTECODE": "1",
+    # help 里若枚举 set / 依赖哈希顺序，跨进程会漂；颜色与终端类型同理钉死。
+    "PYTHONHASHSEED": "0",
+    "NO_COLOR": "1",
+    "TERM": "dumb",
 }
 HELP_TIMEOUT = 15
+REPO_TOKEN = "<repo>"
+USAGE_WIDTH = 120
+# 绝对路径样式的 token（POSIX 与盘符两种）；只用于 fail-closed 残留检查，不做归一。
+_PATH_TOKEN = re.compile(
+    r"(?<![\w])~?/[^\s<>'\"()（）\[\]，；、]+|[A-Za-z]:[\\/][^\s<>'\"()（）\[\]，；、]+"
+)
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -67,7 +99,99 @@ def load_manifest(root: Path) -> tuple[dict, bytes]:
     return data, raw
 
 
-def help_info(root: Path, relative_script: str) -> dict:
+def root_variants(root: Path, target: str | None = None) -> list[str]:
+    """仓库根在 ``--help`` 文本里可能出现的写法（解析后 / 解析前 / 尾斜杠）。
+
+    脚本有的用 ``Path(__file__).resolve()``，有的用 ``os.getcwd()``，有的直接用
+    传入路径；symlink（如 macOS 的 ``/var`` → ``/private/var``）会让这几种写法
+    字符串不同。全部列出、长的优先，逐个做**精确**整串替换。
+    """
+    forms = {str(root), os.path.realpath(str(root))}
+    raw = Path(target).expanduser() if target else root
+    if not raw.is_absolute():
+        raw = Path.cwd() / raw
+    forms.add(os.path.normpath(str(raw)))
+    return sorted({f.rstrip(os.sep) or os.sep for f in forms}, key=len, reverse=True)
+
+
+def _assert_path_independent(relative_script: str, text: str, variants: list[str]) -> None:
+    """归一后不得残留「随 checkout 位置漂移」的路径；残留即 fail-closed。
+
+    判据：token 以仓库根任一形态的上级目录（深度 ≥ 2，如 ``/home/runner``、
+    ``/private/var/folders``）为前缀，或以 ``~`` 开头。静态占位符
+    （``/path/to/project``、``<repo>/governance/...``）与根目录级前缀（``/tmp``）
+    不在判据内——它们不随仓库位置变化。
+    """
+    prefixes = {str(parent) for v in variants for parent in Path(v).parents
+                if len(parent.parts) >= 2}
+    for match in _PATH_TOKEN.finditer(text):
+        token = match.group(0)
+        leaked = token.startswith("~") or any(
+            token == prefix or token.startswith(prefix + os.sep) for prefix in prefixes)
+        if leaked:
+            raise ValueError(
+                f"{relative_script} --help 残留随机器漂移的路径 {token!r}："
+                "默认值请改成相对路径，或让生成器能整串替换为 <repo>")
+
+
+def _wrap_usage(line: str, width: int = USAGE_WIDTH) -> list[str]:
+    """把未折行的 usage 行按固定宽度贪心折行。
+
+    纯函数：输入逐字节相同则输出逐字节相同。宽度是常量而不是终端列数，所以与
+    checkout 路径长度无关。单个超长 token 不硬切，留在自己的行里由 <pre> 横向滚动。
+    """
+    if len(line) <= width:
+        return [line]
+    head = line[: len(line) - len(line.lstrip(" "))]
+    # 续行缩进：首行对齐到 "usage: " 之后（与 argparse 同款），其余行多缩两格。
+    indent = " " * len("usage: ") if line.startswith("usage: ") else f"{head}  "
+    lines: list[str] = []
+    current = head
+    for word in line.split():
+        candidate = word if not current.strip() else f"{current} {word}"
+        if current.strip() and len(candidate) > width:
+            lines.append(current)
+            current = f"{indent}{word}"
+        else:
+            current = candidate
+    lines.append(current)
+    return lines
+
+
+def canonical_option(line: str) -> tuple[str, str] | None:
+    """把一行 argparse 选项拆成 ``(调用写法, 说明)``，调用写法归一为跨版本同一形式。
+
+    Python 3.13 起把「多个选项共用一个 metavar」写成 ``--stages, --only STAGES``，
+    3.12 及以前写成 ``--stages STAGES, --only STAGES``——同一份源码在不同 Python
+    版本生成不同字节。这里一律归一为「选项串在前（保持 argparse 原序）、metavar
+    只留一次」，不依赖运行生成器的 Python 版本。
+
+    非选项行（说明里的分隔线 ``-----``、项目符号 ``- xxx`` 等）返回 None。
+    """
+    s = line.strip()
+    if not s.startswith("-") or s.startswith("---") or s.startswith("- "):
+        return None
+    first = s.split(" ", 1)[0]
+    if not s.startswith("--") and "," not in first:
+        return None
+    # argparse 的选项行 = 调用写法 + 至少两个空格的对齐填充 + 说明。
+    head, _, tail = s.partition("  ")
+    tokens = head.split()
+    flags: list[str] = []
+    metavar = ""
+    for i, token in enumerate(tokens):
+        if not token.startswith("-"):
+            continue
+        flags.append(token.rstrip(","))
+        if not metavar and i + 1 < len(tokens) and not tokens[i + 1].startswith("-"):
+            metavar = tokens[i + 1].rstrip(",")
+    if not flags:
+        return None
+    invocation = ", ".join(flags) + (f" {metavar}" if metavar else "")
+    return invocation, tail.strip()
+
+
+def help_info(root: Path, relative_script: str, variants: list[str] | None = None) -> dict:
     """跑真实脚本 --help，取 usage 与选项；失败即 fail-closed。"""
     script = root / relative_script
     if not script.is_file():
@@ -85,18 +209,12 @@ def help_info(root: Path, relative_script: str) -> dict:
     if p.returncode != 0:
         raise ValueError(f"{relative_script} --help 退出 {p.returncode}：{(p.stderr or '').strip()[:160]}")
     text = p.stdout or ""
-    # argparse 的默认值可能拼进运行时绝对路径（如 --onto 默认 <root>/docs/...，
-    # ontology_probe 用 Path 对象作 default）。这类路径随机器和工作目录漂移，
-    # 必须归一为 token；否则同一份源码在不同机器生成不同字节。
-    text = text.replace(str(root), "<repo>")
-    # argparse 会把长 default 路径折成两行（".../ledger-driven-" + "\n  dev/docs/..."），
-    # 此时整串 replace 失效。用 DOTALL 把「盘符根 + 折行路径」整体折叠为 <repo>/...。
-    text = re.sub(
-        r"/(?:Volumes|Users|home|private/var/folders)/\S+?(?:/docs/|/governance/|/scripts/|/tests/)",
-        "<repo>", text, flags=re.S,
-    )
-    # 兜底：未拼完整的绝对路径片段（折行残片）统一去掉盘符根。
-    text = re.sub(r"/(?:Volumes|Users|home)/[\w.\-/]+", "<repo>", text)
+    # argparse 的默认值可能拼进运行时绝对路径（如 --onto 默认 <root>/verification/...）。
+    # COLUMNS 极大 → 文本未折行 → 路径必完整 → 精确整串替换即可归一，不靠前缀正则。
+    if variants is None:
+        variants = root_variants(root)
+    for variant in variants:
+        text = text.replace(variant, REPO_TOKEN)
     lines = text.splitlines()
     usage: list[str] = []
     collecting = False
@@ -115,16 +233,15 @@ def help_info(root: Path, relative_script: str) -> dict:
         raise ValueError(f"{relative_script} --help 无 usage 行")
     options: list[tuple[str, str]] = []
     for line in lines:
-        s = line.strip()
         # argparse 选项行形如 "-h, --help ..." 或 "--target TARGET ..."；
         # docstring 里的分隔线（-----）与项目符号（- 开头后接空格）不是选项。
-        if not s.startswith("-") or s.startswith("---"):
-            continue
-        if s.startswith("- ") or "," not in s.split(" ", 1)[0] and not s.startswith("--"):
-            continue
-        parts = s.split(None, 1)
-        options.append((parts[0], parts[1] if len(parts) > 1 else ""))
-    return {"usage": "\n".join(usage), "options": options}
+        parsed = canonical_option(line)
+        if parsed is not None:
+            options.append(parsed)
+    wrapped = [piece for line in usage for piece in _wrap_usage(line)]
+    kept = "\n".join(wrapped) + "\n" + "\n".join(f"{o} {d}" for o, d in options)
+    _assert_path_independent(relative_script, kept, variants)
+    return {"usage": "\n".join(wrapped), "options": options}
 
 
 def _esc(s: object) -> str:
@@ -138,7 +255,7 @@ def _group_names() -> list[str]:
     return [name for name, _ in GROUPS], QUICKSTART, validate
 
 
-def render(root: Path) -> tuple[str, dict]:
+def render(root: Path, variants: list[str] | None = None) -> tuple[str, dict]:
     data, raw = load_manifest(root)
     sys.path.insert(0, str(ROOT / "ledger_cli"))
     from guide_groups import GROUPS, QUICKSTART, validate  # noqa: E402
@@ -149,7 +266,9 @@ def render(root: Path) -> tuple[str, dict]:
         raise ValueError("CLI 分组 fail-closed：" + "；".join(errors))
 
     by_name = {r["command"]: r for r in rows}
-    helps = {r["command"]: help_info(root, r["script"]) for r in rows}
+    if variants is None:
+        variants = root_variants(root)
+    helps = {r["command"]: help_info(root, r["script"], variants) for r in rows}
     digest = _sha256_bytes(raw)
     version = data.get("method_version", "未绑定")
 
@@ -315,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(args.target).expanduser().resolve()
     try:
-        text, info = render(root)
+        text, info = render(root, root_variants(root, args.target))
     except (ValueError, OSError, json.JSONDecodeError) as exc:
         print(f"[CLI-GUIDE] 生成失败：{exc}", file=sys.stderr)
         return 1

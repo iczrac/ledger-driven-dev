@@ -15,8 +15,8 @@
       "node": "GOAL-LEDGER-SYSTEM-TWIN-01",
       "state": "accepted",
       "evidence": "EV-GOAL",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     },
     {
       "id": "TASK-CAP-VIEW",
@@ -24,8 +24,8 @@
       "node": "CAP-VIEW-GEN",
       "state": "accepted",
       "evidence": "EV-CAP",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     },
     {
       "id": "TASK-MOD-VIEW",
@@ -33,8 +33,8 @@
       "node": "MOD-VIEW",
       "state": "accepted",
       "evidence": "EV-MOD",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     },
     {
       "id": "TI-03",
@@ -42,8 +42,8 @@
       "node": "TI-03",
       "state": "accepted",
       "evidence": "EV-TEST",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     },
     {
       "id": "EV-VIEW",
@@ -51,8 +51,8 @@
       "node": "EV-VIEW",
       "state": "accepted",
       "evidence": "EV-VIEW",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     }
   ],
   "test_intents": [
@@ -62,8 +62,8 @@
       "node": "TI-01",
       "state": "accepted",
       "evidence": "TI-EV-01",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     },
     {
       "id": "TI-02",
@@ -71,8 +71,8 @@
       "node": "TI-02",
       "state": "accepted",
       "evidence": "TI-EV-02",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     },
     {
       "id": "TI-03",
@@ -80,8 +80,8 @@
       "node": "TI-03",
       "state": "accepted",
       "evidence": "TI-EV-03",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     },
     {
       "id": "TI-04",
@@ -89,8 +89,8 @@
       "node": "TI-04",
       "state": "accepted",
       "evidence": "TI-EV-04",
-      "accepted_by": "iczrac",
-      "accepted_at": "2026-12-15"
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-16"
     }
   ],
   "evidence": {
@@ -172,9 +172,9 @@
       "built_views": []
     }
   },
-  "built_at": "2026-12-15",
+  "built_at": "2026-12-16",
   "built_by": "ai",
-  "authorized_by": "iczrac",
-  "accepted_by": "iczrac",
-  "accepted_at": "2026-12-15"
+  "authorized_by": "Julia",
+  "accepted_by": "Julia",
+  "accepted_at": "2026-12-16"
 }

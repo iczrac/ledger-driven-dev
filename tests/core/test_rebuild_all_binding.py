@@ -85,6 +85,24 @@ class BindingContractTest(unittest.TestCase):
             self.assertEqual(entries[0]["path"], "tests/test_sample_one.py")
             self.assertEqual(report["overall"], "pass")
 
+    def test_case_ids_do_not_depend_on_checkout_location(self):
+        """同一份测试搬到不同深度的目录，case id 必须逐字相同。
+
+        case id 进入已提交的测试记录与账本；若随绝对路径变（本机 /Volumes/... 与
+        CI /home/runner/...），别的机器重算报告后记录必然对不上（2026-12-16 根因）。
+        """
+        ids = []
+        with tempfile.TemporaryDirectory() as td:
+            for rel in ("a", "much/deeper/checkout-location"):
+                tmp = (Path(td) / rel).resolve()
+                (tmp / "tests").mkdir(parents=True)
+                (tmp / "tests" / "test_sample_one.py").write_text(SAMPLE, encoding="utf-8")
+                report = self._run_authoritative(tmp)
+                self.assertEqual(report["overall"], "pass")
+                ids.append(sorted(c["id"] for c in report["cases"]))
+        self.assertEqual(len(ids[0]), 1)
+        self.assertEqual(ids[0], ids[1])
+
     def test_nested_paths_use_parts_tuple_order(self):
         """排序键是 parts 元组：``tests/a/`` 排在 ``tests/a-b/`` 之前。
 
