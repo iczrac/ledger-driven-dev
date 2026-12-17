@@ -9,7 +9,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 COMPARE = ROOT / "scripts" / "compare_graphs.py"
 REBUILD = ROOT / "scripts" / "rebuild_docs.py"
@@ -30,8 +30,8 @@ class DepTopologyTest(unittest.TestCase):
 
     def test_depends_on_reorders_within_same_level(self):
         """同层 queue 项中，被依赖者必须排在依赖者之前（真实多 queue 夹具）。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             data = self._prepare(proj)
             caps = {c["code"]: c for c in data["capabilities"]}
             a, b = "DEMO.API.QUERY.01", "DEMO.CORE.PRICE.02"
@@ -57,8 +57,8 @@ class DepTopologyTest(unittest.TestCase):
 
     def test_sparse_depends_on_keeps_original_order(self):
         """depends_on 全空时 execution_order 必须与当前行为完全一致。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self._prepare(proj)
             proc = run(COMPARE, "--target", proj, "--force", "--json")
             diff = json.loads(proc.stdout)
@@ -68,8 +68,8 @@ class DepTopologyTest(unittest.TestCase):
 
     def test_cycle_is_shadow_warning_not_hard_failure(self):
         """环检测只告警，不改退出码、不改状态（shadow 纪律）。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             data = self._prepare(proj)
             caps = {c["code"]: c for c in data["capabilities"]}
             a, b = "DEMO.API.QUERY.01", "DEMO.CORE.PRICE.02"
@@ -87,8 +87,8 @@ class DepTopologyTest(unittest.TestCase):
 
     def test_dep_order_is_stable_for_unrelated(self):
         """无依赖关系的项保持原相对顺序（稳定排序）。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self._prepare(proj)
             proc = run(COMPARE, "--target", proj, "--force", "--json")
             diff = json.loads(proc.stdout)

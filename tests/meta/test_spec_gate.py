@@ -18,7 +18,7 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-from _base import ROOT
+from _base import ROOT, sample_project
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import spec_check as sc  # noqa: E402
@@ -187,17 +187,17 @@ class SpecGateTest(unittest.TestCase):
         self.assertNotIn(wiring, text.replace(wiring, ""))
         # 行为证明：同一函式对干净账本为 0，对写坏 analytics 非零。
         # 真仓 governance/ 在产证期间处于重算过渡态；改用已提交的 demo 干净夹具，
-        # 保持完整仓布局（examples/demo-shop + 根级 governance），不读真仓治理状态。
+        # 保持完整仓布局（projects/sample-project + 根级 governance），不读真仓治理状态。
         match = re.search(r"stage_verify_main\(\)\{\n(.*?)\n\}", text, re.S)
         self.assertIsNotNone(match, "找不到 stage_verify_main 函式体")
         script = ("note(){ :; }\nstage_verify_main(){\n"
                   + match.group(1) + "\n}\nstage_verify_main\n")
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            demo = ROOT / "examples" / "demo-shop"
+            demo = sample_project()
             ignore = shutil.ignore_patterns("__pycache__")
             shutil.copytree(demo / "governance", tmp / "governance", ignore=ignore)
-            shutil.copytree(demo, tmp / "examples" / "demo-shop", ignore=ignore)
+            shutil.copytree(demo, tmp / "projects" / "sample-project", ignore=ignore)
             clean = subprocess.run(["bash", "-c", script], cwd=tmp,
                                    capture_output=True, text=True)
             self.assertEqual(clean.returncode, 0,

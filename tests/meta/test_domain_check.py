@@ -1,4 +1,4 @@
-"""领域模型只读校验：demo-shop 通过，缺文件不算失败，坏模型失败。"""
+"""领域模型只读校验：sample-project 通过，缺文件不算失败，坏模型失败。"""
 from __future__ import annotations
 
 import json
@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import DEMO, ROOT
+from _base import ROOT, sample_project
 
 MODULE_ID = "meta"
 
@@ -34,7 +34,7 @@ def _order() -> dict:
 
 class DomainCheckTest(unittest.TestCase):
     def test_demo_shop_ok(self) -> None:
-        report = check_target(DEMO)
+        report = check_target(sample_project())
         self.assertEqual(report["status"], "ok", report["errors"])
         self.assertEqual(report["errors"], [])
 
@@ -67,7 +67,7 @@ class DomainCheckTest(unittest.TestCase):
         import subprocess
         proc = subprocess.run(
             [sys.executable, str(SCRIPTS / "domain_check.py"),
-             "--target", str(DEMO), "--json"],
+             "--target", str(sample_project()), "--json"],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)

@@ -7,7 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import GENERATOR, ROOT, GOV, demo_copy, load_ledger, run_verify
+from _base import GENERATOR, ROOT, sample_copy, load_ledger, run_verify, sample_project
 
 
 class GenerationTest(unittest.TestCase):
@@ -43,7 +43,7 @@ class GenerationTest(unittest.TestCase):
         missing = [
             item["path"] for c in self.caps
             for k in keys for item in c["doc_index"].get(k, [])
-            if not (ROOT / item["path"]).exists()
+            if not (sample_project().parents[1] / item["path"]).exists()
         ]
         self.assertEqual(missing, [])
 
@@ -61,7 +61,7 @@ class GenerationTest(unittest.TestCase):
     def test_registry_hint_matches_test_record_name(self):
         # 这条规则已沉淀为示例经验 L-001，测试确保示例本身不违反它
         import json
-        reg = json.loads((GOV / "registry.json").read_text())
+        reg = json.loads((sample_project() / "governance" / "registry.json").read_text())
         hints = [h for m in reg["modules"] for c in m["caps"]
                  if c["domain"] == "PRICE" for h in c["hints"]]
         self.assertTrue(any(h.lower() in "price_test_record.md" for h in hints))
@@ -118,7 +118,7 @@ class LedgerSelfConsistencyTest(unittest.TestCase):
 
     def test_one_run_yields_self_consistent_ledger(self):
         """跑一次生成器 → 紧接着 verify_ledger --strict 必须 all_ok=True。"""
-        with demo_copy() as (root, ledger_path, registry, board):
+        with sample_copy() as (root, ledger_path, registry, board):
             closed = self._close_derived_issues(ledger_path)
             self.assertGreater(closed, 0,
                                "fixture 里没有派生 issue，测不到收敛路径")
@@ -136,7 +136,7 @@ class LedgerSelfConsistencyTest(unittest.TestCase):
 
     def test_work_health_counts_issues_after_convergence(self):
         """work_health 记的 issue 条数必须是**收敛后**的条数。"""
-        with demo_copy() as (root, ledger_path, registry, board):
+        with sample_copy() as (root, ledger_path, registry, board):
             self._close_derived_issues(ledger_path)
             gen = self._run_generator(root, ledger_path, registry, board)
             self.assertEqual(gen.returncode, 0,

@@ -141,23 +141,18 @@ ledger-driven-dev/
 │   └── core/ adoption/ routing/ meta/ traceability/ views/
 ├── .github/workflows/                CI 与 release
 ├── CONTRIBUTING.md                   贡献与同步规则
+├── governance/                       本仓自身的账本与看板（唯一落地项目）
 └── examples/
-    └── demo-shop/                    跑通的脱敏示例（含真实产出）
-        └── governance/
-            ├── registry.json
-            ├── DECISION_LEDGER.json   已生成（含 verified 能力）
-            ├── test_report.json       实测报告（verified 证据源）
-            ├── demo-shop.html         可直接打开（徽章显示声明/实测）
-            └── build_capability_model.py
+    └── golden-walkthrough/           对本仓执行的只读端到端演示
 ```
 
 ## 快速开始
 
 > **统一 CLI 入口**：所有命令都可用 `./ledger <command> [args...]` 调用（登记命令以 `cli_manifest.json` 为准，参数与退出码原样透传）。第一次用先看 `verification/generated/CLI_GUIDE.html`（单页上手指南，从 `cli_manifest.json` + 各命令 `--help` 派生），或执行 `./ledger --help` / `./ledger --list`。下面各节展示的 `python3 scripts/` 下脚本调用是等价的旧写法，两者别混用。
 
-### 方式一：看示例（30 秒）
+### 方式一：看本仓看板（30 秒）
 
-直接用浏览器打开 `examples/demo-shop/governance/demo-shop.html`。它内嵌了完整账本，离线可看。首屏是工作台，常用入口为工作台 / 工作项 / 能力热力图 / 成熟度趋势 / 任务卡片墙 / 能力地图 / 待裁决，其余视图在「更多视图」中，另有跨条目全文搜索。示例里有真实的生成历史、一个停滞候选、一条已确认经验，以及挂在模块 / 能力点上的 TODO 与 issue。
+直接用浏览器打开 `governance/ledger-driven-dev.html`。它内嵌了本仓的完整账本，离线可看。首屏是工作台，常用入口为工作台 / 工作项 / 能力热力图 / 成熟度趋势 / 任务卡片墙 / 能力地图 / 待裁决，其余视图在「更多视图」中，另有跨条目全文搜索。
 
 ### 方式二：接入自己的项目（5 分钟）
 

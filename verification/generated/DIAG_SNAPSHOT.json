@@ -46,7 +46,7 @@
     "rules": 13,
     "products": 20,
     "unbound_rules": 0,
-    "missing_products": 0,
+    "missing_products": 2,
     "exit_met": true
   },
   "execution_overlays": {
@@ -93,7 +93,10 @@
       "R13"
     ],
     "unbound_governance_rules": [],
-    "missing_products": [],
+    "missing_products": [
+      "P04",
+      "P07"
+    ],
     "execution_unfilled_nodes": [
       "C1",
       "C2",

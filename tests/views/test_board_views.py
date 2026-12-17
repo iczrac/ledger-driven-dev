@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import ROOT
+from _base import ROOT, sample_project
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from board_contract import (REQUIRED_IDS, check as board_check,  # noqa: E402
@@ -141,13 +141,13 @@ console.log('OK');
             self.assertIn("OK", p.stdout)
 
     def test_board_contract_and_budget_include_new_views(self):
-        r = board_check(ROOT / "examples" / "demo-shop")
+        r = board_check(sample_project())
         self.assertTrue(r["match"], r["reason"])
         self.assertEqual(r["layout"]["missing_ids"], [])
         ids = [b["id"] for b in BUDGETS]
         self.assertIn("work_items", ids)
         self.assertEqual(len(BUDGETS), 10)
-        rep = budget_report(ROOT / "examples" / "demo-shop")
+        rep = budget_report(sample_project())
         self.assertIn("work_items", rep["metrics"])
         self.assertGreaterEqual(rep["metrics"]["work_items"], 1)
 

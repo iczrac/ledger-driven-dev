@@ -2,16 +2,16 @@
   "schema": "coverage-map/1",
   "source": "working tree",
   "counts": {
-    "model": 35,
-    "code": 156,
+    "model": 14,
+    "code": 140,
     "config": 8,
-    "tests": 123,
+    "tests": 124,
     "docs": 67,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 544,
+  "total": 508,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -645,191 +645,6 @@
     },
     {
       "path": "evidence/ledger.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/README.md",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/behavior/sequences/pay_order.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/behavior/state_machines/order.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/blueprints/rows/behavior.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/blueprints/rows/interface.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/blueprints/views/component.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/blueprints/views/container.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/blueprints/views/context.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/contracts/order_query.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/docs/README.md",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/docs/plans/DATA_PIPELINE_PLAN.md",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/docs/plans/PRICING_ROADMAP.md",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/docs/test_records/DATA_READY_TEST_RECORD.md",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/docs/test_records/ORDER_TEST_RECORD.md",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/docs/test_records/PRICE_TEST_RECORD.md",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/domain/DOMAIN_MODEL.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/governance/DECISION_LEDGER.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/governance/binding_advisory.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/governance/board_path.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/governance/build_capability_model.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/governance/demo-shop.html",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/governance/derived_issues.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/governance/goal_window.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/governance/registry.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/governance/registry_codec.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/governance/run_tests.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/governance/test_report.json",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/governance/vendor/d3.v7.min.js",
-      "owner": "model",
-      "rule": "example domain/model artifact"
-    },
-    {
-      "path": "examples/demo-shop/governance/verify_ledger.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/src/api/order_api.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/src/contracts/data_ready.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/src/contracts/order_schema.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/src/domain/order.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/src/domain/pricing.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/tests/unit/test_data_ready.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/tests/unit/test_order.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "examples/demo-shop/tests/unit/test_pricing.py",
       "owner": "code",
       "rule": "implementation source"
     },
@@ -1950,6 +1765,11 @@
     },
     {
       "path": "tests/_base.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/_sample.py",
       "owner": "tests",
       "rule": "test source"
     },

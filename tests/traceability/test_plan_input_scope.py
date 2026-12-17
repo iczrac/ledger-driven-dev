@@ -9,7 +9,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 ARCHITECT = ROOT / "scripts" / "architect_from_docs.py"
 REBUILD = ROOT / "scripts" / "rebuild_docs.py"
@@ -24,8 +24,8 @@ def run(script: Path, *args: str) -> subprocess.CompletedProcess:
 class PlanInputScopeTest(unittest.TestCase):
     def test_example_code_in_prose_is_not_planned(self):
         """手写文档正文里的示例码（DEMO.*/X.Y.Z.01）不得进入规划图。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             extra = proj / "docs" / "05-讲解.md"
             extra.write_text(
@@ -40,8 +40,8 @@ class PlanInputScopeTest(unittest.TestCase):
 
     def test_capability_index_codes_are_planned(self):
         """CAPABILITY_INDEX 的码必须全部进入规划图（唯一规划输入）。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             proc = run(ARCHITECT, "--target", proj, "--force")
             self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -52,8 +52,8 @@ class PlanInputScopeTest(unittest.TestCase):
 
     def test_handwritten_target_level_augments_known_code(self):
         """手写文档的 目标：Lx 只补充已知码，不改变规划码集合。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             run(ARCHITECT, "--target", proj, "--force")
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
@@ -68,8 +68,8 @@ class PlanInputScopeTest(unittest.TestCase):
 
     def test_handwritten_depends_on_augments_known_code(self):
         """手写文档的 依赖：CODE 只补充已知码之间的关系。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             run(ARCHITECT, "--target", proj, "--force")
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
@@ -84,8 +84,8 @@ class PlanInputScopeTest(unittest.TestCase):
 
     def test_pollution_rate_drops_to_zero(self):
         """端到端：手写示例码不再产出假 planned_only。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             extra = proj / "docs" / "08-示例.md"
             extra.write_text("# 示例\n\n写法如 DEMO.FAKE.DEMO.99 与 X.Y.Z.01。\n", encoding="utf-8")

@@ -128,7 +128,7 @@
     "EV-TEST": {
       "artifacts": {
         "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:23bbb9dd7dca9ab6060a028463bb039385582518a2c5b7ed198e79f1ecac1049"
+        "tests/tooling/test_system_model.py": "sha256:7cf9e17c61490245aa0a8ee9c62bea60322078c5869ca318952f2a5061baa6e9"
       },
       "computed_by": "ai",
       "built_views": []
@@ -159,14 +159,14 @@
     "TI-EV-03": {
       "artifacts": {
         "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:23bbb9dd7dca9ab6060a028463bb039385582518a2c5b7ed198e79f1ecac1049"
+        "tests/tooling/test_system_model.py": "sha256:7cf9e17c61490245aa0a8ee9c62bea60322078c5869ca318952f2a5061baa6e9"
       },
       "computed_by": "ai",
       "built_views": []
     },
     "TI-EV-04": {
       "artifacts": {
-        "verification/generated/DIAG_SNAPSHOT.json": "sha256:9c9aeb1c381df809f3bf33dd0f293dcfc4882b7646269d3fed4f24a28c2e1f8a"
+        "verification/generated/DIAG_SNAPSHOT.json": "sha256:5947ec9f77db87a3ca0ceb15aac09520033a7b4138513a6c22117be35c6e5c7d"
       },
       "computed_by": "ai",
       "built_views": []

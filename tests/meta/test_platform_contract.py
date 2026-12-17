@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import DEMO, ROOT, demo_copy
+from _base import ROOT, sample_copy, sample_project
 from board_contract import (board_digest, check as board_check, normalize_board,
                             skeleton_digest, template_digest)
 from board_path import resolve as board_resolve
@@ -66,7 +66,7 @@ class AssetsTest(unittest.TestCase):
             self.assertTrue(any("skills" in e for e in r["errors"]))
 
     def test_upgrade_binds_assets_and_detects_drift(self):
-        with demo_copy() as (tmp, ledger_path, _reg, board_path):
+        with sample_copy() as (tmp, ledger_path, _reg, board_path):
             target = board_path.parent.parent
             p = plan(target)
             self.assertIn("M5-method-assets", [m["id"] for m in p["migrations"]])
@@ -115,14 +115,14 @@ class BoardTest(unittest.TestCase):
             skeleton_digest("<html></html>")
 
     def test_demo_board_uses_authoritative_template(self):
-        r = board_check(DEMO)
+        r = board_check(sample_project())
         self.assertTrue(r["match"], r["reason"])
         self.assertEqual(r["board_digest"], template_digest())
         self.assertEqual(r["layout"]["missing_ids"], [])
         self.assertGreater(r["layout"]["style_bytes"], 1000)
 
     def test_normalize_defaults_to_dry_run_and_requires_approval(self):
-        with demo_copy() as (_tmp, _l, _r, board_path):
+        with sample_copy() as (_tmp, _l, _r, board_path):
             gov, target = board_path.parent, board_path.parent.parent
             before = hashlib.sha256(board_path.read_bytes()).hexdigest()
             ledger = load_ledger(gov)
@@ -133,7 +133,7 @@ class BoardTest(unittest.TestCase):
                 normalize_board(gov, ledger, apply=True, approved_by="")
 
     def test_normalize_repairs_css_drift_without_touching_data(self):
-        with demo_copy() as (_tmp, _l, _r, board_path):
+        with sample_copy() as (_tmp, _l, _r, board_path):
             gov, target = board_path.parent, board_path.parent.parent
             html = board_path.read_text(encoding="utf-8")
             board_path.write_text(html.replace(":root{", ":root{--hack:1;"), encoding="utf-8")
@@ -162,7 +162,7 @@ class BoardTest(unittest.TestCase):
             self.assertFalse(r["match"])
 
     def test_drift_is_part_of_the_upgrade_plan(self):
-        with demo_copy() as (_tmp, _l, _r, board_path):
+        with sample_copy() as (_tmp, _l, _r, board_path):
             target = board_path.parent.parent
             html = board_path.read_text(encoding="utf-8")
             board_path.write_text(html.replace("</style>", "/*fork*/</style>"),
@@ -197,7 +197,7 @@ class BudgetTest(unittest.TestCase):
                       (ROOT / "templates" / "index.html.template").read_text(encoding="utf-8"))
 
     def test_demo_budget_is_clean_and_layout_is_fixed(self):
-        r = budget_report(DEMO)
+        r = budget_report(sample_project())
         self.assertEqual(r["schema"], "scale-budget/1")
         self.assertEqual(r["status"], "ok")
         self.assertEqual(r["target"], ".")
@@ -249,7 +249,7 @@ class BoardPathTest(unittest.TestCase):
             self.assertEqual(bp.canonical_filename(fixture), "ledger-driven-dev.html")
         self.assertEqual(bp.canonical_filename(ROOT.parent / "julia-dev-squad"),
                          "julia-dev-squad.html")
-        self.assertEqual(bp.canonical_filename(DEMO), "demo-shop.html")
+        self.assertEqual(bp.canonical_filename(sample_project()), "sample-project.html")
         self.assertTrue(bp.is_system_governance(ROOT.parent / "governance"))
         self.assertFalse(bp.is_system_governance(ROOT / "governance"))
 
@@ -258,7 +258,7 @@ class BoardPathTest(unittest.TestCase):
         old = bp.POLICY
         try:
             bp.POLICY = "legacy"
-            for root in (ROOT.parent, ROOT, DEMO):
+            for root in (ROOT.parent, ROOT, sample_project()):
                 self.assertEqual(bp.filename_for(root), bp.LEGACY_FILENAME)
                 self.assertEqual(bp.resolve(root).name, "index.html")
         finally:
@@ -272,16 +272,16 @@ class BoardPathTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as td:
                 roots = []
                 for parent_name in ("alpha", "beta"):
-                    root = Path(td) / parent_name / "examples" / "demo-shop"
+                    root = Path(td) / parent_name / "projects" / "sample-project"
                     (root / "governance").mkdir(parents=True)
                     (root / "governance" / "DECISION_LEDGER.json").write_text("{}", encoding="utf-8")
-                    (root / "governance" / "demo-shop.html").write_text("x", encoding="utf-8")
+                    (root / "governance" / "sample-project.html").write_text("x", encoding="utf-8")
                     roots.append(root)
                 self.assertEqual(bp.canonical_filename(roots[0]),
                                  bp.canonical_filename(roots[1]))
                 self.assertNotEqual(bp.resolve(roots[0]), bp.resolve(roots[1]))
                 for root in roots:
-                    self.assertEqual(bp.resolve(root), root / "governance" / "demo-shop.html")
+                    self.assertEqual(bp.resolve(root), root / "governance" / "sample-project.html")
         finally:
             bp.POLICY = old
 
@@ -291,24 +291,24 @@ class BoardPathTest(unittest.TestCase):
         try:
             bp.POLICY = "compatible"
             with tempfile.TemporaryDirectory() as td:
-                root = Path(td) / "demo-shop"
+                root = Path(td) / "sample-project"
                 gov = root / "governance"
                 gov.mkdir(parents=True)
                 (gov / "DECISION_LEDGER.json").write_text("{}", encoding="utf-8")
-                self.assertEqual(bp.filename_for(root), "demo-shop.html")
+                self.assertEqual(bp.filename_for(root), "sample-project.html")
                 (gov / "index.html").write_text("old", encoding="utf-8")
                 self.assertEqual(bp.filename_for(root), "index.html")
-                (gov / "demo-shop.html").write_text("new", encoding="utf-8")
-                self.assertEqual(bp.filename_for(root), "demo-shop.html")
+                (gov / "sample-project.html").write_text("new", encoding="utf-8")
+                self.assertEqual(bp.filename_for(root), "sample-project.html")
         finally:
             bp.POLICY = old
 
     def test_cli_returns_single_line_for_shell(self):
         p = subprocess.run([sys.executable, str(SCRIPTS / "board_path.py"),
-                            "--target", str(DEMO), "--filename"],
+                            "--target", str(sample_project()), "--filename"],
                            capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertEqual(p.stdout.strip(), board_resolve(DEMO).name)
+        self.assertEqual(p.stdout.strip(), board_resolve(sample_project()).name)
 
 
 if __name__ == "__main__":

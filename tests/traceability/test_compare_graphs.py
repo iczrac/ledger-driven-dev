@@ -6,7 +6,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 REBUILD = ROOT / "scripts" / "rebuild_docs.py"
 ARCHITECT = ROOT / "scripts" / "architect_from_docs.py"
@@ -25,8 +25,8 @@ def prepare(proj: Path) -> None:
 
 class CompareGraphsTest(unittest.TestCase):
     def test_compare_planned_and_actual(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             prepare(proj)
             proc = run(COMPARE, "--target", proj, "--json")
             self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -46,8 +46,8 @@ class CompareGraphsTest(unittest.TestCase):
             self.assertNotIn(str(proj), proc.stdout)
 
     def test_execution_order_uses_next_queue_and_roles(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             prepare(proj)
             proc = run(COMPARE, "--target", proj, "--json")
             data = json.loads(proc.stdout)
@@ -59,8 +59,8 @@ class CompareGraphsTest(unittest.TestCase):
             self.assertEqual(data["overall_role"], "writer")
 
     def test_planned_only_capability_gets_reader(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             prepare(proj)
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
             data = json.loads(arch.read_text())
@@ -78,8 +78,8 @@ class CompareGraphsTest(unittest.TestCase):
             self.assertEqual(ordered["role"], "reader")
 
     def test_actual_only_capability_gets_writer(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             prepare(proj)
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
             data = json.loads(arch.read_text())
@@ -94,8 +94,8 @@ class CompareGraphsTest(unittest.TestCase):
 
     def test_similar_codes_get_shadow_hint_without_relaxing_status(self):
         """同义异码仍按字面给出 planned_only/actual_only，但必须显式标注疑似同一能力。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             prepare(proj)
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
             led = proj / "governance" / "DECISION_LEDGER.json"
@@ -126,8 +126,8 @@ class CompareGraphsTest(unittest.TestCase):
 
     def test_shadow_pairs_are_machine_readable_and_report_visible(self):
         """shadow 不能只藏在 warnings 文案里：JSON 给全量对，人读报告给独立小节。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             prepare(proj)
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
             led = proj / "governance" / "DECISION_LEDGER.json"
@@ -151,8 +151,8 @@ class CompareGraphsTest(unittest.TestCase):
             self.assertIn("DEMO.CORE.PRICE_02.02 ↔ DEMO.CORE.PRICE02.02", report)
 
     def test_outputs_are_non_destructive_and_forceable(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             prepare(proj)
             out = proj / "governance" / "GRAPH_DIFF.json"
             rep = proj / "docs" / "generated" / "GRAPH_DIFF.md"
@@ -168,8 +168,8 @@ class CompareGraphsTest(unittest.TestCase):
             self.assertIn("规划图 vs 实际图", rep.read_text())
 
     def test_fallback_to_registry_warns(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             proc = run(COMPARE, "--target", proj, "--json")
             data = json.loads(proc.stdout)
             self.assertEqual(data["sources"]["plan"], "registry.json (fallback)")

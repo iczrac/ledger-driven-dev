@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import DEMO, ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from asset_bundle import (bundle, check_claims, check_definitions, install,  # noqa: E402
@@ -32,7 +32,7 @@ class AssetsTest(unittest.TestCase):
         self.assertTrue(all(f["path"].startswith(".workbuddy/") for f in a["files"]))
 
     def test_install_requires_human_approval_and_is_idempotent(self):
-        with demo_copy() as (_tmp, _ledger, _reg, board):
+        with sample_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
             with self.assertRaises(ValueError):
                 install(target, apply=True)
@@ -47,7 +47,7 @@ class AssetsTest(unittest.TestCase):
             self.assertTrue(again["noop"])
 
     def test_installed_copy_drift_is_detected(self):
-        with demo_copy() as (_tmp, _ledger, _reg, board):
+        with sample_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
             install(target, approved_by="gate-bot", apply=True)
             copy = target / ".workbuddy" / "skills" / "ledger-verify" / "SKILL.md"
@@ -63,7 +63,7 @@ class AssetsTest(unittest.TestCase):
 
     def test_missing_installed_copy_fails_closed(self):
         """清单内的副本被删 → missing，fail-closed（原由路由测试守，路由剔除后移到 verify）。"""
-        with demo_copy() as (_tmp, _ledger, _reg, board):
+        with sample_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
             install(target, approved_by="gate-bot", apply=True)
             (target / ".workbuddy" / "skills" / "ledger-verify" / "SKILL.md").unlink()
@@ -73,7 +73,7 @@ class AssetsTest(unittest.TestCase):
 
     def test_project_owned_skills_do_not_poison_verify(self):
         """项目自带的 .workbuddy/skills/ 技能不在清单内，不得算成方法论资产的错误。"""
-        with demo_copy() as (_tmp, _ledger, _reg, board):
+        with sample_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
             install(target, approved_by="gate-bot", apply=True)
             own = target / ".workbuddy" / "skills" / "my-own-skill" / "SKILL.md"
@@ -83,7 +83,7 @@ class AssetsTest(unittest.TestCase):
             self.assertTrue(v["ok"], v["errors"])
 
     def test_missing_manifest_is_reported(self):
-        with demo_copy() as (_tmp, _ledger, _reg, board):
+        with sample_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
             install(target, approved_by="gate-bot", apply=True)
             (target / "governance" / "ASSET_MANIFEST.json").unlink()
@@ -92,7 +92,7 @@ class AssetsTest(unittest.TestCase):
             self.assertIn("manifest_missing", [e["id"] for e in v["errors"]])
 
     def test_manifest_binding_mismatch_is_detected(self):
-        with demo_copy() as (_tmp, _ledger, _reg, board):
+        with sample_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
             install(target, approved_by="gate-bot", apply=True)
             m = read_manifest(target)
@@ -103,7 +103,7 @@ class AssetsTest(unittest.TestCase):
                           [e["id"] for e in assets_verify(target)["errors"]])
 
     def test_stale_edited_copy_is_protected(self):
-        with demo_copy() as (_tmp, _ledger, _reg, board):
+        with sample_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
             install(target, approved_by="gate-bot", apply=True, bind_ledger=False)
             stale = ".workbuddy/skills/legacy-skill/SKILL.md"
@@ -119,7 +119,7 @@ class AssetsTest(unittest.TestCase):
             self.assertTrue(p.is_file())  # 被人改过的文件绝不删除
 
     def test_upgrade_m7_installs_and_rollback_removes_created(self):
-        with demo_copy() as (_tmp, _ledger, _reg, board):
+        with sample_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
             p = upgrade_plan(target)
             self.assertIn("M7-asset-install", [m["id"] for m in p["migrations"]])
@@ -154,7 +154,7 @@ class AssetClaimGuardTest(unittest.TestCase):
         return src
 
     def test_asset_claim_hit_blocks_apply_and_shows_in_dry_run(self):
-        with tempfile.TemporaryDirectory() as td, demo_copy() as (_t, _l, _r, board):
+        with tempfile.TemporaryDirectory() as td, sample_copy() as (_t, _l, _r, board):
             src = self.make_source(Path(td))
             target = board.parent.parent
             report = check_claims(src)
@@ -213,7 +213,7 @@ class InstallableDigestTest(unittest.TestCase):
         """真实 demo 副本 + apply 一次，使账本带上 installable_digest（迁移后状态）。"""
         import contextlib
         import io
-        ctx = demo_copy()
+        ctx = sample_copy()
         _t, _l, _r, board = ctx.__enter__()
         target = board.parent.parent
         with contextlib.redirect_stdout(io.StringIO()):

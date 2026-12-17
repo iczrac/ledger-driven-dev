@@ -6,7 +6,7 @@ import subprocess
 import sys
 import unittest
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 VERIFIER = ROOT / "governance" / "verify_ledger.py"
 
@@ -91,7 +91,7 @@ class LessonInvariantTest(unittest.TestCase):
         self.assertEqual(cands[0]["id"], cid)
 
     def test_present_candidates_pass_both(self):
-        with demo_copy() as ctx:
+        with sample_copy() as ctx:
             rows, payload = self._rows(ctx)
         self.assertEqual(rows["lesson_candidates_distinct"]["status"], "pass")
         self.assertEqual(rows["lesson_actionable"]["status"], "pass")
@@ -103,7 +103,7 @@ class LessonInvariantTest(unittest.TestCase):
             twin = json.loads(json.dumps(cands[0]))
             twin["id"] = "LC-TWIN-TEST"
             cands.append(twin)
-        with demo_copy() as ctx:
+        with sample_copy() as ctx:
             rows, _ = self._rows(ctx, mutate)
         row = rows["lesson_candidates_distinct"]
         self.assertEqual(row["status"], "fail", row)
@@ -112,7 +112,7 @@ class LessonInvariantTest(unittest.TestCase):
     def test_candidate_without_next_action_is_rejected(self):
         def mutate(d):
             d["lessons"]["candidates"][0].pop("next_action", None)
-        with demo_copy() as ctx:
+        with sample_copy() as ctx:
             rows, _ = self._rows(ctx, mutate)
         row = rows["lesson_actionable"]
         self.assertEqual(row["status"], "fail", row)
@@ -123,7 +123,7 @@ class LessonInvariantTest(unittest.TestCase):
         def mutate(d):
             for c in d["lessons"]["candidates"]:
                 c["source_events"] = []
-        with demo_copy() as ctx:
+        with sample_copy() as ctx:
             rows, _ = self._rows(ctx, mutate)
         row = rows["lesson_candidates_distinct"]
         self.assertEqual(row["status"], "na", row)
@@ -132,7 +132,7 @@ class LessonInvariantTest(unittest.TestCase):
     def test_partial_source_events_are_skipped_not_failed(self):
         def mutate(d):
             d["lessons"]["candidates"][0]["source_events"] = []
-        with demo_copy() as ctx:
+        with sample_copy() as ctx:
             rows, _ = self._rows(ctx, mutate)
         row = rows["lesson_candidates_distinct"]
         self.assertEqual(row["status"], "pass", row)
@@ -141,7 +141,7 @@ class LessonInvariantTest(unittest.TestCase):
     def test_absent_candidates_are_na_not_pass(self):
         def mutate(d):
             d["lessons"]["candidates"] = []
-        with demo_copy() as ctx:
+        with sample_copy() as ctx:
             rows, payload = self._rows(ctx, mutate)
         for cid in ("lesson_candidates_distinct", "lesson_actionable"):
             self.assertEqual(rows[cid]["status"], "na")

@@ -45,8 +45,8 @@ def _repo_uses_three_part(entries: list[dict]) -> bool:
 
     三段式（``项目短名 · 类型 · 简述``）是 ledger-driven-dev / julia-dev-squad
     两个仓的约定（``tests/meta/test_system_board.py`` 只检查这两个仓）；
-    ``examples/demo-shop`` 的决策标题并不是三段式（「订单领域纳入 L5 生产闭环」）。
-    2026-12-01 实测踩到：一刀切校验把 demo 项目的 decide 全部拒了。
+    别的目标项目的决策标题未必是三段式（如「订单领域纳入 L5 生产闭环」）。
+    2026-12-01 实测踩到：一刀切校验把那类项目的 decide 全部拒了。
 
     所以判据是**跟随本仓既有约定**：账本里已有的条目若全是三段式，新条目也
     必须三段式；否则不强加。空账本无从推断 → 不校验（宽松起步）。

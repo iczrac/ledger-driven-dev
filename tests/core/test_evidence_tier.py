@@ -6,12 +6,13 @@ import json
 import unittest
 from pathlib import Path
 
-from _base import demo_copy, run_generator, run_verify, GOV
+from _base import sample_copy, run_generator, run_verify, sample_project
 import sys
 
-sys.path.insert(0, str(GOV))
 from build_capability_model import judge_tier, load_test_report  # noqa: E402
 
+
+GOV = sample_project() / "governance"
 
 REPORT_SCHEMA = "ledger-test-report/1"
 
@@ -22,7 +23,7 @@ def _report(cases, overall="pass"):
     src = Path(GOV).parent / "src" / "contracts" / "order_schema.py"
     binding = {
         "algorithm": "sha256-files-v1",
-        "inputs": [{"path": "examples/demo-shop/src/contracts/order_schema.py",
+        "inputs": [{"path": "projects/sample-project/src/contracts/order_schema.py",
                     "sha256": __import__("hashlib").sha256(src.read_bytes()).hexdigest()}],
         "source_digest": "fixture",
     }
@@ -39,38 +40,38 @@ def _report(cases, overall="pass"):
 
 class EvidenceTierTest(unittest.TestCase):
     def test_no_report_is_declared(self):
-        tier, detail = judge_tier(["examples/demo-shop/tests/unit/test_order.py"], None)
+        tier, detail = judge_tier(["projects/sample-project/tests/unit/test_order.py"], None)
         self.assertEqual(tier, "declared")
         self.assertEqual(detail["basis"], "no_report")
 
     def test_passing_report_upgrades_to_verified(self):
         report = _report([
-            {"id": "x", "file": "examples/demo-shop/tests/unit/test_order.py", "status": "pass"}
+            {"id": "x", "file": "projects/sample-project/tests/unit/test_order.py", "status": "pass"}
         ])
-        tier, detail = judge_tier(["examples/demo-shop/tests/unit/test_order.py"], report)
+        tier, detail = judge_tier(["projects/sample-project/tests/unit/test_order.py"], report)
         self.assertEqual(tier, "verified")
         self.assertEqual(detail["basis"], "test_report_pass")
         self.assertEqual(detail["matched_tests"], ["test_order.py"])
 
     def test_failed_report_never_upgrades(self):
         report = _report([
-            {"id": "x", "file": "examples/demo-shop/tests/unit/test_order.py", "status": "fail"}
+            {"id": "x", "file": "projects/sample-project/tests/unit/test_order.py", "status": "fail"}
         ], overall="fail")
         # load_test_report 拒绝 overall=fail → None → declared
         self.assertIsNone(load_test_report_from_obj(report))
-        tier, _ = judge_tier(["examples/demo-shop/tests/unit/test_order.py"], None)
+        tier, _ = judge_tier(["projects/sample-project/tests/unit/test_order.py"], None)
         self.assertEqual(tier, "declared")
 
     def test_non_matching_test_stays_declared(self):
         report = _report([
             {"id": "x", "file": "tests/test_unrelated.py", "status": "pass"}
         ])
-        tier, detail = judge_tier(["examples/demo-shop/tests/unit/test_order.py"], report)
+        tier, detail = judge_tier(["projects/sample-project/tests/unit/test_order.py"], report)
         self.assertEqual(tier, "declared")
         self.assertEqual(detail["basis"], "no_matching_pass")
 
     def test_generator_without_report_keeps_all_declared(self):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             result = run_generator(root, ledger, reg, board)
             self.assertEqual(result.returncode, 0, result.stderr)
             caps = [c for p in json.loads(ledger.read_text())["capability_model"]["projects"]
@@ -78,7 +79,7 @@ class EvidenceTierTest(unittest.TestCase):
             self.assertTrue(all(c["evidence_tier"] == "declared" for c in caps))
 
     def test_generator_with_report_upgrades_matching_caps(self):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             report = _report([
                 {"id": "x", "file": "tests/unit/test_order.py", "status": "pass"},
                 {"id": "y", "file": "tests/unit/test_pricing.py", "status": "pass"},
@@ -109,20 +110,20 @@ class EvidenceTierTest(unittest.TestCase):
     def test_binding_unbound_denies_verified_even_with_pass_report(self):
         """核心负向：报告 pass 但绑定 unbound → 必须 declared（伪造被拦）。"""
         report = _report([
-            {"id": "x", "file": "examples/demo-shop/tests/unit/test_order.py", "status": "pass"}
+            {"id": "x", "file": "projects/sample-project/tests/unit/test_order.py", "status": "pass"}
         ])
         tier, detail = judge_tier(
-            ["examples/demo-shop/tests/unit/test_order.py"], report,
+            ["projects/sample-project/tests/unit/test_order.py"], report,
             binding_status="unbound")
         self.assertEqual(tier, "declared")
         self.assertEqual(detail["basis"], "binding_not_bound")
 
     def test_binding_no_impl_denies_verified(self):
         report = _report([
-            {"id": "x", "file": "examples/demo-shop/tests/unit/test_order.py", "status": "pass"}
+            {"id": "x", "file": "projects/sample-project/tests/unit/test_order.py", "status": "pass"}
         ])
         tier, detail = judge_tier(
-            ["examples/demo-shop/tests/unit/test_order.py"], report,
+            ["projects/sample-project/tests/unit/test_order.py"], report,
             binding_status="no_impl")
         self.assertEqual(tier, "declared")
         self.assertEqual(detail["basis"], "binding_not_bound")
@@ -130,26 +131,26 @@ class EvidenceTierTest(unittest.TestCase):
     def test_binding_via1_denies_verified(self):
         """via1 隔一层编排，不算直接证明 → declared。"""
         report = _report([
-            {"id": "x", "file": "examples/demo-shop/tests/unit/test_order.py", "status": "pass"}
+            {"id": "x", "file": "projects/sample-project/tests/unit/test_order.py", "status": "pass"}
         ])
         tier, _ = judge_tier(
-            ["examples/demo-shop/tests/unit/test_order.py"], report,
+            ["projects/sample-project/tests/unit/test_order.py"], report,
             binding_status="via1")
         self.assertEqual(tier, "declared")
 
     def test_binding_bound_allows_verified(self):
         """正向：报告 pass + 绑定 bound → verified 保留。"""
         report = _report([
-            {"id": "x", "file": "examples/demo-shop/tests/unit/test_order.py", "status": "pass"}
+            {"id": "x", "file": "projects/sample-project/tests/unit/test_order.py", "status": "pass"}
         ])
         tier, detail = judge_tier(
-            ["examples/demo-shop/tests/unit/test_order.py"], report,
+            ["projects/sample-project/tests/unit/test_order.py"], report,
             binding_status="bound")
         self.assertEqual(tier, "verified")
         self.assertEqual(detail["basis"], "test_report_pass")
 
     def test_tier_corruption_caught_by_verifier(self):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             # 先生成带 verified 的稳态
             report = _report([{"id": "x", "file": "tests/unit/test_order.py", "status": "pass"}])
             rp = root / "report.json"

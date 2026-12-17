@@ -452,7 +452,8 @@ class SystemModelTest(__import__("unittest").TestCase):
         self.assertEqual(ge["rules"], 13)
         self.assertEqual(ge["products"], 20)
         edges = json.loads((ROOT / M.GOVERNANCE_EDGES).read_text(encoding="utf-8"))
-        self.assertEqual(edges["gaps"]["missing_products"], [])
+        # P04/P07 过去由 demo-shop 充数，2026-12-17 起如实标 missing；补上任一项须同步改这里。
+        self.assertEqual(edges["gaps"]["missing_products"], ["P04", "P07"])
         self.assertTrue(report["product_views"]["exit_met"])
         self.assertFalse(any(r["id"] in edges["gaps"]["unbound_rules"]
                              for r in edges["rules"]))

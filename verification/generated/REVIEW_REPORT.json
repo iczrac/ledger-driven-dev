@@ -38,7 +38,10 @@
     {
       "id": "F-PRODUCTS",
       "severity": "medium",
-      "detail": []
+      "detail": [
+        "P04",
+        "P07"
+      ]
     }
   ]
 }

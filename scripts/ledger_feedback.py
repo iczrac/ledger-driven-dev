@@ -130,7 +130,7 @@ def project_codes(ledger: dict, registry: dict) -> list[str]:
 
 def redact(text: object, codes: list[str], extra: list[tuple[str, str]]) -> str:
     s = str(text if text is not None else "")
-    # 负向后视排除路径中的目录名，避免把 examples/demo-shop 改成 examples/PROJ-shop
+    # 负向后视排除路径中的目录名，避免把 projects/demo-app 改成 projects/PROJ-app
     for code in codes:
         s = re.sub(r"(?<![/\w])" + re.escape(code) + r"(?!\w)", "PROJ", s, flags=re.I)
     for word, repl in extra:

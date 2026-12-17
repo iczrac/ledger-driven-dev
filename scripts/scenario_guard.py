@@ -206,9 +206,9 @@ def collect(target: Path, expect_fingerprint: str | None = None,
 
     template_sync = None
     tpl = target / "templates" / "build_capability_model.py"
-    demo = target / "examples" / "demo-shop" / "governance" / "build_capability_model.py"
-    if tpl.exists() and demo.exists():
-        template_sync = tpl.read_bytes() == demo.read_bytes()
+    installed = target / "governance" / "build_capability_model.py"
+    if tpl.exists() and installed.exists():
+        template_sync = tpl.read_bytes() == installed.read_bytes()
 
     mode = lc_state if lc_state != "active" else None
     if mode is None:

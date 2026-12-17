@@ -1,6 +1,6 @@
 """升级与迁移：只读计划、人批准、备份/回滚、复验与证据重绑的负向证明。
 
-所有用例都在临时副本上跑，绝不修改 examples/demo-shop 的真实账本。
+所有用例都在临时副本上跑，绝不修改 projects/sample-project 的真实账本。
 """
 from __future__ import annotations
 MODULE_ID = "meta"
@@ -16,7 +16,7 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 
-from _base import DEMO, ROOT, run_verify
+from _base import ROOT, run_verify, sample_project
 from ledger_io import current_fingerprint, load_ledger, write_ledger
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -33,8 +33,8 @@ POLICY = {"schema": "projection-policy/1", "test_results": "opt-out",
 def project_copy():
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        dst = tmp / "examples" / "demo-shop"
-        shutil.copytree(DEMO, dst, ignore=shutil.ignore_patterns("__pycache__"))
+        dst = tmp / "projects" / "sample-project"
+        shutil.copytree(sample_project(), dst, ignore=shutil.ignore_patterns("__pycache__"))
         yield tmp, dst
 
 
@@ -321,7 +321,7 @@ class ProjectionPolicyTest(unittest.TestCase):
 
     def test_codec_copies_agree(self):
         paths = (ROOT / "templates", ROOT / "governance",
-                 ROOT / "examples" / "demo-shop" / "governance")
+                 sample_project() / "governance")
         mods = [self._load(p / "registry_codec.py", f"rc_{i}")
                 for i, p in enumerate(paths)]
         variants = (

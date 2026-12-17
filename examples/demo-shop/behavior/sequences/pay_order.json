@@ -1,8 +1,0 @@
-{
-  "schema": "sequence/1",
-  "id": "pay_order",
-  "entity": "Order",
-  "steps": [
-    {"order": 1, "actor": "Order", "action": "order_paid"}
-  ]
-}

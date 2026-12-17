@@ -28,10 +28,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import ROOT, declared_check_count, demo_copy, run_verify  # noqa: F401  确保 sys.path 指向 templates/
+from _base import ROOT, declared_check_count, sample_copy, run_verify  # noqa: F401  确保 sys.path 指向 templates/
 
 # 直接按路径加载权威源 templates/verify_ledger.py：不能靠 sys.path 顺序，
-# 因为 examples/demo-shop/governance/ 下有同名副本（两份必须逐字节一致）。
+# 因为 projects/sample-project/governance/ 下有同名副本（两份必须逐字节一致）。
 _spec = importlib.util.spec_from_file_location(
     "template_verify_ledger", ROOT / "templates" / "verify_ledger.py")
 V = importlib.util.module_from_spec(_spec)
@@ -358,7 +358,7 @@ class TestRecordEvidenceTest(unittest.TestCase):
 
     def test_demo_legacy_records_are_na(self):
         """示例仓的 3 份旧格式记录 → na（存量项目不被新判据误伤）。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             payload = json.loads(run_verify(root, ledger, reg, board).stdout)
             checks = {c["id"]: c for c in payload["checks"]}
             self.assertIn("test_record_evidence_valid", checks)
@@ -370,7 +370,7 @@ class TestRecordEvidenceTest(unittest.TestCase):
 
     def test_check_count_follows_verifier(self):
         """不变量总数从 verify() 的 add() 派生；旧判据一条不少。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             payload = json.loads(run_verify(root, ledger, reg, board).stdout)
             self.assertEqual(len(payload["checks"]), declared_check_count())
             self.assertEqual(payload["failed"], 0)

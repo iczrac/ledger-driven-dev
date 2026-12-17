@@ -9,7 +9,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from ledger_feedback import check_rows  # noqa: E402
@@ -82,8 +82,8 @@ class OntologyTest(unittest.TestCase):
             self.assertTrue((ROOT / src).is_file(), src)
 
     def test_check_catches_illegal_status_and_recovers(self):
-        with demo_copy() as (tmp, ledger_path, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             inject(ledger_path, lambda d: d["entries"][0].update(status="rogue-status"))
             bad = check(ROOT, proj)
             self.assertFalse(bad["ok"])
@@ -94,8 +94,8 @@ class OntologyTest(unittest.TestCase):
             self.assertTrue(check(ROOT, proj)["ok"])
 
     def test_check_catches_cardinality_contradiction(self):
-        with demo_copy() as (tmp, ledger_path, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
 
             def duplicate(d):
                 first = d["capability_model"]["projects"][0]
@@ -109,8 +109,8 @@ class OntologyTest(unittest.TestCase):
             self.assertIn("本体基数违例", " ".join(bad["errors"]))
 
     def test_check_catches_polyseme_and_undeclared_entity(self):
-        with demo_copy() as (tmp, ledger_path, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
 
             def mutate(d):
                 d["status"] = "bare"
@@ -124,8 +124,8 @@ class OntologyTest(unittest.TestCase):
             self.assertEqual(kinds.count("undeclared_entity"), 1)
 
     def test_diff_emits_valid_ontology_observations(self):
-        with demo_copy() as (tmp, ledger_path, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             inject(ledger_path, lambda d: d["entries"][0].update(status="rogue-status"))
             tv = target_violations(ROOT, proj, build(ROOT))
             rows = observations_for(tv)
@@ -135,15 +135,15 @@ class OntologyTest(unittest.TestCase):
             self.assertEqual(observations_for(tv), rows)
 
     def test_unupgraded_project_reports_binding_as_na(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             result = check(ROOT, proj)
             self.assertTrue(result["ok"])
             self.assertEqual(result["target"]["binding"], "na")
 
     def test_upgrade_binds_seventh_axis(self):
-        with demo_copy() as (tmp, ledger_path, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             cmd = [sys.executable, str(ROOT / "scripts" / "upgrade.py"),
                    "--target", str(proj), "apply", "--approved-by", "gate-bot"]
             self.assertEqual(subprocess.run(cmd, capture_output=True, text=True).returncode, 0)
@@ -154,8 +154,8 @@ class OntologyTest(unittest.TestCase):
     def test_domain_projection_names_gaps_without_writing_ledger(self):
         self.assertEqual(domain_projection(ROOT)["status"], "absent")
         self.assertNotIn("domain_projection", build(ROOT))
-        with demo_copy() as (tmp, ledger_path, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             before = ledger_path.read_bytes()
             view = domain_projection(proj)
             self.assertEqual(view["status"], "ok")
@@ -171,8 +171,8 @@ class OntologyTest(unittest.TestCase):
             self.assertEqual(ledger_path.read_bytes(), before)
 
     def test_domain_collision_is_named(self):
-        with demo_copy() as (tmp, ledger_path, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger_path, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             model_path = proj / "domain" / "DOMAIN_MODEL.json"
             model = json.loads(model_path.read_text(encoding="utf-8"))
             model["entities"].append({

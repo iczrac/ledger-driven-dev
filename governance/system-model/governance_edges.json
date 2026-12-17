@@ -429,8 +429,8 @@
     {
       "id": "P04",
       "name": "領域模型",
-      "state": "present",
-      "source_ref": "examples/demo-shop/domain/DOMAIN_MODEL.json"
+      "state": "missing",
+      "source_ref": "missing"
     },
     {
       "id": "P05",
@@ -447,8 +447,8 @@
     {
       "id": "P07",
       "name": "行為視圖",
-      "state": "present",
-      "source_ref": "examples/demo-shop/behavior/state_machines/order.json"
+      "state": "missing",
+      "source_ref": "missing"
     },
     {
       "id": "P08",
@@ -531,6 +531,9 @@
   ],
   "gaps": {
     "unbound_rules": [],
-    "missing_products": []
+    "missing_products": [
+      "P04",
+      "P07"
+    ]
   }
 }

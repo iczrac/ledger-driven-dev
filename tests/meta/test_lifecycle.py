@@ -8,7 +8,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy, run_verify
+from _base import ROOT, sample_copy, run_verify
 from lifecycle import apply, status
 
 LC = ROOT / "scripts" / "lifecycle.py"
@@ -73,8 +73,8 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(status(d)["claims"], [])
 
     def test_freeze_blocks_generator(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             self.assertEqual(cli(proj, "freeze", "--reason", "发布窗口").returncode, 0)
             p = subprocess.run(
                 [sys.executable, str(proj / "governance" / "build_capability_model.py"),
@@ -88,8 +88,8 @@ class LifecycleTest(unittest.TestCase):
             self.assertEqual(run_verify(tmp, ledger, reg, board).returncode, 0)
 
     def test_state_changes_keep_board_synced_and_history_untouched(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             before = json.loads(ledger.read_text())
             events_before = before["history"]["events"]
             self.assertEqual(cli(proj, "retire", "--code", "DEMO.CORE.ORDER.01",
@@ -103,8 +103,8 @@ class LifecycleTest(unittest.TestCase):
             self.assertTrue(checks["history_current_matches"])
 
     def test_cli_rejects_unfreeze_without_approval(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             self.assertEqual(cli(proj, "freeze", "--reason", "x").returncode, 0)
             p = cli(proj, "unfreeze")
             self.assertEqual(p.returncode, 1)
@@ -112,8 +112,8 @@ class LifecycleTest(unittest.TestCase):
             self.assertEqual(cli(proj, "unfreeze", "--approved-by", "张三").returncode, 0)
 
     def test_status_cli_json(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             p = subprocess.run([sys.executable, str(LC), "--target", str(proj),
                                 "--json", "status"], capture_output=True, text=True)
             self.assertEqual(p.returncode, 0, p.stderr)

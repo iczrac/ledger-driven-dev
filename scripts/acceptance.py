@@ -436,7 +436,7 @@ def merge_probe(root: Path, tmp: Path) -> dict:
     shutil.copyfile(src, out)
     before = _rows(out)
     cmd = [sys.executable, "scripts/ledger_feedback.py", "export",
-           "--target", "examples/demo-shop", "--out", str(out),
+           "--target", ".", "--out", str(out),
            "--phase", "after-upgrade", "--no-probe",
            "--apply", "--approved-by", "acceptance-gate"]
     r1 = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
@@ -622,10 +622,11 @@ def activation_placeholder(root: Path = ROOT) -> dict:
     activation: object = None
     invariants: dict = {}
     with tempfile.TemporaryDirectory() as td:
-        base = Path(td)
-        proj = base / "examples" / "demo-shop"
-        shutil.copytree(root / "examples" / "demo-shop", proj,
-                        ignore=shutil.ignore_patterns("__pycache__"))
+        # 现场生成一个已有测试证据的样本项目（不入库），再撤掉证据。
+        sys.path.insert(0, str(root / "tests"))
+        from _sample import build_sample  # noqa: E402
+        base = Path(td).resolve()
+        proj = build_sample(base)
         (proj / "governance" / "test_report.json").unlink(missing_ok=True)
         lp = proj / "governance" / "DECISION_LEDGER.json"
         ledger = json.loads(lp.read_text(encoding="utf-8"))

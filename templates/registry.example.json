@@ -2,8 +2,8 @@
   "_comment": "能力注册表 —— 每个项目唯一需要手工维护的清单。生成器据此扫描真实文件系统证据，自动判定完成度并生成组件树/文档索引。复制本文件到 <项目根>/governance/registry.json 后按实际情况修改。",
   "project": {
     "code": "DEMO",
-    "name": "Demo Shop 示例电商",
-    "root": "examples/demo-shop",
+    "name": "示例项目",
+    "root": ".",
     "governance_gate": true,
     "contracts_dir": "src/contracts",
     "unit_test_dir": "tests/unit",

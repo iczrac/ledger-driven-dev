@@ -5,12 +5,9 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 MODE="${1:-all}"
-DEMO="examples/demo-shop/governance"
+# 本仓自身就是唯一落地项目：看板、账本、注册表全部取 governance/。
 # 看板文件名由唯一解析层给出；改名期间脚本不需要改字面量。
-BOARD_DEMO="$(python3 scripts/board_path.py --target "$DEMO" --resolved)"
-# 示例看板的文件名要单独解析：repo 根的看板名不能套用到示例目录
-# （两个项目各有一块看板，文件名由各自治理目录推导）。
-BOARD_DEMO_NAME="$(python3 scripts/board_path.py --target "$DEMO" --filename)"
+BOARD="$(python3 scripts/board_path.py --target . --resolved)"
 BOARD_NAME="$(python3 scripts/board_path.py --target . --filename)"
 FAILURES=0
 DOC_STRICT=0
@@ -60,7 +57,7 @@ FAST_GATE_COST="约 35s（<1 分钟）"
 # 「快检是否包含」目前只有 stage_tests 是 0：历史原因是它独占全量时间。现在它
 # 只读 rebuild_all S3 报告并实时核对摘要，已不再是时间大头；仍留在全量专属，
 # 是为保持「快检=中途反馈、全量=提交依据」的语义边界。
-# 其余阶段（模板/示例同步、看板 EMBED、文档内链等契约检查）全在快检内——它们不是
+# 其余阶段（模板/工具副本同步、看板 EMBED、文档内链等契约检查）全在快检内——它们不是
 # 「可以省的部分」。
 STAGE_TABLE=(
   "测试|stage_tests|0|测试"
@@ -121,6 +118,19 @@ stage_summary(){
     if [ -z "$out" ]; then out="$sname"; else out="$out / $sname"; fi
   done
   printf '%s' "$out"
+}
+
+# 在 <tmp> 下现场生成受控的样本项目（不入库），打印其目录。
+build_sample(){
+  python3 -c 'import sys;from pathlib import Path;sys.path.insert(0,"tests");from _sample import build_sample;print(build_sample(Path(sys.argv[1])))' "$1"
+}
+
+# 把本仓整个复制到 <tmp>/<看板项目名>，供需要写入的阶段使用；绝不在真仓上演练。
+# 连 .git 一起复制：证据判定看「已入库」，缺了它副本与真仓口径不一致。
+self_copy(){
+  local dest
+  dest="$1/$(basename "$BOARD" .html)"
+  cp -R "$ROOT" "$dest" && printf '%s' "$dest"
 }
 
 note(){ printf '\n== %s ==\n' "$1"; }
@@ -265,7 +275,7 @@ stage_test_modules(){
   cmp -s "$tmp/TEST_MODULES.md" verification/generated/TEST_MODULES.md \
     || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
-  python3 scripts/test_modules.py --target examples/demo-shop --json >/dev/null || return 1
+  python3 scripts/test_modules.py --target . --json >/dev/null || return 1
   echo '  开发模块清单 / MODULE_ID / 发现口径 / 映射渲染 / 目标缺口检查均一致'
 }
 stage_ontology(){
@@ -273,8 +283,7 @@ stage_ontology(){
   python3 scripts/ontology.py check --json >/dev/null || return 1
   local tmp proj out
   tmp="$(mktemp -d)"
-  cp -r examples/demo-shop "$tmp/proj" || { rm -rf "$tmp"; return 1; }
-  proj="$tmp/proj"
+  proj="$(self_copy "$tmp")" || { rm -rf "$tmp"; return 1; }
   python3 - "$proj/governance/DECISION_LEDGER.json" <<'PY' || { rm -rf "$tmp"; return 1; }
 import json, sys
 p = sys.argv[1]
@@ -308,11 +317,13 @@ PY
 }
 stage_evidence(){
   note '证据分层：生成实测报告并确认 verified 判定'
-  local tmp report
+  local tmp report proj
   tmp="$(mktemp -d)"
   report="$tmp/report.json"
-  python3 scripts/run_tests.py --dir examples/demo-shop/tests \
-    --top examples/demo-shop --out "$report" --label gate || { rm -rf "$tmp"; return 1; }
+  # 现场接入一个干净样本项目产证；本仓自身的用例已由「测试」阶段覆盖。
+  proj="$(build_sample "$tmp")" || { rm -rf "$tmp"; return 1; }
+  python3 scripts/run_tests.py --dir "$proj/tests" \
+    --top "$proj" --out "$report" --label gate || { rm -rf "$tmp"; return 1; }
   python3 - "$report" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
@@ -328,11 +339,22 @@ PY
   return $rc
 }
 stage_verify(){
-  note "账本不变量（${INVARIANTS} 条 · pass / fail / na 三态）"
-  python3 "$DEMO/verify_ledger.py" --root . \
-    --registry "$DEMO/registry.json" \
-    --ledger "$DEMO/DECISION_LEDGER.json" \
-    --board "$BOARD_DEMO" --strict
+  note "账本不变量（本仓显式看板 + 现场生成的独立样本项目 · ${INVARIANTS} 条 pass / fail / na 三态）"
+  python3 templates/verify_ledger.py --root . \
+    --registry governance/registry.json \
+    --ledger governance/DECISION_LEDGER.json \
+    --board "$BOARD" --strict || return 1
+  # 本仓账本没有经验候选等状态，项目根与仓库根分离的口径也测不到；另起样本项目补上。
+  local tmp proj rc
+  tmp="$(mktemp -d)"
+  proj="$(build_sample "$tmp")" || { rm -rf "$tmp"; return 1; }
+  python3 templates/verify_ledger.py --root "$(dirname "$(dirname "$proj")")" \
+    --registry "$proj/governance/registry.json" \
+    --ledger "$proj/governance/DECISION_LEDGER.json" \
+    --board "$(python3 scripts/board_path.py --target "$proj/governance" --resolved)" --strict
+  rc=$?
+  rm -rf "$tmp"
+  return $rc
 }
 stage_verify_main(){
   note "主账本自校验（governance/DECISION_LEDGER.json · ${INVARIANTS} 条三态）"
@@ -350,22 +372,19 @@ PY
 }
 stage_idempotence(){
   note '生成器幂等（连续重跑，状态不变则不追加事件）'
-  local tmp before after
+  local tmp proj gov before after i
   tmp="$(mktemp -d)"
-  mkdir -p "$tmp/examples/demo-shop/governance"
-  cp -r examples/demo-shop/src examples/demo-shop/tests examples/demo-shop/docs "$tmp/examples/demo-shop/"
-  cp "$DEMO"/*.* "$tmp/examples/demo-shop/governance/"
-  local ledger="$tmp/examples/demo-shop/governance/DECISION_LEDGER.json"
-  local board="$tmp/examples/demo-shop/governance/$BOARD_DEMO_NAME"
-  local reg="$tmp/examples/demo-shop/governance/registry.json"
-  local report="$tmp/examples/demo-shop/governance/test_report.json"
-  before="$(snapshot "$ledger")"
-  # 示例账本处于 verified 稳态，重跑必须带同一份报告才幂等（证据消失则回落是预期语义）
-  python3 "$DEMO/build_capability_model.py" --root "$tmp" --registry "$reg" \
-    --ledger "$ledger" --board "$board" --test-report "$report" --strict-evidence >/dev/null 2>&1 || { rm -rf "$tmp"; return 1; }
-  python3 "$DEMO/build_capability_model.py" --root "$tmp" --registry "$reg" \
-    --ledger "$ledger" --board "$board" --test-report "$report" --strict-evidence >/dev/null 2>&1 || { rm -rf "$tmp"; return 1; }
-  after="$(snapshot "$ledger")"
+  proj="$(self_copy "$tmp")" || { rm -rf "$tmp"; return 1; }
+  gov="$proj/governance"
+  before="$(snapshot "$gov/DECISION_LEDGER.json")"
+  # 账本处于稳态，重跑必须带同一份报告才幂等（证据消失则回落是预期语义）
+  for i in 1 2; do
+    python3 "$gov/build_capability_model.py" --root "$proj" \
+      --registry "$gov/registry.json" --ledger "$gov/DECISION_LEDGER.json" \
+      --board "$proj/$BOARD" --test-report "$gov/test_report.json" \
+      --strict-evidence >/dev/null 2>&1 || { rm -rf "$tmp"; return 1; }
+  done
+  after="$(snapshot "$gov/DECISION_LEDGER.json")"
   rm -rf "$tmp"
   if [ "$before" != "$after" ]; then
     printf '  before: %s\n  after : %s\n' "$before" "$after"
@@ -373,26 +392,25 @@ stage_idempotence(){
   fi
 }
 stage_sync(){
-  note '模板 / 示例同步 + 看板 EMBED 一致'
-  cmp -s templates/build_capability_model.py "$DEMO/build_capability_model.py" || return 1
-  cmp -s templates/binding_advisory.py "$DEMO/binding_advisory.py" || return 1
-  cmp -s templates/derived_issues.py "$DEMO/derived_issues.py" || return 1
-  cmp -s templates/verify_ledger.py "$DEMO/verify_ledger.py" || return 1
-  cmp -s templates/registry_codec.py "$DEMO/registry_codec.py" || return 1
-  cmp -s templates/board_path.py "$DEMO/board_path.py" || return 1
-  cmp -s templates/goal_window.py "$DEMO/goal_window.py" || return 1
-  cmp -s templates/vendor/d3.v7.min.js "$DEMO/vendor/d3.v7.min.js" || return 1
-  python3 - "$DEMO" "$BOARD_DEMO_NAME" <<'PY' || return 1
+  note '模板 / 本仓工具副本同步 + 看板 EMBED 一致'
+  cmp -s templates/build_capability_model.py governance/build_capability_model.py || return 1
+  cmp -s templates/binding_advisory.py governance/binding_advisory.py || return 1
+  cmp -s templates/derived_issues.py governance/derived_issues.py || return 1
+  cmp -s templates/verify_ledger.py governance/verify_ledger.py || return 1
+  cmp -s templates/registry_codec.py governance/registry_codec.py || return 1
+  cmp -s templates/board_path.py governance/board_path.py || return 1
+  cmp -s templates/goal_window.py governance/goal_window.py || return 1
+  cmp -s templates/vendor/d3.v7.min.js governance/vendor/d3.v7.min.js || return 1
+  python3 - "$BOARD" <<'PY' || return 1
 import json, re, sys
-base = sys.argv[1]
-html = open(f'{base}/{sys.argv[2]}').read()
+html = open(sys.argv[1]).read()
 embed = json.loads(re.search(r'const EMBED = (\{.*?\});\nlet DATA', html, re.S).group(1))
-ledger = json.load(open(f'{base}/DECISION_LEDGER.json'))
+ledger = json.load(open('governance/DECISION_LEDGER.json'))
 assert embed == ledger, '看板 EMBED 与账本不一致'
-print('  看板 EMBED 与账本一致；模板脚本与示例副本一致')
+print('  看板 EMBED 与账本一致；模板脚本与本仓工具副本一致')
 PY
-  python3 scripts/board_contract.py --target examples/demo-shop check --json >/dev/null \
-    || { echo '  示例看板骨架与权威模板漂移'; return 1; }
+  python3 scripts/board_contract.py --target . check --json >/dev/null \
+    || { echo '  本仓看板骨架与权威模板漂移'; return 1; }
 }
 stage_scenarios(){
   note '场景矩阵 + 生命周期预检'
@@ -406,13 +424,13 @@ stage_scenarios(){
   cmp -s "$tmp/SCENARIO_MATRIX.md" verification/generated/SCENARIO_MATRIX.md \
     || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
-  python3 scripts/scenario_guard.py --target examples/demo-shop --strict >/dev/null || return 1
-  local tmp rc
+  python3 scripts/scenario_guard.py --target . --strict >/dev/null || return 1
+  local tmp proj rc
   tmp="$(mktemp -d)"
-  cp -r examples/demo-shop "$tmp/proj" || { rm -rf "$tmp"; return 1; }
-  python3 scripts/lifecycle.py --target "$tmp/proj" freeze --reason "门禁自检" >/dev/null \
+  proj="$(self_copy "$tmp")" || { rm -rf "$tmp"; return 1; }
+  python3 scripts/lifecycle.py --target "$proj" freeze --reason "门禁自检" >/dev/null \
     || { rm -rf "$tmp"; return 1; }
-  python3 scripts/scenario_guard.py --target "$tmp/proj" --strict >/dev/null
+  python3 scripts/scenario_guard.py --target "$proj" --strict >/dev/null
   rc=$?
   rm -rf "$tmp"
   [ "$rc" -eq 2 ] || return 1
@@ -428,9 +446,9 @@ stage_layout(){
   cmp -s "$tmp/FILE_LAYOUT.md" verification/generated/FILE_LAYOUT.md \
     || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
-  python3 scripts/file_layout.py --diff --target examples/demo-shop --strict >/dev/null || return 1
-  cmp -s scripts/run_tests.py "$DEMO/run_tests.py" || return 1
-  echo '  布局定义、渲染同步、示例骨架与第 4 个工具副本均一致'
+  python3 scripts/file_layout.py --diff --target . --strict >/dev/null || return 1
+  cmp -s scripts/run_tests.py governance/run_tests.py || return 1
+  echo '  布局定义、渲染同步、本仓骨架与测试运行器副本均一致'
 }
 stage_system_model(){
   note '系统模型（shadow）：M0–M3 只讀檢查與缺口診斷，告警不阻斷'
@@ -683,11 +701,9 @@ stage_upgrade_access(){
   note '升级与多 Agent 接入（端到端，临时副本）'
   python3 scripts/upgrade.py check || return 1
   python3 scripts/agent_gateway.py check || return 1
-  local tmp proj gov fp
+  local tmp proj gov fp code
   tmp="$(mktemp -d)"
-  mkdir -p "$tmp/examples" || { rm -rf "$tmp"; return 1; }
-  cp -r examples/demo-shop "$tmp/examples/demo-shop" || { rm -rf "$tmp"; return 1; }
-  proj="$tmp/examples/demo-shop"
+  proj="$(self_copy "$tmp")" || { rm -rf "$tmp"; return 1; }
   gov="$proj/governance"
   python3 scripts/upgrade.py --target "$proj" plan --json >/dev/null \
     || { rm -rf "$tmp"; return 1; }
@@ -705,19 +721,20 @@ stage_upgrade_access(){
     --agent gate-agent --role writer --approved-by gate-bot --apply >/dev/null \
     || { rm -rf "$tmp"; return 1; }
   fp="$(python3 -c "import json;print(json.load(open('$gov/DECISION_LEDGER.json'))['capability_model']['history']['current_fingerprint'])")"
+  code="$(python3 -c "import json;print(json.load(open('$gov/DECISION_LEDGER.json'))['capability_model']['projects'][0]['modules'][0]['caps'][0]['code'])")"
   python3 scripts/agent_gateway.py --target "$proj" request \
-    --agent gate-agent --action claim --code DEMO.API.QUERY.01 \
+    --agent gate-agent --action claim --code "$code" \
     --expect-fingerprint "$fp" --apply --json >/dev/null \
     || { rm -rf "$tmp"; return 1; }
   # 未注册 Agent 必须被拒绝（退出码 1），能成功反而是失败
   if python3 scripts/agent_gateway.py --target "$proj" request \
-      --agent rogue --action claim --code DEMO.API.QUERY.01 \
+      --agent rogue --action claim --code "$code" \
       --expect-fingerprint "$fp" --json >/dev/null 2>&1; then
     rm -rf "$tmp"; return 1
   fi
-  python3 "$gov/verify_ledger.py" --root "$tmp" \
+  python3 "$gov/verify_ledger.py" --root "$proj" \
     --registry "$gov/registry.json" --ledger "$gov/DECISION_LEDGER.json" \
-    --board "$gov/$BOARD_DEMO_NAME" --strict >/dev/null \
+    --board "$proj/$BOARD" --strict >/dev/null \
     || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
   echo "  升级计划/备份/复验、第七轴本体绑定、可用资产、节点工作台、注册批准、写入审计、默认拒绝、${INVARIANTS} 条三态不变量均通过"
@@ -726,12 +743,12 @@ stage_contracts(){
   note '资产 / 看板骨架 / 规模预算 / 节点工作台契约'
   python3 scripts/method_assets.py --check >/dev/null || return 1
   python3 scripts/asset_bundle.py --check >/dev/null || return 1
-  python3 scripts/board_contract.py --target examples/demo-shop check --json >/dev/null || return 1
-  python3 scripts/scale_budget.py --target examples/demo-shop --json --check >/dev/null || return 1
-  python3 scripts/work_panel.py --target examples/demo-shop check --json >/dev/null || return 1
-  python3 scripts/work_panel.py --target examples/demo-shop nodes --json >/dev/null || return 1
+  python3 scripts/board_contract.py --target . check --json >/dev/null || return 1
+  python3 scripts/scale_budget.py --target . --json --check >/dev/null || return 1
+  python3 scripts/work_panel.py --target . check --json >/dev/null || return 1
+  python3 scripts/work_panel.py --target . nodes --json >/dev/null || return 1
   python3 scripts/scale_probe.py --mods 3 --caps 5 --files 40 --events 2 >/dev/null || return 1
-  echo '  资产清单齐备、示例骨架与模板一致、工作台自洽、规模预算 ok、基准可复现'
+  echo '  资产清单齐备、本仓骨架与模板一致、工作台自洽、规模预算 ok、基准可复现'
 }
 stage_feedback(){
   note '反向回流：观察 / triage / 四产物闭环'
@@ -741,9 +758,9 @@ stage_feedback(){
         | python3 -c 'import json,sys;print(json.load(sys.stdin)["feedback_closed"])')" \
     || { echo '  观察包聚合失败'; return 1; }
   [ "$fc" -ge 1 ] || { echo '  本版没有把任何观察收敛成产物'; return 1; }
-  a="$(python3 scripts/ledger_feedback.py export --target examples/demo-shop --no-probe --json \
+  a="$(python3 scripts/ledger_feedback.py export --target . --no-probe --json \
        | python3 -c 'import json,sys;print(json.load(sys.stdin)["sha256"])')"
-  b="$(python3 scripts/ledger_feedback.py export --target examples/demo-shop --no-probe --json \
+  b="$(python3 scripts/ledger_feedback.py export --target . --no-probe --json \
        | python3 -c 'import json,sys;print(json.load(sys.stdin)["sha256"])')"
   [ "$a" = "$b" ] || { echo '  观察导出不幂等'; return 1; }
   echo "  真实观察包 feedback_closed=${fc}，产物引用存在，导出幂等"
@@ -986,7 +1003,7 @@ else
     printf '【中途快检，非提交依據】本次只跑 %d/%d 个阶段（跳过：%s）。\n' \
       "${#SELECTED[@]}" "${#STAGE_TABLE[@]}" "$(skipped_summary)"
     printf '快检结果不可作为提交依据：提交前必须跑一次全量 `bash scripts/check.sh`（%s），全量门禁是唯一的提交依据。\n' "$FULL_GATE_COST"
-    printf '模板/示例同步、看板 EMBED、文档内链等契约检查仍在快检内——它们不是「可以省的部分」。\n'
+    printf '模板/工具副本同步、看板 EMBED、文档内链等契约检查仍在快检内——它们不是「可以省的部分」。\n'
   fi
   run_stage_table
 fi

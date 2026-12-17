@@ -6,7 +6,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 REBUILD = ROOT / "scripts" / "rebuild_docs.py"
 INDEX = ROOT / "scripts" / "code_index.py"
@@ -19,8 +19,8 @@ def run(script: Path, *args: str) -> subprocess.CompletedProcess:
 
 class TraceDocsTest(unittest.TestCase):
     def test_rebuild_docs_creates_canonical_set(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             out = proj / "docs" / "generated"
             self.assertFalse(out.exists())
             proc = run(REBUILD, "--target", proj)
@@ -34,8 +34,8 @@ class TraceDocsTest(unittest.TestCase):
             self.assertNotIn("/Users/", index_text)
 
     def test_rebuild_docs_is_non_destructive_and_forceable(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             out = proj / "docs" / "generated"
             self.assertEqual(run(REBUILD, "--target", proj).returncode, 0)
             marker = out / "PROJECT_BRIEF.md"
@@ -48,16 +48,16 @@ class TraceDocsTest(unittest.TestCase):
             self.assertIn("PROJECT_BRIEF · DEMO", marker.read_text())
 
     def test_rebuild_docs_dry_run_writes_nothing(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             proc = run(REBUILD, "--target", proj, "--dry-run")
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertFalse((proj / "docs" / "generated").exists())
             self.assertIn("PROJECT_BRIEF · DEMO", proc.stdout)
 
     def test_rebuild_docs_json_summary(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             proc = run(REBUILD, "--target", proj, "--json")
             data = json.loads(proc.stdout)
             self.assertEqual(data["schema"], "doc-rebuild/1")
@@ -73,8 +73,8 @@ class TraceDocsTest(unittest.TestCase):
             self.assertEqual(data["blueprint"]["requested"], False)
 
     def test_code_index_maps_all_artifacts(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             proc = run(INDEX, "--target", proj, "--json")
             self.assertEqual(proc.returncode, 0, proc.stderr)
             data = json.loads(proc.stdout)
@@ -90,8 +90,8 @@ class TraceDocsTest(unittest.TestCase):
             self.assertNotIn(str(proj), proc.stdout)
 
     def test_code_index_consumes_git_trace(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             trace = proj / "governance" / "GIT_TRACE.json"
             trace.write_text(json.dumps({"schema": "git-trace/1", "commits": [
                 {"hash": "abc1234", "subject": "price test",
@@ -104,8 +104,8 @@ class TraceDocsTest(unittest.TestCase):
             self.assertEqual(data["summary"]["with_commits"], 1)
 
     def test_code_index_non_destructive(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             out = proj / "governance" / "CODE_INDEX.json"
             out.write_text("人工占位")
             proc = run(INDEX, "--target", proj)

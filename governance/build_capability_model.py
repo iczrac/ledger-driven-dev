@@ -17,7 +17,7 @@
 
 用法
 ----
-    python3 build_capability_model.py --root examples/demo-shop
+    python3 build_capability_model.py --root .
     python3 build_capability_model.py --root . --dry-run
     python3 build_capability_model.py --root . --registry custom.json --ledger out.json --no-board
     python3 build_capability_model.py --root . --expect-fingerprint <fp> --strict-evidence

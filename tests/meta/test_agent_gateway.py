@@ -13,7 +13,7 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 
-from _base import DEMO, ROOT, run_verify
+from _base import ROOT, run_verify, sample_project
 from ledger_io import (board_synced, current_fingerprint, load_ledger,
                        registry_sha)
 
@@ -32,8 +32,8 @@ def governed_copy():
     """升级过的临时项目：access 登记已建立，但没有注册任何 Agent。"""
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        dst = tmp / "examples" / "demo-shop"
-        shutil.copytree(DEMO, dst, ignore=shutil.ignore_patterns("__pycache__"))
+        dst = tmp / "projects" / "sample-project"
+        shutil.copytree(sample_project(), dst, ignore=shutil.ignore_patterns("__pycache__"))
         upgrade_apply(dst, "张三")
         yield tmp, dst
 
@@ -158,8 +158,8 @@ class GatewayTest(unittest.TestCase):
     def test_default_deny_without_access(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            dst = tmp / "examples" / "demo-shop"
-            shutil.copytree(DEMO, dst, ignore=shutil.ignore_patterns("__pycache__"))
+            dst = tmp / "projects" / "sample-project"
+            shutil.copytree(sample_project(), dst, ignore=shutil.ignore_patterns("__pycache__"))
             d = load_ledger(dst / "governance")
             res = evaluate(d, base_req(dst), None, registry_sha(dst / "governance"))
             self.assertEqual(res["decision"], "deny")
@@ -427,7 +427,7 @@ class ReleaseDecisionTest(unittest.TestCase):
         账本却不合规 → 产证红。
 
         判据是**跟随本仓既有约定**：账本里已有条目全是三段式 → 新条目必须
-        三段式；不是 → 不强加（demo-shop 的标题就不是三段式，一刀切会把它
+        三段式；不是 → 不强加（sample-project 的标题就不是三段式，一刀切会把它
         整个拒掉——实测踩到）。
         """
         from ledger_decide import decide_release
@@ -449,7 +449,7 @@ class ReleaseDecisionTest(unittest.TestCase):
         self.assertEqual(entry["title"], good)
 
     def test_title_contract_only_applies_to_three_part_repos(self):
-        """不遵守三段式的仓（如 demo-shop）不该被一刀切拒。"""
+        """不遵守三段式的仓（如 sample-project）不该被一刀切拒。"""
         from ledger_decide import decide_release
         plain_repo = {"entries": [{"id": "D-001", "title": "订单领域纳入 L5 生产闭环"}]}
         entry = decide_release(plain_repo, "定价服务暂不补单测", "r", ["a.md"])

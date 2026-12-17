@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import DEMO, ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 from file_layout import (ABS_RE, ENTRIES, LEDGER_FIELDS, NOT_IN_TARGET,
                          diff, render_md, validate)
@@ -102,8 +102,8 @@ class LayoutDefinitionTest(unittest.TestCase):
 class LayoutDiffTest(unittest.TestCase):
 
     def test_demo_is_governed_and_diff_is_readonly(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             before = tree_hash(proj)
             p = cli("--diff", "--target", str(proj), "--json")
             self.assertEqual(p.returncode, 0, p.stderr)
@@ -166,16 +166,16 @@ class LayoutDiffTest(unittest.TestCase):
             self.assertEqual(d["phase"], "bootstrap")
 
     def test_unexpected_governance_file_is_flagged(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             (proj / "governance" / "STATUS.md").write_text("# 另一份状态\n", encoding="utf-8")
             d = diff(proj)
             self.assertIn("governance/STATUS.md", d["unexpected"])
             self.assertEqual(cli("--diff", "--target", str(proj), "--strict").returncode, 2)
 
     def test_ignored_cache_is_not_unexpected(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             cache = proj / "governance" / "__pycache__"
             cache.mkdir(exist_ok=True)
             (cache / "x.pyc").write_bytes(b"\x00")

@@ -1,4 +1,4 @@
-"""测试公共夹具：全部在临时目录复制示例，绝不污染真实账本。"""
+"""测试公共夹具：全部在临时目录操作现场生成的样本项目，绝不污染真实账本。"""
 from __future__ import annotations
 
 import json
@@ -9,16 +9,15 @@ from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEMO = ROOT / "examples" / "demo-shop"
-GOV = DEMO / "governance"
-GENERATOR = GOV / "build_capability_model.py"
-VERIFIER = GOV / "verify_ledger.py"
+GENERATOR = ROOT / "templates" / "build_capability_model.py"
+VERIFIER = ROOT / "templates" / "verify_ledger.py"
 
-for extra in (ROOT / "scripts", ROOT / "templates", GOV):
+for extra in (ROOT / "scripts", ROOT / "templates", ROOT / "tests"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
 from board_path import resolve as board_resolve  # noqa: E402
+from _sample import REL as SAMPLE_REL, sample_project  # noqa: E402
 
 
 def existing_board(gov: Path) -> Path:
@@ -51,17 +50,23 @@ def declared_check_count() -> int:
 
 
 def load_ledger() -> dict:
-    return json.loads((GOV / "DECISION_LEDGER.json").read_text())
+    """样本项目的账本（只读）。"""
+    return json.loads((sample_project() / "governance" / "DECISION_LEDGER.json").read_text())
+
+
+def copy_sample(tmp: Path) -> Path:
+    """把样本项目复制到 ``tmp/projects/sample-project``，返回项目目录。"""
+    dst = Path(tmp) / SAMPLE_REL
+    shutil.copytree(sample_project(), dst, ignore=shutil.ignore_patterns("__pycache__"))
+    return dst
 
 
 @contextmanager
-def demo_copy():
-    """复制完整示例到临时目录，yield (tmp_root, ledger, registry, board)。"""
+def sample_copy():
+    """复制完整样本项目到临时目录，yield (tmp_root, ledger, registry, board)。"""
     with __import__("tempfile").TemporaryDirectory() as td:
         tmp = Path(td)
-        dst = tmp / "examples" / "demo-shop"
-        shutil.copytree(DEMO, dst, ignore=shutil.ignore_patterns("__pycache__"))
-        gov = dst / "governance"
+        gov = copy_sample(tmp) / "governance"
         yield tmp, gov / "DECISION_LEDGER.json", gov / "registry.json", board_resolve(gov)
 
 

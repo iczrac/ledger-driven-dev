@@ -3,7 +3,7 @@ MODULE_ID = "routing"
 import json
 import unittest
 
-from _base import demo_copy, load_ledger
+from _base import sample_copy, load_ledger
 from ledger_decide import decide, next_id as next_decision_id
 from ledger_lesson import confirm_lesson, dismiss_lesson, next_id as next_lesson_id
 

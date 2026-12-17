@@ -424,118 +424,6 @@
       "meta": {}
     },
     {
-      "id": "component:examples/demo-shop/governance/binding_advisory.py",
-      "type": "component",
-      "label": "binding_advisory.py",
-      "path": "examples/demo-shop/governance/binding_advisory.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/governance/board_path.py",
-      "type": "component",
-      "label": "board_path.py",
-      "path": "examples/demo-shop/governance/board_path.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/governance/build_capability_model.py",
-      "type": "component",
-      "label": "build_capability_model.py",
-      "path": "examples/demo-shop/governance/build_capability_model.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/governance/derived_issues.py",
-      "type": "component",
-      "label": "derived_issues.py",
-      "path": "examples/demo-shop/governance/derived_issues.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/governance/goal_window.py",
-      "type": "component",
-      "label": "goal_window.py",
-      "path": "examples/demo-shop/governance/goal_window.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/governance/registry_codec.py",
-      "type": "component",
-      "label": "registry_codec.py",
-      "path": "examples/demo-shop/governance/registry_codec.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/governance/run_tests.py",
-      "type": "component",
-      "label": "run_tests.py",
-      "path": "examples/demo-shop/governance/run_tests.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/governance/verify_ledger.py",
-      "type": "component",
-      "label": "verify_ledger.py",
-      "path": "examples/demo-shop/governance/verify_ledger.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/src/api/order_api.py",
-      "type": "component",
-      "label": "order_api.py",
-      "path": "examples/demo-shop/src/api/order_api.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/src/contracts/data_ready.py",
-      "type": "component",
-      "label": "data_ready.py",
-      "path": "examples/demo-shop/src/contracts/data_ready.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/src/contracts/order_schema.py",
-      "type": "component",
-      "label": "order_schema.py",
-      "path": "examples/demo-shop/src/contracts/order_schema.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/src/domain/order.py",
-      "type": "component",
-      "label": "order.py",
-      "path": "examples/demo-shop/src/domain/order.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/src/domain/pricing.py",
-      "type": "component",
-      "label": "pricing.py",
-      "path": "examples/demo-shop/src/domain/pricing.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/tests/unit/test_data_ready.py",
-      "type": "component",
-      "label": "test_data_ready.py",
-      "path": "examples/demo-shop/tests/unit/test_data_ready.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/tests/unit/test_order.py",
-      "type": "component",
-      "label": "test_order.py",
-      "path": "examples/demo-shop/tests/unit/test_order.py",
-      "meta": {}
-    },
-    {
-      "id": "component:examples/demo-shop/tests/unit/test_pricing.py",
-      "type": "component",
-      "label": "test_pricing.py",
-      "path": "examples/demo-shop/tests/unit/test_pricing.py",
-      "meta": {}
-    },
-    {
       "id": "component:feedback/A6-visual-model/make_ksb.py",
       "type": "component",
       "label": "make_ksb.py",
@@ -1100,6 +988,13 @@
       "type": "component",
       "label": "_base.py",
       "path": "tests/_base.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/_sample.py",
+      "type": "component",
+      "label": "_sample.py",
+      "path": "tests/_sample.py",
       "meta": {}
     },
     {
@@ -1870,87 +1765,6 @@
       }
     },
     {
-      "id": "module:examples",
-      "type": "module",
-      "label": "examples",
-      "path": "examples",
-      "meta": {
-        "dir": "examples"
-      }
-    },
-    {
-      "id": "module:examples/demo-shop",
-      "type": "module",
-      "label": "demo-shop",
-      "path": "examples/demo-shop",
-      "meta": {
-        "dir": "examples/demo-shop"
-      }
-    },
-    {
-      "id": "module:examples/demo-shop/governance",
-      "type": "module",
-      "label": "governance",
-      "path": "examples/demo-shop/governance",
-      "meta": {
-        "dir": "examples/demo-shop/governance"
-      }
-    },
-    {
-      "id": "module:examples/demo-shop/src",
-      "type": "module",
-      "label": "src",
-      "path": "examples/demo-shop/src",
-      "meta": {
-        "dir": "examples/demo-shop/src"
-      }
-    },
-    {
-      "id": "module:examples/demo-shop/src/api",
-      "type": "module",
-      "label": "api",
-      "path": "examples/demo-shop/src/api",
-      "meta": {
-        "dir": "examples/demo-shop/src/api"
-      }
-    },
-    {
-      "id": "module:examples/demo-shop/src/contracts",
-      "type": "module",
-      "label": "contracts",
-      "path": "examples/demo-shop/src/contracts",
-      "meta": {
-        "dir": "examples/demo-shop/src/contracts"
-      }
-    },
-    {
-      "id": "module:examples/demo-shop/src/domain",
-      "type": "module",
-      "label": "domain",
-      "path": "examples/demo-shop/src/domain",
-      "meta": {
-        "dir": "examples/demo-shop/src/domain"
-      }
-    },
-    {
-      "id": "module:examples/demo-shop/tests",
-      "type": "module",
-      "label": "tests",
-      "path": "examples/demo-shop/tests",
-      "meta": {
-        "dir": "examples/demo-shop/tests"
-      }
-    },
-    {
-      "id": "module:examples/demo-shop/tests/unit",
-      "type": "module",
-      "label": "unit",
-      "path": "examples/demo-shop/tests/unit",
-      "meta": {
-        "dir": "examples/demo-shop/tests/unit"
-      }
-    },
-    {
       "id": "module:feedback",
       "type": "module",
       "label": "feedback",
@@ -2436,6 +2250,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:blueprint/module_row.py",
+      "to": "component:governance/registry_codec.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:blueprint/ontology_map.py",
       "to": "component:scripts/ontology_probe.py",
       "kind": "depends"
@@ -2458,76 +2277,6 @@
     {
       "from": "component:evidence/cli.py",
       "to": "component:evidence/ledger.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/binding_advisory.py",
-      "to": "component:examples/demo-shop/governance/registry_codec.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/build_capability_model.py",
-      "to": "component:examples/demo-shop/governance/binding_advisory.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/build_capability_model.py",
-      "to": "component:examples/demo-shop/governance/board_path.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/build_capability_model.py",
-      "to": "component:examples/demo-shop/governance/derived_issues.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/build_capability_model.py",
-      "to": "component:examples/demo-shop/governance/goal_window.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/build_capability_model.py",
-      "to": "component:examples/demo-shop/governance/registry_codec.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/verify_ledger.py",
-      "to": "component:examples/demo-shop/governance/board_path.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/verify_ledger.py",
-      "to": "component:examples/demo-shop/governance/build_capability_model.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/verify_ledger.py",
-      "to": "component:examples/demo-shop/governance/derived_issues.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/governance/verify_ledger.py",
-      "to": "component:examples/demo-shop/governance/registry_codec.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/src/api/order_api.py",
-      "to": "component:examples/demo-shop/src/domain/order.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/tests/unit/test_data_ready.py",
-      "to": "component:examples/demo-shop/src/contracts/data_ready.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/tests/unit/test_order.py",
-      "to": "component:examples/demo-shop/src/domain/order.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:examples/demo-shop/tests/unit/test_pricing.py",
-      "to": "component:examples/demo-shop/src/domain/pricing.py",
       "kind": "depends"
     },
     {
@@ -2633,6 +2382,11 @@
     {
       "from": "component:scripts/acceptance.py",
       "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/acceptance.py",
+      "to": "component:tests/_sample.py",
       "kind": "depends"
     },
     {
@@ -2978,6 +2732,21 @@
     {
       "from": "component:templates/verify_ledger.py",
       "to": "component:templates/registry_codec.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/_base.py",
+      "to": "component:tests/_sample.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/_sample.py",
+      "to": "component:blueprint/rows.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/_sample.py",
+      "to": "component:blueprint/views.py",
       "kind": "depends"
     },
     {
@@ -3621,6 +3390,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_blueprint_rows.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_blueprint_views.py",
       "to": "component:blueprint/graph.py",
       "kind": "depends"
@@ -3628,6 +3402,11 @@
     {
       "from": "component:tests/tooling/test_blueprint_views.py",
       "to": "component:blueprint/views.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_blueprint_views.py",
+      "to": "component:tests/_base.py",
       "kind": "depends"
     },
     {
@@ -4041,126 +3820,6 @@
       "kind": "contains"
     },
     {
-      "from": "module:examples",
-      "to": "module:examples/demo-shop",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop",
-      "to": "module:examples/demo-shop/governance",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop",
-      "to": "module:examples/demo-shop/src",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop",
-      "to": "module:examples/demo-shop/tests",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/governance",
-      "to": "component:examples/demo-shop/governance/binding_advisory.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/governance",
-      "to": "component:examples/demo-shop/governance/board_path.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/governance",
-      "to": "component:examples/demo-shop/governance/build_capability_model.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/governance",
-      "to": "component:examples/demo-shop/governance/derived_issues.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/governance",
-      "to": "component:examples/demo-shop/governance/goal_window.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/governance",
-      "to": "component:examples/demo-shop/governance/registry_codec.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/governance",
-      "to": "component:examples/demo-shop/governance/run_tests.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/governance",
-      "to": "component:examples/demo-shop/governance/verify_ledger.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/src",
-      "to": "module:examples/demo-shop/src/api",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/src",
-      "to": "module:examples/demo-shop/src/contracts",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/src",
-      "to": "module:examples/demo-shop/src/domain",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/src/api",
-      "to": "component:examples/demo-shop/src/api/order_api.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/src/contracts",
-      "to": "component:examples/demo-shop/src/contracts/data_ready.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/src/contracts",
-      "to": "component:examples/demo-shop/src/contracts/order_schema.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/src/domain",
-      "to": "component:examples/demo-shop/src/domain/order.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/src/domain",
-      "to": "component:examples/demo-shop/src/domain/pricing.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/tests",
-      "to": "module:examples/demo-shop/tests/unit",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/tests/unit",
-      "to": "component:examples/demo-shop/tests/unit/test_data_ready.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/tests/unit",
-      "to": "component:examples/demo-shop/tests/unit/test_order.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:examples/demo-shop/tests/unit",
-      "to": "component:examples/demo-shop/tests/unit/test_pricing.py",
-      "kind": "contains"
-    },
-    {
       "from": "module:feedback",
       "to": "module:feedback/A6-visual-model",
       "kind": "contains"
@@ -4568,6 +4227,11 @@
     {
       "from": "module:tests",
       "to": "component:tests/_base.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
+      "to": "component:tests/_sample.py",
       "kind": "contains"
     },
     {
@@ -5268,11 +4932,6 @@
     {
       "from": "system:root",
       "to": "module:evidence",
-      "kind": "contains"
-    },
-    {
-      "from": "system:root",
-      "to": "module:examples",
       "kind": "contains"
     },
     {

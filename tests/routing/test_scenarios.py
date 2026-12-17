@@ -12,7 +12,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 from lifecycle import apply as lc_apply
 from scenario_guard import collect, evaluate
 from scenario_matrix import SCENARIOS, render_md, summary, validate
@@ -110,8 +110,8 @@ class ScenarioProbeTest(unittest.TestCase):
         self.assertIn("generate", r["blocked_actions"])
 
     def test_fingerprint_drift_detected(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             d = json.loads(ledger.read_text())
             fp = d["capability_model"]["history"]["current_fingerprint"]
             p = subprocess.run(
@@ -122,8 +122,8 @@ class ScenarioProbeTest(unittest.TestCase):
             self.assertIn("concurrent_write", p.stdout)
 
     def test_stale_report_downgrades_evidence(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             report = proj / "governance" / "test_report.json"
             gen = proj / "governance" / "build_capability_model.py"
             cmd = [sys.executable, str(gen), "--root", str(tmp),
@@ -150,8 +150,8 @@ class ScenarioProbeTest(unittest.TestCase):
             self.assertFalse(second["capability_model"]["summary"]["evidence_bound"])
 
     def test_guard_detects_stale_report(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             f = proj / "tests" / "unit" / "test_order.py"
             f.write_text(f.read_text() + "\n# changed after test run\n", encoding="utf-8")
             p = subprocess.run([sys.executable, str(GUARD), "--target", str(proj),
@@ -163,8 +163,8 @@ class ScenarioProbeTest(unittest.TestCase):
             self.assertIn("claim_verified", data["blocked_actions"])
 
     def test_freshness_uses_content_not_clock(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             rp = proj / "governance" / "test_report.json"
             d = json.loads(rp.read_text())
             d["generated_at"] = "1999-01-01 00:00 HKT"
@@ -183,8 +183,8 @@ class ScenarioProbeTest(unittest.TestCase):
                                         "overall": "pass", "generated_at": "",
                                         "has_binding": False, "declared_fresh": None}))
         self.assertEqual(check(r, "evidence_bound")["status"], "warn")
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             rp = proj / "governance" / "test_report.json"
             d = json.loads(rp.read_text())
             d.pop("evidence_binding", None)
@@ -205,8 +205,8 @@ class ScenarioProbeTest(unittest.TestCase):
         self.assertEqual(check(r, "retired_caps_consistent")["status"], "block")
         self.assertIn("generate", r["blocked_actions"])
         # 真实路径：retire 一个仍活跃的能力，guard 必须报冲突
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             d = json.loads(ledger.read_text())
             lc_apply(d, "retire", code="DEMO.CORE.ORDER.01", reason="取代")
             ledger.write_text(json.dumps(d, ensure_ascii=False, indent=2))
@@ -236,8 +236,8 @@ class ScenarioProbeTest(unittest.TestCase):
         self.assertEqual(check(r, "execution_resumable")["status"], "warn")
 
     def test_guard_is_read_only(self):
-        with demo_copy() as (tmp, ledger, reg, board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            proj = tmp / "projects" / "sample-project"
             files = {p: (p.stat().st_mtime_ns, p.stat().st_size)
                      for p in proj.rglob("*") if p.is_file()}
             p = subprocess.run([sys.executable, str(GUARD), "--target", str(proj), "--json"],
@@ -248,9 +248,9 @@ class ScenarioProbeTest(unittest.TestCase):
             self.assertEqual(files, after)
 
     def test_guard_cli_json_is_leak_free(self):
-        with demo_copy() as (tmp, ledger, reg, board):
+        with sample_copy() as (tmp, ledger, reg, board):
             p = subprocess.run(
-                [sys.executable, str(GUARD), "--target", str(tmp / "examples" / "demo-shop"),
+                [sys.executable, str(GUARD), "--target", str(tmp / "projects" / "sample-project"),
                  "--json"], capture_output=True, text=True)
             self.assertEqual(p.returncode, 0, p.stderr)
             data = json.loads(p.stdout)

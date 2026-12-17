@@ -9,7 +9,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 COMPARE = ROOT / "scripts" / "compare_graphs.py"
 ARCHITECT = ROOT / "scripts" / "architect_from_docs.py"
@@ -24,8 +24,8 @@ def run(script: Path, *args: str) -> subprocess.CompletedProcess:
 class PlanStatusTest(unittest.TestCase):
     def test_absent_plan_is_distinguishable_from_present(self):
         """无 TARGET_ARCHITECTURE 时 plan_status=absent，且不得报 4 处违规。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             proc = run(COMPARE, "--target", proj, "--json")
             data = json.loads(proc.stdout)
             self.assertEqual(data["plan_status"], "absent")
@@ -34,8 +34,8 @@ class PlanStatusTest(unittest.TestCase):
 
     def test_empty_plan_is_flagged_not_treated_as_valid(self):
         """architect 生成空图（confidence=low）时 plan_status=empty，警告不可采信。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             run(ARCHITECT, "--target", proj)
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
@@ -52,8 +52,8 @@ class PlanStatusTest(unittest.TestCase):
 
     def test_report_first_line_states_plan_unusable(self):
         """GRAPH_DIFF.md 首行必须说清规划图缺失、漂移结论不可采信。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             run(ARCHITECT, "--target", proj)
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
@@ -67,8 +67,8 @@ class PlanStatusTest(unittest.TestCase):
 
     def test_empty_plan_does_not_dispatch_archaeologist(self):
         """无有效规划时不得派只读盘点校准规划图，应指向 architect_from_docs。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             run(ARCHITECT, "--target", proj)
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
@@ -84,8 +84,8 @@ class PlanStatusTest(unittest.TestCase):
 
     def test_partial_plan_status(self):
         """有模块无能力判 partial，同样禁用漂移结论。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             run(ARCHITECT, "--target", proj)
             arch = proj / "governance" / "TARGET_ARCHITECTURE.json"
@@ -98,8 +98,8 @@ class PlanStatusTest(unittest.TestCase):
 
     def test_present_plan_status_unchanged(self):
         """正常规划图 plan_status=present，既有输出形状不变。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             run(REBUILD, "--target", proj)
             run(ARCHITECT, "--target", proj)
             proc = run(COMPARE, "--target", proj, "--force", "--json")

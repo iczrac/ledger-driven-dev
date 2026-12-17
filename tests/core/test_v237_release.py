@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 GOV = ROOT / "governance"
 TPL = ROOT / "templates"
@@ -141,7 +141,7 @@ class InvariantSemanticsTest(unittest.TestCase):
             twin["root_cause"] = {"signature": "stagnation:test:L5"}
             cands.append(twin)
 
-        with demo_copy() as ctx:
+        with sample_copy() as ctx:
             rows = self._rows(ctx, mutate)
         self.assertEqual(rows["lesson_candidates_distinct"]["status"], "pass")
 
@@ -278,8 +278,8 @@ class TestRecordPathMigrationTest(unittest.TestCase):
     def test_plan_detects_and_apply_migrates_with_approval(self):
         u = self._upgrade()
         g = self._gen()
-        with demo_copy() as (tmp, ledger, reg, board):
-            root = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, ledger, reg, board):
+            root = tmp / "projects" / "sample-project"
             raw = json.loads(reg.read_text(encoding="utf-8"))
             # demo registry 的 root 是相对 CapabilityForge 仓的路径；这里把
             # 临时副本当独立项目根，归一成 "." 才能测单项目升级口径。

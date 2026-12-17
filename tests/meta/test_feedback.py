@@ -9,7 +9,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from ledger_feedback import (check_rows, collect, cmd_export, cmd_triage,  # noqa: E402
@@ -37,8 +37,8 @@ def run_export(target: Path, **kw) -> dict:
 class ExportTest(unittest.TestCase):
 
     def test_read_only_and_idempotent(self):
-        with demo_copy() as (tmp, _ledger, _registry, _board):
-            target = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _registry, _board):
+            target = tmp / "projects" / "sample-project"
             before = tree_hash(target)
             a = collect(target, [], True, [], "manual")
             b = collect(target, [], True, [], "manual")
@@ -51,8 +51,8 @@ class ExportTest(unittest.TestCase):
                              len(a["observations"]), "观察 id 必须唯一")
 
     def test_write_requires_human_approval(self):
-        with demo_copy() as (tmp, *_):
-            target = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, *_):
+            target = tmp / "projects" / "sample-project"
             out = tmp / "obs.jsonl"
             dry = run_export(target, out=str(out))
             self.assertEqual(dry["mode"], "dry-run")
@@ -72,19 +72,19 @@ class ExportTest(unittest.TestCase):
         self.assertIn("<email>", redact("a.b@example.com", [], []))
         self.assertIn("<secret>", redact("ghp_abcdefghijklmnop", [], []))
         self.assertEqual("DB", redact("INTERNALDB", [], [("INTERNALDB", "DB")]))
-        with demo_copy() as (tmp, *_):
-            target = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, *_):
+            target = tmp / "projects" / "sample-project"
             obs = collect(target, ["/Users/someone/secret.log 出问题"], False, [], "manual")
             joined = json.dumps(obs["observations"], ensure_ascii=False)
             self.assertNotIn("/Users/", joined)
             self.assertNotIn("someone", joined)
 
     def test_version_gap_and_legacy_verifier_are_observations(self):
-        with demo_copy() as (tmp, ledger, *_):
+        with sample_copy() as (tmp, ledger, *_):
             d = json.loads(ledger.read_text(encoding="utf-8"))
             d["governance_meta"] = {"method_version": "0.0.1"}
             ledger.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-            target = tmp / "examples" / "demo-shop"
+            target = tmp / "projects" / "sample-project"
             obs = collect(target, [], True, [], "manual")
             text = " ".join(o["symptom"] for o in obs["observations"])
             self.assertIn("落后于权威源", text)
@@ -96,14 +96,14 @@ class ClosureTest(unittest.TestCase):
 
     def _rows(self, tmp: Path) -> tuple[Path, list[dict]]:
         out = tmp / "obs.jsonl"
-        with demo_copy() as (base, *_):
-            target = base / "examples" / "demo-shop"
+        with sample_copy() as (base, *_):
+            target = base / "projects" / "sample-project"
             run_export(target, out=str(out), apply=True, approved_by="张三")
         return out, read_lines(out)
 
     def test_closed_without_disposition_fails_then_passes(self):
         """闭环的核心：先失败，补齐四产物后才通过。"""
-        with demo_copy() as (tmp, *_):
+        with sample_copy() as (tmp, *_):
             out, rows = self._rows(tmp)
             rows[0]["status"] = "closed"
             self.assertFalse(check_rows(rows)["ok"], "关闭但无处置必须通过校验（假绿灯）")
@@ -119,7 +119,7 @@ class ClosureTest(unittest.TestCase):
             self.assertEqual(check_rows(read_lines(out))["feedback_closed"], 1)
 
     def test_artifact_ref_must_exist(self):
-        with demo_copy() as (tmp, *_):
+        with sample_copy() as (tmp, *_):
             _out, rows = self._rows(tmp)
             rows[0].update({"status": "closed", "disposition": "invariant",
                             "artifact_ref": "scripts/does_not_exist.py",
@@ -128,13 +128,13 @@ class ClosureTest(unittest.TestCase):
             self.assertTrue(any("产物引用不存在" in e for e in errors))
 
     def test_fingerprint_blocks_manual_edit(self):
-        with demo_copy() as (tmp, *_):
+        with sample_copy() as (tmp, *_):
             _out, rows = self._rows(tmp)
             rows[0]["symptom"] = "手改过的症状"
             self.assertTrue(any("指纹不匹配" in e for e in check_rows(rows)["errors"]))
 
     def test_triage_requires_artifact_for_four_products(self):
-        with demo_copy() as (tmp, *_):
+        with sample_copy() as (tmp, *_):
             out, rows = self._rows(tmp)
             oid = rows[0]["obs_id"]
             args = argparse.Namespace(file=str(out), obs_id=oid,
@@ -150,7 +150,7 @@ class ClosureTest(unittest.TestCase):
             self.assertTrue(result["check"]["ok"])
 
     def test_wontfix_needs_reason_but_no_artifact(self):
-        with demo_copy() as (tmp, *_):
+        with sample_copy() as (tmp, *_):
             out, rows = self._rows(tmp)
             oid = rows[0]["obs_id"]
             args = argparse.Namespace(file=str(out), obs_id=oid,
@@ -206,8 +206,8 @@ class AppendOnlyTest(unittest.TestCase):
         self.assertEqual([o["obs_id"] for o in once], ["OBS-a", "OBS-b", "OBS-c"])
 
     def test_export_preserves_closed_evidence_and_is_idempotent(self):
-        with demo_copy() as (tmp, *_):
-            target = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, *_):
+            target = tmp / "projects" / "sample-project"
             out = tmp / "obs.jsonl"
             seeded = self._seeded(out)
             first = run_export(target, out=str(out), apply=True, approved_by="张三")
@@ -228,8 +228,8 @@ class AppendOnlyTest(unittest.TestCase):
             self.assertEqual(second["sha256"], first["sha256"])
 
     def test_export_creates_file_when_absent(self):
-        with demo_copy() as (tmp, *_):
-            target = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, *_):
+            target = tmp / "projects" / "sample-project"
             out = tmp / "fresh.jsonl"
             result = run_export(target, out=str(out), apply=True, approved_by="张三")
             self.assertEqual(result["merge"]["existing_rows"], 0)

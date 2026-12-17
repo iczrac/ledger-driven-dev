@@ -46,7 +46,7 @@
 | 改工具副本 / 版本契约 | `16-升级与迁移`、`upgrade.py` 的 TOOLING / MIGRATIONS、`CHANGELOG` |
 | 改技能 / 编号文档 | `method_assets.py --check` 与 `asset_bundle.py --check`（两个摘要必变）、`10-AI集成`、`16-升级与迁移`、`18-规模化与版面契约`、`19-技能可用`；所有目标项目需重新批准升级（M5 + M7） |
 | 改测试模块归属 | `tests/MODULES.json`、`MODULE_ID`、`test_modules.py --check`、`20-测试架构与模块映射`、重跑 `--emit-md` 提交 `TEST_MODULES.md` |
-| 改看板模板 / CSS / DOM / `PAGE_SIZE` | 归一化示例看板、`board_contract.py` 骨架摘要、`scale_budget.py` 预算、`15-文件架构`、`18-规模化与版面契约`、`CHANGELOG` |
+| 改看板模板 / CSS / DOM / `PAGE_SIZE` | 归一化本仓看板、`board_contract.py` 骨架摘要、`scale_budget.py` 预算、`15-文件架构`、`18-规模化与版面契约`、`CHANGELOG` |
 | 改规模阈值 / 基准口径 | `scale_budget.py` 的 `BUDGETS`、`scale_probe.py`、`18-规模化与版面契约`、`14-场景矩阵` |
 | 改角色 / 动作 / 权限 | `10-AI集成`、`17-多Agent接入控制`、`agent_gateway.py` |
 | 改场景定义 | 重新 `--emit-md` 渲染 `SCENARIO_MATRIX.md`，同步 `14-场景矩阵` 与探针 |
@@ -95,7 +95,7 @@
 ## 五、路径约定
 
 - 账本中所有路径相对**仓库根**，不用绝对路径、不用 `../` 拼接；
-- 看板点击时统一拼接 `../../ + path`（示例位于 `examples/demo-shop/governance/`）；
+- 看板点击时统一拼接 `../../ + path`（看板位于 `governance/`）；
 - 路径必须真实存在，`verify_ledger.py` 会逐条检查；不写空链占位。
 - **证据报告**：`governance/test_report.json` 用相对路径（相对运行 cwd），不写机器绝对路径；schema 固定 `ledger-test-report/1`。
 

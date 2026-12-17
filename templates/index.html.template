@@ -2090,7 +2090,7 @@ const GLOSSARY=[
  {t:'干净检出',s:'clean checkout',d:'无未提交改动的工作副本。证据报告必须在干净检出里生成，否则源码摘要绑定的是作者的工作区字节，报告只对作者有效。'},
  {t:'账本不变量',s:'verify_ledger.py',d:'三态校验（pass / fail / na）覆盖取代链闭合、经验库去重、工作项引用、报告绑定等；CI 以 --strict 零放行。'},
  {t:'方法仓',s:'ledger-driven-dev',d:'方法论的权威源：模板、脚本、方法文档、技能，按 tag 发版。目标项目只持只读副本，禁止在项目内改方法论文件。'},
- {t:'三副本同步',s:'templates → 项目 → examples',d:'模板脚本与项目 governance/*、示例项目副本字节级一致，由方法仓门禁逐字节校验。'},
+ {t:'工具副本同步',s:'templates → 项目',d:'模板脚本与项目 governance/* 字节级一致，由方法仓门禁逐字节校验。'},
  {t:'方法资产摘要',s:'method_assets',d:'方法仓关键文件的逐文件 sha256 清单，绑定进账本 governance_meta。方法内容一变，重绑后立刻可见。'},
  {t:'安装副本',s:'.workbuddy + ASSET_MANIFEST',d:'技能 SKILL.md 以只读方式部署到项目 .workbuddy/；逐文件摘要与整包 digest 写入 ASSET_MANIFEST 并绑定账本 installed_assets。项目内禁改。'},
  {t:'看板骨架',s:'board_skeleton',d:'看板 HTML 去掉内嵌数据段后的字节摘要，写入账本。要改样式只能改权威模板并发版，由 upgrade 归一化推送，禁止在项目里改版面。'},

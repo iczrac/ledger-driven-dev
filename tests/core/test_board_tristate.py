@@ -24,7 +24,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import VERIFIER, demo_copy
+from _base import VERIFIER, sample_copy
 
 
 def run_verify(root: Path, ledger: Path, reg: Path, *args: str) -> subprocess.CompletedProcess:
@@ -40,7 +40,7 @@ def board_row(payload: dict) -> dict:
 
 
 def drop_boards(root: Path) -> None:
-    for html in (root / "examples" / "demo-shop" / "governance").glob("*.html"):
+    for html in (root / "projects" / "sample-project" / "governance").glob("*.html"):
         html.unlink()
 
 
@@ -48,7 +48,7 @@ class BoardTristateTest(unittest.TestCase):
 
     def test_explicit_missing_board_is_fail(self):
         """C6 核心：显式指定却不存在的看板 → fail，假绿被拆掉。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             missing = board.with_name("NOPE.html")
             payload = json.loads(run_verify(root, ledger, reg, "--board", str(missing)).stdout)
             row = board_row(payload)
@@ -59,14 +59,14 @@ class BoardTristateTest(unittest.TestCase):
 
     def test_explicit_missing_board_makes_strict_exit_nonzero(self):
         """假绿的另一半：门禁退出码必须红，不能只报一行文案。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             missing = board.with_name("NOPE.html")
             p = run_verify(root, ledger, reg, "--board", str(missing), "--strict")
             self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
 
     def test_no_board_available_is_na(self):
         """没有可用看板且未提供 --board → na（合法未启用，老项目不被批量阻断）。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             drop_boards(root)
             payload = json.loads(run_verify(root, ledger, reg).stdout)
             row = board_row(payload)
@@ -75,7 +75,7 @@ class BoardTristateTest(unittest.TestCase):
 
     def test_na_counts_neither_pass_nor_fail(self):
         """三态语义：na 既不计入 passed 也不计入 failed。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             drop_boards(root)
             payload = json.loads(run_verify(root, ledger, reg).stdout)
             self.assertEqual(payload["passed"],
@@ -89,7 +89,7 @@ class BoardTristateTest(unittest.TestCase):
 
     def test_existing_board_still_passes(self):
         """正常路径不受影响：看板存在 → 照常校验 EMBED。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             payload = json.loads(run_verify(root, ledger, reg, "--board", str(board)).stdout)
             row = board_row(payload)
             self.assertEqual(row["status"], "pass", row)
@@ -100,7 +100,7 @@ class BoardTristateTest(unittest.TestCase):
         """未提供 --board 但默认能解析到看板时，照样校验（主仓自校验不能失去看板覆盖）。"""
         # 真仓 governance/ 在产证期间处于重算过渡态；改用已提交的 demo 干净夹具，
         # 并在临时根复制「根级 governance/ 看板」布局，保持默认解析这条路径不变。
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             alias_dir = root / "governance"
             alias_dir.mkdir()
             (alias_dir / "index.html").symlink_to(board)

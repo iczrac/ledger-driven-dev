@@ -20,7 +20,7 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 
-from _base import ROOT, demo_copy, run_generator
+from _base import ROOT, sample_copy, run_generator
 import goal_ledger as gl
 import goal_loop
 
@@ -74,14 +74,14 @@ def _fixture(root: Path, ledger: Path, reg: Path, board: Path,
     if res.returncode != 0:
         raise AssertionError(f"生成器失败：{res.stderr}")
     _add_goal(ledger)
-    return root / "examples" / "demo-shop"
+    return root / "projects" / "sample-project"
 
 
 class TaskCardLessonTest(unittest.TestCase):
     """第一跳：生成器把 confirmed 经验挂到任务卡上（且只挂白名单字段）。"""
 
     def test_generator_attaches_confirmed_lesson_to_task_card(self):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             _write_lessons(ledger, [_lesson()])
             res = run_generator(root, ledger, reg, board)
             self.assertEqual(res.returncode, 0, res.stderr)
@@ -95,7 +95,7 @@ class TaskCardLessonTest(unittest.TestCase):
 
     def test_unconfirmed_lesson_is_not_attached(self):
         draft = dict(_lesson(), status="draft")
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             _write_lessons(ledger, [draft])
             res = run_generator(root, ledger, reg, board)
             self.assertEqual(res.returncode, 0, res.stderr)
@@ -109,7 +109,7 @@ class LessonHandoffTest(unittest.TestCase):
     """第二跳：goal_loop 把经验交给执行侧（任务卡 → 轮次记录 → 计划记录）。"""
 
     def test_lesson_reaches_round_record_and_plan_context(self):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             target = _fixture(root, ledger, reg, board, [_lesson()])
             out = goal_loop.run(target, GOAL_ID, intent=ROUND_INTENT)
             self.assertTrue(out["rounds"], "没有任何轮次记录")
@@ -129,7 +129,7 @@ class LessonHandoffTest(unittest.TestCase):
 
     def test_without_confirmed_lesson_both_places_are_empty(self):
         """负向：抽掉经验后两处皆空——证明不是硬编码。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             target = _fixture(root, ledger, reg, board, [])
             out = goal_loop.run(target, GOAL_ID, intent=ROUND_INTENT)
             r0 = out["rounds"][0]
@@ -139,7 +139,7 @@ class LessonHandoffTest(unittest.TestCase):
     def test_lesson_text_never_enters_intent(self):
         """意图不污染：经验走 context 通道，不进 intent。"""
         lesson = _lesson()
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             target = _fixture(root, ledger, reg, board, [lesson])
             out = goal_loop.run(target, GOAL_ID, intent=ROUND_INTENT)
             r0 = out["rounds"][0]
@@ -155,7 +155,7 @@ class LessonHandoffTest(unittest.TestCase):
 
     def test_unknown_intent_stops_before_planning(self):
         """未知即停：意图未命中固定关键词表时不猜，循环 fail-closed。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             target = _fixture(root, ledger, reg, board, [_lesson()])
             out = goal_loop.run(target, GOAL_ID, intent="今天天气怎么样")
             self.assertEqual(out["verdict"], "blocked")

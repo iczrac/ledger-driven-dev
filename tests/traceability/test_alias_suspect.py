@@ -9,7 +9,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 COMPARE = ROOT / "scripts" / "compare_graphs.py"
 REBUILD = ROOT / "scripts" / "rebuild_docs.py"
@@ -39,8 +39,8 @@ class AliasSuspectTest(unittest.TestCase):
 
     def test_same_impl_path_gets_alias_suspect_both_ways(self):
         """规划码与实际码 impl 路径相同 → 双向 alias_suspect，进入 shadow_pairs。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self._setup(proj, "DEMO.CORE.ISSUE.02", ["src/domain/pricing.py"])
             proc = run(COMPARE, "--target", proj, "--force", "--json")
             self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -58,8 +58,8 @@ class AliasSuspectTest(unittest.TestCase):
 
     def test_alias_does_not_change_status_or_level(self):
         """硬约束：不改 status/level/不自动合并，字面判定保持。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self._setup(proj, "DEMO.CORE.ISSUE.02", ["src/domain/pricing.py"])
             proc = run(COMPARE, "--target", proj, "--force", "--json")
             diff = json.loads(proc.stdout)
@@ -74,8 +74,8 @@ class AliasSuspectTest(unittest.TestCase):
 
     def test_alias_warning_is_machine_and_human_visible(self):
         """alias_suspect 进 warnings 且人读报告可见。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self._setup(proj, "DEMO.CORE.ISSUE.02", ["src/domain/pricing.py"])
             run(COMPARE, "--target", proj, "--force")
             diff = json.loads((proj / "governance" / "GRAPH_DIFF.json").read_text())
@@ -86,8 +86,8 @@ class AliasSuspectTest(unittest.TestCase):
 
     def test_shared_impl_with_different_module_is_not_paired(self):
         """缓解误报：模块码不同则即使 impl 相同也不配对。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self._setup(proj, "DEMO.OTHER.ISSUE.02", ["src/domain/pricing.py"])
             proc = run(COMPARE, "--target", proj, "--force", "--json")
             diff = json.loads(proc.stdout)

@@ -698,8 +698,8 @@ def _owning_module(path: str, module_paths: list[str], path_to_id: dict[str, str
     """实现载体属于哪个模块（最深的模块优先）。
 
     目录可能落在多级目录下（如 ``templates/index.html.template`` 属于
-    ``templates``，``examples/demo-shop/src/api/x.py`` 属于最深的
-    ``examples/demo-shop/src/api``）。
+    ``templates``，``projects/shop/src/api/x.py`` 属于最深的
+    ``projects/shop/src/api``）。
     """
     normalized = str(path or "").replace("\\", "/")
     for module_path in module_paths:

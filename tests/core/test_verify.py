@@ -7,7 +7,7 @@ import subprocess
 import sys
 import unittest
 
-from _base import ROOT, VERIFIER, demo_copy, load_ledger, run_verify
+from _base import ROOT, VERIFIER, sample_copy, load_ledger, run_verify, sample_project
 from asset_bundle import install  # v2.1.2：资产对账负向证明
 from build_capability_model import apply_analytics  # n/a 变更后必须重算投影
 from ledger_io import write_ledger
@@ -27,7 +27,7 @@ def declared_check_count() -> int:
 
 class VerifyTest(unittest.TestCase):
     def test_clean_ledger_passes_all_checks(self):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             result = run_verify(root, ledger, reg, board)
             self.assertEqual(result.returncode, 0, result.stderr)
             payload = json.loads(result.stdout)
@@ -35,7 +35,7 @@ class VerifyTest(unittest.TestCase):
             self.assertEqual(len(payload["checks"]), declared_check_count())  # 含分析层、D3、目标编排、健康明细与测试记录证据
 
     def _corrupt_and_check(self, mutate, expected_check):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             mutate(d)
             ledger.write_text(json.dumps(d, ensure_ascii=False))
@@ -81,7 +81,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_detects_forged_analytics_health(self):
         """v2.11.0 #28：分数手改成越界值必须被抓到，健康度不能靠声明。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             a = d["capability_model"].get("analytics")
             if not isinstance(a, dict):
@@ -94,7 +94,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_detects_stale_analytics_test_detail(self):
         """v2.16.0 #31：sync-tests 后未重算生成器，旧分子/分母必须被抓到。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             a = d["capability_model"].get("analytics")
             if not isinstance(a, dict) or not d.get("test_results"):
@@ -107,7 +107,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_detects_forged_na_despite_real_cases(self):
         """有真实 cases 却把 test_pass_rate 改 n/a：#31 与 #28 必须双向 fail。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             a = d["capability_model"].get("analytics")
             if not isinstance(a, dict) or not d.get("test_results"):
@@ -123,7 +123,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_rejects_stale_zero_when_unprojected(self):
         """无 cases 却留 0/0 或数值 0：n/a 与零分混淆必须 fail。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             a = d["capability_model"].get("analytics")
             if not isinstance(a, dict):
@@ -141,7 +141,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_detects_forged_d3_lineage(self):
         """v2.12.0 #29：追溯状态节点手改到与当前能力不符必须被抓到。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             a = d["capability_model"].get("analytics") or {}
             lineage = a.get("lineage")
@@ -203,17 +203,17 @@ class VerifyTest(unittest.TestCase):
             d["work_items"][0]["status"] = "open"
             d["work_items"][0]["close_condition"] = {
                 "kind": "file_exists",
-                "path": "examples/demo-shop/governance/registry.json"}
+                "path": "projects/sample-project/governance/registry.json"}
         self._corrupt_and_check(mutate, "work_items_valid")
 
     def test_open_item_with_unmet_condition_still_passes(self):
         """条件未满足的 open 是诚实的，不能被误判。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             d["work_items"][0]["status"] = "open"
             d["work_items"][0]["close_condition"] = {
                 "kind": "file_exists",
-                "path": "examples/demo-shop/governance/not-there.json"}
+                "path": "projects/sample-project/governance/not-there.json"}
             write_ledger(ledger.parent, d)
             payload = json.loads(run_verify(root, ledger, reg, board).stdout)
             self.assertEqual(payload["failed"], 0, payload["checks"])
@@ -226,7 +226,7 @@ class VerifyTest(unittest.TestCase):
     def test_detects_missing_document(self):
         def mutate(d):
             c = d["capability_model"]["projects"][0]["modules"][0]["caps"][0]
-            c["doc_index"]["impl"] = [{"path": "examples/demo-shop/docs/GHOST.md"}]
+            c["doc_index"]["impl"] = [{"path": "projects/sample-project/docs/GHOST.md"}]
         self._corrupt_and_check(mutate, "doc_paths_exist")
 
     def test_detects_unowned_open_work_item(self):
@@ -238,7 +238,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_owner_note_satisfies_ownership_rule(self):
         """写不出负责人时，owner_note 说明缺口是诚实的，不得误判。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             for x in d["work_items"]:
                 x.pop("owner", None)
@@ -250,7 +250,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_detects_tampered_installed_asset(self):
         """安装副本被改一个字节：三方对账（副本↔清单↔账本）必须红。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             target = board.parent.parent
             install(target, approved_by="gate-bot", apply=True, bind_ledger=True)
             payload = json.loads(run_verify(root, ledger, reg, board).stdout)
@@ -269,7 +269,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_opt_out_with_self_consistent_projection_is_fail_not_na(self):
         """P2：宣告 opt-out 却仍投影（即使投影自洽）必须 FAIL，不是 na。"""
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             self.assertIn("test_results", d)  # 投影本身与当前报告自洽
             d.setdefault("governance_meta", {})["projection_policy"] = {
@@ -294,7 +294,7 @@ class TristateTest(unittest.TestCase):
             capture_output=True, text=True)
 
     def test_missing_projection_is_na_not_pass(self):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             d.pop("test_results", None)
             apply_analytics(d["capability_model"], d)
@@ -311,7 +311,7 @@ class TristateTest(unittest.TestCase):
             self.assertFalse(payload["all_active"])
 
     def test_strict_ignores_na_but_require_active_does_not(self):
-        with demo_copy() as (root, ledger, reg, board):
+        with sample_copy() as (root, ledger, reg, board):
             d = json.loads(ledger.read_text())
             d.pop("test_results", None)
             apply_analytics(d["capability_model"], d)

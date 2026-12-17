@@ -6,7 +6,7 @@
     {
       "path": "docs/STANDARD.md",
       "role": "ubiquitous_language",
-      "sha256": "5424cd3895404e33710c20d1b194ae30f1e03e59b77ae7660821aaaf4ed5142e"
+      "sha256": "56f32516e1bc1f50ed8259a09f435896b3c955bdd2c94a65ee34573add361ca8"
     },
     {
       "path": "scripts/work_panel.py",
@@ -21,7 +21,7 @@
     {
       "path": "scripts/ledger_feedback.py",
       "role": "value_domains",
-      "sha256": "f51cf2b8d37dfd4c585e0ca4ac740ae8be56efada6552f9af06eeb5835856fb2"
+      "sha256": "d900f93e871fc992d7778b223e0c92a5b2fcd472ecad16471f377930944f4b2c"
     },
     {
       "path": "scripts/agent_gateway.py",
@@ -31,12 +31,12 @@
     {
       "path": "templates/build_capability_model.py",
       "role": "value_domains",
-      "sha256": "5278b164272e61f8fd257e1069922f45fab714c3c55e8946d3eb17953b74347f"
+      "sha256": "fedbbdd63195fedee04319cff638c541ea0e6d225502e33de08375e2adac0d9f"
     },
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "ba62ec9e78747b37d4eadb10e933da6ffe0f331c4f2bfe60bfad4cb062687ba4"
+      "sha256": "9fd7621d42c68f5f14836080459374735998f9178ae1b833288db407a9cad59a"
     },
     {
       "path": "blueprint/graph.py",
@@ -182,6 +182,7 @@
     "doc_index",
     "docs",
     "entries",
+    "execution",
     "fields",
     "goals",
     "governance_meta",
@@ -197,6 +198,7 @@
     "provenance",
     "purpose",
     "registry",
+    "retired_caps",
     "test_results",
     "title",
     "work_items",
@@ -801,5 +803,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "beb8ef079c40c0f055cf029c1df88557d8bf6eb5a9fc358a34b705cb1224860e"
+  "ontology_digest": "6b15898c3ff67d8da65171c2f268259266f4d933bb6c1dbf738dfe484798ba93"
 }

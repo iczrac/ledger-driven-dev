@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import DEMO, ROOT, declared_check_count, demo_copy
+from _base import ROOT, declared_check_count, sample_copy, sample_project
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from ledger_io import load_ledger, write_ledger  # noqa: E402
@@ -96,7 +96,7 @@ class WorkPanelTest(unittest.TestCase):
         self.assertTrue(any("用例状态" in e for e in validate(d)))
 
     def test_sync_tests_binding_and_24_invariants(self):
-        with demo_copy() as (root, ledger_path, _reg, board_path):
+        with sample_copy() as (root, ledger_path, _reg, board_path):
             target = board_path.parent.parent
             gov = board_path.parent
             before = load_ledger(gov)
@@ -127,7 +127,7 @@ class WorkPanelTest(unittest.TestCase):
 
     def test_sync_tests_respects_opt_out_declaration(self):
         """P2：宣告 opt-out 后 sync-tests 早退 noop，无写入就不需要批准。"""
-        with demo_copy() as (root, ledger_path, _reg, board_path):
+        with sample_copy() as (root, ledger_path, _reg, board_path):
             target, gov = board_path.parent.parent, board_path.parent
             d = load_ledger(gov)
             d.pop("test_results", None)  # 模拟消费方从未投影节点测试结果
@@ -145,7 +145,7 @@ class WorkPanelTest(unittest.TestCase):
                 "active")
 
     def test_tampered_projection_fails_verifier(self):
-        with demo_copy() as (root, ledger_path, _reg, board_path):
+        with sample_copy() as (root, ledger_path, _reg, board_path):
             target, gov = board_path.parent.parent, board_path.parent
             sync_tests(target, approved_by="gate-bot", apply=True)
             d = load_ledger(gov)
@@ -160,7 +160,7 @@ class WorkPanelTest(unittest.TestCase):
             self.assertIn("test_results_binding_valid", failed)
 
     def test_add_and_close_require_approval_and_are_deterministic(self):
-        with demo_copy() as (_tmp, _ledger, _reg, board_path):
+        with sample_copy() as (_tmp, _ledger, _reg, board_path):
             target, gov = board_path.parent.parent, board_path.parent
             d = load_ledger(gov)
             d["work_items"] = []
@@ -182,7 +182,7 @@ class WorkPanelTest(unittest.TestCase):
             self.assertEqual(closed["item"]["closed_by"], "gate-bot")
 
     def test_work_panel_check_on_demo_is_clean(self):
-        r = check(ROOT / "examples" / "demo-shop")
+        r = check(sample_project())
         self.assertTrue(r["ok"], r["errors"])
         self.assertGreater(r["nodes"], 0)
 
@@ -299,7 +299,7 @@ class CloseConditionTest(unittest.TestCase):
             self.assertEqual(validate(d2, gov), [])
 
     def test_close_requires_resolution_when_condition_present(self):
-        with demo_copy() as (tmp, ledger_path, _reg, _board):
+        with sample_copy() as (tmp, ledger_path, _reg, _board):
             target = ledger_path.parent.parent
             gov = ledger_path.parent
             d = load_ledger(gov)

@@ -69,8 +69,8 @@ na 绝不计入 pass。旧版把「未启用」写成 pass，于是 24/24 全绿
 
 用法
 ----
-    python3 verify_ledger.py --root examples/demo-shop --registry examples/demo-shop/governance/registry.json \
-        --ledger examples/demo-shop/governance/DECISION_LEDGER.json --board <board_path 解析结果>
+    python3 verify_ledger.py --root . --registry governance/registry.json \
+        --ledger governance/DECISION_LEDGER.json --board <board_path 解析结果>
     python3 verify_ledger.py --root . --json        # 机器可读输出
     python3 verify_ledger.py --root . --strict      # 存在 fail 返回非零退出码
     python3 verify_ledger.py --root . --strict --require-active  # na 也算失败

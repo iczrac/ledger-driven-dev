@@ -6,7 +6,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from _base import ROOT, demo_copy
+from _base import ROOT, sample_copy
 
 ARCHITECT = ROOT / "scripts" / "architect_from_docs.py"
 REBUILD = ROOT / "scripts" / "rebuild_docs.py"
@@ -29,8 +29,8 @@ def init_git(proj: Path) -> None:
 
 class TraceArchGitTest(unittest.TestCase):
     def test_docs_to_target_architecture(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self.assertEqual(run(REBUILD, "--target", proj).returncode, 0)
             proc = run(ARCHITECT, "--target", proj, "--json")
             self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -45,8 +45,8 @@ class TraceArchGitTest(unittest.TestCase):
             self.assertTrue(any("PROJECT_BRIEF.md" in d for d in data["source_docs"]))
 
     def test_dependency_is_extracted_from_docs(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self.assertEqual(run(REBUILD, "--target", proj).returncode, 0)
             doc = proj / "docs" / "plans" / "DEPENDENCY.md"
             doc.parent.mkdir(parents=True, exist_ok=True)
@@ -58,8 +58,8 @@ class TraceArchGitTest(unittest.TestCase):
             self.assertIn("DEMO.DATA.READY.01", order["depends_on"])
 
     def test_architect_is_non_destructive(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             out = proj / "governance" / "TARGET_ARCHITECTURE.json"
             out.write_text("人工规划稿")
             proc = run(ARCHITECT, "--target", proj)
@@ -69,8 +69,8 @@ class TraceArchGitTest(unittest.TestCase):
             self.assertEqual(json.loads(out.read_text())["schema"], "target-arch/1")
 
     def test_architect_empty_docs_warns(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             proc = run(ARCHITECT, "--target", proj, "--docs-dir", proj / "empty", "--json")
             data = json.loads(proc.stdout)
             # E2：规划码来自 registry 声明，空文档不再让规划图失效；警告仍显式存在。
@@ -80,8 +80,8 @@ class TraceArchGitTest(unittest.TestCase):
 
     def test_module_map_empty_caps_column_infers_codes_without_crash(self):
         """人写规划稿常把能力编码列留空；应回退到 CAPABILITY_INDEX，而不是 unpack 崩溃。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self.assertEqual(run(REBUILD, "--target", proj).returncode, 0)
             mod = proj / "docs" / "generated" / "MODULE_MAP.md"
             lines = mod.read_text(encoding="utf-8").splitlines()
@@ -97,8 +97,8 @@ class TraceArchGitTest(unittest.TestCase):
 
     def test_malformed_capability_code_fails_closed_with_actionable_hint(self):
         """下划线码不得被静默丢弃；必须报出文件、原码与唯一 codec 的合法写法。"""
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             self.assertEqual(run(REBUILD, "--target", proj).returncode, 0)
             mod = proj / "docs" / "generated" / "MODULE_MAP.md"
             mod.write_text(mod.read_text(encoding="utf-8")
@@ -114,8 +114,8 @@ class TraceArchGitTest(unittest.TestCase):
             self.assertIn("四段式", msg)
 
     def test_git_trace_maps_paths_to_capabilities_and_events(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             init_git(proj)
             proc = run(GIT_TRACE, "--target", proj, "--json")
             self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -130,8 +130,8 @@ class TraceArchGitTest(unittest.TestCase):
             self.assertNotIn(str(proj), proc.stdout)
 
     def test_git_trace_requires_repo_and_respects_existing(self):
-        with demo_copy() as (tmp, _ledger, _reg, _board):
-            proj = tmp / "examples" / "demo-shop"
+        with sample_copy() as (tmp, _ledger, _reg, _board):
+            proj = tmp / "projects" / "sample-project"
             no_repo = run(GIT_TRACE, "--target", proj)
             self.assertEqual(no_repo.returncode, 2)
             init_git(proj)

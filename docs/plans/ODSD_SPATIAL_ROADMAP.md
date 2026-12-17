@@ -1,5 +1,7 @@
 # ODSD_SPATIAL_ROADMAP · 本體藍圖與空間通路
 
+> 2026-12-17 註：`examples/demo-shop` 已剔除（owner 決定以本倉自身為唯一落地專案）。下文提及它的段落是當時的交付紀錄。
+
 > 人寫、可改。本檔是規劃筆記，**不是**事實源，**不是** `docs/generated/` 派生物，**不是**已登記能力點。
 > 可信決策仍只寫入 `governance/DECISION_LEDGER.json`。編號方法論文（`docs/NN-*.md`）升格前，須另開人批准決策。
 > 本檔與下列文件的關係是**提案**：`docs/23-本体投影.md`、`docs/37-派生物同代与图系判据.md`、`docs/15-文件架构.md`。
