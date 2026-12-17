@@ -1,7 +1,7 @@
 {
   "schema": "registry-bridge/1",
   "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
-  "registry_digest": "sha256:5643b546205e3bd1d39b2410fbab4511307a70200323e3df41698ba7f719617d",
+  "registry_digest": "sha256:8956cfd34ced9bc24bdcff97d28a17c726c96371f93dae8fb447cafdf9a5bf4a",
   "source": "governance/registry.json",
   "read_only": true,
   "modules": [

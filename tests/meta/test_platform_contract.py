@@ -240,9 +240,8 @@ class BoardPathTest(unittest.TestCase):
     def test_canonical_names_of_four_boards(self):
         import board_path as bp
         self.assertEqual(bp.canonical_filename(ROOT.parent), "system.html")
-        # 规范名由项目目录名（GitHub slug）派生，不由「本仓今天叫这个名字」
-        # 硬编码；否则把仓库拷到 /tmp/q 做隔离验证就会假红。
-        self.assertEqual(bp.canonical_filename(ROOT), ROOT.name + ".html")
+        # 本仓在 registry 里声明了 slug：把仓库拷到 /tmp/q 验证，看板名不变。
+        self.assertEqual(bp.canonical_filename(ROOT), "ledger-driven-dev.html")
         with tempfile.TemporaryDirectory() as td:
             fixture = Path(td) / "ledger-driven-dev"
             (fixture / "governance").mkdir(parents=True)
@@ -252,6 +251,51 @@ class BoardPathTest(unittest.TestCase):
         self.assertEqual(bp.canonical_filename(sample_project()), "sample-project.html")
         self.assertTrue(bp.is_system_governance(ROOT.parent / "governance"))
         self.assertFalse(bp.is_system_governance(ROOT / "governance"))
+
+    def test_self_board_is_independent_of_checkout_directory_name(self):
+        """本仓拷到任意目录名：解析到的看板不变，且账本校验仍找得到它。"""
+        expected = board_resolve(ROOT / "governance").name
+        self.assertEqual(expected, "ledger-driven-dev.html")
+        for name in ("l", "some-other-checkout"):
+            with tempfile.TemporaryDirectory() as td:
+                copy = Path(td) / name
+                shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+                for script in (copy / "scripts", copy / "governance", copy / "templates"):
+                    p = subprocess.run(
+                        [sys.executable, str(script / "board_path.py"),
+                         "--target", str(copy), "--resolved"],
+                        capture_output=True, text=True)
+                    self.assertEqual(p.returncode, 0, p.stderr)
+                    board = Path(p.stdout.strip())
+                    self.assertEqual(board.name, expected, f"{name}: {script.name}")
+                    self.assertTrue(board.is_file(), f"{name}: {board}")
+                v = subprocess.run(
+                    [sys.executable, str(copy / "governance" / "verify_ledger.py"),
+                     "--root", str(copy), "--json"], capture_output=True, text=True)
+                row = next(c for c in json.loads(v.stdout)["checks"]
+                           if c["id"] == "board_embed_synced")
+                self.assertEqual(row["status"], "pass", row)
+
+    def test_registry_slug_names_the_board_and_is_validated(self):
+        import board_path as bp
+        with tempfile.TemporaryDirectory() as td:
+            gov = Path(td) / "checkout" / "governance"
+            gov.mkdir(parents=True)
+            registry = gov / "registry.json"
+            # 没声明 slug 的存量项目：行为不变，仍按目录名
+            registry.write_text(json.dumps({"project": {"code": "A"}}), encoding="utf-8")
+            self.assertEqual(bp.canonical_filename(gov), "checkout.html")
+            # 读不了的注册表不让解析层崩（场景预检要能诊断损坏项目）
+            registry.write_text("{", encoding="utf-8")
+            self.assertEqual(bp.canonical_filename(gov), "checkout.html")
+            for document in ({"project": {"slug": "my-repo"}},
+                             {"projects": [{"root": ".", "slug": "my-repo"}]}):
+                registry.write_text(json.dumps(document), encoding="utf-8")
+                self.assertEqual(bp.canonical_filename(gov), "my-repo.html")
+            for bad in ("../x", "a/b", ".hidden", "", 3):
+                registry.write_text(json.dumps({"project": {"slug": bad}}), encoding="utf-8")
+                with self.assertRaises(ValueError, msg=repr(bad)):
+                    bp.canonical_filename(gov)
 
     def test_legacy_policy_keeps_behavior_unchanged(self):
         import board_path as bp

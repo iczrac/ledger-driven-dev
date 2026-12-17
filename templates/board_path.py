@@ -16,8 +16,8 @@
     不会互相指过去；
   * 顶层 `CapabilityForge/governance/` 没有自己的 DECISION_LEDGER.json，
     但同级存在账本主体 → 判为**系统聚合看板**，规范名 `system.html`；
-  * 项目看板规范名 = 该治理目录所属**项目目录名 + .html**
-    （目录名 = GitHub slug，是一等身份；`governance/` 已表达"看板区"）。
+  * 项目看板规范名 = ``registry.json`` 的 ``project.slug`` + .html。slug 随仓库入库，
+    与检出目录叫什么无关；未声明 slug 的项目仍回落到**项目目录名 + .html**。
 
 迁移策略 POLICY（由实施步骤切换，调用端不需要改）
 -------------------------------------------------
@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -43,6 +44,8 @@ LEDGER_FILENAME = "DECISION_LEDGER.json"
 LEGACY_FILENAME = "index.html"
 SYSTEM_FILENAME = "system.html"
 PROJECT_SUFFIX = ".html"
+REGISTRY_FILENAME = "registry.json"
+SLUG_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 POLICIES = ("legacy", "compatible", "canonical")
 POLICY = "compatible"
@@ -84,12 +87,37 @@ def is_system_governance(gov: str | Path) -> bool:
     )
 
 
+def declared_slug(gov: Path) -> str | None:
+    """注册表声明的项目 slug；没声明返回 None。
+
+    读不了的注册表按没声明处理（场景预检要能对损坏项目给出诊断，不能先在这里崩）；
+    声明了但不能当文件名用则直接报错，不静默改用目录名。
+    """
+    try:
+        data = json.loads((gov / REGISTRY_FILENAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    project = data.get("project")
+    if not isinstance(project, dict):
+        rows = data.get("projects")
+        project = next((p for p in (rows if isinstance(rows, list) else [])
+                        if isinstance(p, dict) and p.get("root") == "."), {})
+    if "slug" not in project:
+        return None
+    slug = project["slug"]
+    if not isinstance(slug, str) or not SLUG_RE.fullmatch(slug):
+        raise ValueError(f"registry.json 的 project.slug 不能用作看板文件名：{slug!r}")
+    return slug
+
+
 def canonical_filename(target_root: str | Path) -> str:
-    """规范名（与 POLICY 无关）：系统看板 system.html；项目看板 <目录名>.html。"""
+    """规范名（与 POLICY 无关）：系统看板 system.html；项目看板 <slug 或目录名>.html。"""
     gov = _key(governance_dir(target_root))
     if is_system_governance(gov):
         return SYSTEM_FILENAME
-    return gov.parent.name + PROJECT_SUFFIX
+    return (declared_slug(gov) or gov.parent.name) + PROJECT_SUFFIX
 
 
 def filename_for(target_root: str | Path) -> str:

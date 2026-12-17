@@ -2,6 +2,7 @@
   "_comment": "方法仓自举治理（v2.42.0）：modules 由 1 個 GOV 擴為 M1–M8 八個終態角色（宣告式歸屬，不搬檔）。22 個能力碼以 caps[].code 顯式釘死、與 v2.41.0 逐字相同；commands 的 impl/tests 未變。serves 宣告跨角色的次要歸屬；主歸屬＝所在 module。templates/governance 雙副本仍是部署機制，不是第九個角色。測試架構的 7 個模組（tests/MODULES.json）是另一套概念，不與此處混用。",
   "project": {
     "code": "METHOD",
+    "slug": "ledger-driven-dev",
     "name": "Ledger-Driven Dev 方法论仓库（自举）",
     "root": ".",
     "governance_gate": true,

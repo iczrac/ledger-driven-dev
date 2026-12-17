@@ -98,7 +98,7 @@ step '3/14 看板預刷新（GOAL_WINDOW 內嵌數據同代）' \
 # 3/14 會重建骨架並把 GOAL_WINDOW 沖回占位；S3 的 dogfood 直接讀該數據段，
 # 所以必須在 S3 前用同一份 governance/goal_window.py 重新注入，而不是等 S5。
 step '3b/14 GOAL_WINDOW 預注入（S3 前同源重算）' \
-  python3 -c 'import sys,json;from pathlib import Path;sys.path.insert(0,"governance");import goal_window as g;root=Path(".");ledger=json.loads((root/"governance/DECISION_LEDGER.json").read_text(encoding="utf-8"));p=root/"governance/ledger-driven-dev.html";html=p.read_text(encoding="utf-8");data=g.build_goal_window(root,ledger);p.write_text(g.inject(html,data),encoding="utf-8");print("[goal-window] injected before S3")'
+  python3 -c 'import sys,json;from pathlib import Path;sys.path.insert(0,"governance");import goal_window as g;root=Path(".");ledger=json.loads((root/"governance/DECISION_LEDGER.json").read_text(encoding="utf-8"));sys.path.insert(0,"scripts");from board_path import resolve;p=resolve(root);html=p.read_text(encoding="utf-8");data=g.build_goal_window(root,ledger);p.write_text(g.inject(html,data),encoding="utf-8");print("[goal-window] injected before S3")'
 
 step '3c/14 CLI 清單／指南預刷新（S3 前同代）' \
   bash -c 'python3 scripts/gen_cli_manifest.py --target . && python3 scripts/gen_cli_guide.py --target .'

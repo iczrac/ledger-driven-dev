@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+看板檔名不再依賴 checkout 目錄名（2026-12-17，Julia）：剔除 demo-shop 後，把本倉 clone 到其他目錄名跑 `check.sh` 會紅 4 個階段（看板按目錄名解析成 `<目錄名>.html`）。`board_path` 改為優先取 `registry.json` 的可選欄位 `project.slug`（或 registry/2 中 `root="."` 專案的 `slug`），未宣告的專案行為不變；slug 不能當檔名時直接報錯。本倉宣告 `ledger-driven-dev`；`finalize.sh` 的看板預注入改走同一解析層。工具副本有改動，下游需重新批准升級；下游要獲得同樣效果須在自己的 registry 加 `project.slug`。一般提交，未升版、未打 tag。
+
 剔除 demo-shop 範例，以本倉自身為唯一落地專案（2026-12-17，Julia；owner：「去掉 demo 案例，就用 ledger 本項目做專案」）：刪除 `examples/demo-shop/`（40 檔），工具副本由三份收為 `templates/`↔`governance/` 兩份。`check.sh`／CI 的看板、帳本、冪等、升級接入、工作台、規模預算等檢查改查本倉 `governance/`（會寫入的階段在本倉暫存副本上跑）；證據分層階段、獨立專案帳本校驗、activation 探針與需要受控狀態的測試改用 `tests/_sample.py` 在暫存目錄現場生成的樣本專案（不入庫）。本體詞表補上本倉帳本早已存在的頂層鍵 `retired_caps`／`execution`（原先只查 demo，未曾對本倉跑過）。本倉沒有獨立領域模型與行為事實源，系統模型的 P04（領域模型）／P07（行為視圖）過去由 demo-shop 的檔案充數，2026-12-17 起如實標 `missing`（裁決選 A），對應斷言由空清單改為精確等於這兩項。黃金範例改為對本倉執行（原腳本仍呼叫已刪除的專家腳本）。下游注意：看板模板與工具副本文字有改動，目標專案需重新批准升級。一般提交，未升版、未打 tag。
 
 剔除专家组，权限改用三个一般角色（2026-12-17，Julia；owner 拍板「专家组就剔除处理 不留冗余」，取代 2026-12-16「不删 experts/」的决定）：删除 `experts/`（9 份 EXPERT.md）、`scripts/route_expert.py`、`scripts/expert_run.py`、技能 `expert-route`／`expert-run`、4 个专家专属测试、`docs/12-专家路由.md`、`docs/25-专家团自动编排.md`、`verification/ledger-expert-skill-mapping.md` 与能力点 `METHOD.GOV.ORCH.09`（能力 24→23）；`docs/19` 改名 `19-技能可用.md`。`agent_gateway.ROLE_POLICIES` 由 9 个专家角色改为 reader／writer／releaser，默认拒绝与人批准门不变，新增三角色最小权限测试；帐本 `access.agents` 与 `docs.registry` 的现行 role 映射到三角色，history／audit 等 append-only 纪录保留原值。`POST_UPGRADE` 去掉两步 route_expert（19→17 步），全仓字面量同步。`goal_loop` 每轮改为「生命周期闸门 → ledger_control 计划」，`compare_graphs` 的指派改为角色。可安装资产只剩技能（`method_assets`／`asset_bundle` 去掉 experts 组）。另：`test_doc_owner_batch` 的一次性重绑定测试不再要求现行文件内容永远等于当时雜湊（那会把文件冻结成不可改），改为只验每笔都在帐本历史里被批准过；批次规格去掉已删除文件。一般提交，未升版、未打 tag。
