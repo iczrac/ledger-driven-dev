@@ -120,6 +120,12 @@ def ledger(root: Path) -> dict:
     return json.loads((root / "governance" / "DECISION_LEDGER.json").read_text(encoding="utf-8"))
 
 
+def now_at(path: str) -> str:
+    """批次规格是历史批准记录，不改写；旧编号文档已归档时解析到归档位置。"""
+    moved = "docs/archive/" + path.removeprefix("docs/")
+    return moved if not (ROOT / path).exists() and (ROOT / moved).is_file() else path
+
+
 class DocOwnerBatchTest(unittest.TestCase):
     ENTRY = {"path": "docs/plans/T_PLAN.md", "owner": "iczrac",
              "role": "writer", "stale_after": "2027-06-03"}
@@ -210,7 +216,7 @@ class DocOwnerBatchTest(unittest.TestCase):
             self.assertEqual(data["schema"], "doc-owner-batch/1")
             self.assertTrue(data["scope"])
             for item in data["scope"]:
-                src = ROOT / item["path"]
+                src = ROOT / now_at(item["path"])
                 self.assertTrue(src.is_file(), item["path"])
 
 
@@ -352,7 +358,7 @@ class DocCoverBatchTest(unittest.TestCase):
         self.assertEqual(data["schema"], "doc-cover-batch/1")
         self.assertEqual(len(data["scope"]), 9)
         for item in data["scope"]:
-            self.assertTrue((ROOT / item["path"]).is_file(), item["path"])
+            self.assertTrue((ROOT / now_at(item["path"])).is_file(), item["path"])
             self.assertFalse(item["path"].startswith(("docs/generated/", "verification/generated/")))
             self.assertTrue(item["codes"] or item["decisions"])
 
@@ -364,7 +370,7 @@ class DocCoverBatchTest(unittest.TestCase):
         self.assertEqual(len(data["scope"]), 10)
         prefixes = ("DEMO.", "X.Y.Z.", "MYPROJ.", "NOT.", "FAKE.")
         for item in data["scope"]:
-            self.assertTrue((ROOT / item["path"]).is_file(), item["path"])
+            self.assertTrue((ROOT / now_at(item["path"])).is_file(), item["path"])
             self.assertTrue(item["codes"])
             for code in item["codes"]:
                 self.assertTrue(code.startswith("METHOD.GOV."), code)
@@ -373,7 +379,7 @@ class DocCoverBatchTest(unittest.TestCase):
             encoding="utf-8"))
         reg = led["docs"]["registry"]
         for item in data["scope"]:
-            covers = reg[item["path"]]["covers"]
+            covers = reg[now_at(item["path"])]["covers"]
             self.assertEqual(sorted(covers["codes"]), sorted(item["codes"]), item["path"])
             self.assertEqual(sorted(covers["decisions"]), sorted(item["decisions"]),
                              item["path"])

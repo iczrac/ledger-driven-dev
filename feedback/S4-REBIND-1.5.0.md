@@ -158,4 +158,4 @@ cd P && python3 governance/verify_ledger.py --json
 相关文档：[S2 验收契约](ACCEPTANCE-1.6.0.md)、
 [S3 结案](ACCEPTANCE-1.6.0-CLOSEOUT.md)、
 [升级前后观察 diff](UPGRADE-DIFF-1.5.0.md)、
-[16 · 升级与迁移](../docs/16-升级与迁移.md)。
+[16 · 升级与迁移](../docs/archive/16-升级与迁移.md)。

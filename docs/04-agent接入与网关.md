@@ -1,0 +1,128 @@
+# 04 · agent 接入与网关
+
+声明的权限不是权限：判定是否安全的逻辑必须和写入动作处在同一个执行点。这一篇描述技能、控制入口、预检、复述门、网关与受控目标。演进过程见 [CHANGELOG](../CHANGELOG.md)。
+
+## 一、技能与控制入口
+
+`skills/*/SKILL.md` 是纯文本，可装进 WorkBuddy，也可作任意 agent 的 system prompt / tool spec。权威源是本仓库；目标项目经升级拿到只读副本（见 [06](06-升级与安装.md)）。技能清单以目录与 `asset_bundle.py --check` 为准，主要分组：
+
+| 场景 | 技能 |
+|---|---|
+| 控制与意图 | `ledger-control`、`intent-restate`、`goal-orchestrate`、`execution` |
+| 进场 | `project-discover`、`project-bootstrap` |
+| 账本循环 | `ledger-scan`、`ledger-verify`、`ledger-decide`、`ledger-lesson`、`ledger-guard` |
+| 写入前与状态 | `scenario-guard`、`lifecycle`、`agent-gate` |
+| 文档与追溯 | `doc-rebuild`、`doc-lifecycle`、`graph-compare`、`layout-inspect` |
+| 升级与规模 | `ledger-upgrade`、`method-assets`、`asset-install`、`board-layout`、`scale-budget` |
+| 工作台 | `work-panel`、`test-map` |
+
+`ledger_control.py plan --intent "…"` 只读投影「下一步用哪个技能、要不要人批、写到哪」；未知意图不猜。
+
+最小消费路径：读 `capability_model.next_queue`（任务卡已带经验与笔记）、按 `missing_evidence` 补证据、重跑生成器与校验，发现可复用规律走经验确认。任何 `verify` 失败立即停。
+
+## 二、复述门
+
+意图没听懂就路由是危险的。复述门要求 agent 把理解写成结构化声明，由机器锚定校验：
+
+```json
+{"schema": "intent-restate/0", "raw_intent": "用户原话", "restatement": "自己的话复述",
+ "intents": ["code"], "capabilities": ["PROJ.MODULE.DOMAIN.NN"],
+ "write_scope": ["docs/test_records/**"], "open_questions": []}
+```
+
+校验：schema、复述非照抄、意图合法、能力码能在 registry 或账本找到、写入范围合法、只读意图不得写、无多业务意图竞争、`meta` 元指令必须带开放问题。任一 reject → `reject`；否则有待澄清 → `need_clarification`；否则 `allow`（退出码 2 / 1 / 0）。
+
+```bash
+python3 scripts/intent_restate.py --target . --intent-file intent.json --json
+```
+
+## 三、写入前预检
+
+```bash
+python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict
+```
+
+账本不变量回答「账本有没有坏」，预检回答「现在能不能动」：证据新鲜度、并发指纹、冻结／归档、版本兼容、git 完整性、批准人、脱敏。有 `block` 时按 `fix` 处理。
+
+场景空间由 [场景矩阵](../verification/generated/SCENARIO_MATRIX.md) 定义（`scripts/scenario_matrix.py` 单一定义，每个「已覆盖」都有探针）。推导公理：状态完备、证据对当前源码有效、单点写入、时间可逆、未知即停止、边界闭合。已知残差包括多仓联合门禁与生成器全量重算成本。
+
+生命周期状态（`lifecycle.py`）：冻结期拒绝写入（`unfreeze`、`status`、`release` 除外）；归档为终态。`unfreeze`／`archive` 必须人批准。
+
+## 四、网关
+
+`agent_gateway.py`（`agent-gate/1`）是唯一写入口，默认拒绝。一次请求依次过门，任一 `deny` 整体拒绝：
+
+1. 账本有 `access` 登记（未升级即拒）
+2. 动作在白名单
+3. agent 已登记且启用
+4. 角色有权
+5. 能力码在 `scopes` 内
+6. 指纹 CAS
+7. 依赖手写清单的动作带 `registry_sha256`
+8. 需批准的动作有人批准且非自批
+9. 生命周期、账本版本、租约、revision、场景预检
+
+### 角色
+
+| 角色 | 可做 |
+|---|---|
+| `reader` | `status`、`verify` |
+| `writer` | 决策、经验、能力领用与退役、`generate`／`code` 许可、初始化与盘点、目标动作、笔记动作、`status`、`verify` |
+| `releaser` | `decide-release`、`freeze`、`unfreeze`、`archive`、`upgrade-plan`、`status`、`verify` |
+
+权威定义是 `ROLE_POLICIES` 与 `ACTIONS`；`agent_gateway.py check` 校验写入动作都在白名单。`ledger-write` 动作由网关调用既有纯函数落盘；`permit-only` 动作只签带指纹的许可，由底层工具自带 `--expect-fingerprint` 执行。
+
+### 账本内 access
+
+`access/1`：`revision`、`agents[]`（id、role、enabled、scopes、批准人）、`leases[]`、`audit[]`（append-only，许可与拒绝都留痕）。并发靠三层：`fcntl` 文件锁（锁内重读并重判）、指纹 CAS、租约 + revision。
+
+### 接入步骤
+
+```bash
+# 1) 项目先完成升级（建立 access，见 06）
+# 2) 人批准注册；agent 不得自注册
+python3 scripts/agent_gateway.py --target P register --agent ci-agent --role writer \
+  --approved-by 张三 --scope DEMO.API. --apply
+# 3) 取票据
+python3 scripts/agent_gateway.py --target P status --json
+# 4) 先 dry-run，allow 后再 --apply
+python3 scripts/agent_gateway.py --target P request --agent ci-agent \
+  --action claim --code DEMO.API.QUERY.01 --expect-fingerprint "$FP" --json
+```
+
+编码动作用 `--action code`（另带 `--expect-registry-sha`）取得许可，改完后重跑测试与生成器。平台只把 `agent_gateway.py status/request` 注册为写工具；`ledger_decide.py`、`ledger_lesson.py`、`lifecycle.py` 是人工逃生舱。`deny` 后不得换 id 或换动作重试。
+
+### agent_notes 动作
+
+| 动作 | 人批准 |
+|---|---|
+| `note-add`（一律 `proposed`） | 否 |
+| `note-confirm` | 要；批准人不得是执行 agent、作者或任何已登记 agent |
+| `note-archive`（`proposed`） | 否 |
+| `note-archive`（`confirmed`） | 要 |
+
+经验确认走 `lesson-confirm`（须人批准），同样写入 `agent_notes`。`proposed` 超过 30 天生成器只告警。字段见 [02](02-账本与本体格式.md)。
+
+## 五、受控目标
+
+账本 `goals`（`goals/1`）：`goal_id`、描述、机读判据、`max_loops`／`current_loop`、状态（`active`／`paused`／`achieved`／`deactivated`）、授权人与批准人、`direction_lock`（描述与判据的摘要）、提议与审计。
+
+- **方向锁**：执行侧擅改描述或判据会被不变量 `goal_loop_valid` 抓到；调整只能 `goal-propose`，人 `goal-approve` 后重算。
+- **预算**：超过 `max_loops` 即失活；连续 `stall_limit`（默认 2）轮无进展判停滞并暂停。
+- 判据 `metric`：`cap_level`、`queue_empty`、`invariant_all`、`method_version`、`level_progress`；未知值判 false。
+- `goal_loop.py` 默认 dry-run，只输出轨迹与**待批准的网关命令**，自己不落盘。
+
+```bash
+python3 scripts/goal_loop.py --target P --goal-id G-001 --json
+```
+
+## 六、运行时风险
+
+风险信号只影响任务队列排序，见 [03 第六节](03-证据与可信.md)。
+
+## 七、边界
+
+- 网关是策略执行点，**不是 OS 沙箱**：拿到 shell 与项目目录的 agent 仍可直调底层脚本；强隔离需要容器或只读挂载。
+- 不自动合并 `registry.json`，只做摘要漂移检测。
+- `fcntl` 是 POSIX；Windows 降级并告警；不做跨主机锁。
+- 不替人决定优先级，不持有外部凭据。

@@ -34,42 +34,49 @@
 
 | 文档 | 原因 |
 |---|---|
-| docs/01-问题与原则.md | status=draft 待人工复核 |
-| docs/02-决策账本.md | status=draft 待人工复核 |
-| docs/03-编码与成熟度.md | status=draft 待人工复核 |
-| docs/04-嵌套组件与文档索引.md | status=draft 待人工复核 |
-| docs/05-循环协议.md | status=draft 待人工复核 |
-| docs/06-落地指南.md | status=draft 待人工复核 |
-| docs/07-反模式与边界.md | status=draft 待人工复核 |
-| docs/08-可信性校验.md | status=draft 待人工复核 |
-| docs/09-历史与经验.md | status=draft 待人工复核 |
-| docs/10-AI集成.md | status=draft 待人工复核 |
-| docs/11-证据分层.md | status=draft 待人工复核 |
-| docs/13-可追溯性.md | status=draft 待人工复核 |
-| docs/14-场景矩阵.md | status=draft 待人工复核 |
-| docs/15-文件架构.md | status=draft 待人工复核 |
-| docs/16-升级与迁移.md | status=draft 待人工复核 |
-| docs/17-多Agent接入控制.md | status=draft 待人工复核 |
-| docs/18-规模化与版面契约.md | status=draft 待人工复核 |
-| docs/19-技能可用.md | status=draft 待人工复核 |
-| docs/20-测试架构与模块映射.md | status=draft 待人工复核 |
-| docs/21-节点工作台与看板视图.md | status=draft 待人工复核 |
-| docs/22-反向回流.md | status=draft 待人工复核 |
-| docs/23-本体投影.md | status=draft 待人工复核 |
-| docs/24-复述门.md | status=draft 待人工复核 |
-| docs/26-来源投影与完成定义.md | status=draft 待人工复核 |
-| docs/27-自举闭环.md | status=draft 待人工复核 |
-| docs/28-看板体验.md | status=draft 待人工复核 |
-| docs/29-架构图与数据流.md | status=draft 待人工复核 |
-| docs/30-工作台视角.md | status=draft 待人工复核 |
-| docs/31-可视化分析层.md | status=draft 待人工复核 |
-| docs/32-本地D3可视化.md | status=draft 待人工复核 |
-| docs/33-目标编排监督者.md | status=draft 待人工复核 |
-| docs/34-运行时风险入口.md | status=draft 待人工复核 |
-| docs/35-投影新鲜度不变量.md | status=draft 待人工复核 |
-| docs/36-风险下降判据.md | status=draft 待人工复核 |
-| docs/37-派生物同代与图系判据.md | status=draft 待人工复核 |
+| docs/01-概念与快速上手.md | status=draft 待人工复核 |
+| docs/02-账本与本体格式.md | status=draft 待人工复核 |
+| docs/03-证据与可信.md | status=draft 待人工复核 |
+| docs/04-agent接入与网关.md | status=draft 待人工复核 |
+| docs/05-视图与看板.md | status=draft 待人工复核 |
+| docs/06-升级与安装.md | status=draft 待人工复核 |
 | docs/STANDARD.md | status=draft 待人工复核 |
+| docs/archive/01-问题与原则.md | status=draft 待人工复核 |
+| docs/archive/02-决策账本.md | status=draft 待人工复核 |
+| docs/archive/03-编码与成熟度.md | status=draft 待人工复核 |
+| docs/archive/04-嵌套组件与文档索引.md | status=draft 待人工复核 |
+| docs/archive/05-循环协议.md | status=draft 待人工复核 |
+| docs/archive/06-落地指南.md | status=draft 待人工复核 |
+| docs/archive/07-反模式与边界.md | status=draft 待人工复核 |
+| docs/archive/08-可信性校验.md | status=draft 待人工复核 |
+| docs/archive/09-历史与经验.md | status=draft 待人工复核 |
+| docs/archive/10-AI集成.md | status=draft 待人工复核 |
+| docs/archive/11-证据分层.md | status=draft 待人工复核 |
+| docs/archive/13-可追溯性.md | status=draft 待人工复核 |
+| docs/archive/14-场景矩阵.md | status=draft 待人工复核 |
+| docs/archive/15-文件架构.md | status=draft 待人工复核 |
+| docs/archive/16-升级与迁移.md | status=draft 待人工复核 |
+| docs/archive/17-多Agent接入控制.md | status=draft 待人工复核 |
+| docs/archive/18-规模化与版面契约.md | status=draft 待人工复核 |
+| docs/archive/19-技能可用.md | status=draft 待人工复核 |
+| docs/archive/20-测试架构与模块映射.md | status=draft 待人工复核 |
+| docs/archive/21-节点工作台与看板视图.md | status=draft 待人工复核 |
+| docs/archive/22-反向回流.md | status=draft 待人工复核 |
+| docs/archive/23-本体投影.md | status=draft 待人工复核 |
+| docs/archive/24-复述门.md | status=draft 待人工复核 |
+| docs/archive/26-来源投影与完成定义.md | status=draft 待人工复核 |
+| docs/archive/27-自举闭环.md | status=draft 待人工复核 |
+| docs/archive/28-看板体验.md | status=draft 待人工复核 |
+| docs/archive/29-架构图与数据流.md | status=draft 待人工复核 |
+| docs/archive/30-工作台视角.md | status=draft 待人工复核 |
+| docs/archive/31-可视化分析层.md | status=draft 待人工复核 |
+| docs/archive/32-本地D3可视化.md | status=draft 待人工复核 |
+| docs/archive/33-目标编排监督者.md | status=draft 待人工复核 |
+| docs/archive/34-运行时风险入口.md | status=draft 待人工复核 |
+| docs/archive/35-投影新鲜度不变量.md | status=draft 待人工复核 |
+| docs/archive/36-风险下降判据.md | status=draft 待人工复核 |
+| docs/archive/37-派生物同代与图系判据.md | status=draft 待人工复核 |
+| docs/archive/README.md | status=draft 待人工复核 |
 | docs/footprints/footprint-20261129-gate-confirm.md | status=draft 待人工复核 |
 
 ## next_queue（前 5 条）
@@ -84,15 +91,15 @@
 
 | 指标 | 判据 | 已判 | 计数 |
 |---|---|---|---|
-| 覆盖完整 | covers.codes / covers.decisions 非空 | 67 | 8（真实覆盖 59/67） |
-| 义务已声明 | owner / role / stale_after 已填写 | 67 | 30 |
+| 覆盖完整 | covers.codes / covers.decisions 非空 | 74 | 13（真实覆盖 61/74） |
+| 义务已声明 | owner / role / stale_after 已填写 | 74 | 37 |
 | 过期 | _stale_after_expired(value, as_of=2026-12-17) | 37 | 0 |
-| 无法判过期 | _stale_after_expired(...) == unknown | 67 | 30 |
+| 无法判过期 | _stale_after_expired(...) == unknown | 74 | 37 |
 
 ## 最近变更
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 161 | change | 无结构化变更 |
-| 162 | change | 无结构化变更 |
-| 163 | change | 无结构化变更 |
+| 164 | doc_registry_archive_move | added=7, approved_by=1, moved=35, reason=1, role=1 |
+| 165 | change | evidence_changes=1 |
+| 166 | change | 无结构化变更 |

@@ -115,6 +115,7 @@
         "tests/meta/test_doc_execution_chain.py",
         "tests/meta/test_doc_gate_truthfulness.py",
         "tests/meta/test_doc_owner_batch.py",
+        "tests/meta/test_doc_topics.py",
         "tests/meta/test_domain_check.py",
         "tests/meta/test_dogfood.py",
         "tests/meta/test_feedback.py",

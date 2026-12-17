@@ -205,6 +205,9 @@ def _classify(path: str, text: str) -> str:
     if path.startswith("docs/generated/") or (
             path.startswith("docs/test_records/") and path.endswith("_TEST_RECORD.md")):
         return "derived"
+    # 归档文档是历史记录；须先于 plan 关键词判断。
+    if path.startswith("docs/archive/"):
+        return "record"
     if any(h in path or h in text[:400] for h in PLAN_HINTS):
         return "plan"
     if path.endswith("STANDARD.md") or re.match(r"docs/\d\d-", path):

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+文档按主题重组，版本叙事归档（2026-12-17，Julia；owner「继续下一步」，item 116）：35 篇按版本累积的编号文档 `git mv` 到 `docs/archive/`（正文不改写，只加首行归档指向并下调相对链接），现况收敛为六篇主题文档 `docs/01`–`06`，对照表见 `docs/archive/README.md`；README 缩为入口页。`CHANGELOG` 与 `feedback/` 里指向旧文档的链接只改目标路径。`docs.registry` 的 35 条登记随文件迁到归档路径（`kind=record`），主题文档登记为 draft、owner／role／stale_after 待人逐篇批准。读文档原文的测试同步调整（归档指向、链接与机器契约取代逐句比对）。技能与 STANDARD 的链接有变，可安装摘要必变，目标项目需重新批准升级（M5 + M7）；`method_docs` 齐备下限 21→6。不新增功能、不改判定规则。一般提交，未升版、未打 tag。
+
 本体收敛 4/4——health 由证据派生（2026-12-17）：`execution_overlays.json` 的 `health` 不再恒为 `unknown`，由证据摘要、施工链状态与整份测试报告推得（`ok`／`warn`／`fail`／`unknown`），每节点带 `health_basis`；目前没有节点级用例映射。账本五维健康分不变。一般提交，未升版、未打 tag。
 
 本体收敛 3/4——规则只有一套（2026-12-17）：机械规则集只有账本不变量与既有检查。R1–R13 与图纸 4 条 `RUL-*` 删去自带的陈述与判定，只留 id、标题与 `checked_by` 索引（`invariant:`／`stage:`／`test:`／`script:`），落点由 `resolve_check` 机械核实并标明是否阻断（`check.sh` 系统模型阶段是 shadow，不阻断）；0 条删除。`diagnose` 的 `unbound_rules`／`ontology_external_rules`／`unbound_governance_rules` 合为 `unmapped_rules`（现为 0）；`ontology_projection.json` 与来源登记不再带 `rules`。不变量仍 35 条。一般提交，未升版、未打 tag。
@@ -738,7 +740,7 @@ P1 再让「链 → 行动」落地——目标是尽量全 AI 驱动，但保�
 - `route_expert.py` 接入前置：新增 `--intent-file`，提供时先跑复述门，非 allow
   即 `route.blocked=true` 并把 `fix` 并入 `needs_clarification`；不提供时行为
   与旧版完全一致（向后兼容）。
-- 新增技能 `intent-restate` 与 [24-复述门](docs/24-复述门.md)；更新 README /
+- 新增技能 `intent-restate` 与 [24-复述门](docs/archive/24-复述门.md)；更新 README /
   10-AI集成 / 12-专家路由 / 19-专家与技能可用的技能数与引用。
 - 11 条单元测试（routing 模块）全绿；原型阶段经 10 个边界样本压测，先红后绿
   修掉「只读越权写入」与「多意图竞争」两个真实漏洞。
@@ -1727,7 +1729,7 @@ G4 有 shell 的 Agent 仍可绕过网关，强隔离需容器 / 只读挂载 / 
 - **经验层**：从历史自动识别 `downgrade` / `stagnation` / `superseded_decision` 三类候选（稳定 id 去重）；人确认后写成 `items`，`next_queue` 任务卡按 scope 自动携带已确认经验。
 - **校验扩展到 18 条**：新增历史链连贯、事件指纹自证、末事件与当前状态一致、经验条目合法、候选去重、任务卡只引用 confirmed 经验。校验器独立实现指纹算法，与生成器交叉验证。
 - **看板两视图**：「演进历史」时间线（等级迁移红绿高亮、指纹链、状态快照回放）与「经验库」（已确认/候选分区、来源事件可跳转）；能力点展开可见相关经验与变更历史。
-- **文档** [09-历史与经验](docs/09-历史与经验.md)，并更新 README / 05-循环协议 / 08-可信性校验。
+- **文档** [09-历史与经验](docs/archive/09-历史与经验.md)，并更新 README / 05-循环协议 / 08-可信性校验。
 
 ### 修复
 
@@ -1741,7 +1743,7 @@ G4 有 shell 的 Agent 仍可绕过网关，强隔离需容器 / 只读挂载 / 
 
 - **可信性校验器** `verify_ledger.py`：11 条不变量机器化检查（编码格式/唯一性、完成度与等级一致、文档与组件路径存在、决策引用与取代链一致、registry 来源真实性、看板与账本同步）。支持 `--json`（CI/AI 可读）与 `--strict`（失败返回非零退出码）。已通过负向测试验证能抓到注入的腐化。
 - **SELECT 任务队列** `capability_model.next_queue`：生成器把循环协议的 SELECT 步骤机器化，产出按完成度升序的任务列表，每条含目标编码、等级跃迁、具体动作、缺失证据、关联文档与决策。dry-run 同样打印。
-- **文档** [08-可信性校验](docs/08-可信性校验.md)，并更新 05-循环协议（VERIFY 增加账本自洽层、SELECT 改为机器化产出）。
+- **文档** [08-可信性校验](docs/archive/08-可信性校验.md)，并更新 05-循环协议（VERIFY 增加账本自洽层、SELECT 改为机器化产出）。
 - `init_project.py` 初始化时一并复制校验器，并提示校验步骤。
 
 ## [0.1.0] - 2026-11-17

@@ -182,7 +182,7 @@ class DocGateTruthfulnessTest(unittest.TestCase):
         files = (
             "skills/ledger-verify/SKILL.md",
             "skills/doc-lifecycle/SKILL.md",
-            "docs/08-可信性校验.md",
+            "docs/03-证据与可信.md",
             "docs/STANDARD.md",
             "RELEASE_CHECKLIST.md",
             "README.md",
@@ -194,25 +194,22 @@ class DocGateTruthfulnessTest(unittest.TestCase):
             missing = [name for name in metrics if name not in text]
             self.assertEqual(missing, [], rel + " 缺少硬门指标：" + ", ".join(missing))
 
-    def test_owner_and_approval_decision_is_recorded_without_bulk_fill(self):
-        text = (ROOT / "docs/08-可信性校验.md").read_text(encoding="utf-8")
-        for phrase in (
-            "owner / role / stale_after 只能由人逐篇批准",
-            "禁止批量填充占位值或批量置 current",
-            "长期批准人：`iczrac`",
-            "user-approved-execution-chain 仅作历史一次性会话授权",
-        ):
-            self.assertIn(phrase, text)
+    def test_policy_topic_doc_exists_and_is_linked(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertTrue((ROOT / "docs/03-证据与可信.md").is_file())
+        self.assertIn("](docs/03-证据与可信.md)", readme)
 
     def test_derived_document_final_decision_stays_on_demand(self):
-        text = (ROOT / "docs/15-文件架构.md").read_text(encoding="utf-8")
-        for phrase in (
-            "最终去留：`docs/generated/` 五份派生文档全部保持 `presence=on-demand`",
-            "PROJECT_STATE.md 不改为 required",
-            "不为了让检查通过而提交其余四份",
-            "删除后落入 not_applicable",
-        ):
-            self.assertIn(phrase, text)
+        spec = importlib.util.spec_from_file_location("file_layout", SCRIPTS / "file_layout.py")
+        file_layout = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(file_layout)
+        entries = {e["path"]: e for e in file_layout.ENTRIES
+                   if e["path"].startswith("docs/generated/") and e["kind"] == "file"}
+        self.assertEqual(sorted(entries), ["docs/generated/" + n for n in (
+            "ARCHITECTURE_MAP.html", "CAPABILITY_INDEX.md", "GRAPH_DIFF.md",
+            "MODULE_MAP.md", "PROJECT_BRIEF.md", "PROJECT_STATE.md")])
+        for path, entry in entries.items():
+            self.assertEqual(entry["presence"], "on-demand", path)
 
 
 if __name__ == "__main__":

@@ -149,6 +149,6 @@ git reset --hard c6a86ce                         # 回滚到 S2（本地未 push
 
 相关文档：[S2 验收契约](ACCEPTANCE-1.6.0.md)、
 [升级前后观察 diff](UPGRADE-DIFF-1.5.0.md)、
-[22 · 反向回流](../docs/22-反向回流.md)、
-[16 · 升级与迁移](../docs/16-升级与迁移.md)、
-[23 · 本体投影](../docs/23-本体投影.md)。
+[22 · 反向回流](../docs/archive/22-反向回流.md)、
+[16 · 升级与迁移](../docs/archive/16-升级与迁移.md)、
+[23 · 本体投影](../docs/archive/23-本体投影.md)。

@@ -100,4 +100,4 @@ python3 scripts/intent_restate.py --target . --intent-file intent.json --json
 - 门通过不等于业务正确，只说明意图被结构化且可锚定。
 - 本技能只读；任何写入意图都经 agent-gate 与人批准。
 
-详见 [24-复述门](../../docs/24-复述门.md)。
+详见 [agent接入与网关](../../docs/04-agent接入与网关.md)。

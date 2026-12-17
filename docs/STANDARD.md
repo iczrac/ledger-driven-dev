@@ -6,7 +6,8 @@
 
 | 类别 | 规则 | 示例 |
 |---|---|---|
-| 方法论文档 | `docs/NN-中文标题.md`，NN 两位数字，顺序即阅读顺序 | `docs/09-历史与经验.md` |
+| 主题文档 | `docs/NN-中文标题.md`，按主题而非版本划分，NN 即阅读顺序 | `docs/03-证据与可信.md` |
+| 归档文档 | `docs/archive/`，只读历史，首行指向现况主题文档 | `docs/archive/README.md` |
 | 规划文档 | `<project>/docs/plans/<HINT>_PLAN.md` 或 `*_ROADMAP.md` | `DATA_PIPELINE_PLAN.md` |
 | 测试记录 | `<project>/docs/test_records/<CAP_CODE>_TEST_RECORD.md`（由生成器派生，禁止手改） | `METHOD.GOV.FEEDBACK.01_TEST_RECORD.md` |
 | 决策 | 只在账本 `entries`，id `D-NNN`，永不复用 | `D-003` |
@@ -19,40 +20,32 @@
 （`<CAP_CODE>_TEST_RECORD.md`），走 registry `caps[].test_records` 声明优先，不靠 HINT 匹配；
 存量项目里的 `<HINT>_TEST_RECORD.md` 属旧格式（无机器字段），按 na 处理。
 
-## 二、每篇方法论文档的必备结构
+## 二、主题文档的写法
 
 1. **标题** —— `# NN · 主题`；
 2. **为什么** —— 不写清动机，读者无法判断是否适用；
-3. **机制** —— 可机读的字段、规则、流程，配最小 JSON 示例；
+3. **机制** —— 可机读的字段、规则、流程，配最小示例；
 4. **怎么用** —— 命令或步骤，可直接复制；
-5. **边界 / 反模式** —— 明确"不保证什么"，避免过度信任；
-6. **关联** —— 指向相关文档、技能或账本字段。
+5. **边界 / 反模式** —— 明确「不保证什么」。
 
-禁止只有口号没有机制的文档；禁止复制一段看起来正确但无法执行的描述。
+只描述现况：不写「某版本起」「为什么这次改」。历史一句话指向 `CHANGELOG`。同一件事只在一篇里讲，别处链接过去。禁止只有口号没有机制的文档。
 
 ## 三、更新触发点
 
 | 触发 | 必须更新 |
 |---|---|
-| 改生成器规则 | `03-编码与成熟度`、`08-可信性校验`、`CHANGELOG` |
-| 改账本字段结构 | `02-决策账本`、`09-历史与经验` |
-| 改看板视图 | `04-嵌套组件与文档索引`、`README` 视图清单、`board_contract.py` 骨架摘要（必变） |
-| 改节点工作台 / `work_items` / `test_results` | `21-节点工作台与看板视图`、`work_panel.py`、`verify_ledger.py` 三条不变量、`scale_budget.py` 的 `work_items` 阈值 |
-| 改技能 | `10-AI集成`、`README` 目录结构 |
-| 新增不变量 | `08-可信性校验` 表格 + 负向测试 |
-| 文档生命周期升硬门 | `skills/ledger-verify`、`skills/doc-lifecycle`、`docs/08`、`RELEASE_CHECKLIST`；唯一条件：连续 10 次 CI 中 orphan / uncovered / obligation_missing / stale_unknown / suspect / stale / 信任告警 / 派生漂移 全为 0，任一指标不得为 n/a，且人工书面批准 |
-| 新增 / 改名产物路径 | `15-文件架构`、`scripts/file_layout.py`、重新 `--emit-md`、`CHANGELOG` |
-| 改账本字段结构 | `02-决策账本`、`15-文件架构` 的 LEDGER_FIELDS、`09-历史与经验` |
-| 改工具副本 / 版本契约 | `16-升级与迁移`、`upgrade.py` 的 TOOLING / MIGRATIONS、`CHANGELOG` |
-| 改技能 / 编号文档 | `method_assets.py --check` 与 `asset_bundle.py --check`（两个摘要必变）、`10-AI集成`、`16-升级与迁移`、`18-规模化与版面契约`、`19-技能可用`；所有目标项目需重新批准升级（M5 + M7） |
-| 改测试模块归属 | `tests/MODULES.json`、`MODULE_ID`、`test_modules.py --check`、`20-测试架构与模块映射`、重跑 `--emit-md` 提交 `TEST_MODULES.md` |
-| 改看板模板 / CSS / DOM / `PAGE_SIZE` | 归一化本仓看板、`board_contract.py` 骨架摘要、`scale_budget.py` 预算、`15-文件架构`、`18-规模化与版面契约`、`CHANGELOG` |
-| 改规模阈值 / 基准口径 | `scale_budget.py` 的 `BUDGETS`、`scale_probe.py`、`18-规模化与版面契约`、`14-场景矩阵` |
-| 改角色 / 动作 / 权限 | `10-AI集成`、`17-多Agent接入控制`、`agent_gateway.py` |
-| 改场景定义 | 重新 `--emit-md` 渲染 `SCENARIO_MATRIX.md`，同步 `14-场景矩阵` 与探针 |
+| 改账本字段、registry 格式、词表、历史或经验层 | `02-账本与本体格式`、`scripts/file_layout.py`（账本内字段）、`CHANGELOG` |
+| 改判级、证据绑定、不变量、风险判据 | `03-证据与可信`、负向测试、`CHANGELOG` |
+| 改角色 / 动作 / 技能 / 复述门 / 目标编排 | `04-agent接入与网关`、`agent_gateway.py`、`README` 文档地图 |
+| 改看板视图 / 模板 / CSS / DOM / `PAGE_SIZE` / 规模阈值 | `05-视图与看板`、归一化本仓看板、`board_contract.py` 骨架摘要、`scale_budget.py` |
+| 改工具副本、迁移、版本契约、产物路径 | `06-升级与安装`、`upgrade.py`、`file_layout.py`（重新 `--emit-md`）、`CHANGELOG` |
+| 改技能 / 主题文档 | `method_assets.py --check` 与 `asset_bundle.py --check`（摘要必变）；技能或 STANDARD 变化时目标项目需重新批准升级（M5 + M7） |
+| 改测试模块归属 | `tests/MODULES.json`、`MODULE_ID`、重跑 `--emit-md` 提交 `TEST_MODULES.md` |
+| 改场景定义 | 重新 `--emit-md` 渲染 `SCENARIO_MATRIX.md`，同步探针 |
+| 文档生命周期升硬门 | `skills/ledger-verify`、`skills/doc-lifecycle`、`03-证据与可信`、`RELEASE_CHECKLIST`；唯一条件：连续 10 次 CI 中 orphan / uncovered / obligation_missing / stale_unknown / suspect / stale / 信任告警 / 派生漂移 全为 0，任一指标不得为 n/a，且人工书面批准 |
 | 任何发布 | `CHANGELOG`、`RELEASE_CHECKLIST` |
 
-代码变了文档没变，视为改动未完成。`scripts/check.sh` 的文档内链检查能保证链接有效，但**不能保证内容同步**——这仍需人判断。
+代码变了文档没变，视为改动未完成。`scripts/check.sh` 的内链检查只保证链接有效，不保证内容同步。
 
 ## 四、词表：按实体分型的状态机
 
@@ -106,7 +99,7 @@
 | 作用域 | 目录 | 生成物 | 生产者 | 是否入方法资产摘要 |
 |---|---|---|---|---|
 | 目标项目 | `<project>/docs/generated/` | `PROJECT_BRIEF.md` / `MODULE_MAP.md` / `CAPABILITY_INDEX.md` / `PROJECT_STATE.md` / `GRAPH_DIFF.md` | `rebuild_docs.py` / `compare_graphs.py` | 否（项目派生层） |
-| 方法论仓库自身 | `ledger-driven-dev/docs/generated/` | `SCENARIO_MATRIX.md` / `FILE_LAYOUT.md` / `TEST_MODULES.md` / `ONTOLOGY.md` / `ONTOLOGY.json` | `scenario_matrix.py` / `file_layout.py` / `test_modules.py` / `ontology.py` | 否（派生不纳入） |
+| 方法论仓库自身 | `ledger-driven-dev/verification/generated/` | `SCENARIO_MATRIX.md` / `FILE_LAYOUT.md` / `TEST_MODULES.md` / `ONTOLOGY.md` / `ONTOLOGY.json` | `scenario_matrix.py` / `file_layout.py` / `test_modules.py` / `ontology.py` | 否（派生不纳入） |
 
 两类都**不是人工文档**：不要长期手改，改事实源后重跑；需要保留人工补充时用不同文件名。
 生成文档必须无机器绝对路径、可逐字节复现，并默认跳过既有文件（`--force` 才覆盖）。

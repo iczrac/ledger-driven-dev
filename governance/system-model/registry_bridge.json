@@ -1,7 +1,7 @@
 {
   "schema": "registry-bridge/1",
   "model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-  "registry_digest": "sha256:8956cfd34ced9bc24bdcff97d28a17c726c96371f93dae8fb447cafdf9a5bf4a",
+  "registry_digest": "sha256:d6dd6a074012e1d84d04fc7909af6cdf7a508d8b97a88549b8743991cd2e4ce0",
   "source": "governance/registry.json",
   "read_only": true,
   "modules": [
@@ -301,7 +301,7 @@
       "module": "M5",
       "state": "derived",
       "impl": [
-        "docs/15-文件架构.md",
+        "docs/03-证据与可信.md",
         "skills/doc-lifecycle/SKILL.md",
         "scripts/doc_lifecycle.py"
       ],

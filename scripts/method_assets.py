@@ -63,7 +63,7 @@ INSTALLABLE_GROUPS: tuple[str, ...] = ("skills", "templates", "standard")
 
 # 资产齐备性下限：少一个技能都应被 check 拦下，而不是静默算出新摘要。
 MIN_COUNTS = {"skills": 20, "scripts": 26,
-              "templates": 5, "method_docs": 21, "standard": 1}
+              "templates": 5, "method_docs": 6, "standard": 1}
 EXCLUDED_PARTS = {"__pycache__", ".git"}
 
 

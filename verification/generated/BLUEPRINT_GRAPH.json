@@ -1292,6 +1292,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_doc_topics.py",
+      "type": "component",
+      "label": "test_doc_topics.py",
+      "path": "tests/meta/test_doc_topics.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_dogfood.py",
       "type": "component",
       "label": "test_dogfood.py",
@@ -3100,6 +3107,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_doc_topics.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_dogfood.py",
       "to": "component:scripts/upgrade.py",
       "kind": "depends"
@@ -4622,6 +4634,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_doc_owner_batch.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_topics.py",
       "kind": "contains"
     },
     {

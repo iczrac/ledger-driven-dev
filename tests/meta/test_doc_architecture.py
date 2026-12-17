@@ -29,8 +29,8 @@ class DocArchitectureTest(unittest.TestCase):
             self.assertIn(f, section)
 
     def test_file_layout_no_stale_01_21_range(self):
-        """file_layout 与 15-文件架构 不得再写过时的 docs/01-21（实际已 01-36）。"""
-        for f in ("scripts/file_layout.py", "docs/15-文件架构.md"):
+        """file_layout 与升级与安装篇不得再写过时的 docs/01-21。"""
+        for f in ("scripts/file_layout.py", "docs/06-升级与安装.md"):
             self.assertNotIn("docs/01-21", read(f), f"{f} 仍写 01-21")
 
     # 退役编号不复用（与能力编码同一规矩）：2026-12-17 专家组剔除，12-专家路由与
@@ -38,14 +38,17 @@ class DocArchitectureTest(unittest.TestCase):
     RETIRED_DOC_NUMBERS = {12, 25}
 
     def test_numbered_docs_are_contiguous(self):
-        """编号方法论文档须连续，除登记退役的编号外无缺口（规范化基线）。"""
+        """主题文档与归档文档各自编号连续，退役编号不复用（规范化基线）。"""
         import re
-        nums = sorted(int(m.group(1)) for p in (ROOT / "docs").glob("[0-9][0-9]-*.md")
-                      if (m := re.match(r"(\d+)-", p.name)))
-        self.assertFalse(self.RETIRED_DOC_NUMBERS & set(nums), "退役编号不得复用")
-        expected = [n for n in range(1, max(nums) + 1) if n not in self.RETIRED_DOC_NUMBERS]
-        self.assertEqual(nums, expected)
-        self.assertEqual(len(nums), 35)
+
+        def nums(d):
+            return sorted(int(m.group(1)) for p in (ROOT / d).glob("[0-9][0-9]-*.md")
+                          if (m := re.match(r"(\d+)-", p.name)))
+
+        live, archived = nums("docs"), nums("docs/archive")
+        self.assertEqual(live, list(range(1, 7)))
+        self.assertFalse(self.RETIRED_DOC_NUMBERS & set(archived), "退役编号不得复用")
+        self.assertEqual(archived, [n for n in range(1, 38) if n not in self.RETIRED_DOC_NUMBERS])
 
     def test_readme_index_covers_all_numbered_docs(self):
         """README 人工索引须覆盖全部编号方法论文档，避免索引与权威源脱节。"""
@@ -59,4 +62,4 @@ class DocArchitectureTest(unittest.TestCase):
         """人工编号文档 / STANDARD / generated 派生三层须物理隔离。"""
         self.assertTrue((ROOT / "docs" / "STANDARD.md").is_file())
         self.assertTrue((ROOT / "docs" / "generated").is_dir())
-        self.assertFalse((ROOT / "docs" / "01-问题与原则.md").read_text().strip().startswith("<!--"))
+        self.assertFalse((ROOT / "docs" / "01-概念与快速上手.md").read_text().strip().startswith("<!--"))

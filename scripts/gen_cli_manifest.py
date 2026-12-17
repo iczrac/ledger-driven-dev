@@ -4,7 +4,7 @@
 为什么需要它
 ------------
 方法论仓库有 47 个 scripts/ 脚本、41 个带 main() 的入口。命令发现过去靠
-docs/10、skills 与口口相传，缺一份**机器可派生、可与源码同步校验**的清单。
+docs/04、skills 与口口相传，缺一份**机器可派生、可与源码同步校验**的清单。
 本生成器用 AST 从脚本本身派生清单，而不是手写一份必然漂移的命令表：
   - supports_json 从 argparse 的 add_argument('--json', ...) 派生；
   - writes 从 open(..., 'w'/'a'/'x') / write_text / json.dump 等写盘调用派生；

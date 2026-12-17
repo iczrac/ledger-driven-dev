@@ -6,7 +6,7 @@
     {
       "path": "docs/STANDARD.md",
       "role": "ubiquitous_language",
-      "sha256": "e4e1eadd41409fba0d5b5b108ca4bc97c6e17be4bc58a26a316c13a6a0d87ec4"
+      "sha256": "62f458dff73ffbe7248391e237f537bce509d39eb787e0014993baa4e28952cc"
     },
     {
       "path": "scripts/work_panel.py",
@@ -819,5 +819,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "5f2bb74956ef04e28d931a1959815fc86507f0eaa77453f62e666424a3cf0e6a"
+  "ontology_digest": "91aa44c200739e35ccf5063cc2e7da446ee562fdbf4ad153011f9c8d7c568690"
 }

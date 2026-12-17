@@ -85,4 +85,4 @@ metadata:
 - 不提供 `--force` 之类的绕过开关；fail-closed 没有例外通道。
 - 场景定义改动后跑 `python3 scripts/scenario_matrix.py --check` 并重生成矩阵文档。
 
-详见 [14-场景矩阵](../../docs/14-场景矩阵.md) 与 [08-可信性校验](../../docs/08-可信性校验.md)。
+详见 [agent接入与网关](../../docs/04-agent接入与网关.md) 与 [证据与可信](../../docs/03-证据与可信.md)。

@@ -116,4 +116,4 @@ NOT    : ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱，
 - 网关是**策略执行点，不是 OS 沙箱**：有 shell 的 Agent 仍可绕过，强隔离靠容器 / 只读挂载 / CI 白名单。
 - 不新建 `AGENTS.yaml` / 独立审计日志；不手改 `audit` 或 `revision`。
 
-详见 [17-多Agent接入控制](../../docs/17-多Agent接入控制.md) 与 [16-升级与迁移](../../docs/16-升级与迁移.md)。
+详见 [agent接入与网关](../../docs/04-agent接入与网关.md) 与 [升级与安装](../../docs/06-升级与安装.md)。

@@ -269,7 +269,7 @@
           "target_level": "L5",
           "depends_on": [],
           "impl": [
-            "docs/15-文件架构.md",
+            "docs/03-证据与可信.md",
             "skills/doc-lifecycle/SKILL.md",
             "scripts/doc_lifecycle.py"
           ],

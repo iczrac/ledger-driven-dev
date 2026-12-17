@@ -327,7 +327,8 @@ class PreconditionTest(unittest.TestCase):
     def _tree(self, root: Path, roadmap: str, changelog: str, precond: str) -> None:
         for d in ("docs", "feedback"):
             (root / d).mkdir(parents=True, exist_ok=True)
-        (root / "docs" / "23-本体投影.md").write_text(roadmap, encoding="utf-8")
+        (root / "docs" / "archive").mkdir(exist_ok=True)
+        (root / "docs" / "archive" / "23-本体投影.md").write_text(roadmap, encoding="utf-8")
         (root / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
         (root / "feedback" / "ACCEPTANCE-1.7.0-PRECONDITIONS.md").write_text(
             precond, encoding="utf-8")

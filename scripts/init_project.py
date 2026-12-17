@@ -21,7 +21,7 @@
 后七个是工具副本，可用 --no-generator 一并跳过；不在目标项目里手改它们，
 升级方法论时从 templates/ / scripts/ 重新同步。
 不会覆盖已存在文件（除非 --force）；草稿、源码与既有账本永不自动改写。
-目录含义与所有权见 docs/15-文件架构.md 与 scripts/file_layout.py。
+目录含义与所有权见 docs/06-升级与安装.md 与 scripts/file_layout.py。
 """
 from __future__ import annotations
 

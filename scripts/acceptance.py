@@ -93,7 +93,7 @@ DERIVED = (
 # ---------------------------------------------------------------- L4
 # v1.7.0 收敛版前置条件：G1 规划一致性 / G2 条件化 SOP / G3 activation 占位。
 # 三者都是「机器断言」，不是人眼复核；期望值从权威源文本与真实升级动作取得。
-ROADMAP_DOC = "docs/23-本体投影.md"
+ROADMAP_DOC = "docs/archive/23-本体投影.md"  # 顺延表是历史原文，归档后仍按原文校验
 CHANGELOG_DOC = "CHANGELOG.md"
 PRECOND_DOC = "feedback/ACCEPTANCE-1.7.0-PRECONDITIONS.md"
 DELAY_ANCHORS = ("v1.7.0", "v1.8.0", "v1.9.0", "v2.0.0")

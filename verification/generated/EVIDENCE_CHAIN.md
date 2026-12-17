@@ -6,8 +6,8 @@
 ## 图纸概况
 
 - 图纸 schema：`blueprint-graph/1`
-- 节点：系统 1 / 模块 18 / 组件 218 / 能力点 23
-- 边：contains 298 / depends 338
+- 节点：系统 1 / 模块 18 / 组件 219 / 能力点 23
+- 边：contains 299 / depends 339
 - 数据源：`python3 -m blueprint.cli scan --root . --registry governance/registry.json`
 
 ## 能力点 → 实现载体 → 证据
@@ -25,7 +25,7 @@
 | METHOD.GOV.TESTMAP.06 | 测试架构映射 | L5/verified | `scripts/test_modules.py` | `scripts/test_modules.py` | `tests/views/test_test_modules.py` | `docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md` | — |
 | METHOD.GOV.BINDING.07 | 符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到） | L5/declared | `templates/binding_advisory.py` | `templates/binding_advisory.py` | `tests/core/test_binding_advisory.py` | `docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md` | — |
 | METHOD.GOV.RUNTIME.16 | 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排 | L5/verified | `scripts/runtime_signals.py`, `templates/build_capability_model.py` | `scripts/runtime_signals.py`, `templates/build_capability_model.py` | `tests/core/test_runtime_signals.py` | `docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md` | D-012, D-014 |
-| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门） | L5/verified | `docs/15-文件架构.md`, `skills/doc-lifecycle/SKILL.md`, `scripts/doc_lifecycle.py` | `scripts/doc_lifecycle.py` | `tests/routing/test_doc_lifecycle_core.py`, `tests/routing/test_doc_lifecycle_skill.py` | `docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md` | — |
+| METHOD.GOV.DOCLIFE.17 | 文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门） | L5/verified | `docs/03-证据与可信.md`, `skills/doc-lifecycle/SKILL.md`, `scripts/doc_lifecycle.py` | `scripts/doc_lifecycle.py` | `tests/routing/test_doc_lifecycle_core.py`, `tests/routing/test_doc_lifecycle_skill.py` | `docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md` | — |
 | METHOD.GOV.EVIDENCE.20 | 证据账本（原始依据层 / 过期检测） | L5/verified | `evidence/ledger.py`, `evidence/cli.py` | `evidence/cli.py`, `evidence/ledger.py` | `tests/tooling/test_evidence_ledger.py` | `docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md` | D-012, D-016 |
 | METHOD.GOV.REBUILD.21 | 全链重算入口（改动 → 一致产物） | L5/verified | `scripts/rebuild_all.py` | `scripts/rebuild_all.py` | `tests/core/test_rebuild_all_binding.py`, `tests/core/test_rebuild_all_stages.py` | `docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md` | D-016 |
 | METHOD.GOV.FEEDBACK.01 | 反向回流观察通道 | L5/verified | `scripts/ledger_feedback.py` | `scripts/ledger_feedback.py` | `tests/meta/test_feedback.py` | `docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md` | D-002, D-003, D-004, D-005, D-006, D-007, D-008, D-009 |
@@ -46,7 +46,7 @@
 |---|---|
 | METHOD.GOV.VISUAL.12 | `templates/index.html.template` |
 | METHOD.GOV.D3.15 | `templates/index.html.template` |
-| METHOD.GOV.DOCLIFE.17 | `docs/15-文件架构.md` |
+| METHOD.GOV.DOCLIFE.17 | `docs/03-证据与可信.md` |
 | METHOD.GOV.DOCLIFE.17 | `skills/doc-lifecycle/SKILL.md` |
 | METHOD.GOV.BOARD.11 | `templates/index.html.template` |
 | METHOD.GOV.WORKBENCH.13 | `templates/index.html.template` |

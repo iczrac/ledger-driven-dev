@@ -163,7 +163,7 @@ def _domain_of_code(code: str) -> str:
     return parts[1] if len(parts) >= 2 else ""
 
 
-# Slice 4（风险下降判据）：只读观察器。判据见 docs/36。
+# Slice 4（风险下降判据）：只读观察器。判据见 docs/03-证据与可信.md 第六节。
 # 严格的「同口径序列」= 一条句子内，用箭头连接的每一段都以「数字%」结尾，
 # 段内不得含括号（括号常插入异口径数字，如 E7 的 symbol 计数链混入百分比）。
 # 这样：E4「27.3% → 31.7% → 31.9% → 32.24%」命中；E2 命中(mixed)；
@@ -188,7 +188,7 @@ def _trend_direction(values: list[float]) -> str:
 def extract_metric_trend(signal: dict) -> dict | None:
     """从 finding/evidence 抽取同口径箭头序列；只读、不推断，抽不出返回 None。
 
-    判据（见 docs/36）：同一句子内用箭头连接 >=2 段，每段含「数字%」，
+    判据（见 docs/03 第六节）：同一句子内用箭头连接 >=2 段，每段含「数字%」，
     且括号内不得含 %（防异口径插入）。不满足即返回 None——宁可不观察，
     也不把异口径数字拼成趋势。
     返回 {values, unit, direction, first, latest, delta, threshold, source_field}。
@@ -252,7 +252,7 @@ _REF_SUFFIX = re.compile(r"#(E\d+)\b")
 def signal_disposition(signal: dict, decisions: list[dict] | None = None) -> dict:
     """从账本决策判定信号是否已裁决关闭；只读、fail-closed、不推断。
 
-    判据（见 docs/36）：
+    判据（见 docs/03 第六节）：
       1. 决策 evidence 含指向本信号的 `*.md#E<n>` 引用（source_file + id 双匹配）；
       2. 决策 status ∈ {done, decided, approved}（proposed/deferred/superseded 不算）；
       3. decision/title 含显式关闭意图标记——"有引用但不关警报"（如 D-023）判 open。

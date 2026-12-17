@@ -5,13 +5,13 @@
     "model": 14,
     "code": 140,
     "config": 8,
-    "tests": 129,
-    "docs": 67,
+    "tests": 130,
+    "docs": 74,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 513,
+  "total": 521,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -299,182 +299,217 @@
       "rule": "explicit derived artifact"
     },
     {
-      "path": "docs/01-问题与原则.md",
+      "path": "docs/01-概念与快速上手.md",
       "owner": "docs",
       "rule": "methodology document"
     },
     {
-      "path": "docs/02-决策账本.md",
+      "path": "docs/02-账本与本体格式.md",
       "owner": "docs",
       "rule": "methodology document"
     },
     {
-      "path": "docs/03-编码与成熟度.md",
+      "path": "docs/03-证据与可信.md",
       "owner": "docs",
       "rule": "methodology document"
     },
     {
-      "path": "docs/04-嵌套组件与文档索引.md",
+      "path": "docs/04-agent接入与网关.md",
       "owner": "docs",
       "rule": "methodology document"
     },
     {
-      "path": "docs/05-循环协议.md",
+      "path": "docs/05-视图与看板.md",
       "owner": "docs",
       "rule": "methodology document"
     },
     {
-      "path": "docs/06-落地指南.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/07-反模式与边界.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/08-可信性校验.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/09-历史与经验.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/10-AI集成.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/11-证据分层.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/13-可追溯性.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/14-场景矩阵.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/15-文件架构.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/16-升级与迁移.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/17-多Agent接入控制.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/18-规模化与版面契约.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/19-技能可用.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/20-测试架构与模块映射.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/21-节点工作台与看板视图.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/22-反向回流.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/23-本体投影.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/24-复述门.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/26-来源投影与完成定义.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/27-自举闭环.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/28-看板体验.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/29-架构图与数据流.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/30-工作台视角.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/31-可视化分析层.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/32-本地D3可视化.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/33-目标编排监督者.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/34-运行时风险入口.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/35-投影新鲜度不变量.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/36-风险下降判据.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/37-派生物同代与图系判据.md",
+      "path": "docs/06-升级与安装.md",
       "owner": "docs",
       "rule": "methodology document"
     },
     {
       "path": "docs/STANDARD.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/01-问题与原则.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/02-决策账本.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/03-编码与成熟度.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/04-嵌套组件与文档索引.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/05-循环协议.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/06-落地指南.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/07-反模式与边界.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/08-可信性校验.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/09-历史与经验.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/10-AI集成.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/11-证据分层.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/13-可追溯性.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/14-场景矩阵.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/15-文件架构.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/16-升级与迁移.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/17-多Agent接入控制.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/18-规模化与版面契约.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/19-技能可用.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/20-测试架构与模块映射.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/21-节点工作台与看板视图.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/22-反向回流.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/23-本体投影.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/24-复述门.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/26-来源投影与完成定义.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/27-自举闭环.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/28-看板体验.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/29-架构图与数据流.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/30-工作台视角.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/31-可视化分析层.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/32-本地D3可视化.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/33-目标编排监督者.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/34-运行时风险入口.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/35-投影新鲜度不变量.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/36-风险下降判据.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/37-派生物同代与图系判据.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/archive/README.md",
       "owner": "docs",
       "rule": "methodology document"
     },
@@ -2045,6 +2080,11 @@
     },
     {
       "path": "tests/meta/test_doc_owner_batch.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_doc_topics.py",
       "owner": "tests",
       "rule": "test source"
     },

@@ -141,7 +141,7 @@ python3 -m unittest discover -s tests -p 'test_acceptance.py' -v   # 16 个绿�
 bash scripts/check.sh                            # 14 阶段，最后一项预期红灯
 ```
 
-相关文档：[22 · 反向回流](../docs/22-反向回流.md)、
-[23 · 本体投影](../docs/23-本体投影.md)、
-[16 · 升级与迁移](../docs/16-升级与迁移.md)、
+相关文档：[22 · 反向回流](../docs/archive/22-反向回流.md)、
+[23 · 本体投影](../docs/archive/23-本体投影.md)、
+[16 · 升级与迁移](../docs/archive/16-升级与迁移.md)、
 [升级前后观察 diff](UPGRADE-DIFF-1.5.0.md)。

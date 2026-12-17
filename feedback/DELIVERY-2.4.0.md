@@ -29,7 +29,7 @@
 - **`route_expert.py` 接入前置**：新增 `--intent-file`，提供时先跑复述门，
   非 allow 即 `route.blocked=true`，`fix` 并入 `needs_clarification`；
   **不提供时行为与旧版完全一致**（11 条既有路由测试回归通过）。
-- 新技能 `intent-restate` + 文档 [24-复述门](../docs/24-复述门.md)；更新 README /
+- 新技能 `intent-restate` + 文档 [24-复述门](../docs/archive/24-复述门.md)；更新 README /
   10-AI集成 / 12-专家路由 / 19-专家与技能可用的技能数与引用。
 - 11 条单元测试（routing 模块）；测试资产计数从硬编码 28/20 改为从
   `method_assets.manifest()` 动态推导，消除同类硬编码漂移。
