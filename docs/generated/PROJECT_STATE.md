@@ -100,6 +100,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 164 | doc_registry_archive_move | added=7, approved_by=1, moved=35, reason=1, role=1 |
 | 165 | change | evidence_changes=1 |
 | 166 | change | 无结构化变更 |
+| 167 | doc_registry_archive_hash_restore | approved_by=1, reason=1, role=1, scope=35, writable_fields=1 |
