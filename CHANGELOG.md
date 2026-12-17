@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+文档目标与代码成果对账修复（2026-12-17；owner 在对话中要求「全部完成」）：① `.workbuddy/` 技能副本经 `asset_bundle.py install` 重装，清掉专家组剔除后残留的 9 份 EXPERT.md 与 `expert-route`／`expert-run`，`installed_assets_binding` 转绿；② 校验器对 `status=achieved` 的目标做后置复核：按当前账本复算判据（`invariant_all` 取本次其它检查结果），任一回退即把 `goal_loop_valid` 判红并点名「目标:判据」，账本里的 achieved 记录不改写；③ 新增迁移 `M12-agent-notes`（只建空 `agent_notes` 容器，免批准），本仓已应用，`agent_notes_valid` 由 na 转为实判 pass；`docs/06` 迁移表补上 M12；④ 文档已由主题重组收敛，不再手抄本体数字，不另加对账；⑤ `spec_check.json` 启用 `required_files` 与 `broken_links`（`links.docs` 支持 glob，零匹配计命中），移除已不存在的 `experts/**` 扫描；⑥ 图纸确认门默认生效：出图命令不带 `--intent-file` 时消费当前目录 `intent.json`，失锁／未点头同样阻断，当前目录无 intent 才降级为提示。不变量仍 35 条。一般提交，未升版、未打 tag。
 文档按主题重组，版本叙事归档（2026-12-17，Julia；owner「继续下一步」，item 116）：35 篇按版本累积的编号文档 `git mv` 到 `docs/archive/`（正文不改写，只加首行归档指向并下调相对链接），现况收敛为六篇主题文档 `docs/01`–`06`，对照表见 `docs/archive/README.md`；README 缩为入口页。`CHANGELOG` 与 `feedback/` 里指向旧文档的链接只改目标路径。`docs.registry` 的 35 条登记随文件迁到归档路径（`kind=record`，原 `source_hash` 保留，归档文件因加了首行指向会显示 `suspect`，待人复核后重绑），主题文档登记为 draft、owner／role／stale_after 待人逐篇批准。读文档原文的测试同步调整（归档指向、链接与机器契约取代逐句比对）。技能与 STANDARD 的链接有变，可安装摘要必变，目标项目需重新批准升级（M5 + M7）；`method_docs` 齐备下限 21→6。不新增功能、不改判定规则。一般提交，未升版、未打 tag。
 
 本体收敛 4/4——health 由证据派生（2026-12-17）：`execution_overlays.json` 的 `health` 不再恒为 `unknown`，由证据摘要、施工链状态与整份测试报告推得（`ok`／`warn`／`fail`／`unknown`），每节点带 `health_basis`；目前没有节点级用例映射。账本五维健康分不变。一般提交，未升版、未打 tag。

@@ -209,6 +209,19 @@ class RequiredAndLinksTest(unittest.TestCase):
             self.assertEqual(links["links_checked"], 0)
             self.assertEqual(links["hits"], 0)
 
+    def test_link_docs_glob_expands_and_empty_glob_is_hit(self):
+        # 新增文档不必改清单：glob 自动纳入；零匹配的 glob 说明配置已过期，fail-closed。
+        cfg = {**BASE, "links": {"docs": ["docs/*.md", "docs/a.md", "gone/*.md"]}}
+        files = {"docs/a.md": "[b](b.md)\n", "docs/b.md": "[坏](missing.md)\n"}
+        with tempfile.TemporaryDirectory() as td:
+            t = make_repo(Path(td), cfg, files)
+            d = json.loads(cli("--target", str(t), "--json").stdout)
+            links = [m for m in d["metrics"] if m["metric"] == "broken_links"][0]
+            self.assertEqual(links["links_checked"], 2)  # docs/a.md 去重，不重复计
+            self.assertEqual(sorted(str(h) for h in links["detail"]), sorted([
+                str({"file": "gone/*.md", "reason": "glob 无匹配"}),
+                str({"file": "docs/b.md", "link": "missing.md"})]))
+
 
 class OntologyIntegrityTest(unittest.TestCase):
     """本体判据：id 唯一、引用可解析、别名不冲突、路径映射落真。"""

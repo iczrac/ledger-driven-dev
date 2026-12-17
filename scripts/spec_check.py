@@ -249,7 +249,19 @@ def check_links(target: Path, cfg: dict) -> dict:
         return {"metric": "broken_links", "applicable": False, "hits": 0}
     hits: list[dict] = []
     checked = 0
+    # 条目可为文件或 glob；glob 让新增文档自动进扫描范围，免得清单手维护漂移。
+    # 字面路径不存在仍按 unreadable 计命中（fail-closed），glob 零匹配也计命中。
+    expanded: list[str] = []
     for rel in docs:
+        if any(ch in rel for ch in "*?["):
+            found = sorted(p.relative_to(target).as_posix()
+                           for p in target.glob(rel) if p.is_file())
+            if not found:
+                hits.append({"file": rel, "reason": "glob 无匹配"})
+            expanded.extend(found)
+        else:
+            expanded.append(rel)
+    for rel in dict.fromkeys(expanded):
         p = target / rel
         try:
             text = p.read_text(encoding="utf-8")

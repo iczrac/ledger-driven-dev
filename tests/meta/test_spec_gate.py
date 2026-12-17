@@ -36,9 +36,11 @@ class SpecGateTest(unittest.TestCase):
         report = sc.run_check(ROOT)
         self.assertTrue(report["ok"], report)
         applicable = {m["metric"] for m in report["metrics"] if m["applicable"]}
+        # required_files / broken_links 曾为 n/a，失效路径（如 SCENARIO_MATRIX 位置）无人抓。
         self.assertEqual(applicable, {"version", "ontology_integrity",
-                                      "release_tag", "executable_claims"})
-        self.assertEqual(report["na"], 5)
+                                      "release_tag", "executable_claims",
+                                      "required_files", "broken_links"})
+        self.assertEqual(report["na"], 3)
 
     def test_version_drift_hits(self):
         with tempfile.TemporaryDirectory() as td:

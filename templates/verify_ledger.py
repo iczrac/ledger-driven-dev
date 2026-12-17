@@ -1485,7 +1485,83 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
         n_errors = note_errors(ledger, registry)
         add("agent_notes_valid", not n_errors, f"错误={n_errors[:5]}")
 
+    # 30 的后置复核：achieved 是人批准的终态记录，校验器不改写它；但「当初达成」
+    # 不等于「现在仍达成」。全部检查跑完后按当前账本复算已达成目标的判据，
+    # 任一回退即把 goal_loop_valid 判红并点名目标与判据——偏差由工具暴露，不靠人盯。
+    regressions = _goal_regressions(ledger, caps, results)
+    if regressions:
+        for row in results:
+            if row["id"] == "goal_loop_valid":
+                row.update(ok=False, status="fail",
+                           detail=f"已达成目标判据回退={regressions[:5]}"
+                                  + (f"；{row['detail']}" if row["status"] == "fail" else ""))
     return results
+
+
+def _version_tuple(value) -> tuple[int, ...]:
+    """与 scripts/goal_ledger.version_tuple 同语义（本文件须独立可复制，不跨目录 import）。"""
+    parts = [int("".join(ch for ch in p if ch.isdigit()) or 0)
+             for p in str(value or "").strip().split(".")]
+    while parts and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def _goal_regressions(ledger: dict, caps: list, results: list[dict]) -> list[str]:
+    """复算 status=achieved 目标的判据，返回已回退的「目标:判据(原因)」。
+
+    口径与 goal_ledger.evaluate_criteria 一致；invariant_all 用本次其它检查的结果
+    （排除 goal_loop_valid 自身，na 不算失败）。未知 metric 已由第 30 条拦截，这里跳过。
+    """
+    goals = ledger.get("goals")
+    if not isinstance(goals, dict):
+        return []
+    by_code = {c.get("code"): c for c in caps if isinstance(c, dict)}
+    fails = [r["id"] for r in results
+             if r["status"] == "fail" and r["id"] != "goal_loop_valid"]
+    queue = (ledger.get("capability_model") or {}).get("next_queue") or []
+    current_version = (ledger.get("governance_meta") or {}).get("method_version", "0")
+
+    def _level(code) -> int:
+        try:
+            return int((by_code.get(str(code)) or {}).get("level"))
+        except (TypeError, ValueError):
+            return -1
+
+    out: list[str] = []
+    for goal in goals.get("items") or []:
+        if not isinstance(goal, dict) or goal.get("status") != "achieved":
+            continue
+        gid = goal.get("goal_id", "")
+        for c in goal.get("success_criteria") or []:
+            if not isinstance(c, dict):
+                continue
+            metric, op, cid = str(c.get("metric", "")), str(c.get("op", "")), c.get("id", "")
+            gte = op in (">=", "gte")
+            met, why = True, ""
+            try:
+                if metric == "invariant_all":
+                    met, why = not fails, f"invariant fail={fails[:3]}"
+                elif metric == "cap_level":
+                    lv, need = _level(c.get("target")), int(c.get("value", 3))
+                    met, why = (lv >= need if gte else lv == need), f"level={lv}"
+                elif metric == "level_progress":
+                    delta = max(_level(c.get("target")), 0) - int(c.get("baseline", 0))
+                    need = int(c.get("value", 1))
+                    met, why = (delta >= need if gte else delta == need), f"delta={delta}"
+                elif metric == "queue_empty":
+                    met, why = not queue, f"next_queue={len(queue)}"
+                elif metric == "method_version":
+                    a, b = _version_tuple(current_version), _version_tuple(c.get("target"))
+                    met = {"gte": a >= b, ">=": a >= b, "gt": a > b, ">": a > b,
+                           "eq": a == b, "==": a == b, "ne": a != b, "!=": a != b,
+                           "lte": a <= b, "<=": a <= b, "lt": a < b, "<": a < b}.get(op, False)
+                    why = f"method_version={current_version}"
+            except (TypeError, ValueError):
+                met, why = False, "判据参数非法"
+            if not met:
+                out.append(f"{gid}:{cid}({why})")
+    return out
 
 
 def main() -> None:

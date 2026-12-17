@@ -156,6 +156,25 @@ class MigrationTest(unittest.TestCase):
             self.assertNotIn("items", after["lessons"])
             self.assertEqual([n["id"] for n in after["agent_notes"]["items"]], ["L-007"])
 
+    def test_upgrade_creates_empty_notes_container_so_invariant_is_not_na(self):
+        # 没有经验可搬时 M11 不触发；M12 仍须建空容器，否则 agent_notes_valid 永远 na。
+        with governed() as (tmp, target):
+            gov = target / "governance"
+            generate(target)
+            ledger = load_ledger(gov)
+            ledger.pop("agent_notes", None)
+            write_ledger(gov, ledger)
+            self.assertEqual(checks(tmp, target)["agent_notes_valid"]["status"], "na")
+            ids = [m["id"] for m in upgrade_plan(target)["migrations"]]
+            self.assertIn("M12-agent-notes", ids)
+            self.assertNotIn("M11-lesson-notes", ids)
+            upgrade_apply(target, "张三")
+            self.assertEqual(load_ledger(gov)["agent_notes"],
+                             {"schema": "agent-notes/1", "items": []})
+            self.assertEqual(checks(tmp, target)["agent_notes_valid"]["status"], "pass")
+            self.assertNotIn("M12-agent-notes",
+                             [m["id"] for m in upgrade_plan(target)["migrations"]])
+
     def test_migration_keeps_colliding_and_odd_values(self):
         row = dict(OLD, action="做法\n", title=None, status="weird", author="甲",
                    date="不是日期", evidence_refs=["docs/a.md"],

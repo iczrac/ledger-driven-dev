@@ -4,21 +4,21 @@
 - cap_code: METHOD.GOV.GATE.22
 - cap_name: 确认门（画图纸前人必须点头）
 - source_report: governance/test_report.json
-- source_digest: 2bbb6ab11440d773
-- source_sha256: 6fd8ce0ab019be69fa10670995ceb0aa2f42caaff68740a14de9fc899f499953
-- report_generated_at: 2026-12-17 18:13 HKT
-- generated_at: 2026-12-17T18:13:00+08:00
+- source_digest: 4834a512d3666a2e
+- source_sha256: dad299d1c41717040ea2533e21e95db238e4f1a44e1c786681ced6e7013f1379
+- report_generated_at: 2026-12-17 21:40 HKT
+- generated_at: 2026-12-17T21:40:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/tooling/test_blueprint_gate.py"]
 - 声明未覆盖: []
-- 结果: 24 passed
-- cases: ["_lld_test_blueprint_gate_9a6e.GateCliTest.test_focus_and_diff_also_gated", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_gate_json_output_has_state", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_gate_subcommand_confirmed_exit_zero", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_gate_subcommand_unconfirmed_exit_two", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_map_allowed_when_confirmed", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_map_blocked_when_unconfirmed", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_no_intent_file_does_not_block_but_warns", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_render_blocked_when_stale", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_confirmed_passes", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_goal_change_makes_stale", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_note_mentions_reason", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_restatement_change_makes_stale", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_schema_is_stable", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_unconfirmed_blocks", "_lld_test_blueprint_gate_9a6e.GateLoadTest.test_broken_json_blocks", "_lld_test_blueprint_gate_9a6e.GateLoadTest.test_load_intent_raises_on_missing", "_lld_test_blueprint_gate_9a6e.GateLoadTest.test_missing_file_blocks", "_lld_test_blueprint_gate_9a6e.GateLoadTest.test_non_object_root_blocks", "_lld_test_blueprint_gate_9a6e.GateNoRegressionTest.test_confirm_subcommand_still_works", "_lld_test_blueprint_gate_9a6e.GateNoRegressionTest.test_impact_not_gated", "_lld_test_blueprint_gate_9a6e.GateSecurityBoundaryTest.test_blocks_accidental_drift", "_lld_test_blueprint_gate_9a6e.GateSecurityBoundaryTest.test_blocks_missing_approver", "_lld_test_blueprint_gate_9a6e.GateSecurityBoundaryTest.test_blocks_tampered_digest", "_lld_test_blueprint_gate_9a6e.GateSecurityBoundaryTest.test_cannot_detect_self_signed_forgery"]
+- 结果: 25 passed
+- cases: ["_lld_test_blueprint_gate_9a6e.GateCliTest.test_focus_and_diff_also_gated", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_gate_json_output_has_state", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_gate_subcommand_confirmed_exit_zero", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_gate_subcommand_unconfirmed_exit_two", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_map_allowed_when_confirmed", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_map_blocked_when_unconfirmed", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_no_intent_anywhere_does_not_block_but_warns", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_omitted_flag_still_consumes_cwd_intent", "_lld_test_blueprint_gate_9a6e.GateCliTest.test_render_blocked_when_stale", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_confirmed_passes", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_goal_change_makes_stale", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_note_mentions_reason", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_restatement_change_makes_stale", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_schema_is_stable", "_lld_test_blueprint_gate_9a6e.GateEvaluateTest.test_unconfirmed_blocks", "_lld_test_blueprint_gate_9a6e.GateLoadTest.test_broken_json_blocks", "_lld_test_blueprint_gate_9a6e.GateLoadTest.test_load_intent_raises_on_missing", "_lld_test_blueprint_gate_9a6e.GateLoadTest.test_missing_file_blocks", "_lld_test_blueprint_gate_9a6e.GateLoadTest.test_non_object_root_blocks", "_lld_test_blueprint_gate_9a6e.GateNoRegressionTest.test_confirm_subcommand_still_works", "_lld_test_blueprint_gate_9a6e.GateNoRegressionTest.test_impact_not_gated", "_lld_test_blueprint_gate_9a6e.GateSecurityBoundaryTest.test_blocks_accidental_drift", "_lld_test_blueprint_gate_9a6e.GateSecurityBoundaryTest.test_blocks_missing_approver", "_lld_test_blueprint_gate_9a6e.GateSecurityBoundaryTest.test_blocks_tampered_digest", "_lld_test_blueprint_gate_9a6e.GateSecurityBoundaryTest.test_cannot_detect_self_signed_forgery"]
 
 ## 覆盖明细
 
 | 测试文件 | 用例数 | 通过 | 未通过 |
 | --- | --- | --- | --- |
-| tests/tooling/test_blueprint_gate.py | 24 | 24 | 0 |
+| tests/tooling/test_blueprint_gate.py | 25 | 25 | 0 |
 
 ## 复算说明
 

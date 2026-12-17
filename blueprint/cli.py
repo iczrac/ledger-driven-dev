@@ -26,8 +26,9 @@
             失锁时图上标红；--json 输出摘要（三段摘要值 / 已确认 / 是否失锁）。
     gate   ：确认门只读判定。render / map / focus / diff 四个出图命令支持
             --intent-file：提供时先过门——人没点头（unconfirmed）或原确认已被
-            改动（stale）则**阻断出图**并退出 2。不提供则不阻断（保持批量流程
-            可用），但会提示「本次出图未走确认门」。
+            改动（stale）则**阻断出图**并退出 2。不提供时默认消费当前目录的
+            intent.json（同样阻断）；当前目录无 intent.json 才降级为提示
+            「本次出图未走确认门」。
     module-row：「模块」这一行图纸的样板行——模块树 × 目标/现状/规划/影响
             四状态并排，同一模块在四列里落在同一行；三种比对模式（并排 /
             叠加 / 差异）可切。四份事实源互相矛盾时直接报错、不出图。
@@ -50,6 +51,9 @@ from .evidence_map import (EvidenceMapError, build_evidence_map,
                            check_evidence_map, file_digest as evidence_file_digest,
                            to_plan as evidence_to_plan)
 from .gate import EXIT_BLOCKED, gate_note, require_confirmation
+
+# 不带 --intent-file 时默认消费的意图文件（相对当前目录）。
+DEFAULT_INTENT = "intent.json"
 from .goal_snapshot import (GoalSnapshotError, build_goal_snapshot,
                             check_goal_snapshot, file_digest as goal_file_digest)
 from .graph import apply_overrides, build_from_source, check_graph, impact_up
@@ -119,7 +123,7 @@ def _build_parser() -> argparse.ArgumentParser:
     render.add_argument("--overrides", help="人确认修正 JSON（叠加且修正优先）")
     render.add_argument("--out", help="输出 SVG 路径；省略则 stdout")
     render.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
-    render.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+    render.add_argument("--intent-file", help="intent.json 路径；缺省消费当前目录 intent.json（未点头/失锁则阻断出图）")
 
     impact = sub.add_parser("impact", help="沿 contains 边向上列出受影响节点与路径")
     impact.add_argument("--graph", required=True, help="graph JSON 路径")
@@ -140,21 +144,21 @@ def _build_parser() -> argparse.ArgumentParser:
     map_view.add_argument("--focus", help="可选，要高亮并默认展开的节点 id")
     map_view.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
     map_view.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
-    map_view.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+    map_view.add_argument("--intent-file", help="intent.json 路径；缺省消费当前目录 intent.json（未点头/失锁则阻断出图）")
 
     focus = sub.add_parser("focus", help="聚焦式 SVG：以被改节点为中心，红=被依赖 / 蓝=包含")
     focus.add_argument("--graph", required=True, help="graph JSON 路径")
     focus.add_argument("--node", action="append", required=True, help="被改的节点 id，可重复")
     focus.add_argument("--out", help="输出 SVG 路径；省略则 stdout")
     focus.add_argument("--check", action="store_true", help="计算前校验，不合法则退出 2")
-    focus.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+    focus.add_argument("--intent-file", help="intent.json 路径；缺省消费当前目录 intent.json（未点头/失锁则阻断出图）")
 
     diff = sub.add_parser("diff", help="现状图 vs 规划图 SVG（绿新增/红删除/黄修改）")
     diff.add_argument("--before", required=True, help="现状图 graph JSON")
     diff.add_argument("--after", required=True, help="规划图 graph JSON（人确认修正后）")
     diff.add_argument("--out", help="输出 diff SVG 路径；省略则 stdout")
     diff.add_argument("--check", action="store_true", help="渲染前校验两图，不合法则退出 2")
-    diff.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+    diff.add_argument("--intent-file", help="intent.json 路径；缺省消费当前目录 intent.json（未点头/失锁则阻断出图）")
 
     views = sub.add_parser("views", help="从领域模型切出 C4 视图并检查是否被手改")
     views.add_argument("--root", required=True, help="项目根目录")
@@ -189,7 +193,7 @@ def _build_parser() -> argparse.ArgumentParser:
     module_row.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
     module_row.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
     module_row.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
-    module_row.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+    module_row.add_argument("--intent-file", help="intent.json 路径；缺省消费当前目录 intent.json（未点头/失锁则阻断出图）")
 
     goal_snap = sub.add_parser(
         "goal-snapshot",
@@ -238,7 +242,7 @@ def _build_parser() -> argparse.ArgumentParser:
     ontology_map.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
     ontology_map.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
     ontology_map.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
-    ontology_map.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门")
+    ontology_map.add_argument("--intent-file", help="intent.json 路径；缺省消费当前目录 intent.json（未点头/失锁则阻断出图）")
 
     data_flow = sub.add_parser(
         "data-flow",
@@ -255,7 +259,7 @@ def _build_parser() -> argparse.ArgumentParser:
     data_flow.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
     data_flow.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
     data_flow.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
-    data_flow.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门")
+    data_flow.add_argument("--intent-file", help="intent.json 路径；缺省消费当前目录 intent.json（未点头/失锁则阻断出图）")
 
     evidence_map = sub.add_parser(
         "evidence-map",
@@ -271,7 +275,7 @@ def _build_parser() -> argparse.ArgumentParser:
     evidence_map.add_argument("--out", help="输出 HTML 路径；省略则 stdout")
     evidence_map.add_argument("--check", action="store_true", help="渲染前校验，不合法则退出 2")
     evidence_map.add_argument("--json", action="store_true", help="stdout 输出结构化模型 JSON")
-    evidence_map.add_argument("--intent-file", help="intent.json 路径；提供则先过确认门（未点头/失锁则阻断出图）")
+    evidence_map.add_argument("--intent-file", help="intent.json 路径；缺省消费当前目录 intent.json（未点头/失锁则阻断出图）")
     evidence_map.add_argument("--plan", action="store_true",
                               help="stdout 输出 planner-plan/1：红灯转工作项方案（只读，不写账本）")
 
@@ -350,13 +354,18 @@ GATED_COMMANDS = ("render", "map", "focus", "diff", "module-row", "goal-snapshot
 def _gate(intent_file: str | None) -> int:
     """确认门：返回 0 放行，非 0 阻断。
 
-    未指定 intent 文件时**不阻断**（保持既有脚本与批量流程可用），但会明确
-    提示「本次出图未走确认门」——不静默假装过了门。
+    未指定 intent 文件时**默认消费当前目录的 intent.json**：受治理仓库里不带
+    参数直接出图，同样要过门（此前缺省即放行，确认门形同虚设）。当前目录也没有
+    intent.json（未走复述流程的仓库 / 临时目录）才降级为提示——不静默假装过了门。
     """
     if not intent_file:
-        print("[GATE] 未指定 intent 文件：本次出图未走确认门（仅建议，非阻断）",
-              file=sys.stderr)
-        return 0
+        found = Path.cwd() / DEFAULT_INTENT
+        if not found.is_file():
+            print("[GATE] 未指定 intent 文件且当前目录无 intent.json："
+                  "本次出图未走确认门（仅建议，非阻断）", file=sys.stderr)
+            return 0
+        print(f"[GATE] 未指定 intent 文件：默认消费 {found}", file=sys.stderr)
+        intent_file = str(found)
     result = require_confirmation(intent_file)
     if result["blocked"]:
         print(gate_note(result), file=sys.stderr)

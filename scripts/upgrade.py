@@ -80,6 +80,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
 
 from registry_codec import migrate_lesson_items, cap_code as codec_cap_code  # noqa: E402
+from registry_codec import NOTES_SCHEMA  # noqa: E402
 from registry_codec import normalize_projects  # noqa: E402
 from registry_codec import projection_opted_out  # noqa: E402
 from ledger_io import (board_synced, load_ledger, sha256_bytes, sha256_file,
@@ -170,6 +171,10 @@ MIGRATIONS: list[dict] = [
     dict(id="M11-lesson-notes", field="lessons.items", kind="ledger-field",
          name="把经验条目迁入 agent_notes（kind=lesson）", approval=True,
          note="唯一的搬移型迁移：原 id 与字段全部保留，只删空出来的 lessons.items；先备份"),
+    dict(id="M12-agent-notes", field="agent_notes", kind="ledger-field",
+         name="初始化 agent 笔记区（agent-notes/1）", approval=False,
+         note="只新增空 items 数组；笔记只经 agent_gateway note-add 写入，确认须人批准。"
+              "没有这个容器时 agent_notes_valid 永远 na，经验无处落地"),
 ]
 
 # v1.4.0：基线不可后补。升级动作之前先导出一次观察包，才能 diff 出升级带来的改善。
@@ -448,6 +453,8 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
             needed.append(MIGRATIONS[9])
         if "items" in (ledger.get("lessons") or {}):
             needed.append(MIGRATIONS[10])
+        if not isinstance(ledger.get("agent_notes"), dict):
+            needed.append(MIGRATIONS[11])
 
     noop = bool(ledger) and not needed and not blocks
     # **本体摘要重绑定不是迁移**：plan.noop=true 时 apply 仍可能只碰
@@ -638,6 +645,11 @@ def apply(target: Path, approved_by: str, *,
         _migrate_registry_test_records(target, approved_by)
     if "M11-lesson-notes" in ids:
         migrate_lesson_items(ledger, approved_by)
+    if "M12-agent-notes" in ids:
+        # 只建空容器（M11 搬迁时可能已建好，这里不覆盖）；笔记由 agent 经网关写入。
+        notes = ledger.get("agent_notes")
+        if not isinstance(notes, dict):
+            ledger["agent_notes"] = {"schema": NOTES_SCHEMA, "items": []}
 
     assets = assets_manifest(source_root)
     meta["method_version"] = METHOD_VERSION

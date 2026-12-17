@@ -103,6 +103,12 @@ step '3b/14 GOAL_WINDOW 預注入（S3 前同源重算）' \
 step '3c/14 CLI 清單／指南預刷新（S3 前同代）' \
   bash -c 'python3 scripts/gen_cli_manifest.py --target . && python3 scripts/gen_cli_guide.py --target .'
 
+# 3d 起的系統模型投影都讀 ONTOLOGY.json；它原本只在 4/14 的 rebuild_all S1 才重算，
+# 於是本體來源（如 templates/verify_ledger.py）一改，3f 投影就與 S1 新產的本體不同代，
+# S3 判紅；刪光派生物後 3d 更是直接「缺少模型檔」。先重算本體，下游才同代、才可從零重建。
+step '3c2/14 本體投影重算（系統模型投影的上游）' \
+  python3 scripts/ontology.py build --apply --approved-by "$APPROVED_BY"
+
 step '3d/14 charter digest 綁定（S3 前）' \
   python3 scripts/system_model.py bind --apply --approved-by "$APPROVED_BY"
 step '3e/14 視圖重生（S3 前）' \

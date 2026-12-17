@@ -141,10 +141,13 @@ class GateLoadTest(unittest.TestCase):
 class GateCliTest(unittest.TestCase):
     """CLI 层：gate 子命令 + 出图命令真的被拦住。"""
 
-    def _run(self, *args: str) -> subprocess.CompletedProcess:
+    def _run(self, *args: str, cwd: str | None = None) -> subprocess.CompletedProcess:
+        # cwd 决定「默认消费哪份 intent.json」；换目录时用 PYTHONPATH 找包。
+        import os
+        env = dict(os.environ, PYTHONPATH=str(REPO_ROOT))
         return subprocess.run(
             [sys.executable, "-m", "blueprint.cli", *args],
-            cwd=str(REPO_ROOT), capture_output=True, text=True)
+            cwd=cwd or str(REPO_ROOT), capture_output=True, text=True, env=env)
 
     def _write(self, tmp: str, name: str, data: dict) -> str:
         p = Path(tmp) / name
@@ -218,14 +221,31 @@ class GateCliTest(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertTrue(out.exists())
 
-    def test_no_intent_file_does_not_block_but_warns(self):
-        """不提供 intent 时不阻断（批量流程仍可用），但必须明确提示未走门。"""
+    def test_no_intent_anywhere_does_not_block_but_warns(self):
+        """不提供 intent 且当前目录也没有时不阻断，但必须明确提示未走门。"""
         with tempfile.TemporaryDirectory() as tmp:
             graph = self._graph(tmp)
             out = Path(tmp) / "out.html"
-            proc = self._run("map", "--graph", graph, "--out", str(out))
+            proc = self._run("map", "--graph", graph, "--out", str(out), cwd=tmp)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertIn("未走确认门", proc.stderr)
+            self.assertTrue(out.exists())
+
+    def test_omitted_flag_still_consumes_cwd_intent(self):
+        """不带 --intent-file 不再是绕门捷径：当前目录 intent.json 失锁照样阻断。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            graph = self._graph(tmp)
+            intent = _confirmed_intent()
+            intent["restatement"] += "（事后偷改）"
+            self._write(tmp, "intent.json", intent)
+            out = Path(tmp) / "out.html"
+            proc = self._run("map", "--graph", graph, "--out", str(out), cwd=tmp)
+            self.assertEqual(proc.returncode, EXIT_BLOCKED, proc.stderr)
+            self.assertIn("默认消费", proc.stderr)
+            self.assertFalse(out.exists(), "缺省参数绕过了确认门")
+            self._write(tmp, "intent.json", _confirmed_intent())
+            proc = self._run("map", "--graph", graph, "--out", str(out), cwd=tmp)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertTrue(out.exists())
 
     def test_focus_and_diff_also_gated(self):

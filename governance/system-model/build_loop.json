@@ -15,7 +15,7 @@
       "node": "GOAL-LEDGER-SYSTEM-TWIN-01",
       "state": "accepted",
       "evidence": "EV-GOAL",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     },
     {
@@ -24,7 +24,7 @@
       "node": "CAP-VIEW-GEN",
       "state": "accepted",
       "evidence": "EV-CAP",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     },
     {
@@ -33,7 +33,7 @@
       "node": "MOD-VIEW",
       "state": "accepted",
       "evidence": "EV-MOD",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     },
     {
@@ -42,7 +42,7 @@
       "node": "TI-03",
       "state": "accepted",
       "evidence": "EV-TEST",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     },
     {
@@ -51,7 +51,7 @@
       "node": "EV-VIEW",
       "state": "accepted",
       "evidence": "EV-VIEW",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     }
   ],
@@ -62,7 +62,7 @@
       "node": "TI-01",
       "state": "accepted",
       "evidence": "TI-EV-01",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     },
     {
@@ -71,7 +71,7 @@
       "node": "TI-02",
       "state": "accepted",
       "evidence": "TI-EV-02",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     },
     {
@@ -80,7 +80,7 @@
       "node": "TI-03",
       "state": "accepted",
       "evidence": "TI-EV-03",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     },
     {
@@ -89,7 +89,7 @@
       "node": "TI-04",
       "state": "accepted",
       "evidence": "TI-EV-04",
-      "accepted_by": "Julia",
+      "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
     }
   ],
@@ -174,7 +174,7 @@
   },
   "built_at": "2026-12-17",
   "built_by": "ai",
-  "authorized_by": "Julia",
-  "accepted_by": "Julia",
+  "authorized_by": "repo owner via chat request 2026-12-17",
+  "accepted_by": "repo owner via chat request 2026-12-17",
   "accepted_at": "2026-12-17"
 }

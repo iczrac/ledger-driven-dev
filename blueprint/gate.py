@@ -12,8 +12,9 @@
 - 读 ``intent.json``，用 ``render_intent.confirmation_summary()`` 判定三态：
   ``confirmed``（已点头且未失锁）/ ``stale``（复述或目标被改动，原确认失效）/
   ``unconfirmed``（压根没点头）。
-- 出图命令在 **指定了 intent 文件** 时调用 ``require_confirmation()``；
-  未指定 intent 时**不阻断**（保持既有脚本可用），但会给出「未走确认门」的提示。
+- 出图命令一律调用 ``require_confirmation()``：指定了 intent 文件就用它；
+  未指定时**默认消费当前目录的 intent.json**（受治理仓库不带参数出图同样过门）；
+  当前目录也没有 intent.json 才降级为「未走确认门」提示（未走复述流程的仓库）。
 
 三态 → 动作
 -----------

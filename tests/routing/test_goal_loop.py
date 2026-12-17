@@ -334,6 +334,46 @@ class InvariantTest(unittest.TestCase):
         self.assertEqual(row["status"], "fail")
         self.assertIn("method_version.target", row["detail"])
 
+    def _achieved(self, criteria):
+        led = _base_ledger()
+        gl.create_goal(led, goal_id="G-A1", description="x",
+                       success_criteria=criteria, max_loops=2,
+                       authorized_by="a", approved_by="b")
+        gl.find_goal(led, "G-A1")["current_loop"] = 1
+        gl.achieve_goal(led, "G-A1", actor="loop")
+        return led
+
+    def _goal_row(self, led):
+        return next(r for r in self._verify(led) if r["id"] == "goal_loop_valid")
+
+    def test_achieved_goal_still_met_passes(self):
+        self.assertEqual(self._goal_row(self._achieved(CRIT))["status"], "pass")
+
+    def test_achieved_goal_regression_fails_and_names_criterion(self):
+        # 达成后队列又长出任务：achieved 记录不改写，但校验器点名回退的判据。
+        led = self._achieved(CRIT)
+        led["capability_model"]["next_queue"] = [{"code": "X"}]
+        row = self._goal_row(led)
+        self.assertEqual(row["status"], "fail")
+        self.assertIn("G-A1:c1", row["detail"])
+        self.assertEqual(gl.find_goal(led, "G-A1")["status"], "achieved")
+
+    def test_achieved_invariant_all_tracks_other_checks(self):
+        crit = [{"id": "c3", "metric": "invariant_all", "target": True, "op": "eq"}]
+        led = self._achieved(crit)
+        others = [r for r in self._verify(led)
+                  if r["status"] == "fail" and r["id"] != "goal_loop_valid"]
+        row = self._goal_row(led)
+        if others:
+            self.assertEqual(row["status"], "fail")
+            self.assertIn("G-A1:c3", row["detail"])
+            self.assertIn(others[0]["id"], row["detail"])
+        else:
+            self.assertEqual(row["status"], "pass")
+        # 非 achieved 目标不复核：进行中的目标本就未达成，不能判红
+        gl.find_goal(led, "G-A1")["status"] = "active"
+        self.assertNotIn("回退", self._goal_row(led)["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()

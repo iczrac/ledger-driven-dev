@@ -10,8 +10,12 @@
     ]
   },
   "ontology": {
-    "files": ["governance/onto/*.json"],
-    "ref_fields": ["translates_to"]
+    "files": [
+      "governance/onto/*.json"
+    ],
+    "ref_fields": [
+      "translates_to"
+    ]
   },
   "release_tag": {
     "prefix": "v"
@@ -21,10 +25,35 @@
       "skills/**/SKILL.md",
       "docs/*.md",
       "docs/STANDARD.md",
-      "experts/**/EXPERT.md",
       "README.md",
       "RELEASE_CHECKLIST.md"
     ],
     "exceptions": []
+  },
+  "required": [
+    "README.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "intent.json",
+    "cli_manifest.json",
+    "governance/DECISION_LEDGER.json",
+    "governance/registry.json",
+    "governance/verify_ledger.py",
+    "templates/verify_ledger.py",
+    "templates/build_capability_model.py",
+    "templates/index.html.template",
+    "scripts/check.sh",
+    "scripts/upgrade.py",
+    "tests/MODULES.json"
+  ],
+  "links": {
+    "docs": [
+      "README.md",
+      "CONTRIBUTING.md",
+      "RELEASE_CHECKLIST.md",
+      "docs/*.md",
+      "skills/*/SKILL.md"
+    ]
   }
 }
