@@ -12,15 +12,43 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
-from _base import ROOT
+from _base import ROOT, private_repo
 
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests" / "tools"))
+import find_repo_writers  # noqa: E402
 from run_tests import _method_version  # noqa: E402
 
 RUNNER = ROOT / "scripts" / "run_tests.py"
+
+
+class RepoWriterDetectorTest(unittest.TestCase):
+    """写真仓偵測器：建了又刪也要抓到；真倉對賬用例不得在倉根留檔。"""
+
+    def test_create_then_delete_is_detected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "sub").mkdir()
+            for rel in (".tmp_probe", "sub/.tmp_probe"):
+                before = find_repo_writers.snapshot(root)
+                time.sleep(0.05)
+                (root / rel).write_text("x", encoding="utf-8")
+                (root / rel).unlink()
+                self.assertTrue(find_repo_writers.changed(
+                    before, find_repo_writers.snapshot(root)), rel)
+
+    def test_ontology_probe_smoke_does_not_write_the_repo(self):
+        repo = private_repo()
+        res = subprocess.run(
+            [sys.executable, str(repo / "tests" / "tools" / "find_repo_writers.py"),
+             str(repo), "--only", ".RealRepoSmokeTest."],
+            capture_output=True, text=True, timeout=300)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertIn("ran=1 writers=0", res.stdout)
 
 
 class TestHermeticTest(unittest.TestCase):

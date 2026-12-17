@@ -59,6 +59,18 @@ class FinalizeDoubleDerivationTest(unittest.TestCase):
                 self.assertLess(self.text.index(needle), add_at,
                                 f"{needle} 必须排在 git add -A 之前")
 
+    def test_overlays_are_regenerated_after_the_chain_is_accepted(self):
+        """3p：施工链回填之后、产证之前须有一步显式重生执行覆盖层。
+
+        只能断言接线：3o2 的 capacity 目前顺带重写覆盖层，拿掉 3p 产物逐字节
+        不变；但那是 capacity 的副作用，不该是收口顺序唯一的依靠。
+        """
+        accept_at = self.text.index("step '3o/14")
+        evidence_at = self.text.index("step '4/14")
+        self.assertRegex(
+            self.text[accept_at:evidence_at],
+            r"(?m)^step '[^']*' \\\n\s*python3 scripts/system_model\.py execution --apply ")
+
     def test_docs_prerefresh_before_rebuild_all(self):
         """S2→文檔→看板→S3：改文件後第一次 finalize 就該綠，不靠跑兩次。"""
         s2_at = self.text.index("step '1/14 治理骨架自舉")

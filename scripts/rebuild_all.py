@@ -2602,6 +2602,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[FAIL] 目标不是 git 仓：{target}", file=sys.stderr)
         return EXIT_USAGE
     args.target = str(target.resolve())
+    # 并行开关只属于本入口所在的仓；别的目标的测试集未声明可并行。
+    if target.resolve() != Path(__file__).resolve().parents[1]:
+        os.environ.pop("LEDGER_TEST_JOBS", None)
     if args.check and args.dry_run:
         print("[FAIL] --check 与 --dry-run 互斥", file=sys.stderr)
         return EXIT_USAGE

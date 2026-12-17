@@ -5,13 +5,13 @@
     "model": 14,
     "code": 141,
     "config": 8,
-    "tests": 133,
+    "tests": 134,
     "docs": 74,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 525,
+  "total": 526,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2365,6 +2365,11 @@
     },
     {
       "path": "tests/tools/compare_health_equivalence.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tools/find_repo_writers.py",
       "owner": "tests",
       "rule": "test source"
     },

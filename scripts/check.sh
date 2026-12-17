@@ -324,7 +324,8 @@ stage_evidence(){
   report="$tmp/report.json"
   # 现场接入一个干净样本项目产证；本仓自身的用例已由「测试」阶段覆盖。
   proj="$(build_sample "$tmp")" || { rm -rf "$tmp"; return 1; }
-  python3 scripts/run_tests.py --dir "$proj/tests" \
+  # 样本是另一个项目：不带本仓的并行开关。
+  LEDGER_TEST_JOBS=1 python3 scripts/run_tests.py --dir "$proj/tests" \
     --top "$proj" --out "$report" --label gate || { rm -rf "$tmp"; return 1; }
   python3 - "$report" <<'PY'
 import json, sys

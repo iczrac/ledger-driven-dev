@@ -1684,6 +1684,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/tools/find_repo_writers.py",
+      "type": "component",
+      "label": "find_repo_writers.py",
+      "path": "tests/tools/find_repo_writers.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/tools/health_equivalence_py.py",
       "type": "component",
       "label": "health_equivalence_py.py",
@@ -3373,6 +3380,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_test_hermetic.py",
+      "to": "component:tests/tools/find_repo_writers.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_upgrade.py",
       "to": "component:scripts/ledger_io.py",
       "kind": "depends"
@@ -4950,6 +4962,11 @@
     {
       "from": "module:tests/tools",
       "to": "component:tests/tools/compare_health_equivalence.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tools",
+      "to": "component:tests/tools/find_repo_writers.py",
       "kind": "contains"
     },
     {

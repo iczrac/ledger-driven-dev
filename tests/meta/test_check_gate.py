@@ -29,8 +29,11 @@
 from __future__ import annotations
 MODULE_ID = "meta"
 
+import os
 import re
+import shlex
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -325,6 +328,25 @@ class FastDispatchTest(unittest.TestCase):
         self.assertIn("脱敏无残留；文档内链全部有效", r.stdout)
 
 
+class SampleRunJobsTest(unittest.TestCase):
+    """样本项目产证不继承本仓的并行开关。"""
+
+    def test_evidence_stage_runs_sample_serially(self):
+        with tempfile.TemporaryDirectory() as td:
+            script = Path(td) / "evidence_stage.sh"
+            script.write_text("\n".join([
+                "set -uo pipefail",
+                "note(){ :; }",
+                'build_sample(){ echo "$1/proj"; }',
+                'python3(){ echo "jobs=${LEDGER_TEST_JOBS:-unset}"; return 1; }',
+                _function_def(_read(), "stage_evidence"),
+                "stage_evidence",
+            ]) + "\n", encoding="utf-8")
+            r = subprocess.run(["bash", str(script)], capture_output=True, text=True,
+                               env=dict(os.environ, LEDGER_TEST_JOBS="auto"))
+        self.assertIn("jobs=1", r.stdout, r.stdout + r.stderr)
+
+
 class RebuildAllStageTest(unittest.TestCase):
     """「全链一致性」阶段必须真跑得起来 —— 新增门禁阶段最容易被漏掉的一类 bug：
 
@@ -349,6 +371,8 @@ class RebuildAllStageTest(unittest.TestCase):
             "#!/usr/bin/env bash",
             "set -uo pipefail",
             f'cd "{workdir}"',
+            # 与门禁的 select_python 同义：不靠 PATH 上的 python3（可能低于 3.10）。
+            f'python3(){{ {shlex.quote(sys.executable)} "$@"; }}',
             "FAILURES=0",
             "\n".join(re.findall(r"^(?:note|pass|fail)\(\)\{.*?\}$", self.text, re.M)),
             _function_def(self.text, "stage_rebuild_all"),

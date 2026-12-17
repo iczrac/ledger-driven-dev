@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.BOARD.11
 - cap_name: 看板体验契约（v2.8.0）：语义结构 + 当前状态可见 + 搜索/跳转可达 + 响应式
 - source_report: governance/test_report.json
-- source_digest: c6840b0655fa8155
-- source_sha256: c6c3f4cbc7b03b6678a13aa5b68e187eccd708433cb42d5a04daf76e3d9cf9d0
-- report_generated_at: 2026-12-18 03:12 HKT
-- generated_at: 2026-12-18T03:12:00+08:00
+- source_digest: 6fafdaca9684ebe0
+- source_sha256: c9c86f3ac8830907c3bc05cedc5eb5037ee8399f1e301cc450017b1e997b59e8
+- report_generated_at: 2026-12-18 03:41 HKT
+- generated_at: 2026-12-18T03:41:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_board_views.py"]
 - 声明未覆盖: []

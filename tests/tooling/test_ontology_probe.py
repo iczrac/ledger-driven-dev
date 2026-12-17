@@ -199,25 +199,24 @@ class RealRepoSmokeTest(unittest.TestCase):
         g = _ROOT / "verification" / "generated" / "ONTOLOGY.json"
         if not g.is_file():          # 派生文件不在就跳过（CI 环境兜底）
             self.skipTest("verification/generated/ONTOLOGY.json 不存在")
-        graph_p = _ROOT / ".tmp_probe_graph.json"
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        graph_p = Path(td.name) / "probe_graph.json"
         graph_p.write_text(json.dumps(
             _graph(["system", "module", "capability", "component"],
                    ["contains", "depends"]), ensure_ascii=False), encoding="utf-8")
-        try:
-            r = subprocess.run(
-                [sys.executable, *PROBE, "--graph", str(graph_p),
-                 "--onto", str(g), "--json"],
-                capture_output=True, text=True, cwd=str(_ROOT))
-            self.assertEqual(r.returncode, 0, r.stderr)
-            data = json.loads(r.stdout)
-            self.assertTrue(data["ok"])     # 三个黑户已收编：system/component/depends
-            self.assertEqual(data["undeclared_node_types"], [])
-            self.assertEqual(data["undeclared_relations"], [])
-            self.assertEqual(data["counts"]["ontology_entity_types"], 19)
-            self.assertEqual(data["counts"]["ontology_relations"], 8)
-            self.assertEqual(data["summary"]["drawable_entities"], 4)
-        finally:
-            graph_p.unlink(missing_ok=True)
+        r = subprocess.run(
+            [sys.executable, *PROBE, "--graph", str(graph_p),
+             "--onto", str(g), "--json"],
+            capture_output=True, text=True, cwd=str(_ROOT))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        data = json.loads(r.stdout)
+        self.assertTrue(data["ok"])     # 三个黑户已收编：system/component/depends
+        self.assertEqual(data["undeclared_node_types"], [])
+        self.assertEqual(data["undeclared_relations"], [])
+        self.assertEqual(data["counts"]["ontology_entity_types"], 19)
+        self.assertEqual(data["counts"]["ontology_relations"], 8)
+        self.assertEqual(data["summary"]["drawable_entities"], 4)
 
 
 if __name__ == "__main__":

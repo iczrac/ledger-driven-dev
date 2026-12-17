@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+测试并行的补强（16ef6c5 只读复核黄灯）：`LEDGER_TEST_JOBS` 只用于本仓测试——`check.sh` 的样本项目产证固定串行，`rebuild_all.py` 的目标不是入口所在仓时清掉该变量。`run_tests.py` 现在记录 `expectedFailure`（`skip`＋`expected_failure`，不算通过证据）与 `unexpectedSuccess`（`fail`，报告判红），并行 ID 对不上时列出缺少与多出的用例。一般提交，未升版、未打 tag。
+
 复核 fb10fad 后的修正（2026-12-18；另一上下文只读复核黄灯）：① 验收章现记蓋章当时的 `accepted_model_digest` 与该任务证据摘要 `accepted_evidence_digest`；两者未变才保留原章，变了（含没记摘要的旧章）按本次批准人与日期重盖，原章完整移入该任务的 `previous_acceptances`。② 从未验收的施工链起跑不再第一次必红：finalize 在人审回填后重算容量与产品；固化的 `DIAG_SNAPSHOT.json` 不再存 `first_to_saturate`（它随验收改变，而快照是被验收的证据），`CAPACITY_SIMULATION.json` 与即时 `diagnose` 输出保留该栏。③ intent-to-add 只登记 `tests`／`scripts`／`templates`／`skills`，不吞 stderr，finalize 失败时撤销。④ 直译器转发脚本改用 POSIX 单引号。一般提交，未升版、未打 tag。
 
 入口脚本先验 Python 版本，finalize 改动后一次即绿（2026-12-18；owner 拍板 item 117 第一批 E）：① 新增 `scripts/select_python.sh`，`finalize.sh`／`check.sh`／黄金范例开头统一选直译器（`PYTHON` 优先，否则 `python3.13`→`3.10`），不达 3.10 立即非 0 退出；`rebuild_all.py` 开头同线拦截；CI／release 钉 `PYTHON: python`。② 第一次必红的根因有两处：`DIAG_SNAPSHOT.json` 记录了覆盖层是否同代，而它的哈希又是覆盖层 health 依赖的证据 TI-EV-04（自指），快照内容一变就绑到过渡态，现快照不再记该两栏；新增测试文件在 git index 外被产证拒收，现 finalize 开头以 intent-to-add 登记新文件。③ 施工链重 bind 保留已验收任务的 `accepted_by`／`accepted_at`，`accept` 只给尚无批准人的任务盖章（原先每次 finalize 都按参数与当天日期全部重盖）。一般提交，未升版、未打 tag。

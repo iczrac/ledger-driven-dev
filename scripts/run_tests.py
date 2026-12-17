@@ -33,6 +33,8 @@
       "cases": [
         {"id": "tests.test_x.TestY.test_z", "file": "tests/test_x.py",
          "status": "pass|fail|error|skip", "seconds": 0.001}
+         // expectedFailure 记 skip 加 "expected_failure": true（已知失败不算通过证据）；
+         // unexpectedSuccess 记 fail 加 "unexpected_success": true。
       ],
       "overall": "pass|fail",
       "evidence_binding": {
@@ -205,6 +207,14 @@ class _Recorder(unittest.TextTestResult):
         self.cases.append(self._case(test, "skip"))
         super().addSkip(test, reason)
 
+    def addExpectedFailure(self, test, err):
+        self.cases.append(dict(self._case(test, "skip"), expected_failure=True))
+        super().addExpectedFailure(test, err)
+
+    def addUnexpectedSuccess(self, test):
+        self.cases.append(dict(self._case(test, "fail"), unexpected_success=True))
+        super().addUnexpectedSuccess(test)
+
 
 def _load(test_dirs: list[Path], pattern: str,
           top_dir: Path) -> tuple[unittest.TestSuite, list[str]]:
@@ -295,7 +305,9 @@ def _worker_init(test_dirs: list[Path], pattern: str, top_dir: Path) -> None:
 
 
 def _worker_run(index: int) -> tuple[list[str], int, list[dict], set[str]]:
-    unit = _WORKER_UNITS[index]
+    # 本进程加载到的用例可能比主进程少（某模块只在这里导入失败）：
+    # 越界按空单位跑，让主进程的 ID 核对点名缺了谁。
+    unit = _WORKER_UNITS[index] if index < len(_WORKER_UNITS) else []
     ids = [case.id() for case in unit]  # TestSuite 跑完会丢掉用例引用
     runner = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0,
                                      resultclass=_Recorder)
@@ -317,7 +329,11 @@ def _run_parallel(spec: tuple, units: list, jobs: int) -> tuple[list[dict], list
             except Exception as exc:  # 进程崩溃 / 类夹具出错：不能当作没有这批用例
                 errors.append(f"{expected[0]}: {type(exc).__name__}: {exc}")
                 continue
-            if ids != expected or ran != len(expected):
+            if ids != expected:
+                missing = [i for i in expected if i not in ids]
+                extra = [i for i in ids if i not in expected]
+                errors.append(f"{expected[0]}: 并行执行不完整（缺少 {missing}；多出 {extra}）")
+            elif ran != len(expected):
                 errors.append(f"{expected[0]}: 并行执行不完整（应跑 {len(expected)}，实跑 {ran}）")
             cases.extend(rows)
             deps |= seen

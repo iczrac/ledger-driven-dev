@@ -1276,5 +1276,35 @@ class OrphanAndTempFileTest(RebuildAllStagesTest):
             os.kill(pid, 0)  # 进程必须已经消失（不是变成孤儿继续跑）
 
 
+class TestJobsScopeTest(unittest.TestCase):
+    """``LEDGER_TEST_JOBS`` 只对入口自己所在的仓生效，不带给别的目标。"""
+
+    def _seen_by_run_tests(self, *, own_repo: bool) -> str:
+        with tempfile.TemporaryDirectory() as td:
+            root, seen = Path(td) / "repo", Path(td) / "seen"
+            FakeRepo(root)
+            _write(root / "scripts" / "run_tests.py",
+                   "import os, sys\n"
+                   f"open({str(seen)!r}, 'w').write(os.environ.get('LEDGER_TEST_JOBS', 'unset'))\n"
+                   "sys.exit(1)\n")
+            entry = ROOT / "scripts" / "rebuild_all.py"
+            if own_repo:
+                _write(root / "scripts" / "rebuild_all.py", entry.read_text(encoding="utf-8"))
+                entry = root / "scripts" / "rebuild_all.py"
+            res = subprocess.run(
+                [sys.executable, str(entry), "--target", str(root), "--stages", "S3", "--force",
+                 "--approved-by", "t"],
+                env=dict(os.environ, LEDGER_TEST_JOBS="auto", PYTHONDONTWRITEBYTECODE="1"),
+                capture_output=True, text=True, timeout=120)
+            self.assertTrue(seen.is_file(), res.stdout + res.stderr)
+            return seen.read_text(encoding="utf-8")
+
+    def test_other_target_does_not_inherit_parallel_switch(self):
+        self.assertEqual(self._seen_by_run_tests(own_repo=False), "unset")
+
+    def test_own_repo_keeps_parallel_switch(self):
+        self.assertEqual(self._seen_by_run_tests(own_repo=True), "auto")
+
+
 if __name__ == "__main__":
     unittest.main()

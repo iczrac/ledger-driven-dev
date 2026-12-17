@@ -45,6 +45,32 @@ class Crash(unittest.TestCase):
     def test_dies(self):
         os._exit(1)
 """
+ONLY_IN_PARENT = """import multiprocessing
+import unittest
+
+if multiprocessing.parent_process() is not None:
+    raise RuntimeError("worker 里导入失败")
+
+class OnlyInParent(unittest.TestCase):
+    def test_x(self):
+        pass
+"""
+EXPECTED = """import unittest
+
+class Known(unittest.TestCase):
+    def test_ok(self):
+        pass
+    @unittest.expectedFailure
+    def test_known_bug(self):
+        self.fail("known")
+"""
+UNEXPECTED = """import unittest
+
+class Surprise(unittest.TestCase):
+    @unittest.expectedFailure
+    def test_surprise(self):
+        pass
+"""
 
 
 class ParallelRunTest(unittest.TestCase):
@@ -83,6 +109,33 @@ class ParallelRunTest(unittest.TestCase):
         report = self._report({"test_ok.py": PASSING, "test_zz.py": CRASHING}, "--jobs", "2")
         self.assertEqual(report["overall"], "fail")
         self.assertTrue(report["load_errors"])
+
+    def test_module_that_fails_only_in_workers_is_named(self):
+        report = self._report({"test_aa.py": ONLY_IN_PARENT, "test_ok.py": PASSING},
+                              "--jobs", "2")
+        self.assertEqual(report["overall"], "fail")
+        errors = "\n".join(report["load_errors"])
+        self.assertIn("缺少", errors)
+        self.assertIn("多出", errors)
+        self.assertIn("OnlyInParent.test_x", errors)
+
+    def test_expected_failure_and_unexpected_success_are_recorded(self):
+        for jobs in ("1", "2"):
+            with self.subTest(jobs=jobs):
+                green = self._report({"test_known.py": EXPECTED}, "--jobs", jobs)
+                rows = {c["id"].rsplit(".", 1)[-1]: c for c in green["cases"]}
+                self.assertEqual(sorted(rows), ["test_known_bug", "test_ok"])
+                # 已知失败不算通过证据，也不判红。
+                self.assertEqual(rows["test_known_bug"]["status"], "skip")
+                self.assertTrue(rows["test_known_bug"]["expected_failure"])
+                self.assertEqual(green["overall"], "pass")
+                red = self._report({"test_known.py": EXPECTED, "test_zz.py": UNEXPECTED},
+                                   "--jobs", jobs)
+                rows = {c["id"].rsplit(".", 1)[-1]: c for c in red["cases"]}
+                self.assertEqual(rows["test_surprise"]["status"], "fail")
+                self.assertTrue(rows["test_surprise"]["unexpected_success"])
+                self.assertEqual((red["summary"]["total"], red["summary"]["failed"],
+                                  red["overall"]), (3, 1, "fail"))
 
 
 if __name__ == "__main__":
