@@ -1,6 +1,6 @@
 # 本体投影（generated，只读）
 
-schema `ledger-ontology/1` · digest `6a0544aa5a59a02def994a8b7b2985e4b24b2885ed8f8194ad4e7c3dc275e99a`
+schema `ledger-ontology/1` · digest `beb8ef079c40c0f055cf029c1df88557d8bf6eb5a9fc358a34b705cb1224860e`
 
 由 `python3 scripts/ontology.py build --apply --approved-by <人>` 从事实源渲染。
 **不是人工文档，也不是第二事实源**：删掉本文件后 build 可逐字节复原。
@@ -36,7 +36,7 @@ schema `ledger-ontology/1` · digest `6a0544aa5a59a02def994a8b7b2985e4b24b2885ed
 
 | 域 id | 声明取值 | 代码来源 | 一致 |
 |---|---|---|---|
-| `Agent.role` | evidence-auditor · expert-router · goal-orchestrator · greenfield-architect · ledger-steward · loop-executor · platform-steward · project-archaeologist · release-steward | `scripts/agent_gateway.py#ROLE_POLICIES` | 是 |
+| `Agent.role` | reader · releaser · writer | `scripts/agent_gateway.py#ROLE_POLICIES` | 是 |
 | `Capability.evidence_tier` | declared · verified | `templates/build_capability_model.py#EVIDENCE_TIER_SPEC` | 是 |
 | `Capability.level` | L0 · L1 · L2 · L3 · L4 · L5 | `templates/build_capability_model.py#LEVELS` | 是 |
 | `Check.status` | fail · na · pass | `仅文档声明` | — |
@@ -111,13 +111,13 @@ schema `ledger-ontology/1` · digest `6a0544aa5a59a02def994a8b7b2985e4b24b2885ed
 
 | 文件 | 角色 | sha256 |
 |---|---|---|
-| `docs/STANDARD.md` | ubiquitous_language | `d4f5958582890b01…` |
+| `docs/STANDARD.md` | ubiquitous_language | `5424cd3895404e33…` |
 | `scripts/work_panel.py` | value_domains | `86dc70cd96d19b96…` |
-| `scripts/scenario_matrix.py` | value_domains | `416225f95ccd980f…` |
+| `scripts/scenario_matrix.py` | value_domains | `36e5d970c606a621…` |
 | `scripts/ledger_feedback.py` | value_domains | `f51cf2b8d37dfd4c…` |
-| `scripts/agent_gateway.py` | value_domains | `71eb0c5199e648a2…` |
-| `templates/build_capability_model.py` | value_domains | `019a5e9ae37679d8…` |
-| `templates/verify_ledger.py` | axioms | `661598c083d83abe…` |
+| `scripts/agent_gateway.py` | value_domains | `a1e0d5c7b6fbac7d…` |
+| `templates/build_capability_model.py` | value_domains | `5278b164272e61f8…` |
+| `templates/verify_ledger.py` | axioms | `ba62ec9e78747b37…` |
 | `blueprint/graph.py` | entity_types | `57bdad9fd2f49c80…` |
 
 漂移条目：0

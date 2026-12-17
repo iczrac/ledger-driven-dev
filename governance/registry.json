@@ -386,21 +386,6 @@
           ]
         },
         {
-          "code": "METHOD.GOV.ORCH.09",
-          "name": "专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包",
-          "domain": "ORCH",
-          "impl": [
-            "scripts/expert_run.py"
-          ],
-          "tests": [
-            "tests/routing/test_expert_run.py"
-          ],
-          "test_records": ["docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md"],
-          "serves": [
-            "M7"
-          ]
-        },
-        {
           "name": "规划入口（一句人话 → 执行清单）",
           "domain": "PLAN",
           "impl": [

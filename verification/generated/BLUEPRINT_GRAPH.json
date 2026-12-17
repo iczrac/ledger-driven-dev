@@ -146,17 +146,6 @@
       }
     },
     {
-      "id": "capability:METHOD.GOV.ORCH.09",
-      "type": "capability",
-      "label": "专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包",
-      "path": null,
-      "meta": {
-        "code": "METHOD.GOV.ORCH.09",
-        "domain": "ORCH",
-        "module": "迭代編排"
-      }
-    },
-    {
       "id": "capability:METHOD.GOV.PANEL.03",
       "type": "capability",
       "label": "节点工作台",
@@ -799,13 +788,6 @@
       "meta": {}
     },
     {
-      "id": "component:scripts/expert_run.py",
-      "type": "component",
-      "label": "expert_run.py",
-      "path": "scripts/expert_run.py",
-      "meta": {}
-    },
-    {
       "id": "component:scripts/file_layout.py",
       "type": "component",
       "label": "file_layout.py",
@@ -957,13 +939,6 @@
       "type": "component",
       "label": "rebuild_docs.py",
       "path": "scripts/rebuild_docs.py",
-      "meta": {}
-    },
-    {
-      "id": "component:scripts/route_expert.py",
-      "type": "component",
-      "label": "route_expert.py",
-      "path": "scripts/route_expert.py",
       "meta": {}
     },
     {
@@ -1541,13 +1516,6 @@
       "meta": {}
     },
     {
-      "id": "component:tests/routing/test_doc_contracts.py",
-      "type": "component",
-      "label": "test_doc_contracts.py",
-      "path": "tests/routing/test_doc_contracts.py",
-      "meta": {}
-    },
-    {
       "id": "component:tests/routing/test_doc_lifecycle_core.py",
       "type": "component",
       "label": "test_doc_lifecycle_core.py",
@@ -1559,20 +1527,6 @@
       "type": "component",
       "label": "test_doc_lifecycle_skill.py",
       "path": "tests/routing/test_doc_lifecycle_skill.py",
-      "meta": {}
-    },
-    {
-      "id": "component:tests/routing/test_doc_routing.py",
-      "type": "component",
-      "label": "test_doc_routing.py",
-      "path": "tests/routing/test_doc_routing.py",
-      "meta": {}
-    },
-    {
-      "id": "component:tests/routing/test_expert_run.py",
-      "type": "component",
-      "label": "test_expert_run.py",
-      "path": "tests/routing/test_expert_run.py",
       "meta": {}
     },
     {
@@ -1601,13 +1555,6 @@
       "type": "component",
       "label": "test_provenance_view.py",
       "path": "tests/routing/test_provenance_view.py",
-      "meta": {}
-    },
-    {
-      "id": "component:tests/routing/test_routing.py",
-      "type": "component",
-      "label": "test_routing.py",
-      "path": "tests/routing/test_routing.py",
       "meta": {}
     },
     {
@@ -2279,11 +2226,6 @@
       "kind": "contains"
     },
     {
-      "from": "capability:METHOD.GOV.ORCH.09",
-      "to": "component:scripts/expert_run.py",
-      "kind": "contains"
-    },
-    {
       "from": "capability:METHOD.GOV.PANEL.03",
       "to": "component:scripts/work_panel.py",
       "kind": "contains"
@@ -2775,17 +2717,7 @@
     },
     {
       "from": "component:scripts/compare_graphs.py",
-      "to": "component:scripts/route_expert.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:scripts/compare_graphs.py",
       "to": "component:scripts/trace_common.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:scripts/expert_run.py",
-      "to": "component:scripts/route_expert.py",
       "kind": "depends"
     },
     {
@@ -2810,7 +2742,7 @@
     },
     {
       "from": "component:scripts/goal_loop.py",
-      "to": "component:scripts/route_expert.py",
+      "to": "component:scripts/ledger_control.py",
       "kind": "depends"
     },
     {
@@ -2906,16 +2838,6 @@
     {
       "from": "component:scripts/rebuild_docs.py",
       "to": "component:scripts/trace_common.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:scripts/route_expert.py",
-      "to": "component:scripts/board_path.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:scripts/route_expert.py",
-      "to": "component:scripts/intent_restate.py",
       "kind": "depends"
     },
     {
@@ -3136,11 +3058,6 @@
     {
       "from": "component:tests/core/test_history.py",
       "to": "component:tests/_base.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/core/test_lesson_handoff.py",
-      "to": "component:scripts/expert_run.py",
       "kind": "depends"
     },
     {
@@ -3529,11 +3446,6 @@
       "kind": "depends"
     },
     {
-      "from": "component:tests/routing/test_doc_contracts.py",
-      "to": "component:tests/_base.py",
-      "kind": "depends"
-    },
-    {
       "from": "component:tests/routing/test_doc_lifecycle_core.py",
       "to": "component:scripts/doc_lifecycle.py",
       "kind": "depends"
@@ -3545,26 +3457,6 @@
     },
     {
       "from": "component:tests/routing/test_doc_lifecycle_skill.py",
-      "to": "component:tests/_base.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/routing/test_doc_routing.py",
-      "to": "component:scripts/route_expert.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/routing/test_expert_run.py",
-      "to": "component:scripts/expert_run.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/routing/test_expert_run.py",
-      "to": "component:scripts/route_expert.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/routing/test_expert_run.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -3581,11 +3473,6 @@
     {
       "from": "component:tests/routing/test_goal_loop.py",
       "to": "component:scripts/goal_loop.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/routing/test_goal_loop.py",
-      "to": "component:scripts/route_expert.py",
       "kind": "depends"
     },
     {
@@ -3620,16 +3507,6 @@
     },
     {
       "from": "component:tests/routing/test_provenance_view.py",
-      "to": "component:tests/_base.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/routing/test_routing.py",
-      "to": "component:scripts/route_expert.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/routing/test_routing.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -3961,11 +3838,6 @@
     {
       "from": "component:tests/views/test_assets.py",
       "to": "component:scripts/method_assets.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/views/test_assets.py",
-      "to": "component:scripts/route_expert.py",
       "kind": "depends"
     },
     {
@@ -4475,11 +4347,6 @@
     },
     {
       "from": "module:scripts",
-      "to": "component:scripts/expert_run.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:scripts",
       "to": "component:scripts/file_layout.py",
       "kind": "contains"
     },
@@ -4586,11 +4453,6 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/rebuild_docs.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:scripts",
-      "to": "component:scripts/route_expert.py",
       "kind": "contains"
     },
     {
@@ -5045,27 +4907,12 @@
     },
     {
       "from": "module:tests/routing",
-      "to": "component:tests/routing/test_doc_contracts.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:tests/routing",
       "to": "component:tests/routing/test_doc_lifecycle_core.py",
       "kind": "contains"
     },
     {
       "from": "module:tests/routing",
       "to": "component:tests/routing/test_doc_lifecycle_skill.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:tests/routing",
-      "to": "component:tests/routing/test_doc_routing.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:tests/routing",
-      "to": "component:tests/routing/test_expert_run.py",
       "kind": "contains"
     },
     {
@@ -5086,11 +4933,6 @@
     {
       "from": "module:tests/routing",
       "to": "component:tests/routing/test_provenance_view.py",
-      "kind": "contains"
-    },
-    {
-      "from": "module:tests/routing",
-      "to": "component:tests/routing/test_routing.py",
       "kind": "contains"
     },
     {
@@ -5366,11 +5208,6 @@
     {
       "from": "system:root",
       "to": "capability:METHOD.GOV.ONTOLOGY.23",
-      "kind": "contains"
-    },
-    {
-      "from": "system:root",
-      "to": "capability:METHOD.GOV.ORCH.09",
       "kind": "contains"
     },
     {

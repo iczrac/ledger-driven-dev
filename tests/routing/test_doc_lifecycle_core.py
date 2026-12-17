@@ -58,7 +58,7 @@ def registered_meta(**overrides) -> dict:
     """一份满足五项不变量的登记元数据（可局部覆盖做负向测试）。"""
     meta = {
         "role": "rationale",
-        "owner": "ledger-steward",
+        "owner": "iczrac",
         "stale_after": "2030-01-01",
         "covers": {"codes": ["METHOD.GOV.DOCLIFE.17"]},
     }
@@ -76,7 +76,7 @@ class PureContractTest(unittest.TestCase):
     def test_blank_meta_rejects_placeholder_blank_and_non_string(self):
         for bad in (None, 0, True, "", "   ", PLACEHOLDER, f"x {PLACEHOLDER}"):
             self.assertTrue(is_blank_meta(bad), bad)
-        self.assertFalse(is_blank_meta("ledger-steward"))
+        self.assertFalse(is_blank_meta("iczrac"))
 
     def test_has_covers_requires_nonempty_codes_or_decisions(self):
         for bad in (None, [], "covers", {}, {"covers": {}},

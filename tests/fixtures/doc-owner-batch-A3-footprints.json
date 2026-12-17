@@ -6,7 +6,7 @@
     {
       "path": "docs/footprints/footprint-20261129-gate-confirm.md",
       "owner": "iczrac",
-      "role": "release-steward",
+      "role": "releaser",
       "stale_after": "2027-06-03",
       "kind": "record"
     }

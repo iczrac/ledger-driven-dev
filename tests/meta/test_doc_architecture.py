@@ -33,13 +33,19 @@ class DocArchitectureTest(unittest.TestCase):
         for f in ("scripts/file_layout.py", "docs/15-文件架构.md"):
             self.assertNotIn("docs/01-21", read(f), f"{f} 仍写 01-21")
 
+    # 退役编号不复用（与能力编码同一规矩）：2026-12-17 专家组剔除，12-专家路由与
+    # 25-专家团自动编排删除，编号留空而不是让后面 25 份文件整体改名。
+    RETIRED_DOC_NUMBERS = {12, 25}
+
     def test_numbered_docs_are_contiguous(self):
-        """编号方法论文档须连续，无缺口（规范化基线）。"""
+        """编号方法论文档须连续，除登记退役的编号外无缺口（规范化基线）。"""
         import re
         nums = sorted(int(m.group(1)) for p in (ROOT / "docs").glob("[0-9][0-9]-*.md")
                       if (m := re.match(r"(\d+)-", p.name)))
-        self.assertEqual(nums, list(range(1, max(nums) + 1)))
-        self.assertEqual(len(nums), 37)
+        self.assertFalse(self.RETIRED_DOC_NUMBERS & set(nums), "退役编号不得复用")
+        expected = [n for n in range(1, max(nums) + 1) if n not in self.RETIRED_DOC_NUMBERS]
+        self.assertEqual(nums, expected)
+        self.assertEqual(len(nums), 35)
 
     def test_readme_index_covers_all_numbered_docs(self):
         """README 人工索引须覆盖全部编号方法论文档，避免索引与权威源脱节。"""

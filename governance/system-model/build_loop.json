@@ -16,7 +16,7 @@
       "state": "accepted",
       "evidence": "EV-GOAL",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     },
     {
       "id": "TASK-CAP-VIEW",
@@ -25,7 +25,7 @@
       "state": "accepted",
       "evidence": "EV-CAP",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     },
     {
       "id": "TASK-MOD-VIEW",
@@ -34,7 +34,7 @@
       "state": "accepted",
       "evidence": "EV-MOD",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     },
     {
       "id": "TI-03",
@@ -43,7 +43,7 @@
       "state": "accepted",
       "evidence": "EV-TEST",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     },
     {
       "id": "EV-VIEW",
@@ -52,7 +52,7 @@
       "state": "accepted",
       "evidence": "EV-VIEW",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     }
   ],
   "test_intents": [
@@ -63,7 +63,7 @@
       "state": "accepted",
       "evidence": "TI-EV-01",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     },
     {
       "id": "TI-02",
@@ -72,7 +72,7 @@
       "state": "accepted",
       "evidence": "TI-EV-02",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     },
     {
       "id": "TI-03",
@@ -81,7 +81,7 @@
       "state": "accepted",
       "evidence": "TI-EV-03",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     },
     {
       "id": "TI-04",
@@ -90,7 +90,7 @@
       "state": "accepted",
       "evidence": "TI-EV-04",
       "accepted_by": "Julia",
-      "accepted_at": "2026-12-16"
+      "accepted_at": "2026-12-17"
     }
   ],
   "evidence": {
@@ -128,7 +128,7 @@
     "EV-TEST": {
       "artifacts": {
         "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:5f19a73f96970be894eb944f0a1930de51a290aeed56c7baea7560e94d9f4e80"
+        "tests/tooling/test_system_model.py": "sha256:23bbb9dd7dca9ab6060a028463bb039385582518a2c5b7ed198e79f1ecac1049"
       },
       "computed_by": "ai",
       "built_views": []
@@ -159,22 +159,22 @@
     "TI-EV-03": {
       "artifacts": {
         "verification/generated/V5_DATA_FLOW.html": "sha256:467e0afdc29e5585c2f031333aa83b6d0efff02c6b3fd50f13f085e6b6df94d5",
-        "tests/tooling/test_system_model.py": "sha256:5f19a73f96970be894eb944f0a1930de51a290aeed56c7baea7560e94d9f4e80"
+        "tests/tooling/test_system_model.py": "sha256:23bbb9dd7dca9ab6060a028463bb039385582518a2c5b7ed198e79f1ecac1049"
       },
       "computed_by": "ai",
       "built_views": []
     },
     "TI-EV-04": {
       "artifacts": {
-        "verification/generated/DIAG_SNAPSHOT.json": "sha256:873bf670de4e8dad62fc3671e754b8260ad04979f9de91b3ac6d4b76794d4930"
+        "verification/generated/DIAG_SNAPSHOT.json": "sha256:9c9aeb1c381df809f3bf33dd0f293dcfc4882b7646269d3fed4f24a28c2e1f8a"
       },
       "computed_by": "ai",
       "built_views": []
     }
   },
-  "built_at": "2026-12-16",
+  "built_at": "2026-12-17",
   "built_by": "ai",
   "authorized_by": "Julia",
   "accepted_by": "Julia",
-  "accepted_at": "2026-12-16"
+  "accepted_at": "2026-12-17"
 }

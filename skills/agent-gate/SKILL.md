@@ -10,7 +10,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: policy_enforcement
-  related_skills: [ledger-upgrade, expert-route, scenario-guard, ledger-verify]
+  related_skills: [ledger-upgrade, scenario-guard, ledger-verify]
 ---
 
 # 多 Agent 接入网关（agent-gate）
@@ -21,7 +21,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -53,7 +53,7 @@ access_registry → known_action → agent_identity → role_policy → scope_po
 # 0) 前置：项目必须已升级（access 登记由 M2 建立）
 python3 scripts/upgrade.py --target P plan --json
 python3 scripts/upgrade.py --target P apply --approved-by <人>
-# 按 post_upgrade 的 19 步重新取证、核对资产/版面/预算并复验
+# 按 post_upgrade 的 17 步重新取证、核对资产/版面/预算并复验
 
 # 1) 取票据
 python3 scripts/agent_gateway.py --target P status --json
@@ -61,7 +61,7 @@ FP=<status.current_fingerprint>   RS=<status.registry_sha256>
 
 # 2) 人批准注册（Agent 不得自注册，--approved-by 不得等于 --agent）
 python3 scripts/agent_gateway.py --target P register \
-  --agent ci-agent --role loop-executor --approved-by <人> --apply
+  --agent ci-agent --role writer --approved-by <人> --apply
 
 # 3) 先 dry-run，再 apply
 python3 scripts/agent_gateway.py --target P request --agent ci-agent \
@@ -78,9 +78,9 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent \
 ## 平台注入约定
 
 ```
-inject : experts/<role>/EXPERT.md 作为 system prompt
+inject : 本技能（skills/agent-gate/SKILL.md）作为权限说明；角色只有 reader / writer / releaser 三个
 tools  : agent_gateway.py status/request（唯一写工具）
-         route_expert.py / scenario_guard.py（只读工具）
+         scenario_guard.py（只读工具）
 NOT    : ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱，不暴露给 Agent）
 ```
 
@@ -88,12 +88,12 @@ NOT    : ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱，
 
 | 角色 | 网关亲写 | 只签许可 |
 |---|---|---|
-| `loop-executor` | claim / release | code / generate |
-| `ledger-steward` | decide / lesson-* / retire / restore / claim / release | generate |
-| `release-steward` | freeze / unfreeze / archive | — |
-| `evidence-auditor` / `platform-steward` / `expert-router` | — | verify / status / upgrade-plan / route |
+| `reader` | — | status / verify |
+| `writer` | decide / lesson-confirm / lesson-dismiss / claim / release / retire / restore / goal-* | code / generate / bootstrap / discover / status / verify |
+| `releaser` | decide-release / freeze / unfreeze / archive | upgrade-plan / status / verify |
 
-`unfreeze` / `archive` 必须 `--approved-by <人>`，且不得等于 `--agent`。
+`unfreeze` / `archive` 必须 `--approved-by <人>`，且不得等于 `--agent`；`goal-create` / `goal-approve` / `goal-reject` 同样须人批准。
+未列出的角色一律拒绝：角色只有上表三个。
 
 ## 失败处理
 
@@ -101,7 +101,7 @@ NOT    : ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱，
 |---|---|
 | `access_registry` | 先跑 `ledger-upgrade` 的 apply（人批准） |
 | `agent_identity` | 请人 register；**不要换 id 重试** |
-| `role_policy` / `scope_policy` | 回 `expert-route` 重新分派，不借用他人身份 |
+| `role_policy` / `scope_policy` | 改由有权角色执行，不借用他人身份 |
 | `cas_fingerprint` / `revision` | 重新读账本取新指纹，合并变更后再请求 |
 | `registry_cas` | 重读 `registry.json`，用 git 人工合并冲突 |
 | `lease_free` | 等对方 `release`，或由人清理超时租约 |
@@ -110,7 +110,7 @@ NOT    : ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱，
 
 ## 纪律
 
-- `deny` 后**不得**换 agent id / 换动作 / 直接调底层脚本绕过；回路由重新分派。
+- `deny` 后**不得**换 agent id / 换动作 / 直接调底层脚本绕过；改由有权角色执行。
 - 许可与拒绝都写 `access.audit`（append-only）；`revision` 每次写入 +1。
 - 账本 + 看板 EMBED 由 `ledger_io.write_ledger()` 一起写，34 条不变量不破。
 - 网关是**策略执行点，不是 OS 沙箱**：有 shell 的 Agent 仍可绕过，强隔离靠容器 / 只读挂载 / CI 白名单。

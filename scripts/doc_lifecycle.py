@@ -12,7 +12,7 @@
 
 纪律
 ----
-1. 不制造第二事实源：状态写在账本内 `docs.registry`（由 ledger-steward 裁决）；
+1. 不制造第二事实源：状态写在账本内 `docs.registry`（由 writer 角色经人批准裁决）；
    `seed` / `approve` 是唯一经人批准写该账本字段的入口，其余命令只读；
 2. 零第三方依赖；只认 UTF-8 文本；遇到不可读文件 fail-closed 标 unreadable；
 3. 不自动撰写"为什么"类正文，不覆盖既有正文；`seed` 初判一律 draft/verified 为空，
@@ -28,7 +28,7 @@
     python3 scripts/doc_lifecycle.py clear-suspect --target P --doc docs/plans/x_PLAN.md --signed-by <人> --reason <r> [--json]
     python3 scripts/doc_lifecycle.py check --target P [--json]
     python3 scripts/doc_lifecycle.py gate --target P [--strict] [--json]
-    python3 scripts/doc_lifecycle.py seed --target P --approved-by ledger-steward [--json]
+    python3 scripts/doc_lifecycle.py seed --target P --approved-by <人> [--json]
     python3 scripts/doc_lifecycle.py approve --target P --doc D --status current --signed-by <人> --reason <r> [--json]
     python3 scripts/doc_lifecycle.py batch-owner --target P --spec-file F --signed-by <人> --approved-by <人> --reason <r> [--dry-run] [--json]
     python3 scripts/doc_lifecycle.py batch-cover --target P --spec-file F --signed-by <人> --approved-by <人> --reason <r> [--dry-run] [--json]
@@ -245,7 +245,7 @@ def seed(root: Path, approved_by: str) -> dict:
     modified = sorted(p for p in set(wanted) & set(existing) if wanted[p] != existing[p])
     ledger.setdefault("docs", {})["registry"] = wanted
     _history_append(ledger, "doc_registry_seed", {
-        "approved_by": approved_by, "role": "ledger-steward",
+        "approved_by": approved_by, "role": "writer",
         "added": added, "removed": removed, "modified": modified,
         "initial_status": "draft", "current_count": 0,
     })
@@ -285,7 +285,7 @@ def approve(root: Path, doc: str, status: str, signed_by: str,
     meta["verified"] = {"signed_by": signed_by, "reason": reason, "at": _now(),
                         "source_hash": actual}
     _history_append(ledger, "doc_registry_approve", {
-        "approved_by": signed_by, "role": "ledger-steward",
+        "approved_by": signed_by, "role": "writer",
         "doc": doc, "status": "current", "reason": reason,
     })
     _save_ledger(root, ledger)
@@ -439,7 +439,7 @@ def batch_owner(root: Path, spec_path: str, signed_by: str, approved_by: str,
         writable.append("stale_after")
     _history_append(ledger, "doc_registry_owner_batch", {
         "approved_by": approved_by, "signed_by": signed_by,
-        "role": "ledger-steward", "batch": batch, "reason": reason,
+        "role": "writer", "batch": batch, "reason": reason,
         "scope": scope_digests, "writable_fields": writable,
         "added": added, "modified": modified, "current_count": 0,
         "note": "批次只声明 owner/role 与过期语义，不写 current/verified/source_hash；suspect 原样保留",
@@ -548,7 +548,7 @@ def batch_cover(root: Path, spec_path: str, signed_by: str, approved_by: str,
                 }}
     _history_append(ledger, "doc_registry_cover_batch", {
         "approved_by": approved_by, "signed_by": signed_by,
-        "role": "ledger-steward", "batch": batch, "reason": reason,
+        "role": "writer", "batch": batch, "reason": reason,
         "scope": scope_digests, "writable_fields": ["covers"],
         "modified": modified, "current_count": 0,
         "note": "批次只声明覆盖契约，不写 owner/role/过期语义/信任字段",
@@ -641,7 +641,7 @@ def batch_refresh(root: Path, spec_path: str, signed_by: str, approved_by: str,
                 }}
     _history_append(ledger, "doc_registry_derived_refresh", {
         "approved_by": approved_by, "signed_by": signed_by,
-        "role": "ledger-steward", "batch": batch, "reason": reason,
+        "role": "writer", "batch": batch, "reason": reason,
         "scope": scope_digests, "writable_fields": ["source_hash"],
         "modified": modified, "current_count": 0,
         "note": "生成器重跑后的派生摘要重绑；不改状态、信任、覆盖与人工义务",
@@ -754,7 +754,7 @@ def batch_rebind(root: Path, spec_path: str, signed_by: str, approved_by: str,
                 }}
     _history_append(ledger, "doc_registry_sourcehash_rebind", {
         "approved_by": approved_by, "signed_by": signed_by,
-        "role": "ledger-steward", "batch": batch, "reason": reason,
+        "role": "writer", "batch": batch, "reason": reason,
         "scope": [{"path": e["path"], "source_hash": e["source_hash"]} for e in resolved],
         "writable_fields": ["source_hash"], "modified": modified, "current_count": 0,
         "note": "手写正文的已批准摘要重绑；不改状态、信任、覆盖与人工义务",
@@ -907,7 +907,7 @@ def mark_stale(root: Path, doc: str, reason: str) -> dict:
                 "reason": "文档不存在"}
     return {"schema": SCHEMA, "command": "mark-stale", "status": "suspect",
             "path": doc, "reason": reason, "at": _now(),
-            "hint": "状态裁决须由 ledger-steward 写入 docs.registry；本工具不写账本"}
+            "hint": "状态裁决须由 writer 角色经网关写入 docs.registry；本工具不写账本"}
 
 
 def clear_suspect(root: Path, doc: str, signed_by: str, reason: str) -> dict:
@@ -920,7 +920,7 @@ def clear_suspect(root: Path, doc: str, signed_by: str, reason: str) -> dict:
                 "reason": "文档不存在"}
     return {"schema": SCHEMA, "command": "clear-suspect", "status": "cleared",
             "path": doc, "signed_by": signed_by, "reason": reason, "at": _now(),
-            "hint": "清除结果须由 ledger-steward 写回 docs.registry；本工具不写账本"}
+            "hint": "清除结果须由 writer 角色经网关写回 docs.registry；本工具不写账本"}
 
 
 def _stale_after_expired(value: object, as_of: date | None = None) -> str:
@@ -1059,7 +1059,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--kind", help="骨架类型：plan/rationale/reference/record")
     ap.add_argument("--reason", default="", help="原因")
     ap.add_argument("--signed-by", default="", help="清除 suspect / 批准 current 的签名人")
-    ap.add_argument("--approved-by", default="", help="ledger-steward 批准人")
+    ap.add_argument("--approved-by", default="", help="人工批准人")
     ap.add_argument("--status", default="", help="approve 的目标状态（仅 current）")
     ap.add_argument("--source-hash", default="", help="批准 current 时可复算的正文摘要")
     ap.add_argument("--spec-file", default="", help="batch-owner / batch-cover / batch-refresh / batch-rebind 的规格文件路径")

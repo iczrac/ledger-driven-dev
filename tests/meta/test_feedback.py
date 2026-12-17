@@ -163,7 +163,7 @@ class ClosureTest(unittest.TestCase):
 
 
 class AppendOnlyTest(unittest.TestCase):
-    """升级现场第 19 步的回归：重复导出不得销毁已收敛证据。"""
+    """升级现场末步（回流导出）的回归：重复导出不得销毁已收敛证据。"""
 
     @staticmethod
     def _seeded(path: Path) -> list[dict]:

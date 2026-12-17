@@ -11,7 +11,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.13.0"
   risk_level: read_only
-  related_skills: [expert-route, expert-run, agent-gate, ledger-scan, ledger-verify,
+  related_skills: [agent-gate, ledger-scan, ledger-verify,
                    scenario-guard, work-panel]
 ---
 
@@ -23,7 +23,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -35,7 +35,7 @@ metadata:
 - 需要防止 Agent 在多轮中**改目标 / 超预算 / 跳过验证**。
 - 目标需要**调整**但必须由人拍板。
 
-三个前置：账本已有 `access` 登记（upgrade）；有 `goal-orchestrator` 角色的 Agent
+三个前置：账本已有 `access` 登记（upgrade）；有 `writer` 角色的 Agent
 已由人 register；目标由人通过 `goal-create` 创建。
 
 ## 三步工作流
@@ -44,7 +44,7 @@ metadata:
 
 ```bash
 python3 scripts/agent_gateway.py request --target P \
-  --agent ledger-steward --action goal-create \
+  --agent goal-agent --action goal-create \
   --goal-id G-001 --title "把 D3 能力点升到 L5" \
   --criteria '[{"id":"c1","metric":"cap_level","target":"METHOD.GOV.D3.15","op":"gte","value":5}]' \
   --max-loops 5 --authorized-by 张三 --approved-by 张三 \
@@ -61,7 +61,7 @@ python3 scripts/agent_gateway.py request --target P \
 python3 scripts/goal_loop.py --target P --goal-id G-001 --json
 ```
 
-每轮：取 next_queue 一条 → 重路由 → expert-run 计划 → `verify_ledger --strict`
+每轮：生命周期闸门 → 取 next_queue 一条 → ledger_control 计划 → `verify_ledger --strict`
 → 方向锁检查 → advance（内存副本）→ 判据评估。任一 fail-closed 点即停。
 输出 verdict / stop_reason / rounds[] / commands[]（待批准命令，本脚本不执行）。
 
@@ -70,7 +70,7 @@ python3 scripts/goal_loop.py --target P --goal-id G-001 --json
 ```bash
 # 预算内推进（由预算授权，仍走网关审计）
 python3 scripts/agent_gateway.py request --target P \
-  --agent goal-orchestrator --action goal-advance --goal-id G-001 \
+  --agent goal-agent --action goal-advance --goal-id G-001 \
   --expect-fingerprint <fp> --apply
 # 超预算失活 / 达标
 ... --action goal-deactivate --reason "max_loops 用尽" --apply
@@ -83,7 +83,7 @@ Agent **不得**直接改目标。只能提议：
 
 ```bash
 python3 scripts/agent_gateway.py request --target P \
-  --agent goal-orchestrator --action goal-propose --goal-id G-001 \
+  --agent goal-agent --action goal-propose --goal-id G-001 \
   --original-goal "..." --proposed-change "..." --rationale "..." --impact "..." \
   --proposed-description "..." --proposed-criteria '[...]' --apply
 ```
@@ -106,5 +106,5 @@ python3 scripts/agent_gateway.py request --target P \
 
 - 这是**策略性受控循环**，不是操作系统沙箱；能直接写账本的人仍可绕过，
   但绕不过 `check.sh` 的不变量与审计。
-- `goal_loop.py` 默认 dry-run，**不执行**专家命令；批准包里的命令由人执行。
+- `goal_loop.py` 默认 dry-run，**不执行**批准包里的命令；批准包里的命令由人执行。
 - 达成判定是机读判据，不替代 `verify_ledger` 门禁；两者都过才算达标。

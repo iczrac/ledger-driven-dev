@@ -979,7 +979,7 @@ class S2Upgrade(Stage):
             "tools_in_sync": tools_all_sync,
         }
         # 全量 digest 與可安裝 digest 必須**分開說**（設計 R10）：
-        #   · 可安裝摘要（experts/skills/templates/standard）漂移 → 下游要重批 → 硬判據；
+        #   · 可安裝摘要（skills/templates/standard）漂移 → 下游要重批 → 硬判據；
         #   · 全量摘要漂移（多為 scripts/ 或 method_docs 組）→ 只是「記錄級」觀察，
         #     **不作為硬判據**。理由有兩條，都指向同一個事實：
         #     (a) 倉庫自己的權威口徑就是 `upgrade.py` 的 assets_need_m5()，它只比

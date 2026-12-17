@@ -65,6 +65,22 @@ class MaturityAnalyticsTest(unittest.TestCase):
             self.assertGreaterEqual(action["health_gain"], 0)
             self.assertTrue(action["action"])
 
+    def test_removed_capability_leaves_maturity(self):
+        """能力点从 registry 移除后，历史快照里的旧编码不得留在成熟度序列（2026-12-17）。
+
+        历史是 append-only，仍记着旧编码；但分析层是「当前能力」的投影，
+        留着它会让 verify 的 analytics_maturity_valid 判「未知能力」。
+        """
+        import copy
+        ledger = copy.deepcopy(self.ledger)
+        events = ledger.setdefault("history", {}).setdefault("events", [])
+        events.append({"seq": len(events) + 1, "ts": "2026-01-01 00:00",
+                       "state_digest": {"GHOST.REMOVED.CAP.01": {"l": 3, "c": 50, "t": "declared"}}})
+        health = compute_health_dimensions(self.cm, ledger)
+        analytics = build_analytics(self.cm, ledger, health)
+        self.assertNotIn("GHOST.REMOVED.CAP.01", analytics["maturity"])
+        self.assertEqual(set(analytics["maturity"]), set(self.caps))
+
     def test_d3_projection_is_tree_shaped_and_traceable(self):
         """v2.12.0：D3 消费的是预计算树与时间轴，不是前端自造事实。"""
         health = compute_health_dimensions(self.cm, self.ledger)

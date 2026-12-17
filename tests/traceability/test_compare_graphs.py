@@ -1,4 +1,4 @@
-"""规划图 vs 实际图：能力级 diff、缺口与专家执行顺序。"""
+"""规划图 vs 实际图：能力级 diff、缺口与按角色分派的执行顺序。"""
 MODULE_ID = "traceability"
 import json
 import subprocess
@@ -45,7 +45,7 @@ class CompareGraphsTest(unittest.TestCase):
             self.assertTrue(api["gaps"])
             self.assertNotIn(str(proj), proc.stdout)
 
-    def test_execution_order_uses_next_queue_and_experts(self):
+    def test_execution_order_uses_next_queue_and_roles(self):
         with demo_copy() as (tmp, _ledger, _reg, _board):
             proj = tmp / "examples" / "demo-shop"
             prepare(proj)
@@ -53,13 +53,12 @@ class CompareGraphsTest(unittest.TestCase):
             data = json.loads(proc.stdout)
             first = data["execution_order"][0]
             self.assertEqual(first["code"], "DEMO.API.QUERY.01")
-            self.assertEqual(first["expert"], "loop-executor")
-            self.assertIn("evidence-auditor", "；".join(first["preconditions"]))
+            self.assertEqual(first["role"], "writer")
+            self.assertIn("verify_ledger", "；".join(first["preconditions"]))
             self.assertEqual(first["lessons"], ["L-001"])
-            self.assertIn(data["overall_expert"],
-                          {"ledger-steward", "evidence-auditor", "loop-executor"})
+            self.assertEqual(data["overall_role"], "writer")
 
-    def test_planned_only_capability_gets_archaeologist(self):
+    def test_planned_only_capability_gets_reader(self):
         with demo_copy() as (tmp, _ledger, _reg, _board):
             proj = tmp / "examples" / "demo-shop"
             prepare(proj)
@@ -76,9 +75,9 @@ class CompareGraphsTest(unittest.TestCase):
             self.assertEqual(new["status"], "planned_only")
             self.assertEqual(new["target_level"], "L3")
             ordered = next(e for e in diff["execution_order"] if e["code"] == "DEMO.NEW.TASK.01")
-            self.assertEqual(ordered["expert"], "project-archaeologist")
+            self.assertEqual(ordered["role"], "reader")
 
-    def test_actual_only_capability_gets_steward(self):
+    def test_actual_only_capability_gets_writer(self):
         with demo_copy() as (tmp, _ledger, _reg, _board):
             proj = tmp / "examples" / "demo-shop"
             prepare(proj)
@@ -91,7 +90,7 @@ class CompareGraphsTest(unittest.TestCase):
             diff = json.loads(proc.stdout)
             self.assertEqual(diff["summary"]["actual_only"], 3)
             ordered = next(e for e in diff["execution_order"] if e["code"] == "DEMO.CORE.ORDER.01")
-            self.assertEqual(ordered["expert"], "ledger-steward")
+            self.assertEqual(ordered["role"], "writer")
 
     def test_similar_codes_get_shadow_hint_without_relaxing_status(self):
         """同义异码仍按字面给出 planned_only/actual_only，但必须显式标注疑似同一能力。"""
@@ -122,7 +121,7 @@ class CompareGraphsTest(unittest.TestCase):
             self.assertTrue(any("疑似同一能力" in w for w in diff["warnings"]))
             ordered = next(e for e in diff["execution_order"]
                            if e["code"] == "DEMO.CORE.PRICE02.02")
-            self.assertEqual(ordered["expert"], "ledger-steward")
+            self.assertEqual(ordered["role"], "writer")
             self.assertIn("疑似同一能力", "；".join(actual["gaps"]))
 
     def test_shadow_pairs_are_machine_readable_and_report_visible(self):

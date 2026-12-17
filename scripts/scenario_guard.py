@@ -393,15 +393,15 @@ def evaluate(facts: dict, stale_minutes: int = 120) -> dict:
     allowed = [a for a in ALL_ACTIONS if a not in blocked]
     mode = facts["mode"]
     hint = {
-        "corrupt": ("evidence-auditor", "先审计修复账本", True),
-        "frozen": ("ledger-steward", "冻结期只允许只读与经批准解冻", True),
-        "archived": ("ledger-steward", "归档终态，只允许打包与取证", True),
-        "brownfield": ("project-archaeologist", "先只读盘点再无损接入", False),
-        "greenfield": ("greenfield-architect", "建立最小治理骨架", False),
-        "partial": ("ledger-steward", "补齐缺失的单一手写清单", False),
-        "governed": ("loop-executor" if "code" in allowed else "evidence-auditor",
+        "corrupt": ("reader", "先审计修复账本", True),
+        "frozen": ("releaser", "冻结期只允许只读与经批准解冻", True),
+        "archived": ("releaser", "归档终态，只允许打包与取证", True),
+        "brownfield": ("reader", "先只读盘点再无损接入", False),
+        "greenfield": ("writer", "建立最小治理骨架", False),
+        "partial": ("writer", "补齐缺失的单一手写清单", False),
+        "governed": ("writer" if "code" in allowed else "reader",
                      "进入证据补齐循环" if "code" in allowed else "先处理阻塞项", False),
-    }.get(mode, ("evidence-auditor", "状态未识别，先取证", True))
+    }.get(mode, ("reader", "状态未识别，先取证", True))
 
     counts = {s: sum(1 for c in checks if c["status"] == s)
               for s in ("pass", "warn", "block")}
@@ -414,7 +414,7 @@ def evaluate(facts: dict, stale_minutes: int = 120) -> dict:
                                         ("generate", "decide", "code", "lesson"))},
         "blocked_actions": blocked,
         "allowed_actions": allowed,
-        "route_hint": {"expert": hint[0], "reason": hint[1], "blocked": hint[2] or bool(blocked)},
+        "route_hint": {"role": hint[0], "reason": hint[1], "blocked": hint[2] or bool(blocked)},
         "axioms": AXIOMS,
     }
 
@@ -434,7 +434,7 @@ def render(result: dict) -> str:
                 lines.append(f"          → {c['fix']}")
     if result["blocked_actions"]:
         lines.append("被阻止的动作：" + ", ".join(result["blocked_actions"]))
-    lines.append(f"建议负责人：{result['route_hint']['expert']} —— {result['route_hint']['reason']}")
+    lines.append(f"建议角色：{result['route_hint']['role']} —— {result['route_hint']['reason']}")
     return "\n".join(lines)
 
 

@@ -66,7 +66,7 @@ class PlanStatusTest(unittest.TestCase):
             self.assertIn("不可采信", report.splitlines()[0])
 
     def test_empty_plan_does_not_dispatch_archaeologist(self):
-        """无有效规划时不得派 project-archaeologist 校准规划图，应指向 architect_from_docs。"""
+        """无有效规划时不得派只读盘点校准规划图，应指向 architect_from_docs。"""
         with demo_copy() as (tmp, _ledger, _reg, _board):
             proj = tmp / "examples" / "demo-shop"
             run(REBUILD, "--target", proj)
@@ -77,8 +77,8 @@ class PlanStatusTest(unittest.TestCase):
             arch.write_text(json.dumps(data, ensure_ascii=False, indent=2))
             proc = run(COMPARE, "--target", proj, "--force", "--json")
             diff = json.loads(proc.stdout)
-            experts = {e["expert"] for e in diff["execution_order"]}
-            self.assertNotIn("project-archaeologist", experts)
+            roles = {e["role"] for e in diff["execution_order"]}
+            self.assertNotIn("reader", roles, "规划图不可信时不得派只读盘点去伪校准")
             self.assertTrue(any("architect_from_docs" in e["action"]
                                 for e in diff["execution_order"]))
 

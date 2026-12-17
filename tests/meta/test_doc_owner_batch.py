@@ -122,7 +122,7 @@ def ledger(root: Path) -> dict:
 
 class DocOwnerBatchTest(unittest.TestCase):
     ENTRY = {"path": "docs/plans/T_PLAN.md", "owner": "iczrac",
-             "role": "goal-orchestrator", "stale_after": "2027-06-03"}
+             "role": "writer", "stale_after": "2027-06-03"}
 
     def test_missing_signature_reason_or_approver_is_rejected(self):
         root = tiny()
@@ -217,7 +217,7 @@ class DocOwnerBatchTest(unittest.TestCase):
 class DocOwnerBatchV2Test(unittest.TestCase):
     DERIVED = {
         "path": "docs/test_records/METHOD.TEST.01_TEST_RECORD.md",
-        "owner": "iczrac", "role": "evidence-auditor",
+        "owner": "iczrac", "role": "reader",
         "kind": "derived", "staleness_policy": "source_hash",
     }
 
@@ -385,7 +385,7 @@ class DocDerivedRefreshTest(unittest.TestCase):
     def registered_derived(self) -> Path:
         root = derived_tiny()
         entry = {"path": self.PATH, "owner": "iczrac",
-                 "role": "evidence-auditor", "kind": "derived",
+                 "role": "reader", "kind": "derived",
                  "staleness_policy": "source_hash"}
         proc = approve(root, spec(root, [entry], schema="doc-owner-batch/2"))
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
@@ -446,7 +446,7 @@ class DocSourceHashRebindTest(unittest.TestCase):
         run("doc_lifecycle.py", "seed", "--target", str(root),
             "--approved-by", "tester", "--json")
         entry = {"path": self.PATH, "owner": "iczrac",
-                 "role": "goal-orchestrator", "stale_after": "2027-06-03"}
+                 "role": "writer", "stale_after": "2027-06-03"}
         proc = approve(root, spec(root, [entry]))
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         data = ledger(root)
@@ -504,7 +504,7 @@ class DocSourceHashRebindTest(unittest.TestCase):
             "--approved-by", "tester", "--json")
         path = "docs/test_records/METHOD.TEST.01_TEST_RECORD.md"
         entry = {"path": path, "owner": "iczrac",
-                 "role": "evidence-auditor", "kind": "derived",
+                 "role": "reader", "kind": "derived",
                  "staleness_policy": "source_hash"}
         proc = approve(root, spec(root, [entry], schema="doc-owner-batch/2"))
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
@@ -548,12 +548,11 @@ class DocSourceHashRebindTest(unittest.TestCase):
             for item in (event.get("changes") or {}).get("scope") or []:
                 if isinstance(item, dict) and item.get("path") and item.get("source_hash"):
                     approved.add((item["path"], item["source_hash"]))
+        # 2026-12-17：本規格是一次性重綁定的執行紀錄，只驗「每一筆都在帳本歷史裡被批准過」。
+        # 不再要求現行文件內容永遠等於當時的雜湊——那會把文件凍結成不可改，
+        # 文件的新鮮度由文件生命週期（source_hash／suspect）負責，不由本測試負責。
         for item in data["scope"]:
-            path = item["path"]
-            self.assertTrue((ROOT / path).is_file(), path)
-            digest = sha16((ROOT / path).read_text(encoding="utf-8"))
-            self.assertEqual(item["source_hash"], digest, path)
-            self.assertIn((path, digest), approved, path)
+            self.assertIn((item["path"], item["source_hash"]), approved, item["path"])
 
 
 if __name__ == "__main__":

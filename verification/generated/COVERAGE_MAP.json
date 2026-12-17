@@ -3,15 +3,15 @@
   "source": "working tree",
   "counts": {
     "model": 35,
-    "code": 169,
+    "code": 156,
     "config": 8,
-    "tests": 127,
-    "docs": 81,
-    "derived": 154,
+    "tests": 123,
+    "docs": 67,
+    "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 576,
+  "total": 544,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -27,51 +27,6 @@
       "path": ".gitignore",
       "owner": "config",
       "rule": "repository-level config/license"
-    },
-    {
-      "path": ".workbuddy/experts/evidence-auditor/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/experts/expert-router/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/experts/goal-orchestrator/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/experts/greenfield-architect/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/experts/ledger-steward/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/experts/loop-executor/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/experts/platform-steward/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/experts/project-archaeologist/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/experts/release-steward/EXPERT.md",
-      "owner": "docs",
-      "rule": "methodology document"
     },
     {
       "path": ".workbuddy/skills/agent-gate/SKILL.md",
@@ -100,16 +55,6 @@
     },
     {
       "path": ".workbuddy/skills/execution/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/expert-route/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/expert-run/SKILL.md",
       "owner": "docs",
       "rule": "methodology document"
     },
@@ -409,11 +354,6 @@
       "rule": "methodology document"
     },
     {
-      "path": "docs/12-专家路由.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
       "path": "docs/13-可追溯性.md",
       "owner": "docs",
       "rule": "methodology document"
@@ -444,7 +384,7 @@
       "rule": "methodology document"
     },
     {
-      "path": "docs/19-专家与技能可用.md",
+      "path": "docs/19-技能可用.md",
       "owner": "docs",
       "rule": "methodology document"
     },
@@ -470,11 +410,6 @@
     },
     {
       "path": "docs/24-复述门.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": "docs/25-专家团自动编排.md",
       "owner": "docs",
       "rule": "methodology document"
     },
@@ -640,11 +575,6 @@
     },
     {
       "path": "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
-      "owner": "derived",
-      "rule": "generated/test-record artifacts"
-    },
-    {
-      "path": "docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md",
       "owner": "derived",
       "rule": "generated/test-record artifacts"
     },
@@ -917,51 +847,6 @@
       "path": "examples/golden-walkthrough/run.sh",
       "owner": "model",
       "rule": "example domain/model artifact"
-    },
-    {
-      "path": "experts/evidence-auditor/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "experts/expert-router/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "experts/goal-orchestrator/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "experts/greenfield-architect/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "experts/ledger-steward/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "experts/loop-executor/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "experts/platform-steward/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "experts/project-archaeologist/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "experts/release-steward/EXPERT.md",
-      "owner": "code",
-      "rule": "implementation source"
     },
     {
       "path": "feedback/A-EXECUTION-BLOCKED.md",
@@ -1684,11 +1569,6 @@
       "rule": "implementation source"
     },
     {
-      "path": "scripts/expert_run.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
       "path": "scripts/file_layout.py",
       "owner": "code",
       "rule": "implementation source"
@@ -1804,11 +1684,6 @@
       "rule": "implementation source"
     },
     {
-      "path": "scripts/route_expert.py",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
       "path": "scripts/run_tests.py",
       "owner": "code",
       "rule": "implementation source"
@@ -1910,16 +1785,6 @@
     },
     {
       "path": "skills/execution/SKILL.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "skills/expert-route/SKILL.md",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
-      "path": "skills/expert-run/SKILL.md",
       "owner": "code",
       "rule": "implementation source"
     },
@@ -2449,27 +2314,12 @@
       "rule": "test source"
     },
     {
-      "path": "tests/routing/test_doc_contracts.py",
-      "owner": "tests",
-      "rule": "test source"
-    },
-    {
       "path": "tests/routing/test_doc_lifecycle_core.py",
       "owner": "tests",
       "rule": "test source"
     },
     {
       "path": "tests/routing/test_doc_lifecycle_skill.py",
-      "owner": "tests",
-      "rule": "test source"
-    },
-    {
-      "path": "tests/routing/test_doc_routing.py",
-      "owner": "tests",
-      "rule": "test source"
-    },
-    {
-      "path": "tests/routing/test_expert_run.py",
       "owner": "tests",
       "rule": "test source"
     },
@@ -2490,11 +2340,6 @@
     },
     {
       "path": "tests/routing/test_provenance_view.py",
-      "owner": "tests",
-      "rule": "test source"
-    },
-    {
-      "path": "tests/routing/test_routing.py",
       "owner": "tests",
       "rule": "test source"
     },
@@ -2887,11 +2732,6 @@
       "path": "verification/generated/scene.manifest.json",
       "owner": "derived",
       "rule": "method-repo self-evaluation artifacts"
-    },
-    {
-      "path": "verification/ledger-expert-skill-mapping.md",
-      "owner": "docs",
-      "rule": "methodology document"
     }
   ],
   "unowned": []

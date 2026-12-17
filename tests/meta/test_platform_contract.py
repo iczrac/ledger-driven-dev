@@ -38,7 +38,7 @@ class AssetsTest(unittest.TestCase):
         a, b = assets_manifest(), assets_manifest()
         self.assertEqual(a, b)
         self.assertEqual(len(a["digest"]), 64)
-        self.assertGreaterEqual(a["counts"]["experts"], 8)
+        self.assertNotIn("experts", a["counts"])  # 专家组已剔除
         self.assertGreaterEqual(a["counts"]["skills"], 14)
         self.assertGreaterEqual(a["counts"]["templates"], 3)
         self.assertEqual(a["file_count"], len(a["files"]))
@@ -47,7 +47,7 @@ class AssetsTest(unittest.TestCase):
     def test_digest_tracks_asset_content(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            for rel in ("experts/x/EXPERT.md", "skills/x/SKILL.md", "scripts/a.py",
+            for rel in ("skills/x/SKILL.md", "scripts/a.py",
                         "templates/t.html.template", "docs/01-x.md", "docs/STANDARD.md"):
                 p = root / rel
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -59,8 +59,8 @@ class AssetsTest(unittest.TestCase):
     def test_check_rejects_incomplete_asset_set(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            (root / "experts" / "x").mkdir(parents=True)
-            (root / "experts" / "x" / "EXPERT.md").write_text("x", encoding="utf-8")
+            (root / "scripts").mkdir(parents=True)
+            (root / "scripts" / "a.py").write_text("x", encoding="utf-8")
             r = assets_check(root)
             self.assertFalse(r["ok"])
             self.assertTrue(any("skills" in e for e in r["errors"]))
@@ -94,7 +94,7 @@ class AssetsTest(unittest.TestCase):
         joined = " ".join(POST_UPGRADE)
         for name in ("board_contract.py", "scale_budget.py", "method_assets.py"):
             self.assertIn(name, joined)
-        self.assertEqual(len(POST_UPGRADE), 19)
+        self.assertEqual(len(POST_UPGRADE), 17)
         self.assertEqual(len(PRE_UPGRADE), 1)
 
 

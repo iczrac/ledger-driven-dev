@@ -2,7 +2,7 @@
 name: scenario-guard
 description: |
   写入前场景预检：检查账本版本契约、冻结/归档状态、证据新鲜度、并发指纹(CAS)、
-  能力退役冲突、任务锁、路径脱敏、git 完整性与扫描截断，输出允许/禁止动作清单与专家提示。
+  能力退役冲突、任务锁、路径脱敏、git 完整性与扫描截断，输出允许/禁止动作清单与修复提示。
   Triggers: "场景预检", "现在能不能写", "冻结了吗", "证据过期", "并发写入",
   "读后写漂移", "版本兼容", "preflight", "scenario guard", "CAS"
 license: MIT
@@ -10,7 +10,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only
-  related_skills: [ledger-verify, ledger-guard, expert-route, graph-compare]
+  related_skills: [ledger-verify, ledger-guard, ledger-control, graph-compare]
 ---
 
 # 场景预检（scenario-guard）
@@ -21,7 +21,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -64,7 +64,7 @@ metadata:
 1. 读账本 `capability_model.history.current_fingerprint` 作为 CAS 基准。
 2. `python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict`。
 3. 任一 `block` → 按 `fix` 修复，回到第 1 步；**不要跳过**。
-4. 全绿后调用 `route_expert.py` 确认负责人，再执行 `allowed_actions` 里的动作。
+4. 全绿后用 `ledger_control.py plan` 确认该用的技能与批准要求，再执行 `allowed_actions` 里的动作。
 5. 写入类命令带上同一份指纹：
    `build_capability_model.py --root . --expect-fingerprint "$FP" --strict-evidence`。
 
@@ -80,7 +80,7 @@ metadata:
 
 ## 纪律
 
-- guard 永远只读；任何「顺手修一下」的请求都转给对应专家。
+- guard 永远只读；任何「顺手修一下」的请求都转给有权角色经网关执行。
 - 不把 `warn` 当 `pass`：warn 表示能力降级，必须在交接卡里写明残差。
 - 不提供 `--force` 之类的绕过开关；fail-closed 没有例外通道。
 - 场景定义改动后跑 `python3 scripts/scenario_matrix.py --check` 并重生成矩阵文档。

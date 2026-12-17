@@ -62,12 +62,10 @@
     },
     {
       "id": "routing",
-      "name": "专家路由与纪律",
-      "scope": "route_expert / intent_restate / expert_run / provenance_view / skills / scenario_matrix",
+      "name": "控制入口与纪律",
+      "scope": "intent_restate / provenance_view / skills / scenario_matrix / ledger_control / goal_loop",
       "owner_scripts": [
-        "scripts/route_expert.py",
         "scripts/intent_restate.py",
-        "scripts/expert_run.py",
         "scripts/provenance_view.py",
         "scripts/scenario_matrix.py",
         "scripts/ledger_decide.py",
@@ -77,17 +75,13 @@
         "scripts/goal_loop.py"
       ],
       "files": [
-        "tests/routing/test_doc_contracts.py",
         "tests/routing/test_doc_lifecycle_core.py",
         "tests/routing/test_doc_lifecycle_skill.py",
-        "tests/routing/test_doc_routing.py",
-        "tests/routing/test_expert_run.py",
         "tests/routing/test_goal_loop.py",
         "tests/routing/test_intent_restate.py",
         "tests/routing/test_contract_files.py",
         "tests/routing/test_ledger_control.py",
         "tests/routing/test_provenance_view.py",
-        "tests/routing/test_routing.py",
         "tests/routing/test_scenarios.py",
         "tests/routing/test_skills.py"
       ]

@@ -3,9 +3,9 @@
 
 第一性原理
 ----------
-expert-run 能把路由展开成批准包，但它回答的是「这一步谁做」；
-当目标需要跨多轮、且每轮都要重新路由时，缺的是三样东西：
-  1. 一个不可被专家篡改的目标物件（方向锁）；
+单轮计划回答的是「这一步谁做」；
+当目标需要跨多轮、且每轮都要重新核对状态时，缺的是三样东西：
+  1. 一个不可被执行侧篡改的目标物件（方向锁）；
   2. 一个有限的循环预算（max_loops / current_loop）；
   3. 一条「要改目标就停、由人批准」的升级路径。
 
@@ -16,7 +16,7 @@ expert-run 能把路由展开成批准包，但它回答的是「这一步谁做
 核心纪律
 --------
 - 方向锁 lock = sha256(canonical(description, success_criteria))。
-  一旦 active，任何专家写入只要改了这两项，verify_ledger 的
+  一旦 active，任何写入只要改了这两项，verify_ledger 的
   goal_loop_valid 就会 fail。专有权在人：goal-approve 动作
   需 --approved-by，且唯一能重算 lock 的入口是 approve_goal。
 - 预算只在循环内推进：advance_goal 仅允许 active 且 current_loop<max_loops；
@@ -197,7 +197,7 @@ def advance_goal(ledger: dict, goal_id: str, *, actor: str,
     if goal is None:
         raise ValueError(f"目标不存在：{goal_id}")
     if not check_direction(goal):
-        raise ValueError("方向锁不匹配：疑似专家篡改目标，已拒绝推进")
+        raise ValueError("方向锁不匹配：疑似目标被私自篡改，已拒绝推进")
     if goal["status"] != "active":
         raise ValueError(f"目标状态 {goal['status']} 不可推进（须 active）")
     if goal["current_loop"] >= goal["max_loops"]:
@@ -273,7 +273,7 @@ def propose_change(ledger: dict, goal_id: str, *, actor: str,
                    proposed_criteria: list | None = None,
                    proposed_description: str | None = None,
                    at: str | None = None) -> dict:
-    """专家/人提出调整提议：只追加到 proposals，不触碰目标本身。"""
+    """执行侧或人提出调整提议：只追加到 proposals，不触碰目标本身。"""
     goal = find_goal(ledger, goal_id)
     if goal is None:
         raise ValueError(f"目标不存在：{goal_id}")
@@ -303,7 +303,7 @@ def propose_change(ledger: dict, goal_id: str, *, actor: str,
 
 def approve_change(ledger: dict, goal_id: str, proposal_id: str, *,
                    approved_by: str, at: str | None = None) -> dict:
-    """人批准提议后才改目标并重算方向锁。专家无权调用本函数。"""
+    """人批准提议后才改目标并重算方向锁。执行侧无权调用本函数。"""
     goal = find_goal(ledger, goal_id)
     if goal is None:
         raise ValueError(f"目标不存在：{goal_id}")

@@ -65,7 +65,7 @@ class CliGuideDerivation(unittest.TestCase):
         self.assertEqual(set(mapped), set(names), "分组与 manifest 不相等")
         self.assertEqual([n for n, _ in GROUPS], [
             "起步接入", "生成重建", "校验门禁", "测试产证",
-            "看板可视化", "账本推进", "专家编排", "本体契约",
+            "看板可视化", "账本推进", "接入控制", "本体契约",
         ], "分组顺序与设计不符")
 
     def test_twin_commands_keep_tier_and_script(self):

@@ -11,7 +11,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only
-  related_skills: [expert-route, project-bootstrap, project-discover, doc-rebuild, scenario-guard]
+  related_skills: [project-bootstrap, project-discover, doc-rebuild, scenario-guard]
 ---
 
 # 文件架构检查（layout-inspect）
@@ -22,7 +22,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -59,7 +59,7 @@ python3 scripts/file_layout.py --emit-md verification/generated/FILE_LAYOUT.md
 判断顺序：
 
 ```
-phase=bootstrap  → 先跑 init_project.py（greenfield / adopt 由 expert-route 决定）
+phase=bootstrap  → 先跑 init_project.py（greenfield / adopt 由目录是否有历史代码决定）
 phase=skeleton   → 骨架在但账本无 capability_model，跑 build_capability_model.py --dry-run 后正式生成
 phase=governed   → 写入前先跑 scenario-guard，再按 next_queue 执行
 unexpected 非空  → 不要直接删；先确认是不是人工报告，裁决后并入账本 entries 或移出 governance/
@@ -75,7 +75,7 @@ unexpected 非空  → 不要直接删；先确认是不是人工报告，裁决
 | 工具层 | `governance/*.py` 三个模板副本 | **禁**在目标项目里改，升级靠 `upgrade.py` 同步 |
 | 草稿层 | `registry.draft.json`、`ADOPTION_REPORT.md` | 人工精简后才可成为事实源 |
 | 运行时层 | `.ledger-upgrade/`、`.ledger-write.lock` | 不是事实源；备份/锁由脚本管理 |
-| 资产层 | `.workbuddy/experts/`、`.workbuddy/skills/`、`governance/ASSET_MANIFEST.json` | **禁**手改；只读部署副本，`asset_bundle.py verify` 逐字节校验 |
+| 资产层 | `.workbuddy/skills/`、`governance/ASSET_MANIFEST.json` | **禁**手改；只读部署副本，`asset_bundle.py verify` 逐字节校验 |
 
 `lifecycle.log`、`capability_model`、`retired_caps`、`governance_meta`、`access` 等是**账本内 JSON 字段**，不是 `governance/` 里的独立文件；找不到它们是正常的，不要补建。
 
@@ -85,14 +85,14 @@ unexpected 非空  → 不要直接删；先确认是不是人工报告，裁决
 |---|---|
 | `--check` 报「清单与代码漂移」 | 产出脚本改名或默认输出变了：先改 `scripts/file_layout.py` 的 `ENTRIES`，再改文档，不要改正则绕过 |
 | `missing_required` 有条目 | 按 `hint` 走初始化；若本该存在，检查是否被误删或 `.gitignore` 屏蔽 |
-| `unexpected` 有条目 | 可能出现第二事实源；移交 `ledger-steward` 裁决，不自行删除 |
+| `unexpected` 有条目 | 可能出现第二事实源；移交 writer 角色裁决，不自行删除 |
 | `--strict` 返回 2 | CI 应停下；先修目录，不要继续写入账本 |
 
 ## 边界
 
 - 只判断「文件在不在、有没有越界」，**不判断内容真实性**：内容靠 34 条不变量与场景预检。
 - 不搬迁、不重命名、不删除任何项目文件；`--diff` 全程只读。
-- 方法论仓库的 `experts/` / `skills/` / `scripts/` / `docs/01-21` 不属于被治理项目，不要在目标项目里找它们；整包摘要进 `governance_meta.method_assets`。v1.2.0 起例外是 M7 安装的**只读副本** `.workbuddy/`，由 `ASSET_MANIFEST.json` 与 `installed_assets` 绑定，`--diff` 标为 `on-demand`（不出现也正常）。
+- 方法论仓库的 `skills/` / `scripts/` / `docs/01-21` 不属于被治理项目，不要在目标项目里找它们；整包摘要进 `governance_meta.method_assets`。v1.2.0 起例外是 M7 安装的**只读副本** `.workbuddy/`，由 `ASSET_MANIFEST.json` 与 `installed_assets` 绑定，`--diff` 标为 `on-demand`（不出现也正常）。
 - `.ledger-upgrade/` 与 `.ledger-write.lock` 是运行时层（升级备份 / 写入互斥），不在 `governance/`，不是事实源。
 
 ## 关联

@@ -86,7 +86,7 @@ class ScenarioProbeTest(unittest.TestCase):
         self.assertEqual(check(r, "lifecycle_writable")["status"], "block")
         self.assertIn("generate", r["blocked_actions"])
         self.assertIn("verify", r["allowed_actions"])
-        self.assertEqual(r["route_hint"]["expert"], "ledger-steward")
+        self.assertEqual(r["route_hint"]["role"], "releaser")
 
     def test_archive_is_terminal_even_for_lifecycle_writes(self):
         r = evaluate(base_facts(mode="archived", lifecycle={

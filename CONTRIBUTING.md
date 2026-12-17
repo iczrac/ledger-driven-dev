@@ -54,18 +54,18 @@ bash scripts/check.sh
 | `templates/registry.example.json` | 确认 `init_project.py` 产出的骨架仍可被生成器消费 |
 | `scripts/` 下脚本 | 补 `tests/` 用例；技能脚本的纪律必须被测试证明 |
 | 新增 / 移动 `tests/test_*.py` | 同步 `tests/MODULES.json` 的模块清单与每个文件的 `MODULE_ID`；跑 `test_modules.py --check` 与双发现口径 |
-| 改 `experts/` / `skills/` 正文 | 重跑 `method_assets.py --check` 与 `asset_bundle.py --check`；两个摘要都必变，目标项目需重新批准升级（M5 + M7） |
+| 改 `skills/` 正文 | 重跑 `method_assets.py --check` 与 `asset_bundle.py --check`；两个摘要都必变，目标项目需重新批准升级（M5 + M7） |
 | 改 `work_items` / `test_results` 契约 | 同步 `work_panel.py`、`verify_ledger.py` 三条不变量、`templates/index.html.template` 的 `nodeWork()` / `workStripHtml()` 与 docs/21 |
 | `docs/NN-*.md` | 遵守 [文档规范](docs/STANDARD.md)；更新 `README.md` 导航 |
-| `experts/` / `skills/` / `docs/NN-*.md` | 更新 [AI 集成](docs/10-AI集成.md) 的能力清单；`method_assets.py --check` 会通过但摘要必变，须在 CHANGELOG 说明「目标项目需要重新批准升级（M5）」 |
+| `skills/` / `docs/NN-*.md` | 更新 [AI 集成](docs/10-AI集成.md) 的能力清单；`method_assets.py --check` 会通过但摘要必变，须在 CHANGELOG 说明「目标项目需要重新批准升级（M5）」 |
 | 新增 / 改名产物路径 | 更新 [文件架构](docs/15-文件架构.md) 与 `scripts/file_layout.py`，重跑 `--emit-md` 提交生成物 |
-| `scripts/upgrade.py` 的 TOOLING / MIGRATIONS / METHOD_VERSION / POST_UPGRADE | 更新 [升级与迁移](docs/16-升级与迁移.md)、`skills/ledger-upgrade`、`experts/platform-steward` 与 CHANGELOG；确认 `post_upgrade` 引用的脚本存在 |
-| `scripts/agent_gateway.py` 的 ACTIONS / ROLE_POLICIES | 更新 [多 Agent 接入控制](docs/17-多Agent接入控制.md)、[AI 集成](docs/10-AI集成.md) 与 `route_expert.py` 专家卡；`check` 会校验白名单 |
+| `scripts/upgrade.py` 的 TOOLING / MIGRATIONS / METHOD_VERSION / POST_UPGRADE | 更新 [升级与迁移](docs/16-升级与迁移.md)、`skills/ledger-upgrade` 与 CHANGELOG；确认 `post_upgrade` 引用的脚本存在 |
+| `scripts/agent_gateway.py` 的 ACTIONS / ROLE_POLICIES | 更新 [多 Agent 接入控制](docs/17-多Agent接入控制.md)、[AI 集成](docs/10-AI集成.md) 与 `skills/agent-gate`；`check` 会校验白名单 |
 | `scripts/scenario_matrix.py` | 重跑 `--emit-md` 提交 `SCENARIO_MATRIX.md`，`covered` 必须有真实探针 |
 
 **只允许维护一份 `registry.json` 和一份账本**。不要新建平行报告来记录本该进账本的决策；
 `governance_meta` / `access` / `upgrade_log` / `audit` / `work_items` / `test_results`
-都是账本内字段，不要另建同名文件。`.workbuddy/` 里的专家/技能是**只读部署副本**，
+都是账本内字段，不要另建同名文件。`.workbuddy/` 里的技能是**只读部署副本**，
 不是第二事实源：权威源仍是本仓库，改资产要在这里改、发版、再由 M7 重新安装。
 
 ## 新增能力 / 决策 / 经验

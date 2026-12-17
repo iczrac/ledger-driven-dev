@@ -41,7 +41,7 @@ flowchart LR
 | 行為 | history 多為 change / genesis；行為行標缺 | 狀態機與關鍵序列入 `behavior/` | P3 |
 | 實現契約 | 能力碼對到 impl / tests；接口行標缺 | `contracts/` 入庫並可生成契約行 | P3 |
 | 雙表示 | HTML 圖 + `BLUEPRINT_GRAPH.json`；同代判據在 `docs/37` | 視圖 JSON + 生成圖，手改即漂移 | P2 |
-| AI 迭代 | planner、expert_run、julia `ledger-bridge` 只讀帳本 | 按四圖位打包領域與藍圖上下文 | P6 |
+| AI 迭代 | planner、ledger_control、julia `ledger-bridge` 只讀帳本 | 按四圖位打包領域與藍圖上下文 | P6 |
 | 空間 | 本地 D3 二維看板 | `spatial-scene/1` → 桌面預覽 → visionOS 只讀 | P5 |
 
 繼承、不推翻：單一寫入紀律、派生物同代、證據四態、`scripts/file_layout.py` 的分層所有權。新路徑是增層，不是第二套治理哲學。

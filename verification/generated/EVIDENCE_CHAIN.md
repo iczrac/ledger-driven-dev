@@ -6,8 +6,8 @@
 ## 图纸概况
 
 - 图纸 schema：`blueprint-graph/1`
-- 节点：系统 1 / 模块 27 / 组件 234 / 能力点 24
-- 边：contains 325 / depends 338
+- 节点：系统 1 / 模块 27 / 组件 228 / 能力点 23
+- 边：contains 317 / depends 324
 - 数据源：`python3 -m blueprint.cli scan --root . --registry governance/registry.json`
 
 ## 能力点 → 实现载体 → 证据
@@ -31,7 +31,6 @@
 | METHOD.GOV.FEEDBACK.01 | 反向回流观察通道 | L5/verified | `scripts/ledger_feedback.py` | `scripts/ledger_feedback.py` | `tests/meta/test_feedback.py` | `docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md` | D-002, D-003, D-004, D-005, D-006, D-007, D-008, D-009 |
 | METHOD.GOV.UPGRADE.02 | 升级与迁移引擎 | L5/verified | `scripts/upgrade.py` | `scripts/upgrade.py` | `tests/meta/test_upgrade.py` | `docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md` | D-009, D-010, D-017 |
 | METHOD.GOV.RESTATE.08 | 复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置 | L5/verified | `scripts/intent_restate.py` | `scripts/intent_restate.py` | `tests/routing/test_intent_restate.py` | `docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md` | D-002 |
-| METHOD.GOV.ORCH.09 | 专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包 | L5/verified | `scripts/expert_run.py` | `scripts/expert_run.py` | `tests/routing/test_expert_run.py` | `docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md` | D-010 |
 | METHOD.GOV.PLAN.18 | 规划入口（一句人话 → 执行清单） | L5/verified | `planner/plan.py`, `planner/match.py`, `planner/cli.py` | `planner/cli.py`, `planner/match.py`, `planner/plan.py` | `tests/tooling/test_planner_plan.py` | `docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md` | D-016 |
 | METHOD.GOV.GATE.22 | 确认门（画图纸前人必须点头） | L5/verified | `blueprint/gate.py`, `blueprint/cli.py`, `blueprint/render_intent.py`, `scripts/intent_confirm.py` | `blueprint/cli.py`, `blueprint/gate.py`, `blueprint/render_intent.py`, `scripts/intent_confirm.py` | `tests/tooling/test_blueprint_gate.py` | `docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md` | D-010, D-016 |
 | METHOD.GOV.PANEL.03 | 节点工作台 | L5/verified | `scripts/work_panel.py` | `scripts/work_panel.py` | `tests/views/test_work_panel.py` | `docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md` | — |

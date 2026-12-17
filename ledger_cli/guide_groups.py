@@ -35,8 +35,8 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("账本推进", (
         "ledger_decide", "ledger_feedback", "ledger_lesson", "lifecycle", "goal_loop",
     )),
-    ("专家编排", (
-        "route_expert", "expert_run", "asset_bundle", "agent_gateway", "ledger_control",
+    ("接入控制", (
+        "asset_bundle", "agent_gateway", "ledger_control",
     )),
     ("本体契约", (
         "ontology", "domain_check", "scenario_matrix", "file_layout", "compare_graphs",

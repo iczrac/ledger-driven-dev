@@ -6,27 +6,27 @@
     {
       "path": "verification/generated/FILE_LAYOUT.md",
       "owner": "iczrac",
-      "role": "ledger-steward"
+      "role": "writer"
     },
     {
       "path": "verification/generated/ONTOLOGY.md",
       "owner": "iczrac",
-      "role": "ledger-steward"
+      "role": "writer"
     },
     {
       "path": "docs/generated/PROJECT_STATE.md",
       "owner": "iczrac",
-      "role": "ledger-steward"
+      "role": "writer"
     },
     {
       "path": "verification/generated/SCENARIO_MATRIX.md",
       "owner": "iczrac",
-      "role": "ledger-steward"
+      "role": "writer"
     },
     {
       "path": "verification/generated/TEST_MODULES.md",
       "owner": "iczrac",
-      "role": "ledger-steward"
+      "role": "writer"
     }
   ]
 }

@@ -50,7 +50,7 @@ EXPERT.md     ──散文──>  Agent  （靠"记得遵守"）
   "schema": "access/1",
   "revision": 4,
   "agents": [
-    {"id": "ci-agent", "role": "loop-executor", "enabled": true,
+    {"id": "ci-agent", "role": "writer", "enabled": true,
      "scopes": ["DEMO.API."], "registered_at": "...", "approved_by": "张三"}
   ],
   "leases": [{"code": "DEMO.API.QUERY.01", "agent": "ci-agent",
@@ -79,12 +79,12 @@ EXPERT.md     ──散文──>  Agent  （靠"记得遵守"）
 
 | 角色 | 可写账本 | 只签许可 |
 |---|---|---|
-| `loop-executor` | `claim` / `release` | `code` / `generate` |
-| `ledger-steward` | `decide` / `lesson-*` / `retire` / `restore` / `claim` / `release` | `generate` |
-| `release-steward` | `freeze` / `unfreeze` / `archive` | — |
-| `evidence-auditor` | — | `verify` / `status` |
-| `platform-steward` | — | `upgrade-plan` / `status` / `verify` |
-| `expert-router` / 其余 | — | `route` / `discover` / `bootstrap` |
+| `writer` | `claim` / `release` | `code` / `generate` |
+| `writer` | `decide` / `lesson-*` / `retire` / `restore` / `claim` / `release` | `generate` |
+| `releaser` | `freeze` / `unfreeze` / `archive` | — |
+| `reader` | — | `verify` / `status` |
+| `releaser` | — | `upgrade-plan` / `status` / `verify` |
+| `reader` / 其余 | — | `route` / `discover` / `bootstrap` |
 
 **`ledger-write` 动作由网关亲自调用既有纯函数**（`lifecycle.apply`、
 `ledger_decide.decide`、`ledger_lesson.*`），不复制业务逻辑；
@@ -98,7 +98,7 @@ EXPERT.md     ──散文──>  Agent  （靠"记得遵守"）
 ```bash
 python3 scripts/upgrade.py --target P plan --json
 python3 scripts/upgrade.py --target P apply --approved-by 张三
-# 按 plan.post_upgrade 的 19 步重新取证、核对资产副本/版面/预算/工作台并复验（见 16、18、19、21）
+# 按 plan.post_upgrade 的 17 步重新取证、核对资产副本/版面/预算/工作台并复验（见 16、18、19、21）
 python3 scripts/agent_gateway.py --target P status --json
 ```
 
@@ -109,7 +109,7 @@ python3 scripts/agent_gateway.py --target P status --json
 
 ```bash
 python3 scripts/agent_gateway.py --target P register \
-  --agent ci-agent --role loop-executor --approved-by 张三 \
+  --agent ci-agent --role writer --approved-by 张三 \
   --scope DEMO.API. --apply
 ```
 
@@ -121,9 +121,9 @@ python3 scripts/agent_gateway.py --target P register \
 把 [10-AI集成](10-AI集成.md) 的消费路径改成：
 
 ```
-inject: experts/<role>/EXPERT.md 作为 system prompt
+inject: ledger_control.py plan 的投影 + 相关 SKILL.md
 tools:  agent_gateway.py status / request         ← 唯一的写工具
-        route_expert.py / scenario_guard.py       ← 只读工具
+        ledger_control.py / scenario_guard.py     ← 只读工具
 NOT exposed: ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱）
 ```
 
@@ -143,7 +143,7 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent \
 ```
 
 `agent-gate/1` 输出 `decision` / `denied_by` / `checks` / `permit` / `applied` / `audit`。
-`deny` 时退出码 1，**不得换 id、换动作重试**——回到 `expert-route` 重新分派或请人裁决。
+`deny` 时退出码 1，**不得换 id、换动作重试**——请人裁决或改由有权角色执行。
 
 ### 第 4 步：编码动作带许可执行
 
@@ -178,7 +178,7 @@ Agent：status 取票据 → request dry-run → apply → 改代码 → 重跑�
         ↓
 门禁：verify_ledger 全量不变量 → scenario_guard → layout --diff → check.sh
         ↓
-路由：重新 expert-route（状态可能已变），下一轮任务卡由 ledger-steward 分派
+下一步：重新 ledger-control（状态可能已变），下一轮任务卡由 writer 领用
 ```
 
 三个"控制点"是：
@@ -201,7 +201,6 @@ Agent：status 取票据 → request dry-run → apply → 改代码 → 重跑�
 ## 六、关联
 
 - [16 升级与迁移](16-升级与迁移.md) —— 建立 `access` 登记的前置流程与升级后 SOP
-- [12 专家路由](12-专家路由.md) —— `platform-steward` 负责升级规划与接入登记协调
 - [14 场景矩阵](14-场景矩阵.md) —— F7、G1/G2/U1/U2 的探针与残差
-- [10 AI 集成](10-AI集成.md) —— 专家 / 技能资产清单与平台注入方式
+- [10 AI 集成](10-AI集成.md) —— 技能资产清单与平台注入方式
 - `scripts/agent_gateway.py`（`agent-gate/1`）、`scripts/ledger_io.py`（唯一账本落盘原语）

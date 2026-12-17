@@ -21,7 +21,7 @@ v0.9.0 只做了 `ledger_version` 的 fail-closed，于是已有项目面临三�
     method_version   方法论/工具链版本（本文件 METHOD_VERSION），写进账本
     ledger_version   账本数据契约版本（1.0）；不兼容时只 fail-closed，不猜迁移
     tool hashes      7 个工具副本的 sha256，与 templates/ scripts/ 逐一比对
-    method_assets    专家/技能/路由/模板/文档整包摘要；资产升级必须重新批准
+    method_assets    技能/模板/文档整包摘要；资产升级必须重新批准
     board_skeleton   去 EMBED 后的看板骨架 sha256；统一 CSS/DOM/JS，禁止项目改版
     installed_assets 项目级 .workbuddy/ 内已安装副本的逐文件摘要；缺失/手改即判不可用
     ontology_digest  本体投影的只读摘要；权威源字节变了就必须重新绑定
@@ -145,13 +145,13 @@ MIGRATIONS: list[dict] = [
          name="刷新 method_version 与工具摘要", approval=False,
          note="只在 M1 之后运行；记录本次升级后的 3 个 sha256"),
     dict(id="M5-method-assets", field="governance_meta.method_assets", kind="meta-refresh",
-         name="绑定整包方法论资产摘要（专家/技能/模板/文档/路由）", approval=False,
-         note="整包摘要随仓库 tag 升级、权威源不复制；专家/技能可用副本由 M7 安装"),
+         name="绑定整包方法论资产摘要（技能/模板/文档）", approval=False,
+         note="整包摘要随仓库 tag 升级、权威源不复制；技能可用副本由 M7 安装"),
     dict(id="M6-board-skeleton", field="governance_meta.board_skeleton", kind="board-normalize",
          name="用权威模板重建看板骨架（CSS/DOM/JS）", approval=True,
          note="只换骨架，数据段仍是当前账本；禁止项目自定义版面"),
     dict(id="M7-asset-install", field="governance_meta.installed_assets", kind="asset-install",
-         name="安装专家/技能到项目级 .workbuddy/ 并绑定逐文件摘要", approval=True,
+         name="安装技能到项目级 .workbuddy/ 并绑定逐文件摘要", approval=True,
          note="只读部署副本，权威源仍是方法论仓库；项目内手改副本会被 verify 判漂移"),
     dict(id="M8-work-panel", field="work_items / test_results", kind="ledger-field",
          name="初始化节点工作台字段（TODO / issue / 测试结果投影）", approval=False,
@@ -197,8 +197,8 @@ PRE_UPGRADE: list[str] = [
 # 升级链里护栏 31 必红，当时只能**手工绕开**（手工顺序比内置升级链更对）。
 # 绕开不是修复，留着坏路将来谁走谁踩。
 #
-# 步数保持 19（不新增独立步骤）：gen_test_records 与 sync-tests 共处第 2 步
-# ——两者消费同一份报告、同受一个条件化守卫，合成一步既保住「19 步」这条
+# 步数保持 17（不新增独立步骤）：gen_test_records 与 sync-tests 共处第 2 步
+# ——两者消费同一份报告、同受一个条件化守卫，合成一步既保住「17 步」这条
 # 被全仓机器校验（scripts/acceptance.py 的 literal drift 探测 + 文档口径）
 # 的不变量，又让「先记录后投影」的先后由命令串内的执行顺序保证。
 POST_UPGRADE: list[str] = [
@@ -208,7 +208,7 @@ POST_UPGRADE: list[str] = [
     # v1.7.0：无 tests/ 或无报告的项目降级为显式 na 与可审计 skip 记录，
     # 不得为了让流程继续而伪造报告；skip 输出由 acceptance.py 的负向回归断言。
     # B1（反向回流）：旧命令写死 --dir tests，在 monorepo 根会跑出 0 用例
-    # 空报告。这里仍是一条命令（19 步不变量不变），用项目侧自带的
+    # 空报告。这里仍是一条命令（17 步不变量不变），用项目侧自带的
     # resolve 逻辑枚举 tests + projects/*/tests，再交给 run_tests.py 的
     # parse_test_dirs 解析逗号列表；空报告由 run_tests 与第 32 条双端 fail-closed。
     "cd P && DIRS=\"$(python3 -c 'from pathlib import Path; "
@@ -241,14 +241,12 @@ POST_UPGRADE: list[str] = [
     "python3 scripts/scenario_guard.py --target P --strict",
     "python3 scripts/file_layout.py --diff --target P --strict",
     "python3 scripts/agent_gateway.py --target P status --json",
-    "python3 scripts/route_expert.py --target P --intent 校验账本 --json",
     "python3 scripts/asset_bundle.py --check",
     "python3 scripts/asset_bundle.py verify --target P --json",
     "python3 scripts/work_panel.py --target P check --json",
     "python3 scripts/work_panel.py --target P nodes --json",
     "python3 scripts/test_modules.py --check",
-    "python3 scripts/route_expert.py --target P --check-assets --json",
-    # v1.4.0：第 19 步把本次升级的真实摩擦回流到方法论仓库，供 triage 成四产物。
+    # v1.4.0：末步把本次升级的真实摩擦回流到方法论仓库，供 triage 成四产物。
     "python3 scripts/ledger_feedback.py export --target P "
     "--out feedback/observations.jsonl --phase after-upgrade --apply --approved-by <人>",
 ]
@@ -598,7 +596,7 @@ def apply(target: Path, approved_by: str, *,
         normalize_board(gov, ledger, source_root,
                         approved_by=approved_by, apply=True, backup_root=None)
 
-    # M7：把专家/技能安装成项目内可直接加载的只读副本，再绑定摘要。
+    # M7：把技能安装成项目内可直接加载的只读副本，再绑定摘要。
     # 统一快照已包含安装清单与副本路径，这里不重复备份、也不单独改账本。
     if "M7-asset-install" in ids:
         install_assets(target, approved_by=approved_by, apply=True,
@@ -636,7 +634,7 @@ def apply(target: Path, approved_by: str, *,
     meta["tools"] = {r["path"]: r["expected_sha256"] for r in p["tools"]}
     meta["method_assets"] = {
         "algorithm": assets["algorithm"], "digest": assets["digest"],
-        # installable_digest 只覆盖下游真正消费的组（experts/skills/templates/standard）。
+        # installable_digest 只覆盖下游真正消费的组（skills/templates/standard）。
         # M5 的触发以它为准：改 scripts/ 或 docs/ 不再让下游整包重批。
         # 全量 digest 仍保留，供需要看全仓资产漂移的场合使用（向后兼容）。
         "installable_digest": assets["installable_digest"],
@@ -735,7 +733,7 @@ def verify(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
 
         iv = installed_verify(target, source_root)
         add("installed_assets", "pass" if iv["ok"] else "warn",
-            f"项目级专家/技能副本 {iv['file_count']} 个，摘要 {iv['digest'][:12]}"
+            f"项目级技能副本 {iv['file_count']} 个，摘要 {iv['digest'][:12]}"
             if iv["ok"] else
             "资产不可用：" + "；".join(e["reason"] for e in iv["errors"][:3]),
             "" if iv["ok"] else iv["hint"])

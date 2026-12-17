@@ -3,7 +3,7 @@
 
 第一性原理
 ----------
-v0.9.0 的权限边界写在七份 `EXPERT.md` 的散文里，路由输出的是「建议」，
+v0.9.0 的权限边界只写在专家卡的散文里（专家组现已剔除，改由三个一般角色承载），路由输出的是「建议」，
 `scenario_guard.py` 是**只读**的。也就是说：Agent 只要有 shell，就能直接跑
 `ledger_decide.py` / `lifecycle.py` 绕过全部纪律。声明的权限不是权限，
 **在写入口强制执行的最小权限才是权限**。
@@ -38,7 +38,7 @@ Agent，它仍可直接调用底层脚本。要强隔离必须用容器 / 只读
 ----
     python3 scripts/agent_gateway.py --target P status --json
     python3 scripts/agent_gateway.py --target P register \
-        --agent ci-agent --role loop-executor --approved-by 张三 --apply
+        --agent ci-agent --role writer --approved-by 张三 --apply
     python3 scripts/agent_gateway.py --target P request --agent ci-agent \
         --action claim --code DEMO.API.QUERY.01 --expect-fingerprint <fp> --json
     # 加 --apply 才真正写入；许可类动作请把 permit.fingerprint 交给底层工具
@@ -78,25 +78,21 @@ LEASE_TTL_MINUTES = 120
 LOCK_NAME = ".ledger-write.lock"
 
 ROLE_POLICIES: dict[str, list[str]] = {
-    "expert-router": ["status", "route"],
-    "greenfield-architect": ["bootstrap", "status", "verify"],
-    "project-archaeologist": ["discover", "status", "verify"],
-    "ledger-steward": ["decide", "decide-release", "lesson-confirm",
-                       "lesson-dismiss", "retire",
-                       "restore", "generate", "claim", "release", "status", "verify"],
-    "evidence-auditor": ["status", "verify"],
-    "loop-executor": ["code", "generate", "claim", "release", "status", "verify"],
-    "release-steward": ["freeze", "unfreeze", "archive", "status", "verify"],
-    "platform-steward": ["upgrade-plan", "status", "verify"],
-    # 目标编排监督者：预算内推进/失活可自主；创建 / 批准 / 驳回必须人批准。
-    # 缺口修复：原先 goal-create / goal-approve / goal-reject 只在 ACTIONS 里
-    # 定义、没有任何角色可用，导致账本 goals.items 永远无法通过网关写入。
-    # 这里把三个动作交给目标编排角色；它们 ACTIONS.approval=True，evaluate
-    # 强制 approver != agent——agent 只是执行手，目标的方向仍由人锁定。
-    "goal-orchestrator": ["goal-create", "goal-approve", "goal-reject",
-                          "goal-advance", "goal-achieve", "goal-deactivate",
-                          "goal-pause", "goal-resume", "goal-propose",
-                          "status", "verify"],
+    # 三个一般角色取代原先的九个专家角色；默认拒绝与人工批准门原样保留。
+    # reader：只读。任何写入动作都无权，连 dry-run 许可都不签。
+    "reader": ["status", "verify"],
+    # writer：可写账本与工作项（决策、经验、能力生命周期、领用、目标推进）。
+    # 不含发版型决策、冻结/解冻/归档与升级计划——那三样属于 releaser。
+    # 目标方向仍由人锁定：goal-create / goal-approve / goal-reject 在 ACTIONS
+    # 里 approval=True，evaluate 强制 approver != agent，agent 只是执行手。
+    "writer": ["decide", "lesson-confirm", "lesson-dismiss", "claim", "release",
+               "retire", "restore", "generate", "code", "bootstrap", "discover",
+               "goal-create", "goal-approve", "goal-reject", "goal-advance",
+               "goal-achieve", "goal-deactivate", "goal-pause", "goal-resume",
+               "goal-propose", "status", "verify"],
+    # releaser：可升级 / 发版。unfreeze / archive 仍须人批准（approval=True）。
+    "releaser": ["decide-release", "freeze", "unfreeze", "archive", "upgrade-plan",
+                 "status", "verify"],
 }
 
 # kind: ledger-write = 网关亲自写；permit-only = 只签许可，由底层工具带 CAS 执行
@@ -125,7 +121,6 @@ ACTIONS: dict[str, dict] = {
     "upgrade-plan": dict(kind="permit-only", guard="status", code=False, registry=False),
     "status": dict(kind="permit-only", guard="status", code=False, registry=False),
     "verify": dict(kind="permit-only", guard="verify", code=False, registry=False),
-    "route": dict(kind="permit-only", guard="status", code=False, registry=False),
     # 目标编排（v2.13.0）：除 create/approve/reject 外均为预算内自动推进。
     # guard 复用 status：冻结/归档期 READ 也受限，目标不得在冻结期写。
     "goal-create": dict(kind="ledger-write", guard="status", code=False, registry=False,
@@ -237,7 +232,7 @@ def evaluate(ledger: dict, req: dict, guard_result: dict | None,
         allowed = action in ROLE_POLICIES.get(role, [])
         add("role_policy", allowed,
             f"{role} 允许 {action}" if allowed else f"{role} 无权执行 {action}",
-            "" if allowed else "回到 expert-router 重新分派，不要借用其他 Agent 身份")
+            "" if allowed else "改由有权角色执行；不要换一个 id 或借用其他 Agent 身份绕过")
         scopes = list(agent_row.get("scopes") or [])
         if scopes and spec["code"]:
             code = str(req.get("code", ""))

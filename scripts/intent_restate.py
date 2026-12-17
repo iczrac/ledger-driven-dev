@@ -3,9 +3,9 @@
 
 为什么需要这一层
 ----------------
-route_expert.py 会把「让专家团接管全流程」这类编排指令判成 intents=[]，
-然后照常路由——意图没被听懂，机器却往下走了。复述门补上「人话 → 复述
-确认 → 意图 → 路由」之间缺的一环：Agent 先用结构化 JSON 声明它理解的
+下游编排会把「让专家团接管全流程」这类编排指令判成 intents=[]，
+然后照常往下走——意图没被听懂，机器却往下走了。复述门补上「人话 → 复述
+确认 → 意图 → 执行」之间缺的一环：Agent 先用结构化 JSON 声明它理解的
 目标、涉及能力与写入范围，机器再校验这些声明能否锚定回真实证据。
 
 设计原则（对齐项目第一性原理）：
@@ -13,16 +13,16 @@ route_expert.py 会把「让专家团接管全流程」这类编排指令判成 
   证据才放行；幻觉能力码、只读意图越权写入都会被拒。
 - 可复算：gate 结论 = f(intent.json, registry, ledger)；同输入必得同输出。
 - fail-closed：任何字段无法锚定到真实条目 -> need_clarification / reject，
-  不让路由继续。
+  不让执行继续。
 - 不写盘：本脚本纯只读，不修改 registry/账本/源码。
 
 接入方式
 --------
 1. 独立 CLI：python3 scripts/intent_restate.py --target P --intent-file I --json
-2. 路由前置：route_expert.py 在 --intent-file 存在时先跑本门，非 allow 即
-   把结论并入 needs_clarification，不让模糊意图静默进入路由。
+2. 动手前置：编排层（如 goal_loop.py）在执行前先跑本门，非 allow 即
+   停并把结论抛回人，不让模糊意图静默进入执行。
 
-退出码：0=allow（可进入路由） 1=need_clarification（复述不清，抛回人）
+退出码：0=allow（可进入执行） 1=need_clarification（复述不清，抛回人）
         2=reject（锚定失败/幻觉） 3=用法错误
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ from contract_files import contract_surface as _contract_surface
 
 SCHEMA = "intent-restate/0"
 
-# 合法意图分类（对齐 route_expert.INTENT_PATTERNS 的 key）
+# 合法意图分类（编排层按此分派下一步）
 VALID_INTENTS = {
     "new", "adopt", "verify", "plan", "code", "lesson", "route",
     "archive", "migrate", "access", "retire", "resume", "doc",
@@ -123,7 +123,7 @@ def validate(intent: dict, registry: dict, ledger: dict) -> dict:
     if hallucinated:
         add("cap_anchored", "reject",
             f"能力 code 无法在 registry/账本中锚定：{hallucinated}",
-            "改用真实存在的 code，或先通过 ledger-steward 建立能力")
+            "改用真实存在的 code，或先经网关由 writer 角色建立能力")
     else:
         add("cap_anchored", "pass", f"{len(claimed)} 个能力 code 均已锚定")
 
@@ -146,7 +146,7 @@ def validate(intent: dict, registry: dict, ledger: dict) -> dict:
     else:
         add("readonly_no_write", "pass", "只读意图未声明写入")
 
-    # 5c. 多业务意图竞争必须让人确认（对齐 route_expert 的 clarification 逻辑）
+    # 5c. 多业务意图竞争必须让人确认（无唯一解，fail-closed）
     business = [i for i in intents if i not in ("route", "meta")]
     if len(business) > 1:
         add("intent_unambiguous", "need_clarification",
@@ -215,7 +215,7 @@ def attach_contract_surface(result: dict, target: Path, intent: dict) -> dict:
 
 
 def gate(target: Path, intent_file: Path) -> dict:
-    """供 route_expert 等编排层调用的便捷入口：读三份 JSON -> validate 结论。
+    """供 goal_loop 等编排层调用的便捷入口：读三份 JSON -> validate 结论。
 
     纯只读；缺文件时返回 reject 结论而非抛异常，保持 fail-closed。
     """

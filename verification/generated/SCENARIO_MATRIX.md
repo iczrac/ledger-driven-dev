@@ -16,10 +16,10 @@
 
 | ID | 轴 | 场景 | 公理 | 状态 | 期望行为 | 探针 |
 |---|---|---|---|---|---|---|
-| L1 | 生命周期 | 空目录新建项目 | A6 | 已覆盖 | greenfield-architect 建最小骨架，缺 registry 时不得声称完成度 | `test_routing.RoutingTest.test_greenfield_empty_dir` |
+| L1 | 生命周期 | 空目录新建项目 | A6 | 已覆盖 | writer 角色建最小骨架，缺 registry 时不得声称完成度 | `test_discovery + test_bootstrap` |
 | L2 | 生命周期 | 历史项目无损接入 | A6 | 已覆盖 | 只读盘点产出草稿，人工确认前不覆盖任何既有文件 | `test_discovery + test_bootstrap` |
 | L3 | 生命周期 | 稳态迭代 | A1 | 已覆盖 | SCAN→SELECT→PLAN→EXECUTE→VERIFY 可循环，重跑幂等 | `test_generation + test_history` |
-| L4 | 生命周期 | 半成品（有账本缺 registry） | A5 | 已覆盖 | 路由到 ledger-steward 补齐唯一手写清单，不重建 history | `test_routing.RoutingTest.test_partial_state` |
+| L4 | 生命周期 | 半成品（有账本缺 registry） | A5 | 已覆盖 | 由 writer 角色补齐唯一手写清单，不重建 history | `test_scenarios.ScenarioProbeTest.test_frozen_blocks_writes_but_allows_read` |
 | L5 | 生命周期 | 账本 JSON 损坏 | A5 | 已覆盖 | 冻结写入，先备份再人工修复，verify 通过前不得继续 | `test_scenarios.ScenarioProbeTest.test_corrupt_ledger_blocks_writes` |
 | L6 | 生命周期 | 发布窗口冻结 | A6 | 已覆盖 | lifecycle freeze 后 guard 阻止所有写动作；生成器返回 2 | `test_lifecycle.LifecycleTest.test_freeze_blocks_generator` |
 | L7 | 生命周期 | 归档与移交 | A6 | 已覆盖 | archive 需人工批准，转为不可写终态；只读取证仍可用 | `test_lifecycle.LifecycleTest.test_archive_is_terminal` |
@@ -66,12 +66,12 @@
 | G2 | 接入 | 两个 Agent 并发写同一能力 | A4 | 已覆盖 | flock 锁内重读、指纹 CAS、编码租约与 revision 共同阻止静默覆盖 | `test_agent_gateway.GatewayTest.test_lease_blocks_concurrent_agent` |
 | G3 | 接入 | Agent 自我批准 / 自行提权 | A1 | 已覆盖 | register 的 approved_by 不得等于 agent；unfreeze/archive 必须人批准 | `test_agent_gateway.GatewayTest.test_self_approval_and_self_register_denied` |
 | G4 | 接入 | Agent 直接调用底层脚本绕过网关 | A5 | 边界 | 网关是策略执行点，不是 OS 沙箱；有 shell 仍可绕过 | `test_agent_gateway.GatewayTest.test_policy_point_boundary_is_declared` |
-| U3 | 时间 | 专家 / 技能 / 模板 / 文档资产漂移 | A2 | 已覆盖 | 整包资产摘要写进账本；任一资产变化即 plan 要求 M5 重新批准，verify 不再宣布完成 | `test_platform_contract.AssetsTest.test_upgrade_binds_assets_and_detects_drift` |
+| U3 | 时间 | 技能 / 模板 / 文档资产漂移 | A2 | 已覆盖 | 整包资产摘要写进账本；任一资产变化即 plan 要求 M5 重新批准，verify 不再宣布完成 | `test_platform_contract.AssetsTest.test_upgrade_binds_assets_and_detects_drift` |
 | F8 | 失败 | 项目手改看板 CSS / DOM 形成差异化版面 | A3 | 已覆盖 | 去 EMBED 后的骨架 sha256 漂移；plan 列入 M6，归一化后数据段仍与账本等价 | `test_platform_contract.BoardTest.test_drift_is_part_of_the_upgrade_plan` |
 | S1 | 规模 | 大项目账本体积 / 历史事件 / DOM 超预算 | A6 | 已覆盖 | scale_budget.py 按单一阈值表报 ok/warn/exceed，模板按 PAGE_SIZE 分批渲染，治理层文件数保持固定 | `test_platform_contract.BudgetTest.test_thresholds_flag_oversized_project` |
 | S2 | 规模 | 生成器全量重算的成本 | A2 | 部分 | 可复现基准 + 阈值告警；超阈值由人决定拆项目或归档，不做静默降级 | `test_meta.test_platform_contract.BudgetTest.test_probe_shows_file_count_stays_fixed` |
-| U4 | 时间 | 项目内手改已安装的 SKILL.md / EXPERT.md | A3 | 已覆盖 | asset_bundle.py verify 报 drift，upgrade.py verify 的 installed_assets 项 warn，upgrade_complete=false；必须重新批准 M7 安装 | `tests.views.test_assets.AssetsTest.test_installed_copy_drift_is_detected` |
-| U5 | 时间 | 专家/技能升级后 Agent 仍用旧卡片 | A2 | 已覆盖 | route_expert.py 读取真实 EXPERT.md / SKILL.md frontmatter 并把资产摘要写进路由结果；缺文件即 --check-assets fail-closed | `tests.views.test_assets.AssetsTest.test_router_consumes_installed_assets` |
+| U4 | 时间 | 项目内手改已安装的 SKILL.md | A3 | 已覆盖 | asset_bundle.py verify 报 drift，upgrade.py verify 的 installed_assets 项 warn，upgrade_complete=false；必须重新批准 M7 安装 | `tests.views.test_assets.AssetsTest.test_installed_copy_drift_is_detected` |
+| U5 | 时间 | 技能升级后项目仍留着旧副本 | A2 | 已覆盖 | asset_bundle.py verify 逐字节对账副本与权威源、清单、账本绑定；缺文件、被改、清单不符一律 fail-closed | `tests.views.test_assets.AssetsTest.test_installed_copy_drift_is_detected` |
 | V1 | 视图 | 模块 / 组件上看不到 TODO 与 issue | A1 | 已覆盖 | work_items 按 scope 覆盖项目/模块/能力编码；nodeWork 与 work_panel.py nodes 用同一规则复算，节点卡片显示条数、健康度并可下钻 | `tests.views.test_work_panel.WorkPanelTest.test_node_summary_scopes_work_items` |
 | V2 | 视图 | 手填测试结果投影伪造全绿 | A2 | 已覆盖 | test_results.source_sha256 必须等于当前 test_report.json 的 sha256；34 条不变量里 test_results_binding_valid 会拦下 | `tests.views.test_work_panel.WorkPanelTest.test_tampered_projection_fails_verifier` |
 | V3 | 视图 | 新项目尚无工作态数据 | A5 | 已覆盖 | 工作台/工作项视图与节点条在无 work_items / test_results 时显示空态而非报错；全部能力按 declared 显示，不伪装成 verified | `tests.views.test_board_views.BoardViewsTest.test_work_views_degrade_without_data` |
@@ -122,7 +122,7 @@
 ### 接入
 
 - **G1 未注册 / 越权 Agent 写账本**（已覆盖）：`upgrade.py apply 建立 access` → `register --approved-by <人>` → `agent_gateway.py request --json（默认 dry-run）`
-  - 权限从 EXPERT.md 的散文移到写入口的九道门
+  - 权限写在写入口的九道门：角色只有 reader / writer / releaser
 - **G2 两个 Agent 并发写同一能力**（已覆盖）：`status 取 fingerprint / registry_sha` → `request --expect-fingerprint <fp> --apply`
   - 同一能力编码在租约 TTL 内只属于先登记的 Agent；超时由人清理
 - **G3 Agent 自我批准 / 自行提权**（已覆盖）：`register --approved-by <人>` → `request --action unfreeze --approved-by <人>`
@@ -133,7 +133,7 @@
 ### 时间
 
 - **T1 首次运行（无账本）**（已覆盖）：`build_capability_model.py --root P`
-- **T2 跨版本升级 / 迁移**（已覆盖）：`upgrade.py --target P plan --json` → `upgrade.py --target P apply --approved-by <人>` → `upgrade.py --target P verify --json` → `执行 post_upgrade 19 步`
+- **T2 跨版本升级 / 迁移**（已覆盖）：`upgrade.py --target P plan --json` → `upgrade.py --target P apply --approved-by <人>` → `upgrade.py --target P verify --json` → `执行 post_upgrade 17 步`
   - 迁移只加字段，不改 history.events，因此不追加历史事件；真正的 ledger_version 数据迁移仍需人工写专用方案
 - **T3 历史回溯 / 外部取证**（已覆盖）：`verify_ledger.py --strict --json`
 - **T4 git 历史被 rebase / force push 重写**（部分）：`scenario_guard.py --json` → `trace_git.py`
@@ -143,12 +143,12 @@
   - check.sh 只同步本仓库模板/示例，管不到已交付项目的工具副本，这一层由 upgrade 补
 - **U2 升级后证据未重新绑定**（已覆盖）：`run_tests.py --out governance/test_report.json` → `build_capability_model.py --test-report ... --strict-evidence`
   - 工具源码变化会让 evidence_binding 失配，verified 回落 declared 是正确行为，危险的是没人重跑
-- **U3 专家 / 技能 / 模板 / 文档资产漂移**（已覆盖）：`method_assets.py --check` → `upgrade.py --target P plan --json` → `upgrade.py --target P apply --approved-by <人>`
+- **U3 技能 / 模板 / 文档资产漂移**（已覆盖）：`method_assets.py --check` → `upgrade.py --target P plan --json` → `upgrade.py --target P apply --approved-by <人>`
   - 资产随方法论仓库 tag 升级、不复制进目标项目；绑定的是摘要，不是第二份文件
-- **U4 项目内手改已安装的 SKILL.md / EXPERT.md**（已覆盖）：`asset_bundle.py verify --target P --json` → `upgrade.py --target P plan --json` → `asset_bundle.py install --target P --apply --approved-by <人>`
+- **U4 项目内手改已安装的 SKILL.md**（已覆盖）：`asset_bundle.py verify --target P --json` → `upgrade.py --target P plan --json` → `asset_bundle.py install --target P --apply --approved-by <人>`
   - 副本是只读部署产物，不是可编辑的第二份规则；清单外的 .workbuddy 文件不动
-- **U5 专家/技能升级后 Agent 仍用旧卡片**（已覆盖）：`route_expert.py --target P --check-assets --json` → `route_expert.py --target P --intent 升级治理骨架 --json`
-  - 资产不再只是摘要：安装的副本优先于方法论仓库源被路由消费
+- **U5 技能升级后项目仍留着旧副本**（已覆盖）：`asset_bundle.py verify --target P --json` → `asset_bundle.py install --target P --apply --approved-by <人>`
+  - 资产不再只是摘要：项目内安装的只读副本必须与权威源逐字节一致
 
 ### 环境
 
@@ -165,10 +165,10 @@
 
 ### 生命周期
 
-- **L1 空目录新建项目**（已覆盖）：`route_expert.py --target P` → `init_project.py --target P --mode greenfield`
+- **L1 空目录新建项目**（已覆盖）：`scenario_guard.py --target P` → `init_project.py --target P --mode greenfield`
 - **L2 历史项目无损接入**（已覆盖）：`discover_project.py --target P --dry-run` → `discover_project.py --target P` → `init_project.py --target P --mode adopt --from-draft ...`
 - **L3 稳态迭代**（已覆盖）：`build_capability_model.py --root P`
-- **L4 半成品（有账本缺 registry）**（已覆盖）：`route_expert.py --target P` → `补齐 governance/registry.json`
+- **L4 半成品（有账本缺 registry）**（已覆盖）：`scenario_guard.py --target P --json` → `补齐 governance/registry.json`
 - **L5 账本 JSON 损坏**（已覆盖）：`scenario_guard.py --target P --strict` → `备份并修复账本` → `verify_ledger.py --strict`
 - **L6 发布窗口冻结**（已覆盖）：`lifecycle.py --target P freeze --reason ...` → `lifecycle.py --target P unfreeze --approved-by <人>`
 - **L7 归档与移交**（已覆盖）：`lifecycle.py --target P archive --approved-by <人>` → `verify_ledger.py --root P --strict` → `打包 governance/ 交付`

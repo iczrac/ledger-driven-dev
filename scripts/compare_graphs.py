@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""规划图 vs 实际图比对：能力级 diff + 专家规划的开发顺序。
+"""规划图 vs 实际图比对：能力级 diff + 按角色分派的开发顺序。
 
 规划图来自 TARGET_ARCHITECTURE.json（文档 → 目标），缺失时退回 registry；
 实际图来自账本 capability_model（证据 → 现状）。两者按四段式编码对齐，
@@ -18,11 +18,6 @@ from pathlib import Path
 
 from trace_common import (artifact_paths, canonical_code, iter_caps, load_json,
                           rel_path, write_if_absent)
-
-try:
-    from route_expert import build as route_build
-except ImportError:  # 单独复制脚本到项目时使用
-    route_build = None  # type: ignore[assignment]
 
 # warnings 是人读摘要，避免几十组同义异码把 stdout 撑爆；JSON 保留全量 pairs。
 MAX_WARN_SHADOW_PAIRS = 5
@@ -338,25 +333,25 @@ def build(target: Path, registry: dict, ledger: dict, target_arch: dict | None,
             "from": item.get("level", "L0"),
             "to": item.get("target_level", "L5"),
             "action": item.get("action", ""),
-            "expert": "loop-executor",
-            "preconditions": ["先跑 evidence-auditor 确认账本没坏"],
+            "role": "writer",
+            "preconditions": ["先跑 verify_ledger 确认账本没坏"],
             "lessons": [x.get("id") for x in item.get("lessons", [])],
         })
     for row in comparison:
         if row["status"] in ("planned_only", "actual_only") and row["code"] not in queue_codes:
             if not plan_trustworthy:
-                # 规划图不可信时不派 archaeologist 去「校准规划图」——
+                # 规划图不可信时不派只读盘点去「校准规划图」——
                 # 根因是规划图本身缺失，应先跑生成器，而不是逐条伪校准。
                 action = "先运行 architect_from_docs.py 生成有效目标规划图，再复核此条"
-                expert = "loop-executor"
+                role = "writer"
                 preconditions = ["目标规划图缺失/不完整，漂移结论不可采信"]
             elif row["status"] == "actual_only":
                 action = "先校准 registry 与证据路径，再补契约与测试"
-                expert = "ledger-steward"
+                role = "writer"
                 preconditions = ["人工确认该能力是否应保留"]
             else:
                 action = "先校准规划图与证据路径，再补契约与测试"
-                expert = "project-archaeologist"
+                role = "reader"
                 preconditions = ["人工确认该能力是否应保留"]
             execution_order.append({
                 "rank": len(execution_order) + 1,
@@ -364,18 +359,13 @@ def build(target: Path, registry: dict, ledger: dict, target_arch: dict | None,
                 "from": row["level"],
                 "to": row["target_level"],
                 "action": action,
-                "expert": expert,
+                "role": role,
                 "preconditions": preconditions,
                 "lessons": [],
             })
 
-    overall = "ledger-steward"
-    if route_build:
-        try:
-            routed = route_build(target, "校验账本并规划下一步", "auto", ".")
-            overall = routed["route"]["expert"]
-        except (OSError, ValueError, KeyError):
-            pass
+    # 总负责人固定为 writer：开发顺序里的写动作都经网关由 writer 角色执行。
+    overall = "writer"
 
     summary = {status: sum(1 for r in comparison if r["status"] == status)
                for status in ("aligned", "in_progress", "not_started", "no_target",
@@ -406,7 +396,7 @@ def build(target: Path, registry: dict, ledger: dict, target_arch: dict | None,
         "dep_cycles": dep_cycles,
         "summary": summary,
         "execution_order": execution_order,
-        "overall_expert": overall,
+        "overall_role": overall,
         "warnings": warnings,
     }
 
@@ -444,18 +434,18 @@ def render_report(diff: dict) -> str:
     if diff.get("shadow_pairs"):
         lines.extend(["", "## 疑似同一能力", "",
                       "> 含格式变体与同义异码（alias_suspect，impl 路径相同/交集）；"
-                      "状态与专家分派仍按字面码，须人工确认后统一。", "",
+                      "状态与角色分派仍按字面码，须人工确认后统一。", "",
                       "| 归一键/类型 | 规划码 | 实际码 | 证据 |", "|---|---|---|---|"])
         for pair in diff["shadow_pairs"]:
             key = pair.get("canonical") or pair.get("kind", "")
             evidence = "、".join(pair.get("impl", [])) or "码写法归一"
             lines.append(f"| {key} | {pair['planned']} | {pair['actual']} | {evidence} |")
-    lines.extend(["", "## 开发顺序（专家规划）", "",
-                  "| 序 | 编码 | 跃迁 | 动作 | 专家 | 前置 |", "|---|---|---|---|---|---|"])
+    lines.extend(["", "## 开发顺序（按角色分派）", "",
+                  "| 序 | 编码 | 跃迁 | 动作 | 角色 | 前置 |", "|---|---|---|---|---|---|"])
     for e in diff["execution_order"]:
         lines.append(f"| {e['rank']} | {e['code']} | {e['from']}→{e['to']} | {e['action']} | "
-                     f"{e['expert']} | {'；'.join(e['preconditions']) or '—'} |")
-    lines.extend(["", f"总负责人（路由建议）：{diff['overall_expert']}", ""])
+                     f"{e['role']} | {'；'.join(e['preconditions']) or '—'} |")
+    lines.extend(["", f"总负责人：{diff['overall_role']}", ""])
     if diff["warnings"]:
         lines.extend(["## 警告", ""] + [f"- {w}" for w in diff["warnings"]] + [""])
     lines.extend(["## 关联", "", "- `governance/CODE_INDEX.json`：编码 ↔ artifact 全链路索引；",

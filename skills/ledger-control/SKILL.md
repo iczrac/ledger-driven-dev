@@ -12,7 +12,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only
-  related_skills: [expert-route, ledger-guard, ledger-decide, lifecycle, execution]
+  related_skills: [ledger-guard, ledger-decide, lifecycle, execution]
 ---
 
 # Ledger Control（只读控制入口）
@@ -71,7 +71,7 @@ python3 scripts/agent_gateway.py --target P status --json
 
 ## 纪律
 
-- **不猜**：意图未命中固定关键词表时明说 `unknown`、`next_skills` 为空，请人补充意图或改走专家路由。
+- **不猜**：意图未命中固定关键词表时明说 `unknown`、`next_skills` 为空，请人补充意图。
 - **不凭造技能**：`next_skills` 只能指向权威源里真实存在的技能目录；命中但不存在的一律剔除并写进 `stop_conditions`。
 - **不代签**：需要人批准的动作只报告「要人批、批准人不得等于执行 Agent」，不替人填 `--approved-by`。
 - **不写**：所有写动作走 `scripts/agent_gateway.py`；本技能不提供 run / apply。
@@ -82,12 +82,12 @@ python3 scripts/agent_gateway.py --target P status --json
 | 情况 | 处理 |
 |---|---|
 | 账本或 registry 缺失 / 不可读 | 输出仍完整但标 `missing`，退出码 1；先补治理骨架或接入盘点 |
-| 意图 `unknown` | 不猜；补充意图或改走 `expert-route` |
+| 意图 `unknown` | 不猜；请人补充意图 |
 | `approval_required=true` | 停下来向人取批准人姓名，不代填、不换 Agent id 重试 |
 | 需要真正执行动作 | 交回对应技能；本入口不执行 |
 
 ## 与其他技能的边界
 
-- 不重复实现路由：`expert-route` 负责「该找哪个专家」，本技能负责「该用哪个技能 + 要不要人批 + 写到哪」。
+- 本技能是唯一的控制入口：负责「该用哪个技能 + 要不要人批 + 写到哪」；权限由网关 reader／writer／releaser 三角色执行。
 - 不执行门禁、不产证、不改账本；`ledger-guard` / `ledger-verify` 才是校验入口。
 - 不做生命周期状态转换（`lifecycle`）、不写码（`execution`）、不立项（`ledger-decide`）。

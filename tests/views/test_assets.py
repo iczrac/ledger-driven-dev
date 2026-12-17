@@ -1,4 +1,4 @@
-"""资产可用性的负向证明：只读副本、清单、账本绑定与路由真实消费。"""
+"""资产可用性的负向证明：只读副本、清单与账本绑定。"""
 from __future__ import annotations
 MODULE_ID = "views"
 
@@ -14,8 +14,6 @@ from _base import DEMO, ROOT, demo_copy
 sys.path.insert(0, str(ROOT / "scripts"))
 from asset_bundle import (bundle, check_claims, check_definitions, install,  # noqa: E402
                           install_plan, read_manifest, verify as assets_verify)
-from route_expert import (asset_root, build as route_build, check_assets,  # noqa: E402
-                          installed_manifest_paths, load_assets)
 from upgrade import (apply as upgrade_apply, assets_need_m5, plan as upgrade_plan,
                      verify as upgrade_verify)
 from method_assets import manifest as assets_manifest  # noqa: E402
@@ -27,7 +25,7 @@ class AssetsTest(unittest.TestCase):
         a, b = bundle(), bundle()
         self.assertEqual(a, b)
         self.assertEqual(len(a["digest"]), 64)
-        self.assertEqual(a["counts"]["experts"], 9)  # v2.13.0 + goal-orchestrator
+        self.assertNotIn("experts", a["counts"])  # 专家组已剔除
         self.assertGreaterEqual(a["counts"]["skills"], 20)
         self.assertEqual(a["file_count"], len(a["files"]))
         self.assertEqual(check_definitions(), [])
@@ -63,6 +61,36 @@ class AssetsTest(unittest.TestCase):
             self.assertEqual(item["status"], "warn")
             self.assertFalse(uv["upgrade_complete"])
 
+    def test_missing_installed_copy_fails_closed(self):
+        """清单内的副本被删 → missing，fail-closed（原由路由测试守，路由剔除后移到 verify）。"""
+        with demo_copy() as (_tmp, _ledger, _reg, board):
+            target = board.parent.parent
+            install(target, approved_by="gate-bot", apply=True)
+            (target / ".workbuddy" / "skills" / "ledger-verify" / "SKILL.md").unlink()
+            v = assets_verify(target)
+            self.assertFalse(v["ok"])
+            self.assertIn("missing", [e["id"] for e in v["errors"]])
+
+    def test_project_owned_skills_do_not_poison_verify(self):
+        """项目自带的 .workbuddy/skills/ 技能不在清单内，不得算成方法论资产的错误。"""
+        with demo_copy() as (_tmp, _ledger, _reg, board):
+            target = board.parent.parent
+            install(target, approved_by="gate-bot", apply=True)
+            own = target / ".workbuddy" / "skills" / "my-own-skill" / "SKILL.md"
+            own.parent.mkdir(parents=True, exist_ok=True)
+            own.write_text("---\nname: my-own-skill\n---\n# 项目自有技能\n", encoding="utf-8")
+            v = assets_verify(target)
+            self.assertTrue(v["ok"], v["errors"])
+
+    def test_missing_manifest_is_reported(self):
+        with demo_copy() as (_tmp, _ledger, _reg, board):
+            target = board.parent.parent
+            install(target, approved_by="gate-bot", apply=True)
+            (target / "governance" / "ASSET_MANIFEST.json").unlink()
+            v = assets_verify(target)
+            self.assertFalse(v["ok"])
+            self.assertIn("manifest_missing", [e["id"] for e in v["errors"]])
+
     def test_manifest_binding_mismatch_is_detected(self):
         with demo_copy() as (_tmp, _ledger, _reg, board):
             target = board.parent.parent
@@ -73,67 +101,6 @@ class AssetsTest(unittest.TestCase):
                 json.dumps(m, ensure_ascii=False), encoding="utf-8")
             self.assertIn("manifest_digest",
                           [e["id"] for e in assets_verify(target)["errors"]])
-
-    def test_router_consumes_installed_assets(self):
-        with demo_copy() as (_tmp, _ledger, _reg, board):
-            target = board.parent.parent
-            install(target, approved_by="gate-bot", apply=True, bind_ledger=False)
-            root = asset_root(target)
-            self.assertEqual(root.name, ".workbuddy")
-            a = load_assets(root)
-            self.assertEqual(a["status"], "ok")
-            self.assertEqual(a["root_kind"], "installed")
-            self.assertTrue(check_assets(root)["ok"])
-            out = route_build(target, "升级治理骨架", "auto", "P")
-            self.assertEqual(out["assets"]["root_kind"], "installed")
-            self.assertEqual(out["route"]["asset_binding"]["status"], "ok")
-            self.assertEqual(out["route"]["expert"], "platform-steward")
-            # 少一个专家副本 → fail-closed，路由明确报 incomplete
-            (root / "experts" / "platform-steward" / "EXPERT.md").unlink()
-            self.assertFalse(check_assets(root)["ok"])
-            self.assertEqual(route_build(target, "", "auto", "P")["assets"]["status"],
-                             "incomplete")
-
-    def test_project_owned_skills_do_not_poison_asset_check(self):
-        """真实项目 .workbuddy/skills/ 自带技能时，不能把它们的 frontmatter
-        当成方法论资产的缺陷（v1.2.1：真实存量项目试用发现的误判）。"""
-        with demo_copy() as (_tmp, _ledger, _reg, board):
-            target = board.parent.parent
-            install(target, approved_by="gate-bot", apply=True, bind_ledger=False)
-            own = target / ".workbuddy" / "skills" / "my-own-skill" / "SKILL.md"
-            own.parent.mkdir(parents=True, exist_ok=True)
-            own.write_text("---\nname: my-own-skill\n---\n# 项目自有技能，没有 description\n",
-                           encoding="utf-8")
-            root = asset_root(target)
-            # 期望值从权威清单动态推导，避免新增技能/专家后硬编码计数再次漂移。
-            counts = assets_manifest()["counts"]
-            expect_skills = counts["skills"]
-            expect_installed = counts["experts"] + counts["skills"]
-            scope = installed_manifest_paths(root)
-            self.assertEqual(len(scope), expect_installed)
-            a = load_assets(root, scope)
-            self.assertEqual(a["skill_count"], expect_skills)
-            self.assertEqual(a["asset_count"], expect_installed)
-            self.assertTrue(a["scoped"])
-            res = check_assets(root)
-            self.assertTrue(res["scoped"])
-            self.assertTrue(res["ok"], res["errors"])
-            out = route_build(target, "升级治理骨架", "auto", "P")
-            self.assertEqual(out["assets"]["skill_count"], expect_skills)
-            self.assertEqual(out["route"]["asset_binding"]["status"], "ok")
-
-    def test_scoped_check_still_detects_missing_installed_asset(self):
-        """按清单过滤不等于放松：清单内的副本被删仍要 fail-closed。"""
-        with demo_copy() as (_tmp, _ledger, _reg, board):
-            target = board.parent.parent
-            install(target, approved_by="gate-bot", apply=True, bind_ledger=False)
-            own = target / ".workbuddy" / "skills" / "my-own-skill" / "SKILL.md"
-            own.parent.mkdir(parents=True, exist_ok=True)
-            own.write_text("---\nname: my-own-skill\n---\n# local\n", encoding="utf-8")
-            (target / ".workbuddy" / "skills" / "ledger-verify" / "SKILL.md").unlink()
-            res = check_assets(asset_root(target))
-            self.assertFalse(res["ok"])
-            self.assertIn("skills/ledger-verify", res["errors"])
 
     def test_stale_edited_copy_is_protected(self):
         with demo_copy() as (_tmp, _ledger, _reg, board):
@@ -150,46 +117,6 @@ class AssetsTest(unittest.TestCase):
             self.assertIn(stale, install_plan(target, ROOT)["stale_protected"])
             install(target, approved_by="gate-bot", apply=True, bind_ledger=False)
             self.assertTrue(p.is_file())  # 被人改过的文件绝不删除
-
-    def test_check_assets_digest_equals_bundle_digest(self):
-        """同一个包只该有一个摘要：路由自检算出来的，必须等于安装器算出来的。"""
-        with demo_copy() as (_tmp, _ledger, _reg, board):
-            target = board.parent.parent
-            install(target, approved_by="gate-bot", apply=True, bind_ledger=False)
-            root = asset_root(target)
-            self.assertEqual(root.name, ".workbuddy")
-            res = check_assets(root)
-            self.assertTrue(res["manifest_checked"])
-            self.assertEqual(res["digest_algorithm"], "sha256-files-v1")
-            self.assertEqual(res["digest"], bundle()["digest"])
-            self.assertTrue(res["digest_match"], res["errors"])
-
-    def test_check_assets_detects_byte_drift_against_manifest(self):
-        """形态合法但字节变了，必须红：frontmatter 检查回答不了「还是不是那份」。"""
-        with demo_copy() as (_tmp, _ledger, _reg, board):
-            target = board.parent.parent
-            install(target, approved_by="gate-bot", apply=True, bind_ledger=False)
-            root = asset_root(target)
-            self.assertTrue(check_assets(root)["ok"])
-            p = root / "skills" / "ledger-verify" / "SKILL.md"
-            p.write_text(p.read_text(encoding="utf-8") + "\n# tampered\n",
-                         encoding="utf-8")
-            res = check_assets(root)
-            self.assertFalse(res["ok"])
-            self.assertFalse(res["digest_match"])
-            self.assertIn("manifest:skills/ledger-verify/SKILL.md: sha256 与清单不符（副本被改或清单过期）",
-                          res["errors"])
-
-    def test_check_assets_without_manifest_stays_form_only(self):
-        """没有清单就没有账：只查形态，并显式标注未对账，不假装验过。"""
-        with demo_copy() as (_tmp, _ledger, _reg, board):
-            target = board.parent.parent
-            install(target, approved_by="gate-bot", apply=True, bind_ledger=False)
-            (target / "governance" / "ASSET_MANIFEST.json").unlink()
-            res = check_assets(asset_root(target))
-            self.assertFalse(res["manifest_checked"])
-            self.assertIsNone(res["digest_match"])
-            self.assertTrue(res["ok"])
 
     def test_upgrade_m7_installs_and_rollback_removes_created(self):
         with demo_copy() as (_tmp, _ledger, _reg, board):
@@ -269,7 +196,7 @@ class InstallableDigestTest(unittest.TestCase):
         self.assertNotEqual(m["digest"], m["installable_digest"])
         groups = set(m["installable_groups"])
         self.assertIn("skills", groups)
-        self.assertIn("experts", groups)
+        self.assertNotIn("experts", groups)
         self.assertIn("templates", groups)
         self.assertIn("standard", groups)
         self.assertNotIn("scripts", groups)

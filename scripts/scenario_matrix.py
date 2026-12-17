@@ -50,9 +50,9 @@ STATUSES = {
 SCENARIOS: list[dict] = [
     # L 生命周期
     dict(id="L1", axis="生命周期", name="空目录新建项目", axiom="A6", status="covered",
-         expected="greenfield-architect 建最小骨架，缺 registry 时不得声称完成度",
-         probe="test_routing.RoutingTest.test_greenfield_empty_dir",
-         flow=["route_expert.py --target P", "init_project.py --target P --mode greenfield"],
+         expected="writer 角色建最小骨架，缺 registry 时不得声称完成度",
+         probe="test_discovery + test_bootstrap",
+         flow=["scenario_guard.py --target P", "init_project.py --target P --mode greenfield"],
          note=""),
     dict(id="L2", axis="生命周期", name="历史项目无损接入", axiom="A6", status="covered",
          expected="只读盘点产出草稿，人工确认前不覆盖任何既有文件",
@@ -65,9 +65,9 @@ SCENARIOS: list[dict] = [
          probe="test_generation + test_history", flow=["build_capability_model.py --root P"],
          note=""),
     dict(id="L4", axis="生命周期", name="半成品（有账本缺 registry）", axiom="A5", status="covered",
-         expected="路由到 ledger-steward 补齐唯一手写清单，不重建 history",
-         probe="test_routing.RoutingTest.test_partial_state",
-         flow=["route_expert.py --target P", "补齐 governance/registry.json"],
+         expected="由 writer 角色补齐唯一手写清单，不重建 history",
+         probe="test_scenarios.ScenarioProbeTest.test_frozen_blocks_writes_but_allows_read",
+         flow=["scenario_guard.py --target P --json", "补齐 governance/registry.json"],
          note=""),
     dict(id="L5", axis="生命周期", name="账本 JSON 损坏", axiom="A5", status="covered",
          expected="冻结写入，先备份再人工修复，verify 通过前不得继续",
@@ -175,7 +175,7 @@ SCENARIOS: list[dict] = [
                "+ test_scenarios.ScenarioProbeTest.test_unsupported_version_blocks",
          flow=["upgrade.py --target P plan --json",
                "upgrade.py --target P apply --approved-by <人>",
-               "upgrade.py --target P verify --json", "执行 post_upgrade 19 步"],
+               "upgrade.py --target P verify --json", "执行 post_upgrade 17 步"],
          note="迁移只加字段，不改 history.events，因此不追加历史事件；"
               "真正的 ledger_version 数据迁移仍需人工写专用方案"),
     dict(id="T3", axis="时间", name="历史回溯 / 外部取证", axiom="A4", status="covered",
@@ -267,7 +267,7 @@ SCENARIOS: list[dict] = [
          probe="test_agent_gateway.GatewayTest.test_unregistered_and_unauthorized_denied",
          flow=["upgrade.py apply 建立 access", "register --approved-by <人>",
                "agent_gateway.py request --json（默认 dry-run）"],
-         note="权限从 EXPERT.md 的散文移到写入口的九道门"),
+         note="权限写在写入口的九道门：角色只有 reader / writer / releaser"),
     dict(id="G2", axis="接入", name="两个 Agent 并发写同一能力", axiom="A4", status="covered",
          expected="flock 锁内重读、指纹 CAS、编码租约与 revision 共同阻止静默覆盖",
          probe="test_agent_gateway.GatewayTest.test_lease_blocks_concurrent_agent",
@@ -286,7 +286,7 @@ SCENARIOS: list[dict] = [
          note="理由：强隔离需要容器 / 只读挂载 / 文件系统权限，超出纯文本方法范围；"
               "刻意不在脚本里伪装成安全边界"),
     # U / F / S：资产、版面与规模（v1.1.0）
-    dict(id="U3", axis="时间", name="专家 / 技能 / 模板 / 文档资产漂移", axiom="A2",
+    dict(id="U3", axis="时间", name="技能 / 模板 / 文档资产漂移", axiom="A2",
          status="covered",
          expected="整包资产摘要写进账本；任一资产变化即 plan 要求 M5 重新批准，verify 不再宣布完成",
          probe="test_platform_contract.AssetsTest.test_upgrade_binds_assets_and_detects_drift",
@@ -318,7 +318,7 @@ SCENARIOS: list[dict] = [
               "触发升级条件：超过 1 万能力或 2 万文件且门禁耗时不可接受时，"
               "再引入缓存/分片，同时必须保持同一份账本可复算"),
     # U / V / T：可用资产、节点工作台与测试架构（v1.2.0）
-    dict(id="U4", axis="时间", name="项目内手改已安装的 SKILL.md / EXPERT.md", axiom="A3",
+    dict(id="U4", axis="时间", name="项目内手改已安装的 SKILL.md", axiom="A3",
          status="covered",
          expected="asset_bundle.py verify 报 drift，upgrade.py verify 的 installed_assets 项 warn，"
                   "upgrade_complete=false；必须重新批准 M7 安装",
@@ -327,14 +327,14 @@ SCENARIOS: list[dict] = [
                "upgrade.py --target P plan --json",
                "asset_bundle.py install --target P --apply --approved-by <人>"],
          note="副本是只读部署产物，不是可编辑的第二份规则；清单外的 .workbuddy 文件不动"),
-    dict(id="U5", axis="时间", name="专家/技能升级后 Agent 仍用旧卡片", axiom="A2",
+    dict(id="U5", axis="时间", name="技能升级后项目仍留着旧副本", axiom="A2",
          status="covered",
-         expected="route_expert.py 读取真实 EXPERT.md / SKILL.md frontmatter 并把资产摘要写进路由结果；"
-                  "缺文件即 --check-assets fail-closed",
-         probe="tests.views.test_assets.AssetsTest.test_router_consumes_installed_assets",
-         flow=["route_expert.py --target P --check-assets --json",
-               "route_expert.py --target P --intent 升级治理骨架 --json"],
-         note="资产不再只是摘要：安装的副本优先于方法论仓库源被路由消费"),
+         expected="asset_bundle.py verify 逐字节对账副本与权威源、清单、账本绑定；"
+                  "缺文件、被改、清单不符一律 fail-closed",
+         probe="tests.views.test_assets.AssetsTest.test_installed_copy_drift_is_detected",
+         flow=["asset_bundle.py verify --target P --json",
+               "asset_bundle.py install --target P --apply --approved-by <人>"],
+         note="资产不再只是摘要：项目内安装的只读副本必须与权威源逐字节一致"),
     dict(id="V1", axis="视图", name="模块 / 组件上看不到 TODO 与 issue", axiom="A1",
          status="covered",
          expected="work_items 按 scope 覆盖项目/模块/能力编码；nodeWork 与 work_panel.py nodes "

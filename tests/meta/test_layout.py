@@ -59,7 +59,7 @@ class LayoutDefinitionTest(unittest.TestCase):
         """把 expect 改成源码里不存在的字面量，自检必须失败——证明不是摆设。"""
         original = dict(ENTRIES[0])
         try:
-            ENTRIES[0]["producer"] = "scripts/route_expert.py"
+            ENTRIES[0]["producer"] = "scripts/board_path.py"
             ENTRIES[0]["expect"] = "THIS_FILE_DOES_NOT_EXIST.json"
             ENTRIES[0]["kind"] = "file"
             errs = validate()

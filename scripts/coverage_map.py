@@ -54,7 +54,7 @@ def classify(rel: str) -> tuple[str, str]:
                ("derived", "feedback visual artifact")
     if p.startswith("scripts/") or p.startswith("governance/") or p.startswith("blueprint/") or \
             p.startswith("planner/") or p.startswith("ledger_cli/") or p.startswith("templates/") or \
-            p.startswith("experts/") or p.startswith("skills/") or p.startswith("evidence/") or \
+            p.startswith("skills/") or p.startswith("evidence/") or \
             (p.startswith("examples/") and p.endswith(".py")):
         return "code", "implementation source"
     if p.startswith("tests/"):

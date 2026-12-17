@@ -70,13 +70,12 @@ class GatewayTest(unittest.TestCase):
     # ---------- 定义 ----------
     def test_definitions_selfcheck(self):
         self.assertEqual(check_definitions(), [])
-        self.assertEqual(len(ROLE_POLICIES), 9)  # v2.13.0 + goal-orchestrator
-        self.assertIn("platform-steward", ROLE_POLICIES)
-        self.assertIn("goal-orchestrator", ROLE_POLICIES)
+        self.assertEqual(set(ROLE_POLICIES), {"reader", "writer", "releaser"})
+        self.assertNotIn("route", ACTIONS, "专家路由动作已随专家组剔除")
         for a in ("decide", "lesson-confirm", "freeze", "claim"):
             self.assertEqual(ACTIONS[a]["kind"], "ledger-write")
 
-    def test_goal_orchestrator_can_create_but_only_with_human(self):
+    def test_writer_can_create_goal_but_only_with_human(self):
         """修缺口：目标创建/批准/驳回必须可达，但 agent 不得自批准。
 
         原缺口是三个动作只在 ACTIONS 里定义、没有任何角色持有，导致账本
@@ -84,17 +83,17 @@ class GatewayTest(unittest.TestCase):
         与人批准是两件事，不能因为可达就放开方向锁。
         """
         for a in ("goal-create", "goal-approve", "goal-reject"):
-            self.assertIn(a, ROLE_POLICIES["goal-orchestrator"])
+            self.assertIn(a, ROLE_POLICIES["writer"])
             self.assertTrue(ACTIONS[a]["approval"], f"{a} 必须人批准")
 
         with governed_copy() as (tmp, target):
             from ledger_io import write_ledger
             d = load_ledger(target / "governance")
-            register(d, "goal-orchestrator", "goal-orchestrator", "张三")
+            register(d, "goal-agent", "writer", "张三")
             write_ledger(target / "governance", d)
 
             d = load_ledger(target / "governance")
-            req = base_req(target, agent="goal-orchestrator",
+            req = base_req(target, agent="goal-agent",
                            action="goal-create", goal_id="G-TEST.01",
                            title="测试目标",
                            criteria=[{"id": "c1", "metric": "queue_empty"}],
@@ -105,7 +104,7 @@ class GatewayTest(unittest.TestCase):
             self.assertIn("human_approval", denied["denied_by"])
 
             # agent 自批准 → 一样 deny
-            selfie = dict(req, approved_by="goal-orchestrator")
+            selfie = dict(req, approved_by="goal-agent")
             self.assertEqual(
                 evaluate(d, selfie, None, registry_sha(target / "governance"))["decision"],
                 "deny")
@@ -115,6 +114,45 @@ class GatewayTest(unittest.TestCase):
                                registry_sha(target / "governance"))
             self.assertEqual(allowed["decision"], "allow")
             self.assertNotIn("role_policy", allowed.get("denied_by", []))
+
+    def test_three_roles_are_least_privilege(self):
+        """reader 只读；writer 不碰发版/冻结/升级；releaser 不碰账本写入。"""
+        self.assertEqual(ROLE_POLICIES["reader"], ["status", "verify"])
+        for a in ("claim", "decide", "code", "freeze", "decide-release", "upgrade-plan"):
+            self.assertNotIn(a, ROLE_POLICIES["reader"], f"reader 不得持有 {a}")
+        for a in ("freeze", "unfreeze", "archive", "decide-release", "upgrade-plan"):
+            self.assertNotIn(a, ROLE_POLICIES["writer"], f"writer 不得持有 {a}")
+        for a in ("decide", "claim", "release", "code", "lesson-confirm", "goal-advance"):
+            self.assertNotIn(a, ROLE_POLICIES["releaser"], f"releaser 不得持有 {a}")
+
+        with governed_copy() as (tmp, target):
+            gov = target / "governance"
+            d = load_ledger(gov)
+            register(d, "ro-agent", "reader", "张三")
+            register(d, "rw-agent", "writer", "张三")
+            register(d, "rel-agent", "releaser", "张三")
+            from ledger_io import write_ledger
+            write_ledger(gov, d)
+            d = load_ledger(gov)
+            digest = registry_sha(gov)
+            cases = [("ro-agent", "claim", "role_policy"),
+                     ("ro-agent", "decide", "role_policy"),
+                     ("rw-agent", "freeze", "role_policy"),
+                     ("rw-agent", "decide-release", "role_policy"),
+                     ("rel-agent", "claim", "role_policy"),
+                     ("rel-agent", "decide", "role_policy")]
+            for agent, action, gate in cases:
+                res = evaluate(d, base_req(target, agent=agent, action=action,
+                                           code=CODE if action == "claim" else ""),
+                               None, digest)
+                self.assertEqual(res["decision"], "deny", f"{agent}/{action}")
+                self.assertIn(gate, res["denied_by"], f"{agent}/{action}")
+            # 只读与发版动作在各自角色内可达
+            for agent, action in (("ro-agent", "status"), ("ro-agent", "verify"),
+                                  ("rel-agent", "upgrade-plan")):
+                res = evaluate(d, base_req(target, agent=agent, action=action, code=""),
+                               None, digest)
+                self.assertNotIn("role_policy", res.get("denied_by", []), f"{agent}/{action}")
 
     # ---------- 默认拒绝 ----------
     def test_default_deny_without_access(self):
@@ -133,9 +171,9 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             d = load_ledger(target / "governance")
             with self.assertRaises(ValueError):
-                register(d, "ci-agent", "loop-executor", "")
+                register(d, "ci-agent", "writer", "")
             with self.assertRaises(ValueError):
-                register(d, "ci-agent", "loop-executor", "ci-agent")
+                register(d, "ci-agent", "writer", "ci-agent")
             with self.assertRaises(ValueError):
                 register(d, "ci-agent", "unknown-role", "张三")
             self.assertEqual(d["access"]["agents"], [])
@@ -144,7 +182,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            item = register(d, "ci-agent", "loop-executor", "张三", ["DEMO.API."])
+            item = register(d, "ci-agent", "writer", "张三", ["DEMO.API."])
             from ledger_io import write_ledger
             write_ledger(gov, d)
             d2 = load_ledger(gov)
@@ -162,7 +200,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "loop-executor", "张三", ["DEMO.API."])
+            register(d, "ci-agent", "writer", "张三", ["DEMO.API."])
             from ledger_io import write_ledger
             write_ledger(gov, d)
             d = load_ledger(gov)
@@ -182,7 +220,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "loop-executor", "张三")
+            register(d, "ci-agent", "writer", "张三")
             from ledger_io import write_ledger
             write_ledger(gov, d)
             d = load_ledger(gov)
@@ -197,7 +235,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "loop-executor", "张三")
+            register(d, "ci-agent", "writer", "张三")
             from ledger_io import write_ledger
             write_ledger(gov, d)
             d = load_ledger(gov)
@@ -213,7 +251,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "release-steward", "张三")
+            register(d, "ci-agent", "releaser", "张三")
             from ledger_io import write_ledger
             write_ledger(gov, d)
             d = load_ledger(gov)
@@ -230,7 +268,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "loop-executor", "张三")
+            register(d, "ci-agent", "writer", "张三")
             from ledger_io import write_ledger
             write_ledger(gov, d)
             before = tree_hash(target)
@@ -243,7 +281,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "loop-executor", "张三")
+            register(d, "ci-agent", "writer", "张三")
             from ledger_io import write_ledger
             write_ledger(gov, d)
             res = request(target, ns(**{**base_req(target), "apply": True}))
@@ -264,8 +302,8 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "loop-executor", "张三")
-            register(d, "ci-agent-2", "loop-executor", "张三")
+            register(d, "ci-agent", "writer", "张三")
+            register(d, "ci-agent-2", "writer", "张三")
             from ledger_io import write_ledger
             write_ledger(gov, d)
             first = request(target, ns(**{**base_req(target), "apply": True}))
@@ -278,7 +316,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "loop-executor", "张三")
+            register(d, "ci-agent", "writer", "张三")
             from ledger_io import write_ledger
             write_ledger(gov, d)
             res = evaluate(load_ledger(gov), base_req(target, expect_revision=99),
@@ -290,7 +328,7 @@ class GatewayTest(unittest.TestCase):
         with governed_copy() as (tmp, target):
             gov = target / "governance"
             d = load_ledger(gov)
-            register(d, "ci-agent", "ledger-steward", "张三")
+            register(d, "ci-agent", "writer", "张三")
             from ledger_io import write_ledger
             write_ledger(gov, d)
             before = tree_hash(target)
@@ -345,7 +383,8 @@ class ReleaseDecisionTest(unittest.TestCase):
         self.assertEqual(ACTIONS["decide-release"]["guard"], "decide")
         self.assertFalse(ACTIONS["decide-release"]["code"],
                          "发版决策不绑能力码")
-        self.assertIn("decide-release", ROLE_POLICIES["ledger-steward"])
+        self.assertIn("decide-release", ROLE_POLICIES["releaser"])
+        self.assertNotIn("decide-release", ROLE_POLICIES["writer"])
 
     def test_definitions_selfcheck_passes(self):
         self.assertEqual(check_definitions(), [])
@@ -483,7 +522,7 @@ class ReleaseDecisionTest(unittest.TestCase):
             gov = target / "governance"
             reg = subprocess.run([sys.executable, str(GATEWAY), "--target", str(target),
                                   "register", "--agent", "steward", "--role",
-                                  "ledger-steward", "--approved-by", "张三",
+                                  "releaser", "--approved-by", "张三",
                                   "--scope", "METHOD", "--apply", "--json"],
                                  capture_output=True, text=True)
             self.assertEqual(reg.returncode, 0, reg.stderr)

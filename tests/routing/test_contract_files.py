@@ -17,7 +17,7 @@ class ContractFilesTest(unittest.TestCase):
             "governance/registry.json", "governance/DECISION_LEDGER.json",
             "governance/ASSET_MANIFEST.json", "intent.json",
             "src/contracts/*", "templates/*",
-            "experts/*/EXPERT.md", "skills/*/SKILL.md",
+            "skills/*/SKILL.md",
         }
         self.assertEqual(set(CONTRACT_GLOBS), required)
         paths = contract_paths(ROOT)

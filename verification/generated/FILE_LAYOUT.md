@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 73 · 引入后新增 68 项 · 账本内字段 12 项。
+> schema `file-layout/1` · 条目 72 · 引入后新增 67 项 · 账本内字段 12 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -12,7 +12,7 @@
 | 事实源层 | 唯一需要人维护或裁决的输入；所有结论都从这里复算 |
 | 派生层 | 由脚本从事实源重算，禁止手改；改事实源后重跑即可 |
 | 工具层 | 模板复制进目标项目的可执行副本，只读运行，升级靠同步模板 |
-| 资产层 | 专家/技能的只读部署副本，唯一权威源仍是方法论仓库 tag |
+| 资产层 | 技能的只读部署副本，唯一权威源仍是方法论仓库 tag |
 | 草稿层 | 存量接入时的临时候选，人工确认前不得成为事实源 |
 | 运行时层 | 升级备份与写入互斥锁；不属于事实源、不参与结论复算、不进 governance/ |
 
@@ -51,7 +51,7 @@
 | `governance/test_report.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | run_tests.py | `rewrite` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 机器可读测试报告，schema ledger-test-report/1；是 verified 证据的唯一来源。　保护：evidence_binding 逐文件 sha256 / --strict-evidence。　注：报告绑定测试源码内容摘要；源码一改就判 stale，verified 回落 declared。 |
 | `governance/TARGET_ARCHITECTURE.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | architect_from_docs.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 从规范文档抽取的目标架构：目标 / 模块 / 能力编码 / 依赖 / target_level。　保护：置信度 warnings。　注：结构化抽取而非自然语言理解；差异只报告，不自动回写 registry。 |
 | `governance/GIT_TRACE.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | trace_git.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 提交 → 变更路径 → 模块 / 能力编码 / 决策 id / 历史事件序号的映射。　保护：只读 git log --name-only。　注：不信任 commit message，只认真实变更路径；force-push 重写历史无法本地证明。 |
-| `governance/GRAPH_DIFF.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | compare_graphs.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 规划图 vs 实际图的机器可读差异，附开发顺序、执行专家与前置条件。　保护：五态比对 + next_queue。 |
+| `governance/GRAPH_DIFF.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | compare_graphs.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 规划图 vs 实际图的机器可读差异，附开发顺序、执行角色与前置条件。　保护：五态比对 + next_queue。 |
 | `governance/CODE_INDEX.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | code_index.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 能力编码 ↔ 文档 / 测试 / 实现代码 / 决策 / 历史事件 / git 提交的全链路索引。　保护：四段式编码一致性。　注：编码是跨 artifact 的唯一身份证，不要另起一套编号。 |
 | `docs/generated/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py / compare_graphs.py | `write-if-absent` | 禁 | 建议提交 git | 机器渲染的规范化文档目录，与人工 docs/ 物理隔离，避免误改生成物。　保护：可逐字节复现 / 无绝对路径。　注：需要长期人工补充时请换文件名，不要手改这里的生成物。 |
 | `docs/generated/PROJECT_BRIEF.md` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | rebuild_docs.py | `write-if-absent` | 禁 | 建议提交 git | 规范化项目简报：目标、范围、现状、状态词、边界。　保护：默认不覆盖。 |
@@ -73,7 +73,6 @@
 | `governance/derived_issues.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 把非 bound 能力投影成可认领 issue（issue_set = h(binding_status)）。　保护：派生 issue / 生成器调用。　注：v2.3.0 起共 6 个工具副本；issue 是账本视图而非手工第二事实源，独立成模块让生成器主体保持在模块大小硬限之下。 |
 | `.workbuddy/` | 资产层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | asset_bundle.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 平台项目级 Agent 资产目录；升级 M7 后才有内容，权威源仍是方法论仓库。　保护：asset_bundle.py verify 逐文件 sha256 / manifest 整包摘要。　注：这里只放由治理升级安装的副本；用户自己放的技能不属于治理清单，不会被删除。 |
 | `.workbuddy/skills/` | 资产层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | asset_bundle.py | `rewrite` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 可被 Agent 平台直接加载的技能副本，每个技能一个 <name>/SKILL.md。　保护：frontmatter name 与目录名一致 / 逐字节副本校验。　注：禁止在项目内编辑；改技能要改方法论仓库并发版，再由 M7 重新安装。 |
-| `.workbuddy/experts/` | 资产层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | asset_bundle.py | `rewrite` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 专家包副本，每个专家一个 <name>/EXPERT.md；路由优先消费这份已安装资产。　保护：frontmatter name 与目录名一致 / 逐字节副本校验。　注：路由卡若引用的专家缺文件，--check-assets 会 fail-closed 报 incomplete。 |
 | `governance/ASSET_MANIFEST.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | asset_bundle.py | `rewrite` | 禁 | 建议提交 git | 已安装资产的只读清单；证明副本与权威源逐字节一致、没有多余旧版本。　保护：逐文件 sha256 + 整包 digest + 账本 installed_assets 绑定。　注：不是第二事实源：它只记录 sha256，不含规则正文；权威源是方法论仓库 tag。 |
 | `.ledger-upgrade/` | 运行时层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `write-if-absent` | 禁 | 不建议提交（本地临时产物） | 升级备份根目录；跑过 upgrade.py apply 后才出现。　保护：manifest 只存相对路径 / 路径不含 ..。　注：备份是时间戳快照，不是活跃状态；放在项目根而不在 governance/，避免分裂事实源。 |
 | `.ledger-upgrade/backups/` | 运行时层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `write-if-absent` | 禁 | 不建议提交（本地临时产物） | 每次升级一个目录：<UTC>-<账本摘要前 8 位>/manifest.json + 被改文件的副本。　保护：rollback 需 --approved-by。　注：manifest.json 列相对路径与 sha256；rollback 按清单逐文件恢复并记录到 upgrade_log。 |
@@ -117,7 +116,7 @@
 
 | 方法论仓库路径 | 原因 |
 |---|---|
-| `experts/、skills/（权威源）` | 方法论仓库里的专家与技能**原文**不进项目源码；v1.2.0 起由 asset_bundle.py 把逐字节只读副本装到 .workbuddy/，整包摘要写进 governance_meta.method_assets、副本清单写进 installed_assets。 |
+| `skills/（权威源）` | 方法论仓库里的技能**原文**不进项目源码；v1.2.0 起由 asset_bundle.py 把逐字节只读副本装到 .workbuddy/，整包摘要写进 governance_meta.method_assets、副本清单写进 installed_assets。 |
 | `scripts/、templates/、tests/` | 方法论自身的工具、模板与测试；只有 3 个脚本副本落到 governance/。 |
 | `docs/NN-方法论文档、docs/STANDARD.md` | 方法论文档，属于本仓库而非被治理项目。 |
 | `verification/generated/SCENARIO_MATRIX.md、FILE_LAYOUT.md、TEST_MODULES.md、CLI_GUIDE.html` | 本仓库的机器渲染矩阵与统一 CLI 上手指南（由 gen_cli_guide.py 从 manifest + 各命令 --help 派生）；目标项目只会得到 docs/generated/ 下那 5 份项目级文档。 |

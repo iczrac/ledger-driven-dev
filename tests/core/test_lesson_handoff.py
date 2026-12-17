@@ -8,11 +8,11 @@
 
 本文件守住三件事：
 
-1. **接得上**：生成器 → 任务卡 → goal_loop → expert_run，逐跳都在；
+1. **接得上**：生成器 → 任务卡 → goal_loop 的轮次记录与计划记录，逐跳都在；
 2. **不外传**：只有 id/title/insight/action 四个字段离开账本，
    scope/source_events/evidence 是账本内部事实；
-3. **不污染路由**：经验文本绝不进 intent——route_expert 用子串匹配打分，
-   经验里的「经验」「踩坑」「沉淀」会把实现任务误派给 ledger-steward。
+3. **不污染意图**：经验文本绝不进 intent——ledger_control 用固定关键词表
+   匹配意图，经验里的「经验」「踩坑」「沉淀」会把实现任务误判成经验复盘。
 """
 MODULE_ID = "core"
 import json
@@ -21,21 +21,22 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from _base import ROOT, demo_copy, run_generator
-import expert_run
 import goal_ledger as gl
 import goal_loop
 
-# 目标描述：必须含任务 code（goal_loop 按 code 命中选任务），
-# 且**不得**含「经验/踩坑/沉淀」这类路由关键词，否则本文件自己就污染了路由。
+# 目标描述：必须含任务 code（goal_loop 按 code 命中选任务）。
 GOAL_DESC = "目标循环推进 DEMO.API.QUERY.01 能力补齐"
+# 本轮意图：命中 ledger_control 的固定关键词表（按任务卡开发），
+# 且**不得**含「经验/踩坑/沉淀」这类关键词，否则本文件自己就污染了意图。
+ROUND_INTENT = "按任务卡开发 DEMO.API.QUERY.01"
 TASK_CODE = "DEMO.API.QUERY.01"
 GOAL_ID = "G-L1"
 CRIT = [{"id": "c1", "metric": "queue_empty", "target": "next_queue", "op": "eq"}]
 
 
 def _lesson() -> dict:
-    """一条 confirmed 经验。insight/action 故意含「踩坑」「经验」等路由关键词——
-    只要它们被拼进 intent，路由就会被带偏（这正是本文件要防的坑）。"""
+    """一条 confirmed 经验。insight/action 故意含「踩坑」「经验」等意图关键词——
+    只要它们被拼进 intent，下一步技能就会被带偏（这正是本文件要防的坑）。"""
     return {
         "id": "L-900",
         "status": "confirmed",
@@ -76,28 +77,6 @@ def _fixture(root: Path, ledger: Path, reg: Path, board: Path,
     return root / "examples" / "demo-shop"
 
 
-@contextmanager
-def _spy_expert_run():
-    """截获 goal_loop 传给 expert_run 的 intent / context。
-
-    经验必须走 context 通道：这里把调用实参原样记下来，供断言证明
-    intent 里没有经验文本、经验却在 context 里。
-    """
-    captured: dict = {}
-    original = expert_run.run
-
-    def spy(target, intent, *args, **kwargs):
-        captured["intent"] = intent
-        captured["context"] = kwargs.get("context")
-        return original(target, intent, *args, **kwargs)
-
-    expert_run.run = spy
-    try:
-        yield captured
-    finally:
-        expert_run.run = original
-
-
 class TaskCardLessonTest(unittest.TestCase):
     """第一跳：生成器把 confirmed 经验挂到任务卡上（且只挂白名单字段）。"""
 
@@ -127,52 +106,64 @@ class TaskCardLessonTest(unittest.TestCase):
 
 
 class LessonHandoffTest(unittest.TestCase):
-    """第二跳：goal_loop 把经验交给执行者（任务卡 → 轮次记录 → expert_run）。"""
+    """第二跳：goal_loop 把经验交给执行侧（任务卡 → 轮次记录 → 计划记录）。"""
 
-    def test_lesson_reaches_round_record_and_executor_context(self):
+    def test_lesson_reaches_round_record_and_plan_context(self):
         with demo_copy() as (root, ledger, reg, board):
             target = _fixture(root, ledger, reg, board, [_lesson()])
-            with _spy_expert_run() as cap:
-                out = goal_loop.run(target, GOAL_ID)
+            out = goal_loop.run(target, GOAL_ID, intent=ROUND_INTENT)
             self.assertTrue(out["rounds"], "没有任何轮次记录")
             r0 = out["rounds"][0]
             self.assertEqual(r0["task"]["code"], TASK_CODE)
             # 任务卡上的经验没被丢弃
             self.assertIn("L-900", [x["id"] for x in r0["task"]["lessons"]])
-            # 执行者真的收到了经验
+            # 计划记录真的带上了经验（独立 context 通道）
             ctx = r0["plan"]["task_context"]
             self.assertEqual(ctx["task_code"], TASK_CODE)
             self.assertIn("L-900", [x["id"] for x in ctx["lessons"]])
-            # 并且是从独立通道收到的
-            self.assertIn("L-900", [x["id"] for x in (cap["context"] or {}).get("lessons", [])])
+            self.assertEqual(ctx["total"], 1)
+            self.assertFalse(ctx["truncated"])
+            # 意图被识别为「按任务卡开发」，下一步技能是 execution
+            self.assertEqual(r0["plan"]["intent_status"], "matched")
+            self.assertIn("execution", r0["plan"]["next_skills"])
 
     def test_without_confirmed_lesson_both_places_are_empty(self):
         """负向：抽掉经验后两处皆空——证明不是硬编码。"""
         with demo_copy() as (root, ledger, reg, board):
             target = _fixture(root, ledger, reg, board, [])
-            with _spy_expert_run() as cap:
-                out = goal_loop.run(target, GOAL_ID)
+            out = goal_loop.run(target, GOAL_ID, intent=ROUND_INTENT)
             r0 = out["rounds"][0]
             self.assertEqual(r0["task"]["lessons"], [])
             self.assertEqual(r0["plan"]["task_context"]["lessons"], [])
-            self.assertEqual((cap["context"] or {}).get("lessons"), [])
 
     def test_lesson_text_never_enters_intent(self):
-        """路由不污染：经验走 context 通道，不进 intent。"""
+        """意图不污染：经验走 context 通道，不进 intent。"""
         lesson = _lesson()
         with demo_copy() as (root, ledger, reg, board):
             target = _fixture(root, ledger, reg, board, [lesson])
-            with _spy_expert_run() as cap:
-                out = goal_loop.run(target, GOAL_ID)
-            intent = cap["intent"]
+            out = goal_loop.run(target, GOAL_ID, intent=ROUND_INTENT)
+            r0 = out["rounds"][0]
+            intent = r0["plan"]["intent"]
             self.assertNotIn(lesson["insight"], intent)
             self.assertNotIn(lesson["action"], intent)
-            # 「踩坑」「经验」都是 route_expert 的 lesson 意图关键词，
-            # 一旦进 intent 就会把实现任务误派给 ledger-steward。
+            # 「踩坑」「经验」都是 ledger_control 的 lesson 意图关键词，
+            # 一旦进 intent 就会把实现任务误判成经验复盘。
             self.assertNotIn("踩坑", intent)
             self.assertNotIn("经验", intent)
-            self.assertNotEqual(out["rounds"][0]["route"]["expert"], "ledger-steward")
-            self.assertIn("L-900", [x["id"] for x in cap["context"]["lessons"]])
+            self.assertNotIn("ledger-lesson", r0["plan"]["next_skills"])
+            self.assertIn("L-900", [x["id"] for x in r0["plan"]["task_context"]["lessons"]])
+
+    def test_unknown_intent_stops_before_planning(self):
+        """未知即停：意图未命中固定关键词表时不猜，循环 fail-closed。"""
+        with demo_copy() as (root, ledger, reg, board):
+            target = _fixture(root, ledger, reg, board, [_lesson()])
+            out = goal_loop.run(target, GOAL_ID, intent="今天天气怎么样")
+            self.assertEqual(out["verdict"], "blocked")
+            self.assertIn("计划停止", out["stop_reason"])
+            r0 = out["rounds"][0]
+            self.assertIn("plan-fail-closed", r0["checks"])
+            self.assertEqual(r0["plan"]["next_skills"], [])
+            self.assertEqual(out["commands"], [], "被拦住的一轮不得产出待批准命令")
 
 
 class LessonRefTest(unittest.TestCase):
@@ -221,52 +212,6 @@ class LessonRefTest(unittest.TestCase):
         view = goal_loop._lesson_refs(task)
         self.assertEqual([x["id"] for x in view["lessons"]], ["L-001"])
         self.assertEqual(view["total"], 1)
-
-
-class ExpertRunContextTest(unittest.TestCase):
-    """第三跳：expert_run 的独立 context 通道。"""
-
-    def test_task_context_always_present_even_without_lessons(self):
-        out = expert_run.run(ROOT, "校验账本不变量")
-        self.assertIn("task_context", out)
-        self.assertEqual(out["task_context"]["lessons"], [])
-        self.assertTrue(out["task_context"]["note"])
-        # intent 保持原样
-        self.assertEqual(out["intent"], "校验账本不变量")
-
-    def test_context_does_not_change_intent_or_route(self):
-        intent = "补单测：实现 API 查询"
-        base = expert_run.run(ROOT, intent)
-        with_ctx = expert_run.run(ROOT, intent, context={
-            "task_code": "C.1",
-            "lessons": [{"id": "L-001", "title": "踩坑：命名不对",
-                         "insight": "踩坑记录：经验沉淀不下来",
-                         "action": "按 hint 命名后再跑生成器"}],
-        })
-        self.assertEqual(with_ctx["intent"], base["intent"])
-        self.assertEqual(with_ctx["route"]["expert"], base["route"]["expert"])
-        self.assertEqual([x["id"] for x in with_ctx["task_context"]["lessons"]], ["L-001"])
-
-    def test_context_whitelist_drops_internal_fields(self):
-        out = expert_run.run(ROOT, "校验账本不变量", context={
-            "task_code": "C.1",
-            "lessons": [{"id": "L-001", "title": "t", "insight": "i", "action": "a",
-                         "scope": {"projects": ["P"]}, "source_events": [1],
-                         "evidence": ["docs/x.md"]}],
-        })
-        ref = out["task_context"]["lessons"][0]
-        self.assertEqual(set(ref), {"id", "title", "insight", "action"})
-
-    def test_truncated_context_is_visible(self):
-        out = expert_run.run(ROOT, "校验账本不变量", context={
-            "task_code": "C.1",
-            "lessons": [{"id": "L-001", "title": "t", "insight": "i", "action": "a"}],
-            "total": 12, "truncated": True, "dropped": ["L-002", "L-003"],
-        })
-        ctx = out["task_context"]
-        self.assertTrue(ctx["truncated"])
-        self.assertEqual(ctx["dropped"], ["L-002", "L-003"])
-        self.assertIn("截断", ctx["note"])
 
 
 if __name__ == "__main__":

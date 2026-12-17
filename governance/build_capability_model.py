@@ -1933,6 +1933,10 @@ def build_analytics(model: dict, ledger: dict, health: dict) -> dict:
                     point["level"], point["tier"], point["completion"]):
                 row["series"].append(point)
 
+    # 分析层是「当前能力」的投影：已从 registry 移除（退役）的编码只留在
+    # append-only 历史里，不进成熟度序列（否则 verify 判「未知能力」）。
+    maturity = {code: row for code, row in maturity.items() if code in caps}
+
     # 当前状态必须在序列末尾；旧账本缺快照时也能画出单点。
     for code, c in caps.items():
         row = maturity.setdefault(code, {"series": []})

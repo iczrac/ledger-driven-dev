@@ -9,7 +9,6 @@ from _base import ROOT
 import goal_ledger as gl
 import agent_gateway as gw
 import goal_loop
-import route_expert as route
 
 CRIT = [{"id": "c1", "metric": "queue_empty", "target": "next_queue", "op": "eq"}]
 
@@ -69,7 +68,7 @@ class GoalObjectTest(unittest.TestCase):
                        success_criteria=CRIT, max_loops=2,
                        authorized_by="a", approved_by="b")
         g = gl.find_goal(led, "G-A1")
-        g["description"] = "被专家篡改"
+        g["description"] = "被私自篡改"
         self.assertFalse(gl.check_direction(g))
         with self.assertRaises(ValueError):
             gl.advance_goal(led, "G-A1", actor="bot")
@@ -186,7 +185,7 @@ class GatewayDispatchTest(unittest.TestCase):
         for a in ("goal-create", "goal-approve", "goal-advance", "goal-deactivate",
                   "goal-propose", "goal-achieve"):
             self.assertIn(a, gw.ACTIONS)
-        self.assertIn("goal-orchestrator", gw.ROLE_POLICIES)
+        self.assertIn("goal-advance", gw.ROLE_POLICIES["writer"])
         self.assertTrue(gw.ACTIONS["goal-create"]["approval"])
         self.assertTrue(gw.ACTIONS["goal-approve"]["approval"])
 
@@ -197,19 +196,6 @@ class GatewayDispatchTest(unittest.TestCase):
             p = Path(d) / "c.json"
             p.write_text('[{"id":"f"}]', encoding="utf-8")
             self.assertEqual(gw._load_json_arg(f"@{p}"), [{"id": "f"}])
-
-
-class RoutingTest(unittest.TestCase):
-    def test_goal_intent_routes_to_orchestrator(self):
-        r = route.build(ROOT, "目标循环 自动迭代达成目标", "auto", str(ROOT))
-        self.assertEqual(r["route"]["expert"], "goal-orchestrator")
-        self.assertIn("goal-orchestrator", r["route"]["handoff"]["chain"])
-
-    def test_card_has_goal_orchestrator(self):
-        self.assertIn("goal-orchestrator", route.EXPERT_CARDS)
-        card = route.EXPERT_CARDS["goal-orchestrator"]
-        self.assertEqual(card["writes"], [])
-        self.assertIn("goal-orchestrate", card["skills"])
 
 
 class CriteriaMetricsTest(unittest.TestCase):
@@ -288,8 +274,8 @@ class StagnationTest(unittest.TestCase):
 class LoopScriptTest(unittest.TestCase):
     def test_gateway_command_has_apply_and_agent(self):
         cmd = goal_loop.gateway_command("goal-advance", "G-A1",
-                                        agent="goal-orchestrator", reason="r")
-        self.assertIn("--agent goal-orchestrator", cmd)
+                                        agent="goal-agent", reason="r")
+        self.assertIn("--agent goal-agent", cmd)
         self.assertIn("--action goal-advance", cmd)
         self.assertIn("--apply", cmd)
 

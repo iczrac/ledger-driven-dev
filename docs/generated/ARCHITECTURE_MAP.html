@@ -31,7 +31,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <body>
 <header class="hero">
 <h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
-<p class="sub">blueprint-graph/1 · 顶层 28 个节点（1 系统 + 27 模块）· 234 个组件 / 24 个能力 / 286 个节点 · 点击模块卡片展开组件</p>
+<p class="sub">blueprint-graph/1 · 顶层 28 个节点（1 系统 + 27 模块）· 228 个组件 / 23 个能力 / 279 个节点 · 点击模块卡片展开组件</p>
 </header>
 <div class="bar">
 <div class="legend">
@@ -205,7 +205,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-16">
 <div class="card-head" onclick="toggle(16)" title="点击展开 / 收起组件"><span class="caret" id="caret-16">+</span>scripts</div>
-<div class="meta">56 个组件 · 20 个能力</div>
+<div class="meta">54 个组件 · 19 个能力</div>
 <div class="components" id="cmp-16" style="display:none">
 <div class="comp" title="component:scripts/acceptance.py">acceptance.py</div>
 <div class="comp" title="component:scripts/agent_gateway.py">agent_gateway.py</div>
@@ -224,7 +224,6 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/doc_lifecycle.py">doc_lifecycle.py<span class="cap">文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门）</span></div>
 <div class="comp" title="component:scripts/domain_check.py">domain_check.py</div>
 <div class="comp" title="component:scripts/evidence_strength.py">evidence_strength.py</div>
-<div class="comp" title="component:scripts/expert_run.py">expert_run.py<span class="cap">专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包</span></div>
 <div class="comp" title="component:scripts/file_layout.py">file_layout.py<span class="cap">文件布局契约</span><span class="cap">本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动</span></div>
 <div class="comp" title="component:scripts/gen_cli_guide.py">gen_cli_guide.py</div>
 <div class="comp" title="component:scripts/gen_cli_manifest.py">gen_cli_manifest.py</div>
@@ -247,7 +246,6 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/provenance_view.py">provenance_view.py<span class="cap">来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生</span><span class="cap">追溯引擎：Git／文檔追溯與來源投影</span></div>
 <div class="comp" title="component:scripts/rebuild_all.py">rebuild_all.py<span class="cap">全链重算入口（改动 → 一致产物）</span></div>
 <div class="comp" title="component:scripts/rebuild_docs.py">rebuild_docs.py</div>
-<div class="comp" title="component:scripts/route_expert.py">route_expert.py</div>
 <div class="comp" title="component:scripts/run_tests.py">run_tests.py</div>
 <div class="comp" title="component:scripts/runtime_signals.py">runtime_signals.py<span class="cap">运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排</span></div>
 <div class="comp" title="component:scripts/scale_budget.py">scale_budget.py</div>
@@ -362,20 +360,16 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-22">
 <div class="card-head" onclick="toggle(22)" title="点击展开 / 收起组件"><span class="caret" id="caret-22">+</span>routing</div>
-<div class="meta">14 个组件 · 0 个能力</div>
+<div class="meta">10 个组件 · 0 个能力</div>
 <div class="components" id="cmp-22" style="display:none">
 <div class="comp" title="component:tests/routing/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/routing/test_contract_files.py">test_contract_files.py</div>
-<div class="comp" title="component:tests/routing/test_doc_contracts.py">test_doc_contracts.py</div>
 <div class="comp" title="component:tests/routing/test_doc_lifecycle_core.py">test_doc_lifecycle_core.py</div>
 <div class="comp" title="component:tests/routing/test_doc_lifecycle_skill.py">test_doc_lifecycle_skill.py</div>
-<div class="comp" title="component:tests/routing/test_doc_routing.py">test_doc_routing.py</div>
-<div class="comp" title="component:tests/routing/test_expert_run.py">test_expert_run.py</div>
 <div class="comp" title="component:tests/routing/test_goal_loop.py">test_goal_loop.py</div>
 <div class="comp" title="component:tests/routing/test_intent_restate.py">test_intent_restate.py</div>
 <div class="comp" title="component:tests/routing/test_ledger_control.py">test_ledger_control.py</div>
 <div class="comp" title="component:tests/routing/test_provenance_view.py">test_provenance_view.py</div>
-<div class="comp" title="component:tests/routing/test_routing.py">test_routing.py</div>
 <div class="comp" title="component:tests/routing/test_scenarios.py">test_scenarios.py</div>
 <div class="comp" title="component:tests/routing/test_skills.py">test_skills.py</div>
 </div>

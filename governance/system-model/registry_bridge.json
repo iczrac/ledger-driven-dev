@@ -1,7 +1,7 @@
 {
   "schema": "registry-bridge/1",
   "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
-  "registry_digest": "sha256:961cefddcc82d23cf4630f7441a96f7f1ea292e7cbd97969c42243b8d2e39c3c",
+  "registry_digest": "sha256:5643b546205e3bd1d39b2410fbab4511307a70200323e3df41698ba7f719617d",
   "source": "governance/registry.json",
   "read_only": true,
   "modules": [
@@ -420,25 +420,6 @@
         "M8"
       ],
       "source_ref": "governance/registry.json#modules.M7.caps.METHOD.GOV.RESTATE.08"
-    },
-    {
-      "id": "METHOD.GOV.ORCH.09",
-      "name": "专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包",
-      "module": "M7",
-      "state": "derived",
-      "impl": [
-        "scripts/expert_run.py"
-      ],
-      "tests": [
-        "tests/routing/test_expert_run.py"
-      ],
-      "test_records": [
-        "docs/test_records/METHOD.GOV.ORCH.09_TEST_RECORD.md"
-      ],
-      "serves": [
-        "M7"
-      ],
-      "source_ref": "governance/registry.json#modules.M7.caps.METHOD.GOV.ORCH.09"
     },
     {
       "id": "METHOD.GOV.PLAN.18",

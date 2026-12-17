@@ -23,7 +23,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 ## 触发词
@@ -36,7 +36,7 @@ metadata:
 |---|---|---|---|
 | `scaffold` | `--target P --doc <rel> --kind plan\|rationale\|reference\|record` | `doc-lifecycle/1`：status=incomplete + 路径 | 写骨架（含 `<!-- 待人工填写 -->`），已存在即拒绝 |
 | `lint` | `--target P` | 结构/命名/链接/状态词/覆盖率报告 + issues[] | 无（只读） |
-| `mark-stale` | `--target P --doc <rel> --reason <r>` | status=suspect + 原因 + 时间 | 无（状态裁决交 ledger-steward 写账本） |
+| `mark-stale` | `--target P --doc <rel> --reason <r>` | status=suspect + 原因 + 时间 | 无（状态裁决交 writer 角色写账本） |
 | `clear-suspect` | `--target P --doc <rel> --signed-by <人> --reason <r>` | status=cleared + 签名 | 无（须签名与理由，缺一即拒绝） |
 | `check` | `--target P` | 五项文档不变量只读报告（mode=shadow） | 无（只读，供 CI） |
 | `gate` | `--target P [--strict]` | orphan/suspect/stale/信任告警计数 + 具体文件清单 | 无；默认 warn 退出码 0，`--strict` 才阻断 |
@@ -61,14 +61,14 @@ metadata:
 - `clear-suspect` 取得签名与理由后给 cleared 建议；
 - `check` 输出只读报告给 CI；
 - `gate` 给统一门禁节提供可机读计数与文件清单（默认不阻断）；
-- `seed` 仅在 ledger-steward 批准下做确定性 draft 初判并进历史链；
+- `seed` 仅在人批准下做确定性 draft 初判并进历史链；
 - `approve` 仅在人工签名 + 可复算摘要同时存在时把单篇升为 current。
 
 ## 禁止动作
 
 - 禁止自动撰写"为什么"类正文（rationale 的为什么必须由人写）；
 - 禁止把骨架标为 compliant；
-- 禁止绕过账本直接改 ledger / docs.registry（裁决属 `ledger-steward`）；
+- 禁止绕过账本直接改 ledger / docs.registry（裁决经网关由 writer 角色写入）；
 - 禁止覆盖既有文档正文；禁止无签名 clear-suspect。
 
 ## 失败时的 fail-closed 行为
@@ -78,10 +78,9 @@ metadata:
 - clear 缺签名或理由 → status=error，退出码 2；
 - 五项不变量未达 → warn，退出码 1，不改状态。
 
-## 与哪些专家交接
+## 与哪些角色交接
 
-- `ledger-steward`：写 `docs.registry` / 裁决 stale/suspect / 批准 declared_no_impact；
-- `loop-executor`：接 `kind=doc` 任务卡补正文，一次一张；
-- `evidence-auditor`：只读审计信任三项（verified.at/generated.at、source_hash、stale_after），不写文档不关 issue；
-- `release-steward`：发布门读 check 报告，stale 存在即阻塞；
-- `goal-orchestrator`：把 doc 任务卡完成计入 stall 进展。
+- `writer`：写 `docs.registry`、裁决 stale/suspect、接 `kind=doc` 任务卡补正文（一次一张）；
+- `reader`：只读审计信任三项（verified.at/generated.at、source_hash、stale_after），不写文档不关 issue；
+- `releaser`：发布门读 check 报告，stale 存在即阻塞；
+- 批准 declared_no_impact 与 seed 仍由人签。

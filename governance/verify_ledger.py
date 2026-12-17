@@ -35,7 +35,7 @@
 23. work_item_refs_valid：工作项引用的决策 / 能力 / 路径可解析
 24. test_results_binding_valid：节点测试结果投影绑定当前测试报告且用例状态合法
 25. work_items_owned：未完结（open/doing/blocked）的工作项必须写 owner（人或
-    专家名），写不出必须写 owner_note 说明缺口——专家路由不能只当装饰
+    agent 名），写不出必须写 owner_note 说明缺口——负责人不能只当装饰
 26. installed_assets_binding：.workbuddy 只读副本逐文件 sha256 与
     ASSET_MANIFEST 一致、整包摘要与账本 installed_assets.digest 一致
     （未安装资产时 na）
@@ -984,7 +984,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
                 t_errors.append("source_sha256 与当前测试报告不一致，需 sync-tests")
         add("test_results_binding_valid", not t_errors, f"错误={t_errors[:5]}")
 
-    # 25. 工作项负责人（v2.1.2）：专家层不能只当装饰。
+    # 25. 工作项负责人（v2.1.2）：负责人不能只当装饰。
     # 账本纪律是「AI 不凭空指派 owner，需用户提供」——所以规矩不是让谁去填，
     # 而是让缺口可见：未完结的工作必须有 owner，或以 owner_note 说明为何空。
     # done 条目不追溯：给已完成的工作补负责人既不改变事实也不产生证据。
@@ -1003,7 +1003,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
         add("work_items_owned", not o_errors,
             f"未完结 {open_n} 条 · 错误={o_errors[:5]}")
 
-    # 26. 安装资产绑定（v2.1.2）：.workbuddy 的专家/技能副本是仓库里
+    # 26. 安装资产绑定（v2.1.2）：.workbuddy 的技能副本是仓库里
     # 「看起来最没有后果、最容易被随手改」的角落。清单存在时逐文件比对
     # sha256、整包摘要、账本 installed_assets.digest——任一不符即 fail。
     # 摘要算法与 asset_bundle.py 的 sha256-files-v1 同规范：每行
@@ -1012,7 +1012,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
     gov_dir = governance_dir or (board_path.parent if board_path else repo_root / "governance")
     mf_path = Path(gov_dir) / "ASSET_MANIFEST.json"
     if not mf_path.is_file():
-        add("installed_assets_binding", True, "未安装专家/技能资产", status="na")
+        add("installed_assets_binding", True, "未安装技能资产", status="na")
     else:
         # 清单里的 path 相对项目根（.workbuddy 所在目录），不是 --root；
         # demo 夹具的 root 是示例仓库上一层，用 --root 会把路径指错。
@@ -1298,7 +1298,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
 
     # 30. 目标编排（v2.13.0）：目标是新的事实源一等公民，必须自证方向锁、
     #     预算单调与终态纪律。旧账本无 goals 判 na；一旦启用逐条校验，
-    #     专家私自改 description/criteria 会因方向锁不匹配被抓到。
+    #     agent 私自改 description/criteria 会因方向锁不匹配被抓到。
     goals = ledger.get("goals")
     if not isinstance(goals, dict) or not goals.get("items"):
         add("goal_loop_valid", True, "未启用目标编排（旧账本）", status="na")
@@ -1340,7 +1340,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
             # 方向锁：当前描述/判据的摘要必须与创建时一致（唯一解入口是 goal-approve）
             expected = _lock(goal.get("description", ""), goal.get("success_criteria", []))
             if expected != goal.get("direction_lock"):
-                g_errors.append(f"{gid}:方向锁不匹配（疑似专家改目标）")
+                g_errors.append(f"{gid}:方向锁不匹配（疑似 agent 改目标）")
             crit = goal.get("success_criteria")
             if not isinstance(crit, list) or not crit:
                 g_errors.append(f"{gid}:success_criteria 为空")

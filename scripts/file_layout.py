@@ -14,7 +14,7 @@
 关键边界：本清单描述的是**被治理项目（target）**，不是方法论仓库自身。
 scripts/ / templates/ / tests/ / docs/NN-方法论文档 等不会复制进目标项目；
 只有 7 个工具脚本副本以 governance/*.py 落地。
-v1.2.0 起例外是专家与技能：由 asset_bundle.py 装成 .workbuddy/ 下的
+v1.2.0 起例外是技能：由 asset_bundle.py 装成 .workbuddy/ 下的
 **只读部署副本**（权威源仍在方法论仓库，逐文件 sha256 + 账本绑定）。
 账本内的 lifecycle.log / governance_meta / access 等是 **JSON 字段**，
 不是独立文件，见 LEDGER_FIELDS。升级备份与写入锁放在项目根的运行时层，
@@ -50,7 +50,7 @@ LAYERS = {
     "事实源层": "唯一需要人维护或裁决的输入；所有结论都从这里复算",
     "派生层": "由脚本从事实源重算，禁止手改；改事实源后重跑即可",
     "工具层": "模板复制进目标项目的可执行副本，只读运行，升级靠同步模板",
-    "资产层": "专家/技能的只读部署副本，唯一权威源仍是方法论仓库 tag",
+    "资产层": "技能的只读部署副本，唯一权威源仍是方法论仓库 tag",
     "草稿层": "存量接入时的临时候选，人工确认前不得成为事实源",
     "运行时层": "升级备份与写入互斥锁；不属于事实源、不参与结论复算、不进 governance/",
 }
@@ -251,7 +251,7 @@ ENTRIES: list[dict] = [
     dict(path="governance/GRAPH_DIFF.json", kind="file", layer="派生层", origin="new",
          presence="on-demand", owner="compare_graphs.py", producer="scripts/compare_graphs.py",
          write="write-if-absent", commit="optional", guard="五态比对 + next_queue",
-         purpose="规划图 vs 实际图的机器可读差异，附开发顺序、执行专家与前置条件。",
+         purpose="规划图 vs 实际图的机器可读差异，附开发顺序、执行角色与前置条件。",
          expect="GRAPH_DIFF.json"),
     dict(path="governance/CODE_INDEX.json", kind="file", layer="派生层", origin="new",
          presence="on-demand", owner="code_index.py", producer="scripts/code_index.py",
@@ -374,7 +374,7 @@ ENTRIES: list[dict] = [
          note="v2.3.0 起共 6 个工具副本；issue 是账本视图而非手工第二事实源，独立成模块让生成器主体保持在模块大小硬限之下。",
          expect="derived_issues.py"),
 
-    # ---------------- 资产层：专家 / 技能的项目级只读副本 ----------------
+    # ---------------- 资产层：技能的项目级只读副本 ----------------
     dict(path=".workbuddy/", kind="dir", layer="资产层", origin="new",
          presence="on-demand", owner="asset_bundle.py", producer="scripts/asset_bundle.py",
          write="write-if-absent", commit="optional",
@@ -389,13 +389,6 @@ ENTRIES: list[dict] = [
          purpose="可被 Agent 平台直接加载的技能副本，每个技能一个 <name>/SKILL.md。",
          note="禁止在项目内编辑；改技能要改方法论仓库并发版，再由 M7 重新安装。",
          expect="skills"),
-    dict(path=".workbuddy/experts/", kind="dir", layer="资产层", origin="new",
-         presence="on-demand", owner="asset_bundle.py", producer="scripts/asset_bundle.py",
-         write="rewrite", commit="optional",
-         guard="frontmatter name 与目录名一致 / 逐字节副本校验",
-         purpose="专家包副本，每个专家一个 <name>/EXPERT.md；路由优先消费这份已安装资产。",
-         note="路由卡若引用的专家缺文件，--check-assets 会 fail-closed 报 incomplete。",
-         expect="experts"),
     dict(path="governance/ASSET_MANIFEST.json", kind="file", layer="派生层", origin="new",
          presence="on-demand", owner="asset_bundle.py", producer="scripts/asset_bundle.py",
          write="rewrite", commit="yes",
@@ -543,7 +536,7 @@ ENTRIES.extend([
 
 # 方法论仓库自身：不会进入被治理项目。
 NOT_IN_TARGET: list[dict] = [
-    dict(path="experts/、skills/（权威源）", reason="方法论仓库里的专家与技能**原文**不进项目源码；"
+    dict(path="skills/（权威源）", reason="方法论仓库里的技能**原文**不进项目源码；"
                                    "v1.2.0 起由 asset_bundle.py 把逐字节只读副本装到 .workbuddy/，"
                                    "整包摘要写进 governance_meta.method_assets、副本清单写进 installed_assets。"),
     dict(path="scripts/、templates/、tests/", reason="方法论自身的工具、模板与测试；只有 3 个脚本副本落到 governance/。"),

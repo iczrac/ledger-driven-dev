@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""把专家 / 技能从「仓库里的文本」升级成「目标项目里可直接加载的资产」。
+"""把技能从「仓库里的文本」升级成「目标项目里可直接加载的资产」。
 
 第一性原理
 ----------
-v1.1.0 只把专家、技能、模板、文档压缩成一个 sha256 摘要写进账本。
+v1.1.0 只把技能、模板、文档压缩成一个 sha256 摘要写进账本。
 摘要能证明「资产变没变」，但不能回答「Agent 现在能不能用」：
-  - 目标项目里根本没有 EXPERT.md / SKILL.md，只有一份 digest；
-  - route_expert.py 用硬编码卡片路由，不读资产正文；
-  - 用旧专家卡指挥新骨架，verify 依然全绿。
+  - 目标项目里根本没有 SKILL.md，只有一份 digest；
+  - 用旧技能纪律指挥新骨架，verify 依然全绿。
 
 v1.2.0 的结论：**摘要绑定 + 只读安装 + 内容校验，三者缺一不可**。
 安装产物不是第二事实源，而是方法论仓库 tag 的**只读部署副本**：
@@ -15,8 +14,8 @@ v1.2.0 的结论：**摘要绑定 + 只读安装 + 内容校验，三者缺一�
   2. 每次安装写 `governance/ASSET_MANIFEST.json`（逐文件 sha256 + 整包 digest）；
   3. 账本 `governance_meta.installed_assets` 绑定同一个 digest；
   4. 任一副本被改、被删、多出旧版本，verify 立刻判漂移，必须重新批准安装；
-  5. 安装位置就是平台的项目级技能/专家目录 `.workbuddy/skills/` 与
-     `.workbuddy/experts/`，SKILL.md 的 frontmatter 可被 Agent 平台直接加载。
+  5. 安装位置就是平台的项目级技能目录 `.workbuddy/skills/`，
+     SKILL.md 的 frontmatter 可被 Agent 平台直接加载。
 
 纪律
 ----
@@ -63,10 +62,9 @@ NAME_RE = re.compile(r"^name:\s*([A-Za-z0-9._-]+)\s*$", re.M)
 
 # group → (权威源 glob, 目标安装目录)
 ASSET_GROUPS: dict[str, tuple[str, str]] = {
-    "experts": ("experts/*/EXPERT.md", "experts"),
     "skills": ("skills/*/SKILL.md", "skills"),
 }
-MIN_COUNTS = {"experts": 8, "skills": 14}
+MIN_COUNTS = {"skills": 14}
 
 
 def _sha256_file(p: Path) -> str:
@@ -119,7 +117,7 @@ def bundle(source_root: Path = ROOT) -> dict:
         "install_root": INSTALL_ROOT,
         "manifest": MANIFEST_REL,
         "files": rows,
-        "note": "只读部署副本；权威源是方法论仓库 tag，禁止在项目内编辑 SKILL.md / EXPERT.md",
+        "note": "只读部署副本；权威源是方法论仓库 tag，禁止在项目内编辑 SKILL.md",
     }
 
 

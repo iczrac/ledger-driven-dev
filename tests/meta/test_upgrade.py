@@ -60,7 +60,7 @@ class UpgradeTest(unittest.TestCase):
     def test_definitions_selfcheck(self):
         self.assertEqual(check_definitions(), [])
         self.assertEqual(plan.__name__, "plan")
-        self.assertEqual(len(POST_UPGRADE), 19)
+        self.assertEqual(len(POST_UPGRADE), 17)
         self.assertEqual(len(TOOLING), 9)
         self.assertEqual(TOOLING["governance/vendor/d3.v7.min.js"],
                          "templates/vendor/d3.v7.min.js")
@@ -275,14 +275,14 @@ class UpgradeV130Test(unittest.TestCase):
         """v1.7.0：取证与 sync-tests 三步在无报告项目上必须可审计地 skip。
 
         v2.29.0：升级后流程重排为「产证 → 刷新 L4 记录 + 投影测试结果 → 生成器」，
-        条件化降级的三步从第 1/2/15 步变为第 1/2/3 步（步数仍是 19）。
+        条件化降级的三步从第 1/2/15 步变为第 1/2/3 步（步数当时是 19，专家组剔除后为 17）。
         """
         for i in (1, 2, 3):
             cmd = POST_UPGRADE[i - 1]
             self.assertIn("if [", cmd)
             self.assertIn("SKIP", cmd)
             self.assertIn("status=na", cmd)
-        self.assertEqual(len(POST_UPGRADE), 19)
+        self.assertEqual(len(POST_UPGRADE), 17)
 
     def test_m8_writes_activation_placeholder_without_report(self):
         """v1.7.0：无报告时写 activation 占位，不伪造报告与投影，且 plan 收敛。"""

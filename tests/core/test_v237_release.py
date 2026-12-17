@@ -209,14 +209,14 @@ class InvariantSemanticsTest(unittest.TestCase):
 
 
 class UpgradeStepOneTest(unittest.TestCase):
-    """B1：POST_UPGRADE 第 1 步覆盖 monorepo 多目录，步数仍为 19。"""
+    """B1：POST_UPGRADE 第 1 步覆盖 monorepo 多目录，步数为 17（专家路由两步已随专家组剔除）。"""
 
     def _upgrade(self):
         return _load("v237_upgrade", SCRIPTS / "upgrade.py")
 
     def test_step_one_uses_multi_dir_and_keeps_nineteen_steps(self):
         m = self._upgrade()
-        self.assertEqual(len(m.POST_UPGRADE), 19)
+        self.assertEqual(len(m.POST_UPGRADE), 17)
         step = m.POST_UPGRADE[0]
         self.assertIn("governance/run_tests.py", step)
         self.assertIn('Path("projects").glob("*/tests")', step)

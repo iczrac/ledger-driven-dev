@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""目标编排循环（goal-orchestrator 的执行器）：受控自动迭代，默认零写入。
+"""目标编排循环：受控自动迭代，默认零写入。
 
 第一性原理
 ----------
-路线已定（route_expert）、链已展开（expert_run）、写入已被网关管住
-（agent_gateway），但「围绕一个目标反复推进直到达标/超预算」仍缺一个
-监督者。它必须满足三条铁律：
-  1. 方向锁定：每轮重算方向锁，专家私自改目标立刻停；
+账本写入已被网关管住（agent_gateway），但「围绕一个目标反复推进直到达标/
+超预算」仍缺一个监督者。它必须满足三条铁律：
+  1. 方向锁定：每轮重算方向锁，执行侧私自改目标立刻停；
   2. 预算有限：max_loops 用完未达成即 deactivated，不无限循环；
-  3. 每轮都过验证：route → 队列 → 计划 → verify → 方向 → 推进，
+  3. 每轮都过验证：状态 → 队列 → 计划 → verify → 方向 → 推进，
      任一 fail-closed 点立即停止并给结构化原因。
 
 本脚本**默认 dry-run**：只读账本，在内存里模拟循环并生成一份结构化
-轨迹 + 待批准命令；不调用任何写工具、不改账本、不跑专家命令。
+轨迹 + 待批准命令；不调用任何写工具、不改账本、不执行任何待批准命令。
 人拿到 dry-run 报告后，可用 --emit-apply 导出逐轮的网关命令，
 由人按批准包逐条执行（create/approve 必须人批准，推进由预算授权）。
 
@@ -22,11 +21,10 @@
 否则经验层只是另一座档案。本脚本做两件事：
   1. 白名单提取（``id/title/insight/action``）+ 条数上限，账本内部事实
      （scope/source_events/evidence）一律不外传，截断必须可见；
-  2. 把经验交给 expert-run 的**独立 context 通道**——绝不拼进 intent，
-     否则会抬高 route_expert 的 lesson 意图分，把实现任务误派给
-     ledger-steward。intent 保持原样，路由行为零变化。
+  2. 把经验放进计划记录的**独立 context 通道**（``task_context``）——绝不
+     拼进 intent，否则会把实现任务误判成经验复盘。intent 保持原样。
 
-可复算：loop = f(ledger, goal_id, route_expert, verify_ledger, goal_ledger)；
+可复算：loop = f(ledger, goal_id, ledger_control, verify_ledger, goal_ledger)；
 同输入同版本必得一致轨迹。失败即 stop（不继续下一轮）。
 
 用法
@@ -47,14 +45,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import goal_ledger  # noqa: E402
-import route_expert as route  # noqa: E402
+import ledger_control  # noqa: E402
 
 SCHEMA = "goal-loop/1"
 
 # 经验外传白名单：只有这四个字段允许离开账本。
 # scope / source_events / from_candidate / evidence 是账本内部事实
 # （谁在什么时候踩了什么坑、依据哪条证据），带进执行者上下文等于外泄账本结构。
-# 与 expert_run.py 的同名常量一一对应：两个信任边界各守一次。
+# 计划记录是经验离开账本的唯一出口，这份白名单就是它的信任边界。
 LESSON_REF_FIELDS = ("id", "title", "insight", "action")
 # 经验条数上限：经验条目无上限时 prompt 会膨胀。按「命中本任务 code／能力域
 # 优先」排序取前 N，被截断的条目必须可见（写进 dropped / note），不静默丢。
@@ -84,21 +82,49 @@ def _halt(result: dict, reason: str, verdict: str) -> dict:
     return result
 
 
-def _route_step(target: Path, display: str, intent: str) -> dict:
-    """每轮重新路由：blocked / needs_clarification 一律 fail-closed。"""
+def _state_step(ledger: dict) -> dict:
+    """生命周期闸门：冻结 / 归档期只允许只读取证，循环一律 fail-closed。"""
+    state = str((ledger.get("lifecycle") or {}).get("state") or "active")
+    if state in ("frozen", "archived"):
+        return {"ok": False, "state": state,
+                "reason": f"账本生命周期为 {state}：此状态下只允许只读取证与经批准的状态转换"}
+    return {"ok": True, "state": state, "reason": ""}
+
+
+def _plan_step(target: Path, display: str, intent: str,
+               task_code: str, lesson_view: dict) -> dict:
+    """每轮只读计划：ledger_control 投影「用哪个技能、要不要人批、写到哪」。
+
+    未知即停：意图未命中固定关键词表、或权威档缺失，都不猜，直接 fail-closed。
+    经验走**独立 context 通道**（task_context），intent 保持原样。
+    """
     try:
-        r = route.build(target, intent, "auto", display)
+        out = ledger_control.plan(target, intent)
     except (OSError, ValueError) as exc:
-        return {"ok": False, "reason": f"路由异常：{exc}", "expert": "", "chain": []}
-    rr = r.get("route", {})
-    if rr.get("blocked") or r.get("needs_clarification"):
-        reason = (str((r.get("needs_clarification") or {}).get("question"))
-                  if isinstance(r.get("needs_clarification"), dict)
-                  else str(rr.get("reason", "路由未就绪")))
-        return {"ok": False, "reason": reason, "expert": rr.get("expert", ""), "chain": []}
-    chain = list((rr.get("handoff") or {}).get("chain") or [rr.get("expert")])
-    return {"ok": True, "expert": rr.get("expert", ""), "chain": chain,
-            "confidence": rr.get("confidence", ""), "intents": r.get("intents", [])}
+        return {"ok": False, "reason": f"计划异常：{exc}", "intent": intent}
+    stops = [s for s in out.get("stop_conditions", [])
+             if "缺失" in s or "missing" in s or "unreadable" in s]
+    if out.get("intent_status") != "matched" or stops:
+        reason = stops[0] if stops else "意图未命中固定关键词表：next_skills 为空，不猜下一步"
+        return {"ok": False, "reason": reason, "intent": intent,
+                "intent_status": out.get("intent_status", ""),
+                "next_skills": [], "task_context": {}}
+    return {"ok": True, "reason": "", "intent": intent,
+            "intent_status": out["intent_status"],
+            "phase": out.get("phase", ""),
+            "next_skills": list(out.get("next_skills") or []),
+            "approval_required": bool(out.get("approval_required")),
+            "write_entry": out.get("write_entry", ""),
+            "task_context": {
+                "task_code": task_code,
+                "lessons": lesson_view["lessons"],
+                "total": lesson_view["total"],
+                "truncated": lesson_view["truncated"],
+                "dropped": lesson_view["dropped"],
+                "note": ("经验走独立 context 通道，不拼进 intent；"
+                         + ("已按贴合度截断，dropped 可见。" if lesson_view["truncated"]
+                            else "未截断。")),
+            }}
 
 
 def _verify_step(gov: Path, repo_root: Path, ledger: dict) -> dict:
@@ -220,7 +246,7 @@ def _lesson_refs(task: dict) -> dict:
 def run(target: Path, goal_id: str, *, intent: str = "",
         max_loops: int | None = None, emit_apply: bool = False,
         stall_limit: int = 2) -> dict:
-    """只读预演：在账本内存副本上模拟循环，不改盘、不跑专家命令。"""
+    """只读预演：在账本内存副本上模拟循环，不改盘、不执行任何待批准命令。"""
     display = str(target)
     if not isinstance(stall_limit, int) or isinstance(stall_limit, bool) \
             or not 1 <= stall_limit <= 20:
@@ -296,34 +322,24 @@ def run(target: Path, goal_id: str, *, intent: str = "",
             rec["task"]["lessons_truncated"] = True
             rec["task"]["lessons_dropped"] = lesson_view["dropped"]
 
-        # 2) 每轮重新路由：用目标意图 + 任务动作，确保可识别且随任务变化
+        # 2) 生命周期闸门：冻结 / 归档即停
+        st = _state_step(sim)
+        rec["state"] = st
+        if not st["ok"]:
+            rec["checks"].append("state-fail-closed")
+            result["rounds"].append(rec)
+            return _halt(result, f"第 {round_no} 轮状态停止：{st['reason']}", "blocked")
+
+        # 3) 只读计划（不执行命令）：意图 = 本轮任务，经验走独立 context 通道
         round_intent = intent or (
             f"目标循环推进：{base_intent}；本轮任务：{task.get('action', '')}")
-        r = _route_step(target, display, round_intent)
-        rec["route"] = r
-        if not r["ok"]:
-            rec["checks"].append("route-fail-closed")
+        plan = _plan_step(target, display, round_intent,
+                          str(task.get("code", "") or ""), lesson_view)
+        rec["plan"] = {k: v for k, v in plan.items() if k != "ok"}
+        if not plan["ok"]:
+            rec["checks"].append("plan-fail-closed")
             result["rounds"].append(rec)
-            return _halt(result, f"第 {round_no} 轮路由停止：{r['reason']}", "blocked")
-
-        # 3) expert-run 只读计划（不执行命令）
-        #    经验走**独立 context 通道**：intent 保持原样（经验文本绝不拼进
-        #    intent——那会抬高 route_expert 的 lesson 意图分，把实现任务误派
-        #    给 ledger-steward），路由行为零变化。
-        try:
-            plan = __import__("expert_run").run(
-                target, f"{task.get('action', '')}：{base_intent}",
-                context={"task_code": str(task.get("code", "") or ""),
-                         "lessons": lesson_view["lessons"],
-                         "total": lesson_view["total"],
-                         "truncated": lesson_view["truncated"],
-                         "dropped": lesson_view["dropped"]})
-            rec["plan"] = {"verdict": plan.get("verdict"),
-                           "approval_count": plan.get("approval_bundle", {}).get("count", 0),
-                           "chain_len": len(plan.get("chain") or []),
-                           "task_context": plan.get("task_context", {})}
-        except (OSError, ValueError) as exc:
-            rec["plan"] = {"verdict": "error", "reason": str(exc)}
+            return _halt(result, f"第 {round_no} 轮计划停止：{plan['reason']}", "blocked")
 
         # 4) 验证（真实 verify_ledger，fail 即停）
         v = _verify_step(gov, target.resolve(), sim)
@@ -341,10 +357,10 @@ def run(target: Path, goal_id: str, *, intent: str = "",
             return _halt(result, f"第 {round_no} 轮方向漂移：需人批准调整", "direction_drift")
 
         # 6) 推进（内存副本）
-        goal_ledger.advance_goal(sim, goal_id, actor="goal-orchestrator(dry-run)")
+        goal_ledger.advance_goal(sim, goal_id, actor="goal-agent(dry-run)")
         result["commands"].append(
             gateway_command("goal-advance", goal_id,
-                            agent="goal-orchestrator", reason=f"第 {round_no} 轮通过验证"))
+                            agent="goal-agent", reason=f"第 {round_no} 轮通过验证"))
         rec["advanced_to"] = goal_ledger.find_goal(sim, goal_id)["current_loop"]
         result["rounds"].append(rec)
 
@@ -355,9 +371,9 @@ def run(target: Path, goal_id: str, *, intent: str = "",
         cur2.pop("_verify_detail", None)
         rec["criteria"] = ev
         if ev["all_met"]:
-            goal_ledger.achieve_goal(sim, goal_id, actor="goal-orchestrator(dry-run)")
+            goal_ledger.achieve_goal(sim, goal_id, actor="goal-agent(dry-run)")
             result["commands"].append(
-                gateway_command("goal-achieve", goal_id, agent="goal-orchestrator",
+                gateway_command("goal-achieve", goal_id, agent="goal-agent",
                                 reason="success_criteria 全部满足"))
             result["achieved"] = True
             result["goal"]["final_status"] = "achieved"
@@ -374,10 +390,10 @@ def run(target: Path, goal_id: str, *, intent: str = "",
         last_fp = fp
         rec["progress"]["stalled_rounds"] = stalled
         if stalled >= stall_limit:
-            goal_ledger.pause_goal(sim, goal_id, actor="goal-orchestrator(dry-run)",
+            goal_ledger.pause_goal(sim, goal_id, actor="goal-agent(dry-run)",
                                    reason="连续无进展")
             result["commands"].append(
-                gateway_command("goal-pause", goal_id, agent="goal-orchestrator",
+                gateway_command("goal-pause", goal_id, agent="goal-agent",
                                 reason=f"连续 {stalled} 轮任务/能力等级/版本无变化"))
             result["proposal"] = {
                 "original_goal": goal.get("description", ""),
@@ -396,7 +412,7 @@ def run(target: Path, goal_id: str, *, intent: str = "",
     # 预算用尽仍未达成 → 失活
     final = goal_ledger.find_goal(sim, goal_id)
     result["commands"].append(
-        gateway_command("goal-deactivate", goal_id, agent="goal-orchestrator",
+        gateway_command("goal-deactivate", goal_id, agent="goal-agent",
                         reason="max_loops 用尽仍未达成"))
     result["goal"]["final_status"] = "deactivated"
     result["goal"]["final_loop"] = final["current_loop"]
@@ -411,7 +427,7 @@ def render(out: dict) -> str:
                  f"终态 {g.get('final_status', g.get('status', '-'))}")
     for r in out.get("rounds", []):
         v = r.get("verify", {})
-        lines.append(f"  第 {r['round']} 轮：路由={r.get('route', {}).get('expert', '-')}"
+        lines.append(f"  第 {r['round']} 轮：技能={'+'.join(r.get('plan', {}).get('next_skills') or []) or '-'}"
                      f"｜验证 fail={v.get('failed', '?')}｜"
                      f"判据 {r.get('criteria', {}).get('met_count', '-')}"
                      f"/{r.get('criteria', {}).get('total', '-')}"

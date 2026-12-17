@@ -12,7 +12,7 @@
 | M4 | 追溯引擎 | scripts/trace_common.py, scripts/trace_git.py, scripts/provenance_view.py | METHOD.GOV.TRACE.24 |
 | M5 | 複核器 | scripts, templates, docs, skills, evidence | METHOD.GOV.TESTMAP.06, METHOD.GOV.BINDING.07, METHOD.GOV.RUNTIME.16, METHOD.GOV.DOCLIFE.17, METHOD.GOV.EVIDENCE.20, METHOD.GOV.REBUILD.21 |
 | M6 | 記憶引擎 | scripts | METHOD.GOV.FEEDBACK.01 |
-| M7 | 迭代編排 | scripts, planner, blueprint | METHOD.GOV.UPGRADE.02, METHOD.GOV.RESTATE.08, METHOD.GOV.ORCH.09, METHOD.GOV.PLAN.18, METHOD.GOV.GATE.22 |
+| M7 | 迭代編排 | scripts, planner, blueprint | METHOD.GOV.UPGRADE.02, METHOD.GOV.RESTATE.08, METHOD.GOV.PLAN.18, METHOD.GOV.GATE.22 |
 | M8 | 消費接口 | scripts, templates | METHOD.GOV.PANEL.03, METHOD.GOV.ANNOT.10, METHOD.GOV.BOARD.11, METHOD.GOV.WORKBENCH.13 |
 
 ## 边界

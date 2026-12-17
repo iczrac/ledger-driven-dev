@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""方法论资产清单：把「专家 / 技能 / 模板 / 文档」纳入可校验的版本绑定。
+"""方法论资产清单：把「技能 / 模板 / 文档」纳入可校验的版本绑定。
 
 第一性原理
 ----------
 `upgrade.py` 原本只把 3 个 `governance/*.py` 工具副本和 method_version 写进
-目标账本。可是驱动开发的不只是工具副本：专家卡定义权限与停止条件，技能定义
-动作接口，路由卡给出命令，模板决定看板版面，文档定义纪律。它们一起构成
-「判定规则」。若目标项目仍由 v1.0 的专家卡指挥，却拿着 v1.1 的工具副本，
+目标账本。可是驱动开发的不只是工具副本：技能定义动作接口与停止条件，
+模板决定看板版面，文档定义纪律。它们一起构成
+「判定规则」。若目标项目仍由 v1.0 的技能纪律指挥，却拿着 v1.1 的工具副本，
 `verify` 会全部通过——因为没有任何字段记录过这批资产。
 
 这些资产属于方法论仓库，随 git tag 升级。v1.2.0 起分两层：
   - 本脚本做**整包摘要绑定**：把全部资产压成确定性 sha256，由 `upgrade.py`
     写进账本内 `governance_meta.method_assets`；
-  - `asset_bundle.py` 做**只读部署副本**：把专家/技能装到项目级
+  - `asset_bundle.py` 做**只读部署副本**：把技能装到项目级
     `.workbuddy/`，逐字节一致、带逐文件清单、禁止在项目内编辑。
 两者共用同一个权威源，副本只是可加载的部署产物，不是第二份规则。
 之后
-  - 任何专家 / 技能 / 模板 / 文档变动 → digest 变 → plan 要求重新批准升级；
+  - 任何技能 / 模板 / 文档变动 → digest 变 → plan 要求重新批准升级；
   - 用旧资产指挥新骨架 → verify 的 method_assets 项 warn，upgrade_complete=false。
 
 纪律
@@ -42,7 +42,6 @@ ALGORITHM = "sha256-files-v1"
 
 # 分组 → glob（相对方法论仓库根）。顺序固定，输出稳定。
 ASSET_GROUPS: dict[str, str] = {
-    "experts": "experts/*/EXPERT.md",
     "skills": "skills/*/SKILL.md",
     "scripts": "scripts/*.py",
     "templates": "templates/*",
@@ -56,14 +55,14 @@ ASSET_GROUPS: dict[str, str] = {
 #     不改判定规则本身；下游 .workbuddy/ 从不安装 scripts。
 #   - method_docs：给人看的说明文档，不参与任何 verify 判定。
 # 拆出 installable_digest 后，改上述两组不再触发下游整包重批（虚警）。
-INSTALLABLE_GROUPS: tuple[str, ...] = ("experts", "skills", "templates", "standard")
+INSTALLABLE_GROUPS: tuple[str, ...] = ("skills", "templates", "standard")
 
 # 契约语义定义在 templates/ 组（build_capability_model / verify_ledger 等模板均归 R），
 # scripts/ 是纯执行工具、不定义判定规则；故不做基于关键字的 T→R 升级——
 # 那在纯快照下几乎恒真，无法判定，且会把「改脚本注释」误判成契约变更。
 
-# 资产齐备性下限：少一个专家/技能都应被 check 拦下，而不是静默算出新摘要。
-MIN_COUNTS = {"experts": 8, "skills": 20, "scripts": 26,
+# 资产齐备性下限：少一个技能都应被 check 拦下，而不是静默算出新摘要。
+MIN_COUNTS = {"skills": 20, "scripts": 26,
               "templates": 5, "method_docs": 21, "standard": 1}
 EXCLUDED_PARTS = {"__pycache__", ".git"}
 

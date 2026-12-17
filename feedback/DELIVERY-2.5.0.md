@@ -35,7 +35,7 @@
   结论 `run = f(intent, target, route_expert, EXPERT_CARDS, commands_for)` 可复算。
 - 命令分类保守：写授权标志压过只读标志（含 `--apply --json` 仍判 approval），
   内联 `python3 -c` 归 manual；批准包命令透传真实 target，复制即可执行。
-- 新技能 `expert-run` + 文档 [25-专家团自动编排](../docs/25-专家团自动编排.md)；
+- 新技能 `expert-run` + 文档 25-专家团自动编排（2026-12-17 随专家组剔除）；
   更新 README / docs 10 / 12 / 19 的技能数与引用。
 - 16 条单测（先红后绿）；版本 2.4.0→2.5.0；资产摘要 `7b629cec…`；技能数 21→22。
 

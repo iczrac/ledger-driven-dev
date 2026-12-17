@@ -3,9 +3,9 @@
 
 第一性原理
 ----------
-路由（`route_expert.py`）回答「该找哪个专家」，但真正卡住人的往往是更靠前的一问：
+真正卡住人的往往是一问：
 **我现在到底该用哪个技能、这件事要不要人批、写入只能走哪里**。这三个答案散在
-专家卡、技能封面与网关文档里，没有一份机器可读、只读、可复算的投影。
+技能封面与网关文档里，没有一份机器可读、只读、可复算的投影。
 
 本入口只做投影，不做判断、更不执行：
 
@@ -239,7 +239,7 @@ def plan(target: Path, intent: str) -> dict:
         stops.append(f"{REGISTRY_REL} {registry_status}：能力声明不可核对，不做能力级建议")
     if intent_status == "unknown":
         stops.append("意图未命中固定关键词表：next_skills 为空，不猜下一步；"
-                     "请补充意图或改走专家路由")
+                     "请补充意图，或直接点名要用的技能")
     if unavailable:
         stops.append("命中的技能在权威源不存在，已剔除：" + ", ".join(unavailable))
     if approval_required:

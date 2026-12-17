@@ -2,7 +2,7 @@
 name: graph-compare
 description: |
   文档→目标架构、git→决策/迭代追踪、规划图与实际图比对：输出能力级 diff、
-  开发顺序、执行专家与前置条件，配套 JSON 与人类可读报告。
+  开发顺序、执行角色与前置条件，配套 JSON 与人类可读报告。
   Triggers: "规划图", "实际图", "比对规划", "能力差距", "开发顺序",
   "git 跟进决策", "目标架构", "graph diff", "execution order"
 license: MIT
@@ -10,7 +10,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_draft_only
-  related_skills: [doc-rebuild, expert-route, ledger-guard, ledger-scan]
+  related_skills: [doc-rebuild, ledger-guard, ledger-scan]
 ---
 
 # Graph Compare
@@ -21,7 +21,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -29,7 +29,7 @@ metadata:
 
 ## When to Use
 
-需要向人/AI 解释「规划 vs 现状」；接手历史项目要按 git 变更追决策；要给执行专家一条可开工的顺序。
+需要向人/AI 解释「规划 vs 现状」；接手历史项目要按 git 变更追决策；要给执行者一条可开工的顺序。
 
 ## 输入 / 输出契约
 
@@ -38,7 +38,7 @@ metadata:
 | 输入 | `--target`、可选 `--target-arch` / `--git-trace` / `--registry` / `--ledger` |
 | 输出 | `governance/TARGET_ARCHITECTURE.json`、`GIT_TRACE.json`、`GRAPH_DIFF.json`、`docs/generated/GRAPH_DIFF.md` |
 | 副作用 | 只写规划/追踪/比对产物；既有文件默认跳过，`--force` 才覆盖 |
-| 专家 | 每条差距给 `loop-executor` / `project-archaeologist` / `ledger-steward`，总负责人由 `expert-route` 给出 |
+| 角色 | 每条差距标 `writer`（补证据、裁决补文档）或 `reader`（先只读校准规划） |
 
 ## 步骤
 
@@ -61,15 +61,15 @@ python3 scripts/compare_graphs.py --target /path/to/project \
 ## 解读输出
 
 - `aligned` / `in_progress` / `not_started` / `planned_only` / `actual_only` 五态，不要混成"完成/没完成"；
-- `planned_only` 多数是 `impl`/`hints` 未配好，先交给考古专家校准，别急着排开发；
-- `actual_only` 是治理缺口：补文档或裁决废弃，由账本治理专家处理；
+- `planned_only` 多数是 `impl`/`hints` 未配好，先只读校准，别急着排开发；
+- `actual_only` 是治理缺口：补文档或裁决废弃，由 writer 角色经网关处理；
 - `execution_order` 优先取 `next_queue`，已带 `lessons` 与 tier；一条即可开工；
 - `iteration_signals` 里的 `L2→L5` 来自历史事件，不是 commit message 自述。
 
 ## 禁止
 
 - 禁止用 commit message 替代真实变更路径做映射；
-- 禁止跳过 `evidence-auditor` 直接执行 `execution_order`；
+- 禁止跳过 `verify_ledger` 直接执行 `execution_order`；
 - 禁止把 `confidence=low` 的目标架构当确定规划；
 - 禁止手改 `GRAPH_DIFF.json` 来"显得没有差距"。
 

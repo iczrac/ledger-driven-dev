@@ -583,7 +583,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         rb = report["registry_bridge"]
         self.assertTrue(rb["exit_met"])
         self.assertEqual(rb["modules"], 8)
-        self.assertEqual(rb["caps"], 24)
+        self.assertEqual(rb["caps"], 23)
         bridge = json.loads((ROOT / M.REGISTRY_BRIDGE).read_text(encoding="utf-8"))
         self.assertTrue(bridge["read_only"])
         self.assertTrue({m["id"] for m in bridge["modules"]} >= {"M1", "M8"})

@@ -1,7 +1,7 @@
 ---
 name: intent-restate
 description: |
-  复述门：在专家路由之前，把一句模糊的人话意图变成结构化声明并用真实 registry/账本校验，
+  复述门：在任何写入动作之前，把一句模糊的人话意图变成结构化声明并用真实 registry/账本校验，
   冲突或无法锚定时要求澄清，不让没听懂的意图静默进入路由。
   Triggers: "复述", "复述门", "意图对齐", "先确认再动手", "我没听懂", "意图校验",
   "restate", "intent gate", "clarify before routing"
@@ -10,7 +10,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.4.0"
   risk_level: read_only
-  related_skills: [expert-route, scenario-guard, ledger-guard]
+  related_skills: [ledger-control, scenario-guard, ledger-guard]
 ---
 
 # 复述门（Intent Restate）
@@ -21,11 +21,11 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
-路由脚本会把「让专家团接管全流程」这类编排指令判成 `intents=[]`，然后照常路由——
+关键词路由会把「让 agent 接管全流程」这类编排指令判成 `intents=[]`，然后照常往下走——
 **意图没被听懂，机器却往下走了**。复述门补上「人话 → 复述确认 → 意图 → 路由」之间
 缺的一环，是路由之前的只读门禁。
 
@@ -82,16 +82,13 @@ checks: [{id, status, reason, fix}, ...]
 ```bash
 # 独立校验
 python3 scripts/intent_restate.py --target . --intent-file intent.json --json
-
-# 作为路由前置（route_expert 检测到 --intent-file 时自动先跑本门）
-python3 scripts/route_expert.py --target . --intent-file intent.json --json
 ```
 
 ## 工作流
 
 ```
 人话 → Agent 结构化复述(intent.json) → 复述门机器校验
-  ├─ allow               → 进入 expert-route 正常路由
+  ├─ allow               → 交给 ledger-control 投影下一步
   ├─ need_clarification  → 把 checks[].fix 抛给人，补 intent.json 重来
   └─ reject              → 锚定失败/幻觉，停止，禁止路由
 ```
@@ -103,4 +100,4 @@ python3 scripts/route_expert.py --target . --intent-file intent.json --json
 - 门通过不等于业务正确，只说明意图被结构化且可锚定。
 - 本技能只读；任何写入意图都经 agent-gate 与人批准。
 
-详见 [24-复述门](../../docs/24-复述门.md) 与 [12-专家路由](../../docs/12-专家路由.md)。
+详见 [24-复述门](../../docs/24-复述门.md)。

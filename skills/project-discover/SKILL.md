@@ -10,7 +10,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_draft_only
-  related_skills: [expert-route, project-bootstrap, ledger-scan]
+  related_skills: [project-bootstrap, ledger-scan]
 ---
 
 # Project Discover
@@ -21,7 +21,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -29,7 +29,7 @@ metadata:
 
 ## When to Use
 
-路由结果是 `project-archaeologist`；目录有历史代码但没有可信账本；已有 registry 想生成对照草稿。
+目录有历史代码但没有可信账本；已有 registry 想生成对照草稿。
 
 ## 输入 / 输出契约
 

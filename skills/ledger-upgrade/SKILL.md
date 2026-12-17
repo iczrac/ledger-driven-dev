@@ -36,7 +36,7 @@ metadata:
 | `method_version` | `governance_meta.method_version` | 方法论/工具链版本，如 `1.2.0` |
 | `ledger_version` | 账本顶层 | 数据契约，只接受 `1.0`；不兼容时 fail-closed，不自动迁移 |
 | tool hashes | `governance_meta.tools` | 3 个 `governance/*.py` 副本的 sha256 |
-| method assets | `governance_meta.method_assets` | 专家 / 技能 / 路由 / 模板 / 文档整包摘要；随仓库 tag 升级 |
+| method assets | `governance_meta.method_assets` | 技能 / 模板 / 文档整包摘要；随仓库 tag 升级 |
 | board skeleton | `governance_meta.board_skeleton` | 去 EMBED 后的看板骨架 sha256；统一 CSS/DOM/JS |
 | installed assets | `governance_meta.installed_assets` | `.workbuddy/` 内 28 份只读副本的逐文件摘要；手改即判 drift |
 | ontology digest | `governance_meta.ontology_digest` | 本体投影摘要；权威源字节变化即判 warn，须重新绑定 |
@@ -54,12 +54,12 @@ M8 另外初始化两个账本内字段：`work_items` / `test_results`（见 `w
    用模板归一骨架（M6 的 index.html 也在备份里）、装只读资产副本（M7）、
    初始化工作台字段（M8）。M7 的安装产物也纳入备份清单，回滚只移除升级前不存在的副本。
 4. **VERIFY**：`upgrade.py --target P verify --json`。12 项检查中任一 `warn` 都不得宣布成功。
-5. **RE-BASELINE**：逐条执行 `post_upgrade` 的 19 步。核心是**先重跑测试报告，
+5. **RE-BASELINE**：逐条执行 `post_upgrade` 的 17 步。核心是**先重跑测试报告，
    再用 `--strict-evidence` 重新生成账本**；随后补 `board_contract` / `scale_budget` /
-   `method_assets` / `asset_bundle verify` / `work_panel check` / `test_modules --check` /
-   `route_expert --check-assets` 七项契约核对。顺序反了会把过期报告当 `verified`。
+   `method_assets` / `asset_bundle verify` / `work_panel check` / `test_modules --check`
+   六项契约核对。顺序反了会把过期报告当 `verified`。
 6. **AUDIT**：核对 `governance_meta.upgrade_log` 末条、`access` 登记、
-   `agent_gateway.py status` 与 `bash scripts/check.sh`；交回 `expert-router` 重新分派。
+   `agent_gateway.py status` 与 `bash scripts/check.sh`；交回人决定下一步。
 
 ## 失败处理
 
@@ -70,7 +70,7 @@ M8 另外初始化两个账本内字段：`work_items` / `test_results`（见 `w
 | `future_method_version` | 账本来更新版本方法论 | 升级本仓库，不要降级写新账本 |
 | `tool_hashes` warn | 副本漂移 | 重新 `apply` 同步模板 |
 | `evidence_rebaseline` warn | 工具源码变了，`evidence_binding` 失配 | 重跑 `run_tests.py` → 生成器 `--strict-evidence` |
-| `method_assets` warn | 专家/技能/模板/文档发了新版，项目仍记旧摘要 | 重新 `plan` → 人批准 `apply`（M5） |
+| `method_assets` warn | 技能/模板/文档发了新版，项目仍记旧摘要 | 重新 `plan` → 人批准 `apply`（M5） |
 | `board_skeleton` warn | 项目改过 CSS/DOM 或用旧模板 | `board_contract.py check` → `apply`（M6）归一，禁止手改 |
 | `installed_assets` warn | 副本被手改 / 删除 / 仍是旧版本 | `asset_bundle.py verify --target P --json` 定位 → 重新人批准安装（M7）；禁止在项目里直接编辑 |
 | `work_panel` warn | `work_items` 非法或测试投影脱离报告 | `work_panel.py --target P check --json` → `sync-tests --apply --approved-by <人>` |
@@ -84,10 +84,10 @@ M8 另外初始化两个账本内字段：`work_items` / `test_results`（见 `w
 - 不新建 `UPGRADE_LOG.md`；`upgrade_log` 是账本内 append-only 字段。
 - `warn` 不等于成功：`upgrade_complete` 要求版本 / 工具 / 接入登记 / 资产 / 骨架 /
   本体投影 / 已安装副本 / 工作台 / 证据**九项**全 pass。
-- 专家与技能的**权威源**不进目标项目目录，M7 装的是只读部署副本；
+- 技能的**权威源**不进目标项目目录，M7 装的是只读部署副本；
   两层绑定见 `method-assets` / `asset-install` 技能。
 
 详见 [16-升级与迁移](../../docs/16-升级与迁移.md)、[17-多Agent接入控制](../../docs/17-多Agent接入控制.md)
 与 [18-规模化与版面契约](../../docs/18-规模化与版面契约.md)、
-[19-专家与技能可用](../../docs/19-专家与技能可用.md)、[20-测试架构与模块映射](../../docs/20-测试架构与模块映射.md)、
+[19-技能可用](../../docs/19-技能可用.md)、[20-测试架构与模块映射](../../docs/20-测试架构与模块映射.md)、
 [21-节点工作台与看板视图](../../docs/21-节点工作台与看板视图.md)。

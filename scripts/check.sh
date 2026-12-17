@@ -698,13 +698,11 @@ stage_upgrade_access(){
   python3 scripts/ontology.py check --target "$proj" --json >/dev/null \
     || { rm -rf "$tmp"; echo '  升级后第七轴 ontology_digest 未绑定'; return 1; }
   python3 scripts/asset_bundle.py verify --target "$proj" --json >/dev/null \
-    || { rm -rf "$tmp"; echo '  升级后专家/技能副本不可用'; return 1; }
+    || { rm -rf "$tmp"; echo '  升级后技能副本不可用'; return 1; }
   python3 scripts/work_panel.py --target "$proj" check --json >/dev/null \
     || { rm -rf "$tmp"; echo '  升级后节点工作台字段不自洽'; return 1; }
-  python3 scripts/route_expert.py --target "$proj" --check-assets --json >/dev/null \
-    || { rm -rf "$tmp"; echo '  升级后路由读不到已安装资产'; return 1; }
   python3 scripts/agent_gateway.py --target "$proj" register \
-    --agent gate-agent --role loop-executor --approved-by gate-bot --apply >/dev/null \
+    --agent gate-agent --role writer --approved-by gate-bot --apply >/dev/null \
     || { rm -rf "$tmp"; return 1; }
   fp="$(python3 -c "import json;print(json.load(open('$gov/DECISION_LEDGER.json'))['capability_model']['history']['current_fingerprint'])")"
   python3 scripts/agent_gateway.py --target "$proj" request \
@@ -728,7 +726,6 @@ stage_contracts(){
   note '资产 / 看板骨架 / 规模预算 / 节点工作台契约'
   python3 scripts/method_assets.py --check >/dev/null || return 1
   python3 scripts/asset_bundle.py --check >/dev/null || return 1
-  python3 scripts/route_expert.py --check-assets --json >/dev/null || return 1
   python3 scripts/board_contract.py --target examples/demo-shop check --json >/dev/null || return 1
   python3 scripts/scale_budget.py --target examples/demo-shop --json --check >/dev/null || return 1
   python3 scripts/work_panel.py --target examples/demo-shop check --json >/dev/null || return 1

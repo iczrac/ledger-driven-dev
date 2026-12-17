@@ -42,7 +42,6 @@ CONTRACT_GLOBS = (
     "intent.json",
     "src/contracts/*",
     "templates/*",
-    "experts/*/EXPERT.md",
     "skills/*/SKILL.md",
 )
 

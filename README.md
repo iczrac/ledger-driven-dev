@@ -4,7 +4,7 @@
 
 这是一套从真实项目迭代中沉淀出来的**开发与方法论 + 可复用模板**。它不绑定任何具体技术栈，只用标准库，复制模板即可接入你自己的项目。
 
-同一套账本要服务两类场景：**历史项目无损接入**与**新项目从零起步**。为此方法内置了专家路由：先只读判定项目状态与任务意图，再把写权限交给唯一合适的专家。
+同一套账本要服务两类场景：**历史项目无损接入**与**新项目从零起步**。为此方法内置了只读控制入口与写入网关：先只读判定项目状态与任务意图，再经网关按 reader／writer／releaser 三个角色授予写权限。
 
 ---
 
@@ -27,13 +27,13 @@
 4. **循环协议** —— SCAN→SELECT→PLAN→EXECUTE→VERIFY→VISUALIZE，把账本变成驱动 AI 迭代的输入。
 5. **历史层** —— append-only 事件流，由状态指纹自动侦测真实变化；只有证据/等级/文档真的变了才记一笔，重跑不产生噪音，任意时点可回放。
 6. **经验层** —— 从历史自动识别可沉淀信号（降级/长期停滞/决策被推翻），人确认后写成经验，**下一轮任务卡自动携带**。
-7. **专家路由** —— 只读扫描项目状态与任务意图，确定性选出唯一负责人：历史项目走考古专家（草稿优先、绝不覆盖），新项目走架构师（最小骨架、来源可追溯），校验与编码各有边界。冲突时要求澄清，**不让多个 Agent 同时改同一份事实源**。
-8. **可追溯闭环** —— 事实源可重建规范文档，文档可抽目标架构，git 变更可回连模块决策与历史事件；规划图与实际图按编码逐项比对，由专家给出执行顺序，并用全链路编码索引对齐文档/测试/代码/账本。
+7. **控制入口与角色** —— `ledger_control.py` 只读投影「下一步用哪个技能、要不要人批、写到哪」；历史项目先只读盘点（草稿优先、绝不覆盖），新项目最小骨架；写入只走网关，权限分 reader／writer／releaser 三个一般角色。冲突时要求澄清，**不让多个 Agent 同时改同一份事实源**。
+8. **可追溯闭环** —— 事实源可重建规范文档，文档可抽目标架构，git 变更可回连模块决策与历史事件；规划图与实际图按编码逐项比对，并给出执行顺序，并用全链路编码索引对齐文档/测试/代码/账本。
 9. **场景预检** —— 写入前先判定「现在能不能动」：证据是否过期、有没有并发覆盖、是否冻结/归档、版本是否兼容；60 个场景（10 个轴）的覆盖状态由测试复算，而不是文档自称。
-10. **可升级 + 可授权** —— 治理骨架升级有人批准的 plan/备份/回滚、1 步升级前基线与 19 步升级后 SOP；多 Agent 经唯一写入网关接入，默认拒绝、最小权限、CAS、租约与 append-only 审计。
+10. **可升级 + 可授权** —— 治理骨架升级有人批准的 plan/备份/回滚、1 步升级前基线与 17 步升级后 SOP；多 Agent 经唯一写入网关接入，默认拒绝、最小权限、CAS、租约与 append-only 审计。
 11. **文件架构清单** —— 引入后多出哪些目录、每层归谁写、哪些能改、哪些是账本内字段，由 `file_layout.py` 定义并与产出脚本源码交叉验证；`--diff` 只读检查任意项目的现状。
-12. **资产 / 版面 / 规模契约** —— 专家与技能整包摘要绑定进账本（升级 M5），看板 CSS/DOM/JS 骨架与模板强一致（M6），大规模项目有只读预算、统一分页与可复现基准；治理层文件数不随项目规模增长。
-13. **专家 / 技能真正可用** —— 升级 M7 把 9 份 `EXPERT.md`、24 份 `SKILL.md` 以**只读部署副本**装进项目 `.workbuddy/`，逐文件摘要写进 `ASSET_MANIFEST.json` 与账本 `governance_meta.installed_assets`；路由改为真实读取资产正文，项目内手改即判 drift。权威源仍是方法论仓库，副本不是第二事实源。
+12. **资产 / 版面 / 规模契约** —— 技能与模板整包摘要绑定进账本（升级 M5），看板 CSS/DOM/JS 骨架与模板强一致（M6），大规模项目有只读预算、统一分页与可复现基准；治理层文件数不随项目规模增长。
+13. **技能真正可用** —— 升级 M7 把 `SKILL.md` 以**只读部署副本**装进项目 `.workbuddy/`，逐文件摘要写进 `ASSET_MANIFEST.json` 与账本 `governance_meta.installed_assets`；项目内手改即判 drift。权威源仍是方法论仓库，副本不是第二事实源。
 14. **测试按开发模块组织** —— `tests/MODULES.json` 定义开发模块与测试文件的归属（数量以该文件为准，不在文档里写死），文件内 `MODULE_ID` 自证归属，`rglob` 与 `unittest discover` 双口径交叉验证；`--target P` 能列出目标项目缺单测的能力模块。
 15. **节点工作台** —— 账本内 `work_items` / `test_results` 让每个项目、模块、组件、能力点直接显示 TODO、issue、逐用例测试结果与健康度；看板新增工作台 / 工作项两个视图和节点工作条。
 16. **本体投影** —— 18 个 `<Type>.field` 分型取值域、6 个有界上下文、7 条关系与 31 条公理从事实源确定性抽取；`ontology.py check` 抓三类漂移（同形异义 / 基数违例 / 未声明实体），`governance_meta.ontology_digest` 作为第七轴由升级 M5 绑定。派生只读、删光可复算，**不是第二事实源**；不做词表归一。`registry/2` 容器与 code 契约已由 v2.0.1 落地。
@@ -66,16 +66,15 @@ ledger-driven-dev/
 │   ├── 07-反模式与边界.md
 │   ├── 08-可信性校验.md
 │   ├── 09-历史与经验.md
-│   ├── 10-AI集成.md                  专家与技能的安装与消费
+│   ├── 10-AI集成.md                  技能与控制入口的安装与消费
 │   ├── 11-证据分层.md                声明级 / 验证级，消除假绿灯
-│   ├── 12-专家路由.md                多专家协作、历史/新建双路径
 │   ├── 13-可追溯性.md                五项反问、文档/架构/git/图比对闭环
 │   ├── 14-场景矩阵.md                第一性原理、60 场景覆盖、生命周期流程
 │   ├── 15-文件架构.md                引入前后目录变化、目录含义与所有权
 │   ├── 16-升级与迁移.md              版本七轴、六阶段升级、升级后重新取证 SOP
 │   ├── 17-多Agent接入控制.md         默认拒绝的网关、租约、审计与接入流程
 │   ├── 18-规模化与版面契约.md       资产绑定、看板骨架、规模预算与基准
-│   ├── 19-专家与技能可用.md         只读部署副本、清单绑定与路由消费
+│   ├── 19-技能可用.md         只读部署副本、清单绑定与路由消费
 │   ├── 20-测试架构与模块映射.md     按开发模块组织测试与三方自证
 │   ├── 21-节点工作台与看板视图.md   TODO / issue / 测试结果与节点健康度
 │   ├── generated/SCENARIO_MATRIX.md  机器渲染的覆盖矩阵（勿手改）
@@ -83,17 +82,7 @@ ledger-driven-dev/
 │   ├── generated/TEST_MODULES.md     机器渲染的测试模块映射（勿手改）
 │   ├── generated/PROJECT_STATE.md    账本与 docs.registry 的状态投影（勿手改）
 │   └── STANDARD.md                   文档命名/章节/状态词规范
-├── experts/
-│   ├── expert-router/EXPERT.md        路由决策与交接契约（只读调度）
-│   ├── greenfield-architect/EXPERT.md 新建项目架构师
-│   ├── project-archaeologist/EXPERT.md 存量项目考古专家
-│   ├── ledger-steward/EXPERT.md       账本治理专家（默认循环负责人）
-│   ├── evidence-auditor/EXPERT.md     证据审计专家（只读门禁）
-│   ├── loop-executor/EXPERT.md        循环执行专家（一条任务卡）
-│   ├── release-steward/EXPERT.md      生命周期与发布治理专家
-│   └── platform-steward/EXPERT.md     升级与多 Agent 接入的规划协调（不替人批准）
 ├── skills/
-│   ├── expert-route/                  专家路由
 │   ├── project-discover/              存量项目只读发现
 │   ├── project-bootstrap/             新建 / 接入初始化
 │   ├── ledger-scan/                   重跑生成器
@@ -107,10 +96,10 @@ ledger-driven-dev/
 │   ├── layout-inspect/                文件架构分层、引入前后差异与只读检查
 │   ├── ledger-upgrade/                升级计划、备份、复验、回滚与重新取证
 │   ├── agent-gate/                    多 Agent 唯一写入口与默认拒绝门禁
-│   ├── method-assets/                 专家/技能/模板/文档整包摘要与升级绑定
+│   ├── method-assets/                 技能/模板/文档整包摘要与升级绑定
 │   ├── board-layout/                  看板骨架契约、统一版面与归一化
 │   ├── scale-budget/                  规模预算、分批渲染与可复现基准
-│   ├── asset-install/                 安装只读专家/技能副本到 .workbuddy/
+│   ├── asset-install/                 安装只读技能副本到 .workbuddy/
 │   ├── test-map/                      测试模块映射与目标项目单测缺口
 │   └── work-panel/                    节点工作项与测试结果投影
 ├── templates/                        可复用模板（复制到你的项目）
@@ -121,7 +110,6 @@ ledger-driven-dev/
 │   ├── vendor/d3.v7.min.js           本地 D3 v7（离线交互，无 CDN）
 │   └── registry.example.json         能力注册表样板
 ├── scripts/
-│   ├── route_expert.py               确定性专家路由（只读）
 │   ├── discover_project.py           存量项目只读发现（草稿）
 │   ├── init_project.py               新建 / 存量接入初始化
 │   ├── run_tests.py                  标准库跑测试 → 机器可读报告（verified 证据源）
@@ -140,7 +128,7 @@ ledger-driven-dev/
 │   ├── upgrade.py                    治理骨架升级（plan/apply/verify/rollback/check）
 │   ├── agent_gateway.py              多 Agent 唯一写入口（status/register/request/check）
 │   ├── method_assets.py              方法论资产整包摘要（只读）
-│   ├── asset_bundle.py               专家/技能只读部署副本（install/verify）
+│   ├── asset_bundle.py               技能只读部署副本（install/verify）
 │   ├── board_contract.py             看板骨架契约（check/normalize）
 │   ├── build_system_board.py         系统级看板生成器（层级/兼容/趋势投影 + 三档视角）
 │   ├── scale_budget.py               规模预算（只读告警）
@@ -173,12 +161,11 @@ ledger-driven-dev/
 
 ### 方式二：接入自己的项目（5 分钟）
 
-先让路由看一眼，不要凭描述猜模式：
+先让控制入口看一眼，不要凭描述猜模式：
 
 ```bash
-python3 scripts/route_expert.py --target /path/to/your-project --intent "接手现有项目"
-# 空目录 → greenfield-architect；有历史代码但无账本 → project-archaeologist
-# 加 --json 可拿到机器可读的状态、理由与建议命令
+python3 scripts/ledger_control.py plan --target /path/to/your-project --intent "接手现有项目" --json
+# 空目录 → 新建骨架；有历史代码但无账本 → 先只读盘点（discover_project.py）
 ```
 
 **新建项目（空目录）**：
@@ -225,7 +212,7 @@ python3 scripts/architect_from_docs.py --target /path/to/project
 # 3) git 更新 → 模块 / 决策 / 历史事件
 python3 scripts/trace_git.py --target /path/to/project --max-count 50
 
-# 4) 规划图 vs 实际图 → 开发顺序 + 专家
+# 4) 规划图 vs 实际图 → 开发顺序 + 执行角色
 python3 scripts/compare_graphs.py --target /path/to/project \
   --git-trace /path/to/project/governance/GIT_TRACE.json
 
@@ -269,8 +256,7 @@ python3 governance/build_capability_model.py --root . \
 规则本身会过期，已交付项目的 5 个工具副本也会落后于模板。升级是一次**有人批准的写入**，不是覆盖文件：
 
 ```bash
-python3 scripts/route_expert.py --target P --intent "升级治理骨架" --json  # → platform-steward
-python3 scripts/upgrade.py --target P plan --json                          # 只读计划 + 1 步 pre_upgrade / 19 步 post_upgrade
+python3 scripts/upgrade.py --target P plan --json                          # 只读计划 + 1 步 pre_upgrade / 17 步 post_upgrade
 python3 scripts/upgrade.py --target P apply --approved-by "审批人姓名"     # 先备份再加字段/归一骨架
 # 按 post_upgrade 重跑报告 → 生成器 --strict-evidence → verify/board/budget/assets/guard/layout
 python3 scripts/upgrade.py --target P verify --json
@@ -279,9 +265,8 @@ python3 scripts/build_system_board.py --system-root .. build --apply --approved-
 python3 scripts/build_system_board.py --system-root .. check --json         # 系统看板骨架/数据是否漂移
 # 系统看板另投影组合兼容、历史趋势/停滞与项目级账本明细（决策/工作项/健康度），页内可钻取项目账本；仍为生成物
 python3 scripts/scale_budget.py --target P --json --check                 # 大项目预算
-python3 scripts/method_assets.py --check                                  # 专家/技能资产是否齐备
+python3 scripts/method_assets.py --check                                  # 技能/模板资产是否齐备
 python3 scripts/asset_bundle.py verify --target P --json                  # 项目内副本是否可用且未漂移
-python3 scripts/route_expert.py --target P --check-assets --json           # 路由读的是不是真实资产正文
 python3 scripts/work_panel.py --target P check --json                     # 节点工作台字段是否自洽
 python3 scripts/test_modules.py --target P --json                         # 哪些能力模块还缺单测
 ```
@@ -290,7 +275,7 @@ python3 scripts/test_modules.py --target P --json                         # 哪�
 
 ```bash
 python3 scripts/agent_gateway.py --target P register \
-  --agent ci-agent --role loop-executor --approved-by "审批人姓名" --apply
+  --agent ci-agent --role writer --approved-by "审批人姓名" --apply
 python3 scripts/agent_gateway.py --target P status --json   # 取 fingerprint / registry_sha256
 python3 scripts/agent_gateway.py --target P request --agent ci-agent \
   --action claim --code MYPROJ.CORE.X.01 --expect-fingerprint "$FP" --json       # dry-run
@@ -304,7 +289,7 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent \
 
 ### 节点工作台：在模块 / 组件上看 TODO、issue 与测试结果
 
-升级 M7 会把专家 / 技能装成**项目内只读副本**（见 [19](docs/19-专家与技能可用.md)），
+升级 M7 会把技能装成**项目内只读副本**（见 [19](docs/19-技能可用.md)），
 M8 则初始化节点工作台字段。测试是否按模块组织、哪个模块还缺单测，由
 [20](docs/20-测试架构与模块映射.md) 描述；看板上的工作态由
 [21](docs/21-节点工作台与看板视图.md) 描述；真实项目踩到的坑如何回到方法论、并在升级前后被 diff，
@@ -312,7 +297,7 @@ M8 则初始化节点工作台字段。测试是否按模块组织、哪个模�
 
 ```bash
 python3 scripts/asset_bundle.py install --target P --apply \
-    --approved-by "审批人姓名" --json          # 单独补装只读专家/技能副本
+    --approved-by "审批人姓名" --json          # 单独补装只读技能副本
 python3 scripts/test_modules.py --check                       # 校验测试模块映射
 python3 scripts/work_panel.py --target P nodes --json         # 只读取证：每个节点的健康度
 python3 scripts/work_panel.py --target P sync-tests \
@@ -345,13 +330,13 @@ bash scripts/check.sh
 
 **「全绿」的口径（v2.30.0）**：测试阶段复用 `rebuild_all` S3 的权威报告，不再重跑全量用例；可采信 = 报告与源码摘要一致 + 报告 itself 全绿 + 环境指纹匹配（`env` / `generated_at` / `method_version`），三者缺一即判红。另有固定种子抽样重跑（默认 50 条，种子 `LEDGER_SAMPLE_SEED=20261203`）防止陈旧报告永远正确。详见 [08-可信性校验](docs/08-可信性校验.md)。
 
-### AI 接手：专家路由与技能
+### AI 接手：控制入口与技能
 
-- **9 位专家**：`expert-router`（调度）、`greenfield-architect`（新建）、`project-archaeologist`（存量）、`ledger-steward`（账本治理）、`evidence-auditor`（只读审计）、`loop-executor`（一条任务卡的编码）、`release-steward`（冻结/归档/退役与批准门）、`platform-steward`（升级与接入的规划协调）。每个都有权限矩阵、停止条件与交接模板。
-- **24 个技能**：`intent-restate` / `expert-route` / `expert-run` / `project-discover` / `project-bootstrap` 覆盖复述门、路由、自动编排、盘点、初始化；`doc-rebuild` / `graph-compare` 覆盖规范文档、编码索引与图比对；`scenario-guard` 覆盖写入前预检；`layout-inspect` 覆盖引入后文件架构；`ledger-upgrade` / `agent-gate` 覆盖升级与多 Agent 接入；`method-assets` / `board-layout` / `scale-budget` 覆盖资产摘要、统一版面与规模预算；`asset-install` / `test-map` / `work-panel` 覆盖只读资产安装、测试模块映射与节点工作台；原有五个技能覆盖扫描、校验、立项、经验与门禁。
-- 纪律不只写在文档里：`route_expert.py` 对冲突 fail-closed，`discover_project.py` 默认不覆盖草稿，`init_project.py` 跳过既有治理文件，`ledger_decide.py` / `ledger_lesson.py` 在代码层拒绝重复立项与缺行动的经验，`agent_gateway.py` 把权限变成默认拒绝的写入执行点。
+- **三个一般角色**：`reader`（只读）、`writer`（账本与工作项写入、编码）、`releaser`（冻结/归档/升级/发版型决策）；由 `agent_gateway.py` 默认拒绝、最小权限执行，不可逆动作必须人批准。
+- **技能**：`intent-restate` / `ledger-control` / `project-discover` / `project-bootstrap` 覆盖复述门、控制入口、盘点、初始化；`doc-rebuild` / `graph-compare` 覆盖规范文档、编码索引与图比对；`scenario-guard` 覆盖写入前预检；`layout-inspect` 覆盖引入后文件架构；`ledger-upgrade` / `agent-gate` 覆盖升级与多 Agent 接入；`method-assets` / `board-layout` / `scale-budget` 覆盖资产摘要、统一版面与规模预算；`asset-install` / `test-map` / `work-panel` 覆盖只读资产安装、测试模块映射与节点工作台；原有五个技能覆盖扫描、校验、立项、经验与门禁。
+- 纪律不只写在文档里：`ledger_control.py` 对未知意图不猜，`discover_project.py` 默认不覆盖草稿，`init_project.py` 跳过既有治理文件，`ledger_decide.py` / `ledger_lesson.py` 在代码层拒绝重复立项与缺行动的经验，`agent_gateway.py` 把权限变成默认拒绝的写入执行点。
 
-详见 [12-专家路由](docs/12-专家路由.md)、[13-可追溯性](docs/13-可追溯性.md)、[14-场景矩阵](docs/14-场景矩阵.md)、[15-文件架构](docs/15-文件架构.md)、[16-升级与迁移](docs/16-升级与迁移.md)、[17-多Agent接入控制](docs/17-多Agent接入控制.md)、[18-规模化与版面契约](docs/18-规模化与版面契约.md)、[19-专家与技能可用](docs/19-专家与技能可用.md)、[20-测试架构与模块映射](docs/20-测试架构与模块映射.md)、[21-节点工作台与看板视图](docs/21-节点工作台与看板视图.md)、[22-反向回流](docs/22-反向回流.md) 与 [10-AI集成](docs/10-AI集成.md)。
+详见 [13-可追溯性](docs/13-可追溯性.md)、[14-场景矩阵](docs/14-场景矩阵.md)、[15-文件架构](docs/15-文件架构.md)、[16-升级与迁移](docs/16-升级与迁移.md)、[17-多Agent接入控制](docs/17-多Agent接入控制.md)、[18-规模化与版面契约](docs/18-规模化与版面契约.md)、[19-技能可用](docs/19-技能可用.md)、[20-测试架构与模块映射](docs/20-测试架构与模块映射.md)、[21-节点工作台与看板视图](docs/21-节点工作台与看板视图.md)、[22-反向回流](docs/22-反向回流.md) 与 [10-AI集成](docs/10-AI集成.md)。
 
 ### SELECT 产出：下一轮任务队列
 
@@ -385,7 +370,7 @@ bash scripts/check.sh
 
 ## 边界分工（联合使用原则）
 
-与执行层专家包（julia-dev 等）联合使用时的边界原则（2026-11-25 拍板）：**「真相与规则」在本仓库，「人与流程」在执行层**。判定准绳：凡关于证据语义、门禁口径、账本契约、文档生命周期的能力（含 `spec_check.py` 这类可判定自查判据），在本仓库实现并随版本升级；凡关于角色行为、工作流编排、操作人沟通、翻译层的纪律，在执行层实现。两边不得互相复制实现——接口只交换四类结构化物件（契约／路由／证据／批准包），桥接层只转述契约、不复制事实源。
+与执行层 agent（Julia 等）联合使用时的边界原则（2026-11-25 拍板）：**「真相与规则」在本仓库，「人与流程」在执行层**。判定准绳：凡关于证据语义、门禁口径、账本契约、文档生命周期的能力（含 `spec_check.py` 这类可判定自查判据），在本仓库实现并随版本升级；凡关于角色行为、工作流编排、操作人沟通、翻译层的纪律，在执行层实现。两边不得互相复制实现——接口只交换四类结构化物件（契约／路由／证据／批准包），桥接层只转述契约、不复制事实源。
 
 **组合治理（v2.29.0 起）**：多项目独立开发、组合使用时，三层各管一事——工作区（如 CapabilityForge）只做户口簿登记（指针不产事实）；项目层各自持账本自治；组合层靠契约。约定：① 组合锚由消费方在 `spec_check.json` 的 `compat.anchors` 声明（目标仓相对路径 + 版本源 + min_version），`spec_check` 的 `compat` 判据机械校验；② 「联合链跑通」作为组合事实，双方账本各记一条 evidence 条目（category=`组合锚`，字段含双方版本与跑通时间），互为对照、不设中央事实源；③ 全部结构化契约在 `governance/onto/schemas.json`（schema 登记本体）登记，转译边用 `translates_to` 声明，由 `ontology_integrity` 判据机械校验（`tests/meta/test_schema_registry.py`）。
 
@@ -401,9 +386,8 @@ bash scripts/check.sh
 8. [可信性校验](docs/08-可信性校验.md) —— 34 条不变量，让「可信」可被验证
 9. [历史与经验](docs/09-历史与经验.md) —— 状态指纹驱动的演进历史，以及可被任务卡消费的经验层
 10. [文档规范](docs/STANDARD.md) —— 命名、章节、状态词与更新触发点
-11. [AI 集成](docs/10-AI集成.md) —— 专家、24 个技能与平台无关的最小消费路径
+11. [AI 集成](docs/10-AI集成.md) —— 技能、控制入口与平台无关的最小消费路径
 12. [证据分层](docs/11-证据分层.md) —— 区分声明级与验证级证据，消除假绿灯
-13. [专家路由](docs/12-专家路由.md) —— 多专家协作、历史/新建双路径与交接协议
 14. [可追溯性](docs/13-可追溯性.md) —— 五项反问、文档/架构/git/图比对闭环
 15. [场景矩阵](docs/14-场景矩阵.md) —— 第一性原理、60 场景、十轴与已知缺漏
 16. [文件架构](docs/15-文件架构.md) —— 引入前后目录变化、七层所有权与 git 策略
@@ -411,7 +395,7 @@ bash scripts/check.sh
 18. [多 Agent 接入控制](docs/17-多Agent接入控制.md) —— 默认拒绝的网关、租约、审计与接入流程
 19. [规模化与版面契约](docs/18-规模化与版面契约.md) —— 资产绑定、看板骨架、预算与实测基准
 20. [贡献指南](CONTRIBUTING.md) —— 开发循环、同步规则与发布流程
-21. [专家与技能可用](docs/19-专家与技能可用.md) —— 只读部署副本、清单绑定与路由真实消费
+21. [技能可用](docs/19-技能可用.md) —— 只读部署副本、清单绑定与路由真实消费
 22. [测试架构与模块映射](docs/20-测试架构与模块映射.md) —— 开发模块与测试文件归属、三方自证（清单以 `tests/MODULES.json` 为准）
 23. [节点工作台与看板视图](docs/21-节点工作台与看板视图.md) —— TODO / issue / 测试结果与节点健康度
 24. [反向回流](docs/22-反向回流.md) —— 观察包、四产物 triage 与升级前后基线 diff
@@ -421,7 +405,6 @@ bash scripts/check.sh
 28. [本地 D3 可视化](docs/32-本地D3可视化.md) —— vendor 文件维护、追溯树/热力图/趋势图的 D3 用法与离线降级
 29. [目标编排监督者](docs/33-目标编排监督者.md) —— goals/1 目标对象、方向锁、max_loops 预算、受控循环与人批准调整
 30. [复述门：让意图被听懂之后再路由](docs/24-复述门.md)
-31. [专家团自动编排（Expert Run）](docs/25-专家团自动编排.md)
 32. [来源投影与完成定义（Provenance View）](docs/26-来源投影与完成定义.md)
 33. [自举闭环（用 ledger 开发 ledger）](docs/27-自举闭环.md)
 34. [看板体验（从看得见到用得顺）](docs/28-看板体验.md)

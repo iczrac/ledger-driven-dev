@@ -37,7 +37,7 @@ def declared_invariant_count() -> int:
     return len(ids)
 
 
-EXPECT = {"axis": 7, "pre_steps": 1, "post_steps": 19,
+EXPECT = {"axis": 7, "pre_steps": 1, "post_steps": 17,
           "verify_checks": 12, "gate_criteria": 9,
           "invariants": declared_invariant_count()}
 
@@ -92,8 +92,8 @@ class ConstantsTest(unittest.TestCase):
                 encoding="utf-8")
             c = constants(root)
             self.assertEqual(c["version"], "9.9.9")
-            # POST_UPGRADE 末尾追加一步后应为 20；若源码替换未命中则说明夹具失效
-            self.assertEqual(c["expect"]["post_steps"], 20)
+            # POST_UPGRADE 末尾追加一步后应为 18；若源码替换未命中则说明夹具失效
+            self.assertEqual(c["expect"]["post_steps"], 18)
 
     def test_invariant_count_follows_verify_source(self):
         """不变量条数来自 verify_ledger.py 的 add() 去重 id，不是 acceptance 里的手抄常量。"""
@@ -156,7 +156,7 @@ class LiteralScanTest(unittest.TestCase):
             root = Path(td)
             self._mini(root,
                        "版本七轴（缺一不可）\n"
-                       "必须跑完 19 步 post_upgrade 升级后 SOP\n"
+                       "必须跑完 17 步 post_upgrade 升级后 SOP\n"
                        "upgrade-verify/1 有 12 项 checks\n"
                        "九项关键检查全 pass\n")
             r = scan_literals(root, EXPECT)
@@ -216,7 +216,7 @@ class LiteralScanTest(unittest.TestCase):
             "60 场景、十轴与已知缺漏",
             "输出 `scenario-preflight/1`（14 项检查、allowed_actions）",
             "`scenario-preflight/1`：facts、14 项 checks（pass/warn/block）",
-            "1 步升级前基线与 19 步升级后 SOP",
+            "1 步升级前基线与 17 步升级后 SOP",
             "第 12–18 步是 v1.2.0 新增的七步",
             "需求池有 30 条待澄清条目（与账本不变量无关）",
             "第 30 条不变量是 goal_loop_valid，属序号不是总数",

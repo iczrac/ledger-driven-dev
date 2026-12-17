@@ -20,7 +20,7 @@ LEDGER = {
     "lifecycle": {"state": "active"},
     "retired_caps": [],
     "access": {"schema": "access/1", "revision": 3,
-               "agents": [{"id": "ci-agent", "role": "loop-executor",
+               "agents": [{"id": "ci-agent", "role": "writer",
                            "approved_by": "张三"}],
                "audit": []},
     "governance_meta": {"installed_assets": {

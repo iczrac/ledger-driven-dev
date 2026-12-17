@@ -23,7 +23,6 @@
 | METHOD.GOV.FEEDBACK.01 | 反向回流观察通道 | L5 | verified | no_target |
 | METHOD.GOV.UPGRADE.02 | 升级与迁移引擎 | L5 | verified | no_target |
 | METHOD.GOV.RESTATE.08 | 复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置 | L5 | verified | no_target |
-| METHOD.GOV.ORCH.09 | 专家团编排（v2.5.0 补录）：交接链展开 + 命令分类 + 人工批准包 | L5 | verified | no_target |
 | METHOD.GOV.PLAN.18 | 规划入口（一句人话 → 执行清单） | L5 | verified | no_target |
 | METHOD.GOV.GATE.22 | 确认门（画图纸前人必须点头） | L5 | verified | no_target |
 | METHOD.GOV.PANEL.03 | 节点工作台 | L5 | verified | no_target |
@@ -46,20 +45,18 @@
 | docs/09-历史与经验.md | status=draft 待人工复核 |
 | docs/10-AI集成.md | status=draft 待人工复核 |
 | docs/11-证据分层.md | status=draft 待人工复核 |
-| docs/12-专家路由.md | status=draft 待人工复核 |
 | docs/13-可追溯性.md | status=draft 待人工复核 |
 | docs/14-场景矩阵.md | status=draft 待人工复核 |
 | docs/15-文件架构.md | status=draft 待人工复核 |
 | docs/16-升级与迁移.md | status=draft 待人工复核 |
 | docs/17-多Agent接入控制.md | status=draft 待人工复核 |
 | docs/18-规模化与版面契约.md | status=draft 待人工复核 |
-| docs/19-专家与技能可用.md | status=draft 待人工复核 |
+| docs/19-技能可用.md | status=draft 待人工复核 |
 | docs/20-测试架构与模块映射.md | status=draft 待人工复核 |
 | docs/21-节点工作台与看板视图.md | status=draft 待人工复核 |
 | docs/22-反向回流.md | status=draft 待人工复核 |
 | docs/23-本体投影.md | status=draft 待人工复核 |
 | docs/24-复述门.md | status=draft 待人工复核 |
-| docs/25-专家团自动编排.md | status=draft 待人工复核 |
 | docs/26-来源投影与完成定义.md | status=draft 待人工复核 |
 | docs/27-自举闭环.md | status=draft 待人工复核 |
 | docs/28-看板体验.md | status=draft 待人工复核 |
@@ -87,15 +84,15 @@
 
 | 指标 | 判据 | 已判 | 计数 |
 |---|---|---|---|
-| 覆盖完整 | covers.codes / covers.decisions 非空 | 70 | 9（真实覆盖 61/70） |
-| 义务已声明 | owner / role / stale_after 已填写 | 70 | 31 |
-| 过期 | _stale_after_expired(value, as_of=2026-12-16) | 39 | 0 |
-| 无法判过期 | _stale_after_expired(...) == unknown | 70 | 31 |
+| 覆盖完整 | covers.codes / covers.decisions 非空 | 67 | 8（真实覆盖 59/67） |
+| 义务已声明 | owner / role / stale_after 已填写 | 67 | 30 |
+| 过期 | _stale_after_expired(value, as_of=2026-12-17) | 37 | 0 |
+| 无法判过期 | _stale_after_expired(...) == unknown | 67 | 30 |
 
 ## 最近变更
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 143 | change | 无结构化变更 |
-| 144 | change | 无结构化变更 |
 | 145 | change | 无结构化变更 |
+| 146 | change | removed=1 |
+| 147 | change | 无结构化变更 |

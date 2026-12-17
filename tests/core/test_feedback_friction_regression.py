@@ -5,7 +5,7 @@
 - A2 --dir 只接受单目录 / 空报告覆盖权威报告 → 多目录 + 空报告 fail-closed。
 
 边界（架构裁决）：
-- A3/B1/B3/B4/B5/B6/B7 属发版级（触碰 installable_digest / 19 步 / L5 锚点 /
+- A3/B1/B3/B4/B5/B6/B7 属发版级（触碰 installable_digest / 17 步 / L5 锚点 /
   registry schema），本轮 triage 成产物并写进下一版处方，不就地真修，故不在此留红测。
 - 本文件只钉「可就地修」的两条，避免未修项把全量测试拖红。
 

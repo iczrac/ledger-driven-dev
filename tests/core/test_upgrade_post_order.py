@@ -153,18 +153,18 @@ class UpgradePostOrderTest(unittest.TestCase):
 
     # ------------------------------------------------------------ 配套纪律
 
-    def test_step_count_is_19(self):
-        """步数保持 19。
+    def test_step_count_is_17(self):
+        """步数为 17（2026-12-17 专家组剔除，移除两步 route_expert）。
 
-        这不是凑数：19 步是被**全仓机器校验**的不变量——
+        这不是凑数：17 步是被**全仓机器校验**的不变量——
         ``scripts/acceptance.py`` 的 literal drift 探测拿 AST 抽出的步数
-        去比对 10 个文档里的「19 步」字面量。其中
-        ``experts/platform-steward/EXPERT.md`` 与 ``skills/*/SKILL.md``
+        去比对文档里的「17 步」字面量。其中
+        ``skills/*/SKILL.md``
         属于**方法资产**：改它们会改 ``installable_digest`` → 触发 M5 整包
         重批 → 必须重装项目级副本并重绑账本。新增能力因此只能**并入既有
         步骤**，而不是新增一步。
         """
-        self.assertEqual(len(self.cmds), 19)
+        self.assertEqual(len(self.cmds), 17)
 
     def test_referenced_scripts_exist(self):
         """升级链引用的 scripts/*.py 必须真实存在（防拼错路径）。"""

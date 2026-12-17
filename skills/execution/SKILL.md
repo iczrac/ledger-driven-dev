@@ -49,7 +49,7 @@ metadata:
 python3 scripts/scenario_guard.py --target P --json
 
 # 1) 读队列里的下一张卡：code / level → target_level / missing_evidence / docs / lessons
-python3 scripts/route_expert.py --target P --intent "按任务卡开发" --json
+python3 scripts/ledger_control.py plan --target P --intent "按任务卡开发" --json
 
 # 2) 需要新增一条 proposed 决策时，走决策入口（一次一能力，引用真实证据）
 python3 scripts/ledger_decide.py --ledger P/governance/DECISION_LEDGER.json \

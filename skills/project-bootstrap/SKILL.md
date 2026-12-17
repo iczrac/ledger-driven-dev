@@ -10,7 +10,7 @@ metadata:
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_with_guard
-  related_skills: [expert-route, project-discover, ledger-scan, ledger-verify]
+  related_skills: [project-discover, ledger-scan, ledger-verify]
 ---
 
 # Project Bootstrap
@@ -21,7 +21,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/route_expert.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -29,7 +29,7 @@ metadata:
 
 ## When to Use
 
-路由结果为空目录（`greenfield-architect`）或草稿已被人确认（`project-archaeologist` 交接后）。
+目标是空目录（新建），或存量项目的发现草稿已被人确认。
 
 ## 输入 / 输出契约
 
@@ -64,7 +64,7 @@ python3 governance/verify_ledger.py --root . --strict
 
 ## 禁止
 
-- 禁止在目标非空时按 greenfield 直接写入；先回路由专家澄清边界；
+- 禁止在目标非空时按 greenfield 直接写入；先停下请人澄清边界；
 - 禁止初始化时手填 `level` / `completion` / `history.events` / 看板内嵌数据；
 - 禁止用 `--force` 绕过冲突而不记录原因；
 - 禁止替人决定哪些历史决策作废——旧资料保留为证据。
