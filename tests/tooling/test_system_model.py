@@ -455,8 +455,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         # P04/P07 过去由 demo-shop 充数，2026-12-17 起如实标 missing；补上任一项须同步改这里。
         self.assertEqual(edges["gaps"]["missing_products"], ["P04", "P07"])
         self.assertTrue(report["product_views"]["exit_met"])
-        self.assertFalse(any(r["id"] in edges["gaps"]["unbound_rules"]
-                             for r in edges["rules"]))
+        self.assertEqual(edges["gaps"]["unmapped_rules"], [])
 
     def test_governance_edges_drift_is_detected(self):
         p = ROOT / M.GOVERNANCE_EDGES
@@ -474,7 +473,7 @@ class SystemModelTest(__import__("unittest").TestCase):
     def test_ontology_projection_marks_missing_types_and_external_rules(self):
         # 2026-12-15 需求變更：四個型別改由 ontology_sources.json 登錄的本地來源投影，
         # 不再硬編碼 foreign 指標；因此 missing 由 4 降為 0、sourced_types 為 4。
-        # R1–R13 的權威陳述仍在外部設計檔，狀態維持 external（13 條不變）。
+        # 2026-12-17 規則收斂：投影不再帶 R1–R13；索引與落點核實見 test_rule_index。
         r = subprocess.run([sys.executable, str(SCRIPT), "ontology", "--apply",
                             "--approved-by", "test"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -489,12 +488,11 @@ class SystemModelTest(__import__("unittest").TestCase):
         self.assertEqual([t["id"] for t in proj["source_checks"]],
                          ["Event", "StateMachine", "Rule", "Contract"])
         self.assertEqual(proj["missing_types"], [])
-        self.assertEqual(len(proj["rules"]), 13)
-        self.assertTrue(all(r["state"] == "external" for r in proj["rules"]))
+        self.assertNotIn("rules", proj)
 
     def test_ontology_sources_reference_existing_repo_files(self):
         sources = json.loads((ROOT / M.ONTO_SOURCES).read_text(encoding="utf-8"))
-        for key in ("schema", "sources", "types", "rules", "note"):
+        for key in ("schema", "sources", "types", "note"):
             self.assertIn(key, sources)
         for name, src in sources["sources"].items():
             self.assertTrue((ROOT / src["path"]).is_file(), f"{name} → {src['path']}")
@@ -507,13 +505,6 @@ class SystemModelTest(__import__("unittest").TestCase):
             self.assertTrue((ROOT / path).is_file(), item["id"])
             for extra in item.get("also_source_refs") or []:
                 self.assertTrue((ROOT / extra.split("#")[0]).is_file(), extra)
-        for item in proj["rules"]:
-            self.assertTrue((ROOT / item["local_ref"].split("#")[0]).is_file(), item["id"])
-            self.assertTrue(item["local_verified"], item.get("verify_error"))
-            # 規則的權威陳述仍是 foreign；本地只有綁定，不得冒充本地本體
-            self.assertEqual(item["authority"], "foreign")
-            self.assertTrue(item["source_ref"].startswith("foreign:"))
-            self.assertTrue(item["unknown"])
 
     def test_ontology_projection_is_same_generation_with_sources_file(self):
         md = M.check()["model_digest"]
@@ -529,8 +520,8 @@ class SystemModelTest(__import__("unittest").TestCase):
         self.assertEqual(d["status"], "gaps_found")
         # 真下降：四個型別已有本地來源，缺口由 4 降為 0
         self.assertEqual(d["gaps"]["ontology_missing_types"], [])
-        # 結構性仍在：R1–R13 的權威陳述仍在外部，13 條不降
-        self.assertEqual(len(d["gaps"]["ontology_external_rules"]), 13)
+        # 規則缺口改看落點對應：每條都指得到既有檢查
+        self.assertEqual(d["gaps"]["unmapped_rules"], [])
         self.assertTrue(d["gaps"]["terminal_modules"])
 
     def test_ontology_coverage_ratio_and_stop_rule_are_computed(self):

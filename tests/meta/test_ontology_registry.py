@@ -44,6 +44,24 @@ class SingleTypeRegistryTest(unittest.TestCase):
         total = len(self.onto["entity_types"]) + len(self.onto["relations"])
         self.assertEqual(proj["coverage"]["defined_types"], total)
 
+    def test_unregistered_type_or_mismatched_source_is_not_verified(self):
+        original = M.load
+        for mutate, expected in (
+                (lambda t: t.update(id="Gone"), "未登記"),
+                (lambda t: t.update(source_ref="x.json#y"), "不符")):
+            def load(rel, mutate=mutate):
+                data = original(rel)
+                if rel == M.ONTOLOGY:
+                    mutate(next(t for t in data["entity_types"] if t["id"] == "Event"))
+                return data
+            M.load = load
+            try:
+                proj = M.build_ontology_projection("sha256:x")
+            finally:
+                M.load = original
+            self.assertEqual([c["id"] for c in proj["missing_types"]], ["Event"])
+            self.assertIn(expected, proj["missing_types"][0]["verify_error"])
+
 
 if __name__ == "__main__":
     unittest.main()

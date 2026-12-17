@@ -1,6 +1,6 @@
 {
   "schema": "rule-view/1",
-  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
   "read_only": true,
   "source_ref": "foreign:docs/ledger/02-終態設計.md",
   "rules": [
@@ -32,11 +32,23 @@
         "METHOD.GOV.BOARD.11",
         "METHOD.GOV.WORKBENCH.13"
       ],
-      "verifies": [
-        "spec_check.json",
-        "tests/meta/test_spec_check.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "stage:stage_spec",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "stage:stage_sync",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:board_embed_synced",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R10",
@@ -66,11 +78,18 @@
         "METHOD.GOV.BOARD.11",
         "METHOD.GOV.WORKBENCH.13"
       ],
-      "verifies": [
-        "scripts/agent_gateway.py",
-        "tests/meta/test_agent_gateway.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "invariant:agent_notes_valid",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "stage:stage_upgrade_access",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R11",
@@ -78,11 +97,13 @@
       "governs": [
         "METHOD.GOV.FEEDBACK.01"
       ],
-      "verifies": [
-        "scripts/ledger_feedback.py",
-        "tests/meta/test_feedback.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "stage:stage_feedback",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R12",
@@ -112,11 +133,18 @@
         "METHOD.GOV.BOARD.11",
         "METHOD.GOV.WORKBENCH.13"
       ],
-      "verifies": [
-        "scripts/agent_gateway.py",
-        "tests/meta/test_agent_gateway.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "invariant:installed_assets_binding",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "test:tests/meta/test_agent_gateway.py",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R13",
@@ -146,11 +174,13 @@
         "METHOD.GOV.BOARD.11",
         "METHOD.GOV.WORKBENCH.13"
       ],
-      "verifies": [
-        "scripts/coverage_map.py",
-        "tests/tooling/test_coverage_map.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "test:tests/tooling/test_coverage_map.py",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R2",
@@ -180,11 +210,18 @@
         "METHOD.GOV.BOARD.11",
         "METHOD.GOV.WORKBENCH.13"
       ],
-      "verifies": [
-        "scripts/rebuild_all.py",
-        "tests/core/test_rebuild_all_binding.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "stage:stage_idempotence",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "stage:stage_rebuild_all",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R3",
@@ -214,11 +251,18 @@
         "METHOD.GOV.BOARD.11",
         "METHOD.GOV.WORKBENCH.13"
       ],
-      "verifies": [
-        "scripts/system_model.py",
-        "tests/tooling/test_system_model.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "test:tests/tooling/test_system_model.py",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:board_embed_synced",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R4",
@@ -226,11 +270,13 @@
       "governs": [
         "METHOD.GOV.ONTOLOGY.23"
       ],
-      "verifies": [
-        "verification/generated/ONTOLOGY.json",
-        "tests/meta/test_ontology.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "stage:stage_ontology",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R5",
@@ -260,11 +306,23 @@
         "METHOD.GOV.BOARD.11",
         "METHOD.GOV.WORKBENCH.13"
       ],
-      "verifies": [
-        "governance/system-model/registry_bridge.json",
-        "tests/tooling/test_system_model.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "invariant:decision_refs_valid",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:work_item_refs_valid",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:analytics_d3_projection_valid",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R6",
@@ -272,11 +330,28 @@
       "governs": [
         "METHOD.GOV.EVIDENCE.20"
       ],
-      "verifies": [
-        "governance/test_report.json",
-        "tests/core/test_evidence_tier.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "invariant:evidence_tier_valid",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:verified_tier_traceable",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:verified_tier_not_premature",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:test_record_evidence_valid",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R7",
@@ -284,11 +359,33 @@
       "governs": [
         "METHOD.GOV.FEEDBACK.01"
       ],
-      "verifies": [
-        "governance/DECISION_LEDGER.json",
-        "tests/core/test_history.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "invariant:history_chain_consistent",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:history_event_fingerprints",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:history_state_encoding",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:history_current_matches",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:supersede_chain_consistent",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R8",
@@ -296,11 +393,18 @@
       "governs": [
         "METHOD.GOV.FEEDBACK.01"
       ],
-      "verifies": [
-        "scripts/ledger_feedback.py",
-        "tests/meta/test_feedback.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "invariant:queue_lessons_confirmed",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "invariant:lesson_actionable",
+          "present": true,
+          "blocking": true
+        }
+      ]
     },
     {
       "id": "R9",
@@ -330,11 +434,18 @@
         "METHOD.GOV.BOARD.11",
         "METHOD.GOV.WORKBENCH.13"
       ],
-      "verifies": [
-        "scripts/check.sh",
-        "tests/meta/test_check_gate.py"
-      ],
-      "mapping_basis": "semantic_heuristic; human_review_required"
+      "checked_by": [
+        {
+          "ref": "script:scripts/check.sh",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "test:tests/meta/test_check_gate.py",
+          "present": true,
+          "blocking": true
+        }
+      ]
     }
   ]
 }

@@ -136,8 +136,11 @@
   "rules": [
     {
       "id": "RUL-SOURCED",
-      "text": "每個模型節點必須有 source_ref 或明確 unsourced。",
-      "mechanical": true,
+      "title": "節點必須可追溯來源",
+      "checked_by": [
+        "stage:stage_system_model",
+        "test:tests/tooling/test_system_model.py"
+      ],
       "phase": "design",
       "state": "designed",
       "metric": "unknown",
@@ -145,8 +148,11 @@
     },
     {
       "id": "RUL-DIGEST",
-      "text": "視圖必須帶 model_digest；不一致即過期。",
-      "mechanical": true,
+      "title": "視圖與模型同代",
+      "checked_by": [
+        "stage:stage_system_model",
+        "test:tests/tooling/test_system_model.py"
+      ],
       "phase": "design",
       "state": "designed",
       "metric": "unknown",
@@ -154,8 +160,11 @@
     },
     {
       "id": "RUL-HUMAN-REVIEW",
-      "text": "provenance=ai-inferred 的圖紙不得直接標 approved。",
-      "mechanical": true,
+      "title": "AI 推斷圖紙須人審",
+      "checked_by": [
+        "stage:stage_system_model",
+        "test:tests/tooling/test_system_model.py"
+      ],
       "phase": "design",
       "state": "designed",
       "metric": "unknown",
@@ -163,8 +172,11 @@
     },
     {
       "id": "RUL-NO-PRESSURE",
-      "text": "capacity/load 未知時不得輸出壓力結論。",
-      "mechanical": true,
+      "title": "容量未知不下壓力結論",
+      "checked_by": [
+        "stage:stage_system_model",
+        "test:tests/tooling/test_system_model.py"
+      ],
       "phase": "design",
       "state": "designed",
       "metric": "unknown",

@@ -1376,6 +1376,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_rule_index.py",
+      "type": "component",
+      "label": "test_rule_index.py",
+      "path": "tests/meta/test_rule_index.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_schema_registry.py",
       "type": "component",
       "label": "test_schema_registry.py",
@@ -2636,6 +2643,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/system_model.py",
+      "to": "component:scripts/ontology.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/trace_git.py",
       "to": "component:scripts/trace_common.py",
       "kind": "depends"
@@ -3242,6 +3254,21 @@
     },
     {
       "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_rule_index.py",
+      "to": "component:scripts/ontology.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_rule_index.py",
+      "to": "component:scripts/system_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_rule_index.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -4638,6 +4665,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_platform_contract.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_rule_index.py",
       "kind": "contains"
     },
     {

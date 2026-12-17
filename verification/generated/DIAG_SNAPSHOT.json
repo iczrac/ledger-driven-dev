@@ -1,6 +1,6 @@
 {
   "schema": "system-model-diagnose/1",
-  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
   "reachability": {
     "goal": "GOAL-LEDGER-SYSTEM-TWIN-01",
     "capabilities": [
@@ -45,7 +45,7 @@
     "ok": true,
     "rules": 13,
     "products": 20,
-    "unbound_rules": 0,
+    "unmapped_rules": 0,
     "missing_products": 2,
     "exit_met": true
   },
@@ -67,32 +67,11 @@
     "caps_without_module": [],
     "caps_without_test": [],
     "modules_without_port": [],
-    "unbound_rules": [
-      "RUL-SOURCED",
-      "RUL-DIGEST",
-      "RUL-HUMAN-REVIEW",
-      "RUL-NO-PRESSURE"
-    ],
+    "unmapped_rules": [],
     "capacity_unknown_modules": [],
     "registry_modules_without_caps": [],
     "registry_caps_without_impl_or_tests": [],
     "ontology_missing_types": [],
-    "ontology_external_rules": [
-      "R1",
-      "R2",
-      "R3",
-      "R4",
-      "R5",
-      "R6",
-      "R7",
-      "R8",
-      "R9",
-      "R10",
-      "R11",
-      "R12",
-      "R13"
-    ],
-    "unbound_governance_rules": [],
     "missing_products": [
       "P04",
       "P07"

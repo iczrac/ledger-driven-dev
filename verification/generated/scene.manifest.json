@@ -1,6 +1,6 @@
 {
   "schema": "scene-manifest/1",
-  "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
+  "model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
   "source": [
     "governance/system-model/goal_charter.json",
     "governance/system-model/blueprint_design.json",
@@ -194,7 +194,7 @@
     {
       "id": "RUL-SOURCED",
       "kind": "rule",
-      "label": "每個模型節點必須有 source_ref 或明確 unsourced。",
+      "label": "RUL-SOURCED",
       "state": "designed",
       "position": {
         "x": 0,
@@ -205,7 +205,7 @@
     {
       "id": "RUL-DIGEST",
       "kind": "rule",
-      "label": "視圖必須帶 model_digest；不一致即過期。",
+      "label": "RUL-DIGEST",
       "state": "designed",
       "position": {
         "x": 230,
@@ -216,7 +216,7 @@
     {
       "id": "RUL-HUMAN-REVIEW",
       "kind": "rule",
-      "label": "provenance=ai-inferred 的圖紙不得直接標 approved。",
+      "label": "RUL-HUMAN-REVIEW",
       "state": "designed",
       "position": {
         "x": 460,
@@ -227,7 +227,7 @@
     {
       "id": "RUL-NO-PRESSURE",
       "kind": "rule",
-      "label": "capacity/load 未知時不得輸出壓力結論。",
+      "label": "RUL-NO-PRESSURE",
       "state": "designed",
       "position": {
         "x": 690,

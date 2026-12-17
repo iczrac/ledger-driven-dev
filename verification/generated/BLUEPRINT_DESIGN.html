@@ -11,7 +11,7 @@ h1 { font-size:24px; margin:18px 24px 4px; }
 .legend span { display:inline-block; width:12px; height:12px; margin:0 4px 0 14px; border-radius:2px; }
 </style></head><body>
 <div class="canvas"><h1>圖紙設計圖 · BP-LEDGER-SYSTEM-TWIN-01</h1>
-<p class="meta">model_digest <code>sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2</code> · 本檔由模型生成，禁止手改 · 單檔無外部依賴</p>
+<p class="meta">model_digest <code>sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e</code> · 本檔由模型生成，禁止手改 · 單檔無外部依賴</p>
 <div style="position:absolute;left:80px;top:150px;width:380px;height:62px;border:2px solid #3a8f6b;border-radius:10px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>CAP-GOAL-MODEL · 立項模型化</b><div style="color:#3a8f6b;font-size:11px">designed</div></div>
 <div style="position:absolute;left:80px;top:224px;width:380px;height:62px;border:2px solid #3a8f6b;border-radius:10px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>CAP-BP-MODEL · 圖紙模型化</b><div style="color:#3a8f6b;font-size:11px">designed</div></div>
 <div style="position:absolute;left:80px;top:298px;width:380px;height:62px;border:2px solid #3a8f6b;border-radius:10px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>CAP-VIEW-GEN · 視圖生成</b><div style="color:#3a8f6b;font-size:11px">designed</div></div>
@@ -23,10 +23,10 @@ h1 { font-size:24px; margin:18px 24px 4px; }
 <div style="position:absolute;left:1040px;top:316px;width:480px;height:40px;border:2px solid #c98a2b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>P-BP-OUT [out] blueprint-view/1</b></div>
 <div style="position:absolute;left:560px;top:390px;width:420px;height:100px;border:2px solid #8a6bb0;border-radius:10px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>MOD-VIEW · 視圖與診斷模組 → CAP-VIEW-GEN,CAP-GAP-DIAG</b><div style="color:#8a6bb0;font-size:11px">designed</div></div>
 <div style="position:absolute;left:1040px;top:390px;width:480px;height:40px;border:2px solid #c98a2b;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>P-BP-IN [in] blueprint-view/1</b></div>
-<div style="position:absolute;left:80px;top:500px;width:700px;height:44px;border:2px solid #2f6f9f;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>RUL-SOURCED · 每個模型節點必須有 source_ref 或明確 unsourced。</b></div>
-<div style="position:absolute;left:80px;top:552px;width:700px;height:44px;border:2px solid #2f6f9f;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>RUL-DIGEST · 視圖必須帶 model_digest；不一致即過期。</b></div>
-<div style="position:absolute;left:80px;top:604px;width:700px;height:44px;border:2px solid #2f6f9f;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>RUL-HUMAN-REVIEW · provenance=ai-inferred 的圖紙不得直接標 approved。</b></div>
-<div style="position:absolute;left:80px;top:656px;width:700px;height:44px;border:2px solid #2f6f9f;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>RUL-NO-PRESSURE · capacity/load 未知時不得輸出壓力結論。</b></div>
+<div style="position:absolute;left:80px;top:500px;width:700px;height:44px;border:2px solid #2f6f9f;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>RUL-SOURCED · 節點必須可追溯來源</b></div>
+<div style="position:absolute;left:80px;top:552px;width:700px;height:44px;border:2px solid #2f6f9f;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>RUL-DIGEST · 視圖與模型同代</b></div>
+<div style="position:absolute;left:80px;top:604px;width:700px;height:44px;border:2px solid #2f6f9f;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>RUL-HUMAN-REVIEW · AI 推斷圖紙須人審</b></div>
+<div style="position:absolute;left:80px;top:656px;width:700px;height:44px;border:2px solid #2f6f9f;border-radius:2px;background:#fff;padding:8px;box-sizing:border-box;font-size:13px;overflow:hidden"><b>RUL-NO-PRESSURE · 容量未知不下壓力結論</b></div>
 <div class="legend">圖例 <span style="background:var(--goal)"></span>目標 <span style="background:var(--cap)"></span>能力 <span style="background:var(--mod)"></span>模組 <span style="background:var(--port)"></span>端口 <span style="background:var(--bad)"></span>異常<br>
 形狀：矩形＝功能元件／圓角＝有狀態／菱形＝判斷；實線＝資料流，虛線＝依賴／控制。</div>
 </div></body></html>

@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ontology import invariant_ids  # noqa: E402
 CHARTER = Path("governance/system-model/goal_charter.json")
 DESIGN = Path("governance/system-model/blueprint_design.json")
 VIEW_CHARTER = Path("verification/generated/GOAL_CHARTER.html")
@@ -303,26 +305,6 @@ def build_ontology_projection(md: str) -> dict:
             item["verify_error"] = err
         source_checks.append(item)
     missing_types = [c for c in source_checks if not c["verified"]]
-    rules = []
-    for entry in sources.get("rules") or []:
-        src = catalogue.get(entry.get("local_source")) or {}
-        path = src.get("path", "")
-        field = entry.get("field") or src.get("field", "")
-        spec = dict(src.get("verify") or {})
-        if entry.get("token"):
-            spec["token"] = entry["token"]
-        ok, err = (verify_source(path, field, spec) if path
-                   else (False, f"來源登錄缺 {entry.get('local_source')}"))
-        item = {"id": entry["id"], "state": entry["state"],
-                "source_ref": entry.get("authority_ref", "unknown"),
-                "authority": "foreign" if str(entry.get("authority_ref", "")).startswith(
-                    "foreign:") else "unknown",
-                "local_ref": f"{path}#{field}" if path else "unknown",
-                "local_verified": ok, "provenance": entry.get("provenance") or {},
-                "unknown": entry.get("unknown", "unknown")}
-        if not ok:
-            item["verify_error"] = err
-        rules.append(item)
     missing_count = len(missing_types)
     ratio = missing_count / total if total else 1.0
     slots = [{"id": sid, "type": typ, "cardinality": card,
@@ -334,7 +316,7 @@ def build_ontology_projection(md: str) -> dict:
             "sources_note": sources.get("note", ""),
             "ontology_digest": onto.get("ontology_digest"),
             "source_checks": source_checks,
-            "missing_types": missing_types, "rules": rules,
+            "missing_types": missing_types,
             "execution_slots": slots,
             "coverage": {"defined_types": total - missing_count,
                           "verified_sources": len(source_checks) - missing_count,
@@ -364,21 +346,68 @@ def ontology_report(md: str) -> dict:
             "exit_met": not errors}
 
 
-RULE_BINDINGS = {
-    "R1": ("單一權威源", ["spec_check.json", "tests/meta/test_spec_check.py"]),
-    "R2": ("派生必須同代", ["scripts/rebuild_all.py", "tests/core/test_rebuild_all_binding.py"]),
-    "R3": ("視圖不得手繪", ["scripts/system_model.py", "tests/tooling/test_system_model.py"]),
-    "R4": ("本體是唯一詞彙", ["verification/generated/ONTOLOGY.json", "tests/meta/test_ontology.py"]),
-    "R5": ("追溯必連", ["governance/system-model/registry_bridge.json", "tests/tooling/test_system_model.py"]),
-    "R6": ("證據分層", ["governance/test_report.json", "tests/core/test_evidence_tier.py"]),
-    "R7": ("記憶只追加", ["governance/DECISION_LEDGER.json", "tests/core/test_history.py"]),
-    "R8": ("經驗必須被消費", ["scripts/ledger_feedback.py", "tests/meta/test_feedback.py"]),
-    "R9": ("機械才擋門禁", ["scripts/check.sh", "tests/meta/test_check_gate.py"]),
-    "R10": ("人拍板不可逆", ["scripts/agent_gateway.py", "tests/meta/test_agent_gateway.py"]),
-    "R11": ("觀察必分流", ["scripts/ledger_feedback.py", "tests/meta/test_feedback.py"]),
-    "R12": ("消費端唯讀", ["scripts/agent_gateway.py", "tests/meta/test_agent_gateway.py"]),
-    "R13": ("覆蓋圖必須誠實", ["scripts/coverage_map.py", "tests/tooling/test_coverage_map.py"]),
+# 唯一机械规则集是账本不变量与既有检查。R1–R13 只是索引：id＋标题＋checked_by，
+# 不带自己的陈述与判定。落点写法：invariant:<id> · stage:<check.sh 阶段函数> ·
+# test:<测试文件> · script:<脚本>。圖紙的 RUL-* 用同一写法，索引在 blueprint_design.rules[]。
+_SM_TEST = "test:tests/tooling/test_system_model.py"
+RULE_INDEX = {
+    "R1": ("單一權威源", ["stage:stage_spec", "stage:stage_sync", "invariant:board_embed_synced"]),
+    "R2": ("派生必須同代", ["stage:stage_idempotence", "stage:stage_rebuild_all"]),
+    "R3": ("視圖不得手繪", [_SM_TEST, "invariant:board_embed_synced"]),
+    "R4": ("本體是唯一詞彙", ["stage:stage_ontology"]),
+    "R5": ("追溯必連", ["invariant:decision_refs_valid", "invariant:work_item_refs_valid",
+                    "invariant:analytics_d3_projection_valid"]),
+    "R6": ("證據分層", ["invariant:evidence_tier_valid", "invariant:verified_tier_traceable",
+                    "invariant:verified_tier_not_premature",
+                    "invariant:test_record_evidence_valid"]),
+    "R7": ("記憶只追加", ["invariant:history_chain_consistent",
+                     "invariant:history_event_fingerprints",
+                     "invariant:history_state_encoding", "invariant:history_current_matches",
+                     "invariant:supersede_chain_consistent"]),
+    "R8": ("經驗必須被消費", ["invariant:queue_lessons_confirmed", "invariant:lesson_actionable"]),
+    "R9": ("機械才擋門禁", ["script:scripts/check.sh", "test:tests/meta/test_check_gate.py"]),
+    "R10": ("人拍板不可逆", ["invariant:agent_notes_valid", "stage:stage_upgrade_access"]),
+    "R11": ("觀察必分流", ["stage:stage_feedback"]),
+    "R12": ("消費端唯讀", ["invariant:installed_assets_binding",
+                      "test:tests/meta/test_agent_gateway.py"]),
+    "R13": ("覆蓋圖必須誠實", ["test:tests/tooling/test_coverage_map.py"]),
 }
+# 落点是本方法仓自己的门禁与测试；被检查的模型根（ROOT）换成副本时不跟着换。
+CODE_ROOT = Path(__file__).resolve().parents[1]
+CHECK_STAGE_ROW = re.compile(r'^\s*"([^"|]+)\|(stage_\w+)\|', re.M)
+
+
+def resolve_check(ref: str) -> dict:
+    """落点机械核实：是否存在、失败时是否阻断门禁（名称带 shadow 的阶段不阻断）。"""
+    kind, _, name = str(ref).partition(":")
+    present, blocking = False, False
+    if kind == "invariant":
+        present = blocking = name in invariant_ids(CODE_ROOT)
+    elif kind == "stage":
+        table = {fn: label for label, fn in CHECK_STAGE_ROW.findall(
+            (CODE_ROOT / "scripts/check.sh").read_text(encoding="utf-8"))}
+        present = name in table
+        blocking = present and "shadow" not in table[name]
+    elif kind in ("test", "script"):
+        present = (CODE_ROOT / name).is_file()
+        # 测试文件由门禁测试阶段执行；脚本本身是否阻断取决于调用它的阶段。
+        blocking = present and (kind == "test" or name == "scripts/check.sh")
+    return {"ref": ref, "present": present, "blocking": blocking}
+
+
+def all_rule_checks() -> dict[str, list[str]]:
+    out = {rid: list(checked_by) for rid, (_, checked_by) in RULE_INDEX.items()}
+    for r in load(DESIGN).get("rules") or []:
+        out[r.get("id")] = list(r.get("checked_by") or [])
+    return out
+
+
+def unmapped_rules() -> list[str]:
+    """没有落点、或任一落点不存在的规则 id。"""
+    return [rid for rid, refs in all_rule_checks().items()
+            if not refs or not all(resolve_check(r)["present"] for r in refs)]
+
+
 RULE_SPECIFIC_CAPS = {
     "R4": ["METHOD.GOV.ONTOLOGY.23"],
     "R6": ["METHOD.GOV.EVIDENCE.20"],
@@ -411,22 +440,19 @@ PRODUCT_ROWS = (
 
 
 def build_governance_edges(md: str) -> dict:
-    """把 R1–R13 與 20 項產物投影成 governs／verifies／covers 邊；無依據者標 missing。"""
+    """把 R1–R13 與 20 項產物投影成 governs／checked_by／covers 邊；無依據者標 missing。"""
     reg = load(REGISTRY)
     all_caps = [c.get("code") for m in reg.get("modules") or []
                 for c in (m.get("caps") or []) if c.get("code")]
     rules = []
-    for rid, (title, verifies) in sorted(RULE_BINDINGS.items()):
+    for rid, (title, checked_by) in sorted(RULE_INDEX.items()):
         rules.append({"id": rid, "title": title, "source_ref": f"{FOREIGN_SOURCE}#5",
                       "governs": RULE_SPECIFIC_CAPS.get(rid, all_caps),
-                      "verifies": verifies,
-                      "verifies_present": [v for v in verifies if (ROOT / v).is_file()],
-                      "mapping_basis": "semantic_heuristic; human_review_required"})
+                      "checked_by": [resolve_check(ref) for ref in checked_by]})
     products = [{"id": pid, "name": name,
                  "state": "present" if rel and (ROOT / rel).is_file() else "missing",
                  "source_ref": rel or "missing"} for pid, name, rel in PRODUCT_ROWS]
-    gaps = {"unbound_rules": [r["id"] for r in rules
-                               if not r["governs"] or not r["verifies_present"]],
+    gaps = {"unmapped_rules": unmapped_rules(),
             "missing_products": [p["id"] for p in products if p["state"] == "missing"]}
     return {"schema": "governance-edges/1", "model_digest": md, "read_only": True,
             "sources": [FOREIGN_SOURCE, REGISTRY.as_posix(), ONTO_PROJECTION.as_posix()],
@@ -448,7 +474,7 @@ def edges_report(md: str) -> dict:
         errors.append("governance_edges 與項目／模型不同代")
     return {"exists": True, "ok": not errors, "errors": errors,
             "rules": len(want["rules"]), "products": len(want["products"]),
-            "unbound_rules": len(want["gaps"]["unbound_rules"]),
+            "unmapped_rules": len(want["gaps"]["unmapped_rules"]),
             "missing_products": len(want["gaps"]["missing_products"]),
             "exit_met": not errors}
 
@@ -500,9 +526,8 @@ def build_product_views(md: str) -> tuple[dict, str]:
                      "scope": "blueprint slice + registry caps", "contracts": contracts}
     rule_view = {"schema": "rule-view/1", "model_digest": md, "read_only": True,
                  "source_ref": FOREIGN_SOURCE,
-                 "rules": [{"id": r["id"], "title": r["title"],
-                             "governs": r["governs"], "verifies": r["verifies"],
-                             "mapping_basis": r["mapping_basis"]} for r in edges["rules"]]}
+                 "rules": [{"id": r["id"], "title": r["title"], "governs": r["governs"],
+                             "checked_by": r["checked_by"]} for r in edges["rules"]]}
     desc_path = ROOT / "governance/artifact_envelopes.json"
     descriptor = json.loads(desc_path.read_text(encoding="utf-8")) if desc_path.is_file() else {}
     env_rows = []
@@ -527,7 +552,7 @@ def build_product_views(md: str) -> tuple[dict, str]:
                           "severity": "high" if (coverage.get("counts") or {}).get("unowned") else "info",
                           "detail": (coverage.get("counts") or {}).get("unowned")},
                          {"id": "F-RULES", "severity": "medium",
-                          "detail": edges["gaps"]["unbound_rules"]},
+                          "detail": edges["gaps"]["unmapped_rules"]},
                          {"id": "F-PRODUCTS", "severity": "medium",
                           "detail": edges["gaps"]["missing_products"]}]}
     proposal_paths = sorted(p.relative_to(ROOT).as_posix() for pat in
@@ -1051,14 +1076,12 @@ def diagnose() -> dict:
     caps_without_module = sorted(cap_ids - {cid for g in groups for cid in (g.get("realizes") or [])})
     caps_without_test = sorted(cap_ids - {t.get("for") for t in tests})
     modules_without_port = [g.get("id") for g in groups if not (g.get("ports") or [])]
-    unbound_rules = [r.get("id") for r in design.get("rules") or []
-                     if not any(r.get("id") in (g.get("bound_rules") or []) for g in groups)]
     gaps = {"orphan_out": orphan_out, "orphan_in": orphan_in,
             "dangling_realizes": dangling_realizes, "dangling_tests": dangling_tests,
             "terminal_modules": terminal, "caps_without_module": caps_without_module,
             "caps_without_test": caps_without_test,
             "modules_without_port": modules_without_port,
-            "unbound_rules": unbound_rules}
+            "unmapped_rules": unmapped_rules()}
     capacity_profile = (json.loads((ROOT / CAPACITY_PROFILE).read_text(encoding="utf-8"))
                         if (ROOT / CAPACITY_PROFILE).is_file() else
                         build_capacity_profile(design, load_capacity_declarations(design, md), md))
@@ -1078,11 +1101,9 @@ def diagnose() -> dict:
     if onto_r["exists"]:
         proj = build_ontology_projection(report["model_digest"])
         gaps["ontology_missing_types"] = [t["id"] for t in proj["missing_types"]]
-        gaps["ontology_external_rules"] = [r["id"] for r in proj["rules"]]
     ge_r = edges_report(report["model_digest"])
     if ge_r["exists"]:
         edges_expected = build_governance_edges(report["model_digest"])
-        gaps["unbound_governance_rules"] = edges_expected["gaps"]["unbound_rules"]
         gaps["missing_products"] = edges_expected["gaps"]["missing_products"]
     ex_r = execution_report(md)
     if ex_r["exists"]:
@@ -1104,7 +1125,7 @@ def diagnose() -> dict:
                                                              "missing", "unsourced_ratio",
                                                              "exit_met")},
         "governance_edges": {k: ge_r.get(k) for k in ("exists", "ok", "rules", "products",
-                                                      "unbound_rules", "missing_products", "exit_met")},
+                                                      "unmapped_rules", "missing_products", "exit_met")},
         "execution_overlays": {k: ex_r.get(k) for k in ("exists", "ok", "nodes", "unfilled", "exit_met")},
         "gaps": gaps,
         "unknowns": {"capacity": sim["capacity"], "load": sim["load"],
@@ -1244,8 +1265,10 @@ def check() -> dict:
             errors.append(f"test_intent {ti.get('id')} 指向不存在能力 {ti.get('for')}")
 
     for r in design.get("rules") or []:
-        if r.get("mechanical") is None:
-            warnings.append(f"rule {r.get('id')} 未標 mechanical")
+        if not r.get("title"):
+            errors.append(f"rule {r.get('id')} 缺 title")
+    for rid in unmapped_rules():
+        errors.append(f"規則 {rid} 的 checked_by 落點缺失或不存在")
 
     model_ok = not errors
     # M1 出口：五張圖必須由同一 model_digest 重生成；手改或模型變動即漂移。
@@ -1319,7 +1342,7 @@ def check() -> dict:
                                                           "missing", "unsourced_ratio",
                                                           "exit_met")},
         "governance_edges": {k: ge.get(k) for k in ("exists", "ok", "rules", "products",
-                                                    "unbound_rules", "missing_products", "exit_met")},
+                                                    "unmapped_rules", "missing_products", "exit_met")},
         "execution_overlays": {k: ex.get(k) for k in ("exists", "ok", "nodes", "unfilled", "exit_met")},
         "product_views": {k: pv.get(k) for k in ("exists", "ok", "files", "drifted", "exit_met")},
         "capacity": {k: cap_r.get(k) for k in ("exists", "ok", "pressure_result", "unknowns")},
@@ -1405,7 +1428,7 @@ def render_design(d: dict, md: str, errors: list[str]) -> str:
                             f"{p.get('id')} [{p.get('direction')}] {p.get('type')}", "port"))
     for i, r in enumerate(d.get("rules") or []):
         rows.append(box(80, 500 + i * 52, 700, 44,
-                        f"{r.get('id')} · {r.get('text')}", "goal"))
+                        f"{r.get('id')} · {r.get('title')}", "goal"))
     for i, e in enumerate(errors[:4]):
         rows.append(box(820, 600 + i * 52, 700, 44, "診斷 · " + e, "bad"))
     return page("圖紙設計圖 · " + d.get("id", ""), md, "\n".join(rows))
@@ -1520,7 +1543,6 @@ def render_ontology_projection(projection: dict, md: str) -> str:
                for x in onto.get(key) or []]
     sourced = [c for c in projection["source_checks"] if c["verified"]]
     missing = projection["missing_types"]
-    rules = projection["rules"]
     cov = projection["coverage"]
     rows = [box(80, 120, 1440, 60,
                 f"本體投影 · defined={len(defined)} · sourced_local={len(sourced)} · "
@@ -1538,12 +1560,7 @@ def render_ontology_projection(projection: dict, md: str) -> str:
     for i, item in enumerate(missing):
         y = 560 + i * 46
         rows.append(box(820, y, 700, 40, f"缺本地來源 · {item['id']}", "bad", item["state"]))
-    local_ok = sum(1 for r in rules if r.get("local_verified"))
-    states = "/".join(sorted({r["state"] for r in rules})) or "none"
-    rows.append(box(80, 760, 1440, 60,
-                    f"規則 {len(rules)} 條 · state={states} · 本地綁定已核實 {local_ok}/{len(rules)}"
-                    f" · 權威陳述仍屬 foreign，不冒充本地本體"
-                    f" · stop 條件：unsourced>1/2", "port", ""))
+    rows.append(box(80, 760, 1440, 60, "stop 條件：unsourced>1/2", "port", ""))
     return page("V9 · 本體投影", md, "\n".join(rows))
 
 
@@ -1671,10 +1688,9 @@ def render_diagnose_summary(diag: dict) -> str:
     u = diag.get("unknowns") or {}
     lines = [f"[M3] status={diag.get('status')} ok={diag.get('ok')}"]
     high = (("terminal_modules", gaps.get("terminal_modules")),
-            ("unbound_rules", gaps.get("unbound_rules")),
+            ("unmapped_rules", gaps.get("unmapped_rules")),
             ("capacity_unknown", gaps.get("capacity_unknown_modules")))
     medium = (("ontology_missing_types", gaps.get("ontology_missing_types")),
-              ("ontology_external_rules", gaps.get("ontology_external_rules")),
               ("registry_modules_without_caps", gaps.get("registry_modules_without_caps")),
               ("missing_products", gaps.get("missing_products")))
     for name, value in high:
@@ -1863,13 +1879,11 @@ def main() -> int:
         print(json.dumps({"ontology": True, "defined": cov["defined_types"],
                           "sourced": cov["verified_sources"],
                           "missing": len(projection["missing_types"]),
-                          "rules": len(projection["rules"]),
                           "model_digest": report["model_digest"],
                           "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
               if args.json else f"已生成本體投影：{cov['defined_types']} 型別／"
                                 f"{cov['verified_sources']} 本地來源／"
-                                f"{len(projection['missing_types'])} 缺源／"
-                                f"{len(projection['rules'])} 外部規則")
+                                f"{len(projection['missing_types'])} 缺源")
         return 0
 
     if args.cmd == "registry" and args.apply:

@@ -5,13 +5,13 @@
     "model": 14,
     "code": 140,
     "config": 8,
-    "tests": 127,
+    "tests": 128,
     "docs": 67,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 511,
+  "total": 512,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2105,6 +2105,11 @@
     },
     {
       "path": "tests/meta/test_platform_contract.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_rule_index.py",
       "owner": "tests",
       "rule": "test source"
     },

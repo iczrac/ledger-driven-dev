@@ -1,6 +1,6 @@
 # 執行覆蓋層使用驗證清單
 
-> model_digest `sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2`；本清單由模型生成，验证結果由人填，不由工具代簽。
+> model_digest `sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e`；本清單由模型生成，验证結果由人填，不由工具代簽。
 
 1. 生命週期：`C1, C2, C3, C4, CAP-GOAL-MODEL, CAP-BP-MODEL` 仍 unknown——是否與你認知一致？
 2. 議題綁定：`無` 有 issue_refs——點開是否真能到工作項？
