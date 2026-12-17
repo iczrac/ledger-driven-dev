@@ -1173,6 +1173,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/core/test_run_tests_parallel.py",
+      "type": "component",
+      "label": "test_run_tests_parallel.py",
+      "path": "tests/core/test_run_tests_parallel.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/core/test_runtime_signals.py",
       "type": "component",
       "label": "test_runtime_signals.py",
@@ -2966,6 +2973,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/core/test_run_tests_parallel.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/core/test_runtime_signals.py",
       "to": "component:scripts/runtime_signals.py",
       "kind": "depends"
@@ -4573,6 +4585,11 @@
     {
       "from": "module:tests/core",
       "to": "component:tests/core/test_registry_schema.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
+      "to": "component:tests/core/test_run_tests_parallel.py",
       "kind": "contains"
     },
     {

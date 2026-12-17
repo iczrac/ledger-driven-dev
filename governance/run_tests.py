@@ -11,6 +11,12 @@
 ----
     python3 scripts/run_tests.py --dir tests --out governance/test_report.json
     python3 scripts/run_tests.py --dir tests --out report.json --label unit
+    python3 scripts/run_tests.py --dir tests --out report.json --jobs auto
+
+并行（--jobs，或环境变量 LEDGER_TEST_JOBS；缺省 1＝串行）
+    用例分派到独立的工作进程；带 setUpClass / setUpModule 的整组一起跑。
+    任何用例没跑到、或工作进程异常退出，都记入 load_errors，报告判红。
+    只适合彼此不共享可写状态的测试集，因此须显式开启。
 
 报告格式
 --------
@@ -42,12 +48,14 @@ import argparse
 import hashlib
 import io
 import json
+import multiprocessing
 import os
 import platform
 import subprocess
 import sys
 import time
 import unittest
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -74,6 +82,20 @@ def parse_test_dirs(raw: str | list[str] | tuple[str, ...]) -> list[Path]:
     return out
 
 
+def _third_party() -> set[str]:
+    """本进程已导入的第三方顶层模块名。"""
+    std = set(getattr(sys, "stdlib_module_names", ()))
+    deps: set[str] = set()
+    for name, mod in list(sys.modules.items()):
+        top = name.split(".")[0]
+        if not top or top.startswith("_") or top in std:
+            continue
+        loc = str(getattr(mod, "__file__", "") or "")
+        if "site-packages" in loc or "dist-packages" in loc:
+            deps.add(top)
+    return deps
+
+
 def _env_fingerprint(root: Path) -> dict:
     """同一份报告来自何种环境：Python / OS / git sha / 第三方依赖清单。
 
@@ -87,15 +109,7 @@ def _env_fingerprint(root: Path) -> dict:
         sha = cp.stdout.strip() if cp.returncode == 0 else "unknown"
     except (OSError, subprocess.SubprocessError):
         sha = "unknown"
-    std = set(getattr(sys, "stdlib_module_names", ()))
-    deps: set[str] = set()
-    for name, mod in list(sys.modules.items()):
-        top = name.split(".")[0]
-        if not top or top.startswith("_") or top in std:
-            continue
-        loc = str(getattr(mod, "__file__", "") or "")
-        if "site-packages" in loc or "dist-packages" in loc:
-            deps.add(top)
+    deps = _third_party()
     return {
         "python": platform.python_version(),
         "os": platform.platform(),
@@ -192,20 +206,9 @@ class _Recorder(unittest.TextTestResult):
         super().addSkip(test, reason)
 
 
-def run(test_dir: Path | list[Path], pattern: str = "test_*.py",
-        top_dir: Path | None = None, source_dirs: list[str] | None = None) -> dict:
-    """发现并运行测试，返回结构化报告。
-
-    top_dir 是 import 根（测试里 from src.xxx 时的 src 所在目录）；默认取测试目录
-    的父目录。它会被加入 sys.path，保证测试能按项目内的绝对导入正常加载。
-
-    A2（反向回流）：test_dir 可为目录列表（多目录一次运行）；单目录保持向后兼容。
-    """
-    dirs = test_dir if isinstance(test_dir, (list, tuple)) else [test_dir]
-    test_dirs = [Path(d).resolve() for d in dirs]
-    # 兼容既有单目录调用方：top_dir 默认取首个测试目录的父目录。
-    first_dir = test_dirs[0]
-    top_dir = (top_dir or first_dir.parent).resolve()
+def _load(test_dirs: list[Path], pattern: str,
+          top_dir: Path) -> tuple[unittest.TestSuite, list[str]]:
+    """配置 import 环境并加载用例；主进程与并行工作进程共用同一口径。"""
     # 测试自密封：本进程与所有子进程都不写 .pyc。快照类测试用文件系统
     # 前后对比判「零写入」，导入时悄悄生成的 __pycache__ 会把它误判成写入。
     sys.dont_write_bytecode = True
@@ -253,11 +256,101 @@ def run(test_dir: Path | list[Path], pattern: str = "test_*.py",
         except Exception as exc:  # 导入失败也计入报告，避免"0 用例假通过"
             load_errors.append(f"{path}: {type(exc).__name__}: {exc}")
 
-    stream = io.StringIO()
-    runner = unittest.TextTestRunner(stream=stream, verbosity=0, resultclass=_Recorder)
-    result = runner.run(suite)
+    return suite, load_errors
 
-    cases = result.cases  # type: ignore[attr-defined]
+
+JOBS_ENV = "LEDGER_TEST_JOBS"
+_WORKER_UNITS: list[list[unittest.TestCase]] = []
+
+
+def _leaves(suite):
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from _leaves(item)
+        else:
+            yield item
+
+
+def _units(suite: unittest.TestSuite) -> list[list[unittest.TestCase]]:
+    """并行分派单位：默认一个用例；有类级 / 模块级夹具的整组不拆。"""
+    grouped: dict = {}
+    for index, case in enumerate(_leaves(suite)):
+        cls = type(case)
+        mod = sys.modules.get(cls.__module__)
+        if hasattr(mod, "setUpModule") or hasattr(mod, "tearDownModule"):
+            key = cls.__module__
+        elif any(getattr(cls, name).__func__ is not getattr(unittest.TestCase, name).__func__
+                 for name in ("setUpClass", "tearDownClass")):
+            key = (cls.__module__, cls.__qualname__)
+        else:
+            key = index
+        grouped.setdefault(key, []).append(case)
+    return list(grouped.values())
+
+
+def _worker_init(test_dirs: list[Path], pattern: str, top_dir: Path) -> None:
+    os.environ.pop(JOBS_ENV, None)
+    suite, _ = _load(test_dirs, pattern, top_dir)  # 加载错误由主进程记录
+    _WORKER_UNITS[:] = _units(suite)
+
+
+def _worker_run(index: int) -> tuple[list[str], int, list[dict], set[str]]:
+    unit = _WORKER_UNITS[index]
+    ids = [case.id() for case in unit]  # TestSuite 跑完会丢掉用例引用
+    runner = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0,
+                                     resultclass=_Recorder)
+    result = runner.run(unittest.TestSuite(unit))
+    return ids, result.testsRun, result.cases, _third_party()
+
+
+def _run_parallel(spec: tuple, units: list, jobs: int) -> tuple[list[dict], list[str], set[str]]:
+    cases: list[dict] = []
+    errors: list[str] = []
+    deps: set[str] = set()
+    with ProcessPoolExecutor(max_workers=jobs, mp_context=multiprocessing.get_context("spawn"),
+                             initializer=_worker_init, initargs=spec) as pool:
+        futures = [pool.submit(_worker_run, i) for i in range(len(units))]
+        for unit, future in zip(units, futures):
+            expected = [case.id() for case in unit]
+            try:
+                ids, ran, rows, seen = future.result()
+            except Exception as exc:  # 进程崩溃 / 类夹具出错：不能当作没有这批用例
+                errors.append(f"{expected[0]}: {type(exc).__name__}: {exc}")
+                continue
+            if ids != expected or ran != len(expected):
+                errors.append(f"{expected[0]}: 并行执行不完整（应跑 {len(expected)}，实跑 {ran}）")
+            cases.extend(rows)
+            deps |= seen
+    return cases, errors, deps
+
+
+def run(test_dir: Path | list[Path], pattern: str = "test_*.py",
+        top_dir: Path | None = None, source_dirs: list[str] | None = None,
+        jobs: int = 1) -> dict:
+    """发现并运行测试，返回结构化报告。
+
+    top_dir 是 import 根（测试里 from src.xxx 时的 src 所在目录）；默认取测试目录
+    的父目录。它会被加入 sys.path，保证测试能按项目内的绝对导入正常加载。
+
+    A2（反向回流）：test_dir 可为目录列表（多目录一次运行）；单目录保持向后兼容。
+    """
+    dirs = test_dir if isinstance(test_dir, (list, tuple)) else [test_dir]
+    test_dirs = [Path(d).resolve() for d in dirs]
+    # 兼容既有单目录调用方：top_dir 默认取首个测试目录的父目录。
+    first_dir = test_dirs[0]
+    top_dir = (top_dir or first_dir.parent).resolve()
+    suite, load_errors = _load(test_dirs, pattern, top_dir)
+
+    stream = io.StringIO()
+    worker_deps: set[str] = set()
+    if jobs > 1:
+        units = _units(suite)
+        cases, worker_errors, worker_deps = _run_parallel(
+            (test_dirs, pattern, top_dir), units, jobs)
+        load_errors.extend(worker_errors)
+    else:
+        runner = unittest.TextTestRunner(stream=stream, verbosity=0, resultclass=_Recorder)
+        cases = runner.run(suite).cases  # type: ignore[attr-defined]
     counts = {"pass": 0, "fail": 0, "error": 0, "skip": 0}
     for c in cases:
         counts[c["status"]] = counts.get(c["status"], 0) + 1
@@ -330,11 +423,15 @@ def run(test_dir: Path | list[Path], pattern: str = "test_*.py",
             "".join(f"{i['path']}:{i['sha256']}\n" for i in digest_inputs).encode()
         ).hexdigest()[:16],
     }
+    env = _env_fingerprint(top_dir)
+    if worker_deps - set(env["dependencies"]):
+        env["dependencies"] = sorted(worker_deps | set(env["dependencies"]))
+        env["dependency_policy"] = "third-party-present"
     return {
         "schema": "ledger-test-report/1",
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M HKT"),
         "method_version": _method_version(top_dir),
-        "env": _env_fingerprint(top_dir),
+        "env": env,
         "test_dir": test_dir_display,
         "command": f"unittest load from {','.join(d.name for d in test_dirs)}",
         "load_errors": load_errors,
@@ -362,7 +459,19 @@ def main() -> int:
                     help="逗号分隔的源码绑定目录（如 src,tests）；缺省只绑定测试文件")
     ap.add_argument("--out", required=True, help="报告输出 JSON 路径")
     ap.add_argument("--label", default="unit", help="报告标签（如 unit/integration）")
+    ap.add_argument("--jobs", default=None,
+                    help=f"并行进程数或 auto；缺省取环境变量 {JOBS_ENV}，再缺省 1（串行）")
     args = ap.parse_args()
+    # 取走环境变量：用例里再起的子进程不该继承并行开关。
+    env_jobs = os.environ.pop(JOBS_ENV, None)
+    raw_jobs = str(args.jobs or env_jobs or "1")
+    if raw_jobs == "auto":
+        jobs = min(os.cpu_count() or 1, 8)
+    elif raw_jobs.isdigit() and int(raw_jobs) >= 1:
+        jobs = int(raw_jobs)
+    else:
+        print(f"[BLOCK] --jobs 只接受正整数或 auto：{raw_jobs}", file=sys.stderr)
+        return 2
 
     source_dirs = ([d.strip() for d in args.source_dirs.split(",") if d.strip()]
                    if args.source_dirs else None)
@@ -372,7 +481,7 @@ def main() -> int:
         return 2
     report = run(test_dirs, args.pattern,
                  top_dir=Path(args.top) if args.top else None,
-                 source_dirs=source_dirs)
+                 source_dirs=source_dirs, jobs=jobs)
     report["label"] = args.label
 
     s = report["summary"]

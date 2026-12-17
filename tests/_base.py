@@ -1,11 +1,14 @@
 """测试公共夹具：全部在临时目录操作现场生成的样本项目，绝不污染真实账本。"""
 from __future__ import annotations
 
+import atexit
 import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +21,20 @@ for extra in (ROOT / "scripts", ROOT / "templates", ROOT / "tests"):
 
 from board_path import resolve as board_resolve  # noqa: E402
 from _sample import REL as SAMPLE_REL, sample_project  # noqa: E402
+
+
+@lru_cache(maxsize=None)
+def private_repo() -> Path:
+    """本进程专用的仓库副本（含 .git）：要改仓内文件的用例改它，绝不改真仓。
+
+    并行跑用例时，改真仓再还原会被别的进程读到，甚至把改过的内容当原稿存回。
+    用例仍须自行还原（同一进程内后续用例共用这份副本）。
+    """
+    td = tempfile.mkdtemp(prefix="ldd-private-repo-")
+    atexit.register(shutil.rmtree, td, ignore_errors=True)
+    dst = Path(td) / ROOT.name
+    shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns(".ledger-upgrade", "__pycache__"))
+    return dst
 
 
 def existing_board(gov: Path) -> Path:

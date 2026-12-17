@@ -5,13 +5,13 @@
     "model": 14,
     "code": 141,
     "config": 8,
-    "tests": 132,
+    "tests": 133,
     "docs": 74,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 524,
+  "total": 525,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1935,6 +1935,11 @@
     },
     {
       "path": "tests/core/test_registry_schema.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/core/test_run_tests_parallel.py",
       "owner": "tests",
       "rule": "test source"
     },

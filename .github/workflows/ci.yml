@@ -27,6 +27,7 @@ jobs:
     # 入口脚本优先认 PYTHON；runner 另带系统 python3.x，不钉住会选到别的版本。
     env:
       PYTHON: python
+      LEDGER_TEST_JOBS: auto
     steps:
       - uses: actions/checkout@v4
         with:

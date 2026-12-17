@@ -50,6 +50,8 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$REPO_ROOT"
 # shellcheck source=scripts/select_python.sh
 . "$SCRIPT_DIR/select_python.sh"
+# 產證並行跑本倉用例（下游專案預設仍串行）；要除錯可 LEDGER_TEST_JOBS=1。
+export LEDGER_TEST_JOBS="${LEDGER_TEST_JOBS:-auto}"
 
 fail() {
   printf '[finalize] FAIL: %s\n' "$*" >&2

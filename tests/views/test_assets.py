@@ -4,12 +4,13 @@ MODULE_ID = "views"
 
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from _base import ROOT, sample_copy
+from _base import ROOT, private_repo, sample_copy
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from asset_bundle import (bundle, check_claims, check_definitions, install,  # noqa: E402
@@ -205,7 +206,12 @@ class InstallableDigestTest(unittest.TestCase):
         self.assertEqual(len(m["files"]), m["file_count"])
 
     def _m5_needed(self, target: Path) -> bool:
-        p = upgrade_plan(target)
+        # 探针改的是仓库副本，须由副本里的 upgrade.py 判定。
+        res = subprocess.run(
+            [sys.executable, str(private_repo() / "scripts" / "upgrade.py"),
+             "--target", str(target), "plan", "--json"],
+            capture_output=True, text=True, timeout=120)
+        p = json.loads(res.stdout)
         return any((m.get("id") if isinstance(m, dict) else m) == "M5-method-assets"
                    for m in p.get("migrations", []))
 
@@ -223,7 +229,7 @@ class InstallableDigestTest(unittest.TestCase):
     def test_scripts_change_does_not_trigger_m5(self):
         ctx, target = self._target_with_installable_digest()
         try:
-            probe = ROOT / "scripts" / "board_path.py"
+            probe = private_repo() / "scripts" / "board_path.py"
             original = probe.read_bytes()
             try:
                 probe.write_bytes(original + b"\n# probe\n")
@@ -237,7 +243,7 @@ class InstallableDigestTest(unittest.TestCase):
     def test_method_docs_change_does_not_trigger_m5(self):
         ctx, target = self._target_with_installable_digest()
         try:
-            docs = sorted(ROOT.glob("docs/[0-9][0-9]-*.md"))
+            docs = sorted(private_repo().glob("docs/[0-9][0-9]-*.md"))
             self.assertTrue(docs)
             probe = docs[0]
             original = probe.read_bytes()
@@ -254,7 +260,7 @@ class InstallableDigestTest(unittest.TestCase):
         """保护网：判定规则变了必须重批，不得因优化而削弱。"""
         ctx, target = self._target_with_installable_digest()
         try:
-            probe = ROOT / "skills" / "ledger-guard" / "SKILL.md"
+            probe = private_repo() / "skills" / "ledger-guard" / "SKILL.md"
             original = probe.read_bytes()
             try:
                 probe.write_bytes(original + b"\nprobe\n")
@@ -269,7 +275,7 @@ class InstallableDigestTest(unittest.TestCase):
         """保护网：看板/校验模板是判定规则的一部分。"""
         ctx, target = self._target_with_installable_digest()
         try:
-            probe = ROOT / "templates" / "index.html.template"
+            probe = private_repo() / "templates" / "index.html.template"
             original = probe.read_bytes()
             try:
                 probe.write_bytes(original + b"\nprobe\n")

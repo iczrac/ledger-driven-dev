@@ -53,6 +53,7 @@ import hashlib
 import json
 import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -290,14 +291,20 @@ def declared_domains(root: Path = ROOT) -> list[dict]:
     return sorted(rows, key=lambda r: r["id"])
 
 
+@lru_cache(maxsize=8)
+def _invariant_ids_from_source(source: str) -> tuple[str, ...]:
+    """按源码内容缓存：同一进程内逐条解析落点时不重复解析校验器。"""
+    return tuple(sorted({
+        n.args[0].value for n in ast.walk(ast.parse(source))
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+        and n.func.id == "add" and n.args
+        and isinstance(n.args[0], ast.Constant)
+        and isinstance(n.args[0].value, str)}))
+
+
 def invariant_ids(root: Path = ROOT) -> list[str]:
-    tree = ast.parse((Path(root) / "templates/verify_ledger.py").read_text(encoding="utf-8"))
-    ids = {n.args[0].value for n in ast.walk(tree)
-           if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-           and n.func.id == "add" and n.args
-           and isinstance(n.args[0], ast.Constant)
-           and isinstance(n.args[0].value, str)}
-    return sorted(ids)
+    path = Path(root) / "templates/verify_ledger.py"
+    return list(_invariant_ids_from_source(path.read_text(encoding="utf-8")))
 
 
 def ubiquitous_language(domains: list[dict]) -> list[dict]:

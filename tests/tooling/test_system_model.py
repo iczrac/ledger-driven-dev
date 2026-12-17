@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from _base import ROOT
+from _base import ROOT, private_repo
 
 SCRIPT = ROOT / "scripts" / "system_model.py"
 CHARTER = "governance/system-model/goal_charter.json"
@@ -44,6 +44,11 @@ class SystemModelTest(__import__("unittest").TestCase):
     )
 
     def setUp(self):
+        # 本類用例會改模型與生成頁：一律改本進程的私有副本（模組層 ROOT/SCRIPT/M 同步指過去）。
+        global ROOT, SCRIPT
+        ROOT = private_repo()
+        SCRIPT = ROOT / "scripts" / "system_model.py"
+        M.ROOT = ROOT
         self._mutable_backup = {}
         for rel in self.MUTABLE_PATHS:
             p = ROOT / rel

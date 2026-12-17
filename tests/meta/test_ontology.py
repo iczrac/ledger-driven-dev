@@ -6,12 +6,14 @@ import ast
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 from _base import ROOT, sample_copy
 
 sys.path.insert(0, str(ROOT / "scripts"))
+import ontology  # noqa: E402
 from ledger_feedback import check_rows  # noqa: E402
 from ontology import (OUT_JSON, OUT_MD, build, check, domain_projection,  # noqa: E402
                       emit_md, expected_digest, observations_for, source_refs,
@@ -51,6 +53,16 @@ class OntologyTest(unittest.TestCase):
         self.assertEqual(stored, onto)
         self.assertEqual((ROOT / OUT_MD).read_text(encoding="utf-8"), emit_md(onto))
         self.assertTrue(check(ROOT)["ok"])
+
+    def test_invariant_ids_follow_verifier_edits_within_one_process(self):
+        """解析结果按源码内容缓存：文件一改必须跟着变，不能给旧清单。"""
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "templates" / "verify_ledger.py"
+            path.parent.mkdir()
+            path.write_text('add("one")\n', encoding="utf-8")
+            self.assertEqual(ontology.invariant_ids(Path(td)), ["one"])
+            path.write_text('add("two")\n', encoding="utf-8")
+            self.assertEqual(ontology.invariant_ids(Path(td)), ["two"])
 
     def test_value_domains_match_real_code_enums(self):
         onto = build(ROOT)

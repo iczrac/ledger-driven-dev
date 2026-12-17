@@ -17,14 +17,14 @@
       "evidence": "EV-GOAL",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:58df8d490175cae4de923b3677d09c7c20d3fa38b1a8a6cf8864f97920eaa87c",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:58df8d490175cae4de923b3677d09c7c20d3fa38b1a8a6cf8864f97920eaa87c"
+      ]
     },
     {
       "id": "TASK-CAP-VIEW",
@@ -34,14 +34,14 @@
       "evidence": "EV-CAP",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:caa00eafb3dacda72f18ee4e221839dfcf7efd46b51da742ac0f12482b79aa97",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:caa00eafb3dacda72f18ee4e221839dfcf7efd46b51da742ac0f12482b79aa97"
+      ]
     },
     {
       "id": "TASK-MOD-VIEW",
@@ -51,14 +51,14 @@
       "evidence": "EV-MOD",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:221490cd19cf591c458c84789ceeb5ff263644c4cfdf5daead5b621f39f6d11a",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:221490cd19cf591c458c84789ceeb5ff263644c4cfdf5daead5b621f39f6d11a"
+      ]
     },
     {
       "id": "TI-03",
@@ -68,14 +68,20 @@
       "evidence": "EV-TEST",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:a811b02f16bbc63b6880ff7e4cbfc84292e5463781939c46006ee8445b6117b0",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
+        },
+        {
+          "accepted_by": "Julia",
+          "accepted_at": "2026-12-18",
+          "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+          "accepted_evidence_digest": "sha256:305f0163b89097ffda63b6eae35549fd45a3e694a410b357e8c06b7368af13a2"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:305f0163b89097ffda63b6eae35549fd45a3e694a410b357e8c06b7368af13a2"
+      ]
     },
     {
       "id": "EV-VIEW",
@@ -85,14 +91,14 @@
       "evidence": "EV-VIEW",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:00e4e01dab7ade8ff765797ae5b4325b4a7a569a55f0e4d4078b4517adbe104b",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:00e4e01dab7ade8ff765797ae5b4325b4a7a569a55f0e4d4078b4517adbe104b"
+      ]
     }
   ],
   "test_intents": [
@@ -104,14 +110,14 @@
       "evidence": "TI-EV-01",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:2e56aee946a744f71a5fca09a0f57c4d2671319f983efc55d3c075e071af87eb",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:2e56aee946a744f71a5fca09a0f57c4d2671319f983efc55d3c075e071af87eb"
+      ]
     },
     {
       "id": "TI-02",
@@ -121,14 +127,14 @@
       "evidence": "TI-EV-02",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:93409154f5cb017bded872a53191be2b13ad6b34a01f7cbe081bd61e5632edb4",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:93409154f5cb017bded872a53191be2b13ad6b34a01f7cbe081bd61e5632edb4"
+      ]
     },
     {
       "id": "TI-03",
@@ -138,14 +144,20 @@
       "evidence": "TI-EV-03",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:a811b02f16bbc63b6880ff7e4cbfc84292e5463781939c46006ee8445b6117b0",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
+        },
+        {
+          "accepted_by": "Julia",
+          "accepted_at": "2026-12-18",
+          "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+          "accepted_evidence_digest": "sha256:305f0163b89097ffda63b6eae35549fd45a3e694a410b357e8c06b7368af13a2"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:305f0163b89097ffda63b6eae35549fd45a3e694a410b357e8c06b7368af13a2"
+      ]
     },
     {
       "id": "TI-04",
@@ -155,14 +167,14 @@
       "evidence": "TI-EV-04",
       "accepted_by": "Julia",
       "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:d9a41dafcfbb11c1d9f6e5b5c7e1ac68b1e52a2bd2daf5067e7c03fb19c0b2f0",
       "previous_acceptances": [
         {
           "accepted_by": "repo owner via chat request 2026-12-17",
           "accepted_at": "2026-12-17"
         }
-      ],
-      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-      "accepted_evidence_digest": "sha256:d9a41dafcfbb11c1d9f6e5b5c7e1ac68b1e52a2bd2daf5067e7c03fb19c0b2f0"
+      ]
     }
   ],
   "evidence": {
@@ -200,7 +212,7 @@
     "EV-TEST": {
       "artifacts": {
         "verification/generated/V5_DATA_FLOW.html": "sha256:c3138dc5338bae350aea72358cbf5ecfb9bc38866e813685351cf573fb761d6c",
-        "tests/tooling/test_system_model.py": "sha256:2b09b0112ab6d6da919e4f131acdff8bfc3068a44f12fe2624376bfe3d84b0ef"
+        "tests/tooling/test_system_model.py": "sha256:dbfdaee4ed172fb1fb573c6b94bb156847e168bfe176007f0e1589c6e89bfc02"
       },
       "computed_by": "ai",
       "built_views": []
@@ -231,7 +243,7 @@
     "TI-EV-03": {
       "artifacts": {
         "verification/generated/V5_DATA_FLOW.html": "sha256:c3138dc5338bae350aea72358cbf5ecfb9bc38866e813685351cf573fb761d6c",
-        "tests/tooling/test_system_model.py": "sha256:2b09b0112ab6d6da919e4f131acdff8bfc3068a44f12fe2624376bfe3d84b0ef"
+        "tests/tooling/test_system_model.py": "sha256:dbfdaee4ed172fb1fb573c6b94bb156847e168bfe176007f0e1589c6e89bfc02"
       },
       "computed_by": "ai",
       "built_views": []
@@ -249,12 +261,18 @@
   "authorized_by": "Julia",
   "accepted_by": "Julia",
   "accepted_at": "2026-12-18",
+  "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+  "accepted_evidence_digest": "sha256:98c8b35d9f5ebf44bfc0e798aef93d19621ef5bdcf63253363dd98c1f9bc5718",
   "previous_acceptances": [
     {
       "accepted_by": "repo owner via chat request 2026-12-17",
       "accepted_at": "2026-12-17"
+    },
+    {
+      "accepted_by": "Julia",
+      "accepted_at": "2026-12-18",
+      "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
+      "accepted_evidence_digest": "sha256:375efe047881bc7527f0f16ecda40fee988f9a79732c1799153e2e149e047c23"
     }
-  ],
-  "accepted_model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-  "accepted_evidence_digest": "sha256:375efe047881bc7527f0f16ecda40fee988f9a79732c1799153e2e149e047c23"
+  ]
 }

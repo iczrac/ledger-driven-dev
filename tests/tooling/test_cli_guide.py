@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _base import ROOT
+from _base import ROOT, private_repo
 
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "ledger_cli"))
@@ -34,14 +34,15 @@ class CliGuideDerivation(unittest.TestCase):
         self.assertEqual(len(info["manifest_sha256"]), 64)
 
     def test_check_detects_drift(self):
-        # 在真实仓库里把产物篡改一字节，验证 --check fail-closed；用 try/finally 还原。
-        out = ROOT / OUTPUT
+        # 在仓库副本里把产物篡改一字节，验证 --check fail-closed；用 try/finally 还原。
+        repo = private_repo()
+        out = repo / OUTPUT
         original = out.read_text(encoding="utf-8")
         try:
             out.write_text(original + "\n", encoding="utf-8")
             p = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / "gen_cli_guide.py"),
-                 "--target", str(ROOT), "--check"],
+                [sys.executable, str(repo / "scripts" / "gen_cli_guide.py"),
+                 "--target", str(repo), "--check"],
                 capture_output=True, text=True,
             )
             self.assertEqual(p.returncode, 1, "产物漂移未被 --check 判红")
