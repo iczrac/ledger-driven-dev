@@ -89,7 +89,7 @@ NOT    : ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱，
 | 角色 | 网关亲写 | 只签许可 |
 |---|---|---|
 | `reader` | — | status / verify |
-| `writer` | decide / lesson-confirm / lesson-dismiss / claim / release / retire / restore / goal-* | code / generate / bootstrap / discover / status / verify |
+| `writer` | decide / lesson-confirm / lesson-dismiss / claim / release / retire / restore / goal-* / note-add / note-confirm（人批准）/ note-archive（封存 confirmed 须人批准） | code / generate / bootstrap / discover / status / verify |
 | `releaser` | decide-release / freeze / unfreeze / archive | upgrade-plan / status / verify |
 
 `unfreeze` / `archive` 必须 `--approved-by <人>`，且不得等于 `--agent`；`goal-create` / `goal-approve` / `goal-reject` 同样须人批准。
@@ -112,7 +112,7 @@ NOT    : ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱，
 
 - `deny` 后**不得**换 agent id / 换动作 / 直接调底层脚本绕过；改由有权角色执行。
 - 许可与拒绝都写 `access.audit`（append-only）；`revision` 每次写入 +1。
-- 账本 + 看板 EMBED 由 `ledger_io.write_ledger()` 一起写，34 条不变量不破。
+- 账本 + 看板 EMBED 由 `ledger_io.write_ledger()` 一起写，35 条不变量不破。
 - 网关是**策略执行点，不是 OS 沙箱**：有 shell 的 Agent 仍可绕过，强隔离靠容器 / 只读挂载 / CI 白名单。
 - 不新建 `AGENTS.yaml` / 独立审计日志；不手改 `audit` 或 `revision`。
 

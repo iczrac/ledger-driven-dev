@@ -36,7 +36,7 @@ EXPERT.md     ──散文──>  Agent  （靠"记得遵守"）
 | 5 | `scope_policy` | 能力编码超出该 Agent 的 `scopes` 前缀 | A3 |
 | 6 | `cas_fingerprint` | 写入/许可类动作没带指纹，或指纹已漂移 | A4 |
 | 7 | `registry_cas` | 依赖手写清单的动作没带 `registry_sha256`，或清单被改 | A3（F7） |
-| 8 | `human_approval` | 解冻/归档缺人批准，或 Agent 自我批准 | A1 |
+| 8 | `human_approval` | 解冻/归档/目标锁定/笔记确认（及封存已确认笔记）缺人批准，或 Agent 自我批准 | A1 |
 | 9 | `lifecycle_state` / `ledger_version` / `lease_free` / `revision` / `preflight` | 冻结归档、跨版本、他人持租约、revision 漂移、场景预检阻止 | A4/A5/A6 |
 
 `preflight` 直接复用 `scenario_guard.collect()` + `evaluate()`，
@@ -65,7 +65,7 @@ EXPERT.md     ──散文──>  Agent  （靠"记得遵守"）
 `revision` 每次写入 +1，让「只改 access、不改能力模型」这类不改变
 `current_fingerprint` 的写入也可数、可检测。
 `audit` 是 append-only：**许可与拒绝都留痕**，事件带前后指纹、registry 摘要、
-批准人与理由。看板 EMBED 由 `ledger_io.write_ledger()` 同步，34 条不变量不破。
+批准人与理由。看板 EMBED 由 `ledger_io.write_ledger()` 同步，35 条不变量不破。
 
 ### 并发三重锁，各管一件事
 
@@ -185,6 +185,44 @@ Agent：status 取票据 → request dry-run → apply → 改代码 → 重跑�
 1. **谁能动**：`access.agents` + 角色表 + scopes，由人批准；
 2. **能动什么**：`ACTIONS` 白名单 + 生命周期态 + 场景预检；
 3. **动了之后怎么证明**：`audit` append-only + 双指纹 + `revision` + 看板同步。
+
+### agent_notes：agent 的计划、观察与教训
+
+账本顶层 `agent_notes`（`agent-notes/1`）是 agent 记笔记的地方。它是**附注**，不是事实源：
+能力等级、绑定、历史指纹、健康度等派生计算一律不读它。旧账本没有此区，首次
+`note-add` 时建立。
+
+每条笔记：`id`（`AN-###`，工具分配、不复用）、`kind`（`plan` / `observation` /
+`lesson`）、`scope`、`text`、`author`（执行 agent）、`model`、`date`（UTC）、`status`
+（`proposed` / `confirmed` / `archived`）、`evidence_refs`（可空；项目内相对路径或
+事件/决策 id）、`confirmed_by`。`scope` 只认能力码、模块全码（如 `METHOD.M1`）与工作项
+id；不认项目码、`PROJECT`、两段域前缀或裸模块号。
+
+| 动作 | 角色 | 人批准 |
+|---|---|---|
+| `note-add` | writer | 否（一律写成 `proposed`） |
+| `note-confirm` | writer | **要**；批准人不得是执行 agent、笔记作者或任何已登记 agent |
+| `note-archive`（`proposed`） | writer | 否 |
+| `note-archive`（`confirmed`） | writer | **要**；人确认过的结论，agent 不能单方面撤掉 |
+
+```bash
+python3 scripts/agent_gateway.py --target P request --agent ci-agent --action note-add \
+  --kind lesson --scope DEMO.API.QUERY.01 --text "先跑契约测试" --model <模型> \
+  --evidence docs/README.md --expect-fingerprint <fp> --apply
+python3 scripts/agent_gateway.py --target P request --agent ci-agent --action note-confirm \
+  --note-id AN-001 --approved-by <人> --expect-fingerprint <fp> --apply
+```
+
+**消费只给 `confirmed`**：
+- 封存后任务卡要等下次重跑生成器才撤下；`plan` 是现读，立即生效。
+- 任务卡 `next_queue[].agent_notes`：scope 为该能力码、其主模块（不含 `serves`）、或挂在该
+  能力上的工作项 id。由生成器附加，所以确认后要重跑生成器才出现；没有命中就没有这个字段。
+- `ledger_control.py plan`：`agent_notes` 只含 `--scope`（可重复）或 intent 字面出现的
+  scope，精确匹配；两者都没有时为空清单。
+
+**超期**：`proposed` 超过 30 天未确认，生成器打印 `[WARN]`，不改账本；要归档走
+`note-archive`。不变量 `agent_notes_valid` 校验结构、id 唯一、scope 可解析与确认纪律
+（无此区判 `na`）。
 
 ## 五、边界与反模式（必须如实告知接入方）
 

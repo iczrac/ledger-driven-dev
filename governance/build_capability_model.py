@@ -40,7 +40,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 # v2.0.1：唯一 registry codec。脚本被复制到目标项目时，sys.path[0] 是脚本目录；
@@ -50,12 +50,14 @@ try:
     from registry_codec import code_namespace as _codec_code_namespace
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
+    from registry_codec import NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, stale_notes
 except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from registry_codec import cap_code as codec_cap_code
     from registry_codec import code_namespace as _codec_code_namespace
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
+    from registry_codec import NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, stale_notes
 
 # v2.32.0：目标对齐窗口投影器。治理副本与 method 侧共用同一实现。
 try:
@@ -1545,7 +1547,8 @@ def paused_project_codes(ledger: dict) -> set[str]:
 def build_next_queue(model: dict, limit: int = 10, lessons: dict | None = None,
                      health_gain: dict[str, float] | None = None,
                      runtime_signals: list[dict] | None = None,
-                     paused_projects: set[str] | None = None) -> list[dict]:
+                     paused_projects: set[str] | None = None,
+                     note_ledger: dict | None = None) -> list[dict]:
     """把循环协议的 SELECT 步骤机器化：输出可直接消费的任务队列。
 
     排序规则（可机读、可复算，免除每次重新解释）：
@@ -1619,6 +1622,12 @@ def build_next_queue(model: dict, limit: int = 10, lessons: dict | None = None,
                      "insight": x.get("insight"), "action": x.get("action")}
                     for x in items if lesson_matches(x, task, domain)
                 ]
+                # agent_notes 只作任务卡附注：不参与排序、等级、指纹或健康度。
+                notes = confirmed_notes(
+                    note_ledger or {},
+                    card_note_scopes(note_ledger or {}, c["code"], m["code"]))
+                if notes:
+                    task["agent_notes"] = notes
                 tasks.append(task)
     tasks.sort(key=lambda t: (-t.get("risk_score", 0.0), t["completion"], t["code"]))
     for i, t in enumerate(tasks, 1):
@@ -2007,7 +2016,7 @@ def apply_analytics(model: dict, ledger: dict,
     gain = {a["code"]: a["health_gain"]
             for a in analytics["recommended_actions"]}
     model["next_queue"] = build_next_queue(
-        model, lessons=ledger.get("lessons"), health_gain=gain,
+        model, lessons=ledger.get("lessons"), health_gain=gain, note_ledger=ledger,
         runtime_signals=runtime_signals,
         paused_projects=paused_project_codes(ledger))
     return health
@@ -2120,6 +2129,9 @@ def main() -> None:
         print(f"[BLOCK] 账本版本 {lv} 不受本生成器支持（支持 {sorted(SUPPORTED_LEDGER_VERSIONS)}）；"
               "请先导出快照并人工确认迁移，不要跨版本直写。", file=sys.stderr)
         sys.exit(2)
+    for n in stale_notes(ledger, datetime.now(timezone.utc).date()):
+        print(f"[WARN] 笔记 {n.get('id')} proposed 超过 {NOTE_STALE_DAYS} 天未确认"
+              f"（{n.get('date')}）：请人 note-confirm，或 note-archive", file=sys.stderr)
     if args.expect_fingerprint:
         cur_fp = (ledger.get("capability_model", {}).get("history", {})
                   .get("current_fingerprint"))

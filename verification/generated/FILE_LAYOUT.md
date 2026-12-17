@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 72 · 引入后新增 67 项 · 账本内字段 12 项。
+> schema `file-layout/1` · 条目 72 · 引入后新增 67 项 · 账本内字段 13 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -44,7 +44,7 @@
 | `domain/DOMAIN_MODEL.json` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | 开发者 | `manual` | 可 | 建议提交 git | 领域模型：实体、属性、关系、约束、规则、事件。schema 固定 domain-model/1。　保护：schema domain-model/1 / 引用必须落到已声明实体。　注：只读校验见 scripts/domain_check.py。不写入账本、不改变能力等级。 |
 | `governance/` | 事实源层 | 引入方案后新增 | 治理骨架必需 | init_project.py | `bootstrap` | 禁 | 建议提交 git | 治理目录：事实源、派生报告与工具副本都收敛在此，不另建管理项目。　保护：scenario_guard 越界文件检查。　注：此目录出现清单外的自制报告 / 第二份账本会被 --diff 报为越界。 |
 | `governance/registry.json` | 事实源层 | 引入方案后新增 | 治理骨架必需 | 人（唯一手写清单） | `manual` | 可 | 建议提交 git | 能力注册表：项目信息、模块清单、impls / hints / unit_test 声明。工程能力的手写清单；业务领域见 domain/DOMAIN_MODEL.json。　保护：registry_impls_exist / component_paths_exist。　注：新建为空清单；存量接入来自人工确认后的 registry.draft.json。多人同改仍需 git 合并。 |
-| `governance/DECISION_LEDGER.json` | 事实源层 | 引入方案后新增 | 治理骨架必需 | 生成器 / 决策脚本 / 生命周期脚本 | `rewrite` | 禁 | 建议提交 git | 单一事实源：entries 决策、capability_model 派生结果、history、lessons、lifecycle 全在这里。　保护：34 条不变量 / --expect-fingerprint CAS / frozen 冻结 / 看板 EMBED 同步。　注：可以写 entries（经 ledger_decide.py），但 level / completion / history / EMBED 一律自动派生，禁止手改。 |
+| `governance/DECISION_LEDGER.json` | 事实源层 | 引入方案后新增 | 治理骨架必需 | 生成器 / 决策脚本 / 生命周期脚本 | `rewrite` | 禁 | 建议提交 git | 单一事实源：entries 决策、capability_model 派生结果、history、lessons、lifecycle 全在这里。　保护：35 条不变量 / --expect-fingerprint CAS / frozen 冻结 / 看板 EMBED 同步。　注：可以写 entries（经 ledger_decide.py），但 level / completion / history / EMBED 一律自动派生，禁止手改。 |
 | `governance/<项目目录名>.html` | 派生层 | 引入方案后新增 | 治理骨架必需 | build_capability_model.py / lifecycle.py / upgrade.py / board_contract.py | `rewrite` | 禁 | 建议提交 git | 可视化看板；EMBED 与账本逐字节等价，CSS/DOM/JS 骨架与权威模板一致、按 PAGE_SIZE 分批渲染。　保护：board_embed_synced 不变量 + 去 EMBED 后的骨架 sha256（board_contract.py）。　注：lifecycle.py 改状态时同步 EMBED；禁止在项目里改样式，换版面要改模板并发版再由 upgrade 归一。 |
 | `governance/vendor/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `rewrite` | 禁 | 建议提交 git | 治理目录下的本地前端依赖目录；当前只放 D3，避免 CDN 与后端依赖。　保护：relative file:// path。　注：由 upgrade.py 创建；目录内文件必须逐项登记，禁止手工塞入第二套事实源。 |
 | `governance/vendor/d3.v7.min.js` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `rewrite` | 禁 | 建议提交 git | 本地 D3 v7 运行时：供追溯树、趋势与热力图做离线交互，不访问 CDN、不引后端。　保护：upgrade.py TOOLING 摘要一致 / file:// 相对路径加载 / hasD3() 降级。　注：由方法仓下发；删除后看板自动回退原生 SVG / details 树，禁止在项目内改版本。 |
@@ -65,7 +65,7 @@
 | `governance/ADOPTION_REPORT.md` | 草稿层 | 引入方案后新增 | 仅存量接入路径出现 | discover_project.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 人类可读的接入盘点报告：候选模块、能力点、置信度、风险与下一步。　保护：只读发现 / 截断与无测试告警。 |
 | `governance/build_capability_model.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 生成器副本：从 registry + 证据重算账本与看板。　保护：check.sh 模板/示例逐字节同步 / --no-generator 可跳过。　注：不要在目标项目里改这份副本；升级方法论后同步 templates/ 版本。 |
 | `governance/goal_window.py` | 工具层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | init_project.py / upgrade.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 目标对齐窗口投影器副本：从 intent / 设计基线 / 账本 / CHANGELOG 派生只读数据段。　保护：check.sh 模板/示例逐字节同步 / upgrade.py TOOLING 摘要一致。　注：不要在目标项目里改；方法仓升级后由 upgrade.py 同步。 |
-| `governance/verify_ledger.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 校验器副本：回答「账本内部坏没坏」。　保护：34 条不变量 / 模板同步。　注：与 scenario_guard.py 分工：后者回答「现在能不能动它」，未复制进目标项目。 |
+| `governance/verify_ledger.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 校验器副本：回答「账本内部坏没坏」。　保护：35 条不变量 / 模板同步。　注：与 scenario_guard.py 分工：后者回答「现在能不能动它」，未复制进目标项目。 |
 | `governance/registry_codec.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | registry schema/2 唯一编码与容器归一化契约，供生成器和校验器共同消费。　保护：唯一 code_namespace / cap_code / normalize_projects / iter_caps。　注：禁止在目标项目里改写；code 规则只在本方法的权威模板维护。 |
 | `governance/run_tests.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制 scripts/） | `bootstrap` | 禁 | 建议提交 git | 测试报告生成器副本，产出 governance/test_report.json。　保护：报告含源码绑定摘要。　注：工具副本之一：让项目脱离本仓库也能独立复算证据（v2.1.2 起共 5 个，v2.3.0 增至 6 个）。 |
 | `governance/board_path.py` | 工具层 | 引入方案后新增 | 治理骨架必需 | init_project.py（复制模板） | `bootstrap` | 禁 | 建议提交 git | 看板路径解析层副本：规范名与迁移兼容读的唯一来源，杜绝 index.html 硬编码串味。　保护：逐字节模板同步 / 以治理目录完整路径为键。　注：禁止在目标项目里改写；改名策略由方法仓统一切换并随工具副本下发。 |
@@ -109,6 +109,7 @@
 | `governance_meta / upgrade_log` | upgrade.py | state-field / append-only | 版本七轴、已应用迁移、工具 sha256 与升级/回滚日志。**不是 UPGRADE_LOG.md 文件**。 |
 | `governance_meta.method_assets / board_skeleton / installed_assets` | upgrade.py | state-field | 整包资产摘要、看板骨架摘要，以及项目级已安装副本的逐文件绑定；三者任一漂移都要重新批准升级。 |
 | `work_items` | work_panel.py | state-field | 节点级 TODO / issue 的唯一写入点；scope 可指向项目、模块或四段式能力编码。 |
+| `agent_notes` | agent_gateway.py（agent 经网关写入） | state-field | agent 的计划/观察/教训附注；人确认后才随任务卡下发，任何派生计算不读它。 |
 | `test_results` | work_panel.py sync-tests | state-field | 测试报告的可验证投影（source_sha256 绑定原报告）；供工作台显示模块/组件级逐用例结果。 |
 | `access / access.audit` | agent_gateway.py | state-field / append-only | Agent 名册、编码租约、revision 与写入审计。**不是 AGENTS.yaml 或独立审计日志**。 |
 

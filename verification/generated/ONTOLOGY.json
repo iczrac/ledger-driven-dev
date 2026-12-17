@@ -16,7 +16,7 @@
     {
       "path": "scripts/scenario_matrix.py",
       "role": "value_domains",
-      "sha256": "36e5d970c606a6210c633c91b80df33f53f28d0b4559c0d5276eca14d285e201"
+      "sha256": "4761fbeb19c059ceabd6cd10e183d26485771b863e6378234232d9eb864a3117"
     },
     {
       "path": "scripts/ledger_feedback.py",
@@ -26,17 +26,17 @@
     {
       "path": "scripts/agent_gateway.py",
       "role": "value_domains",
-      "sha256": "a1e0d5c7b6fbac7da5af0d2a826ea03889ae05381b8f51a718fdbc5eb45da7b8"
+      "sha256": "483595488d7b7948bf42e5273a0259b7a309303016512cf4f61c38f32e5253dd"
     },
     {
       "path": "templates/build_capability_model.py",
       "role": "value_domains",
-      "sha256": "fedbbdd63195fedee04319cff638c541ea0e6d225502e33de08375e2adac0d9f"
+      "sha256": "5749881c69c8689331aa4391cd2c4467b3319fa43dbf5d5af32e1f1fa517d97e"
     },
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "9fd7621d42c68f5f14836080459374735998f9178ae1b833288db407a9cad59a"
+      "sha256": "59bcf43592833a21d8081950797877899ca5f4c1695f638c7ee287b28fa050f6"
     },
     {
       "path": "blueprint/graph.py",
@@ -176,6 +176,7 @@
   ],
   "ledger_top_fields": [
     "access",
+    "agent_notes",
     "architecture",
     "capability_model",
     "coding_spec",
@@ -757,6 +758,7 @@
     }
   ],
   "invariant_ids": [
+    "agent_notes_valid",
     "analytics_d3_projection_valid",
     "analytics_maturity_valid",
     "analytics_test_results_detail_valid",
@@ -798,10 +800,10 @@
     "entity_types": 18,
     "value_domains": 18,
     "relations": 8,
-    "axioms": 41,
+    "axioms": 42,
     "source_files": 8,
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "6b15898c3ff67d8da65171c2f268259266f4d933bb6c1dbf738dfe484798ba93"
+  "ontology_digest": "fdf9086456411fdbe97514946f9f4e0b8a28ac66d6f90d853eca3a7dd5e53e9a"
 }

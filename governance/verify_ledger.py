@@ -57,6 +57,9 @@
     缺 source_events 的候选不参与同源判定——那是 L-5 的生产端缺口，不由 L-6 代判
 34. lesson_actionable：每条候选必含非空 next_action；候选集合为空 = 未启用（na）（L-6）
 
+35. agent_notes_valid：agent 笔记区 schema 合法、id 唯一、scope 可解析、
+    confirmed 必有 confirmed_by 且不等于 author（账本无 agent_notes 区判 na）
+
 三态语义
 --------
 每条检查返回 status = pass | fail | na：
@@ -93,6 +96,7 @@ from pathlib import Path
 # v2.0.1：校验器与生成器共用同一 registry codec，避免第二套 code 规则。
 try:
     from registry_codec import cap_code as registry_cap_code
+    from registry_codec import note_errors
     from registry_codec import iter_caps as registry_iter_caps
     from registry_codec import normalize_projects
     from registry_codec import policy_error as projection_policy_error
@@ -100,6 +104,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from registry_codec import cap_code as registry_cap_code
+    from registry_codec import note_errors
     from registry_codec import iter_caps as registry_iter_caps
     from registry_codec import normalize_projects
     from registry_codec import policy_error as projection_policy_error
@@ -1464,6 +1469,13 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
         repo_root, registry, caps, gov_dir)
     add("test_record_evidence_valid", rec_status == "pass", rec_detail,
         status=rec_status)
+
+    # 35. agent_notes：只校验附注自身的结构与确认纪律，任何派生计算不读它。
+    if "agent_notes" not in ledger:
+        add("agent_notes_valid", True, "未启用 agent_notes（旧账本）", status="na")
+    else:
+        n_errors = note_errors(ledger, registry)
+        add("agent_notes_valid", not n_errors, f"错误={n_errors[:5]}")
 
     return results
 

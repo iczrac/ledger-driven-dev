@@ -31,8 +31,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
+from registry_codec import confirmed_notes, note_scopes  # noqa: E402
 
 SCHEMA = "ledger-control/1"
 ROOT = Path(__file__).resolve().parents[1]
@@ -205,7 +209,13 @@ def _approvers(ledger: dict | None) -> list[str]:
     return sorted(seen)
 
 
-def plan(target: Path, intent: str) -> dict:
+def _named_scopes(intent: str, known: set[str]) -> set[str]:
+    """intent 里字面出现的完整 scope id（前后不得再接编码字符）。"""
+    return {s for s in known if re.search(
+        rf"(?<![A-Za-z0-9.\-]){re.escape(s)}(?![A-Za-z0-9\-]|\.[A-Za-z0-9])", intent)}
+
+
+def plan(target: Path, intent: str, scopes: list[str] | None = None) -> dict:
     hits = _match(intent)
     available, source = _available_skills(target)
     wanted: list[str] = []
@@ -217,8 +227,12 @@ def plan(target: Path, intent: str) -> dict:
     unavailable = [s for s in wanted if s not in available]
 
     ledger_status, ledger = _read_json(target / LEDGER_REL)
-    registry_status, _registry = _read_json(target / REGISTRY_REL)
+    registry_status, registry = _read_json(target / REGISTRY_REL)
     evidence = _evidence(target)
+    wanted_scopes = set(scopes or [])
+    if ledger is not None:
+        wanted_scopes |= _named_scopes(intent, note_scopes(ledger, registry))
+    notes = confirmed_notes(ledger or {}, wanted_scopes)
 
     phases = [h["phase"] for h in hits]
     phase = phases[0] if phases else "observe"
@@ -261,6 +275,7 @@ def plan(target: Path, intent: str) -> dict:
         "approval_required": approval_required,
         "approval_who": APPROVAL_WHO if approval_required else "",
         "approvers_seen": _approvers(ledger),
+        "agent_notes": notes,
         "evidence_refs": evidence,
         "stop_conditions": stops,
         "readonly": True,
@@ -342,6 +357,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--json", action="store_true", help="以 JSON 输出")
         if name == "plan":
             p.add_argument("--intent", default="", help="人话意图，例如「校验账本」")
+            p.add_argument("--scope", action="append", default=[],
+                           help="附带该 scope 的已确认笔记（能力码/模块码/工作项 id，可重复）")
     args = ap.parse_args(argv)
     if args.command not in ("plan", "status"):
         print("用法：ledger_control.py plan|status --target <repo> [--json]",
@@ -355,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.intent.strip():
             print("plan 需要 --intent '<人话>'", file=sys.stderr)
             return 2
-        out = plan(target, args.intent)
+        out = plan(target, args.intent, args.scope)
     else:
         out = status(target)
 
@@ -379,7 +396,9 @@ def _human(out: dict) -> str:
             f"  意图 {out['intent_status']} · phase {out['phase']}"
             f" · next_skills {out['next_skills']}"
             f" · approval_required {out['approval_required']}"
-            f" · write_entry {out['write_entry']}")
+            f" · write_entry {out['write_entry']}"
+            + "".join(f"\n  笔记 {n['id']} [{n.get('kind')}] {n.get('scope')}：{n.get('text')}"
+                      for n in out["agent_notes"]))
 
 
 if __name__ == "__main__":

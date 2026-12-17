@@ -4,7 +4,7 @@
 第一性原理
 ----------
 这套系统早就在回答本体的四个问题（什么东西存在 / 能取什么值 / 怎么连 /
-什么必然为真），只是答案散在四段式编码、L0-L5、34 条不变量、9 套状态机里。
+什么必然为真），只是答案散在四段式编码、L0-L5、35 条不变量、9 套状态机里。
 问题不是「要不要有本体」，而是「要不要把答案收成一份可复算的元契约」。
 
 本脚本**不产生新事实**：
@@ -137,7 +137,7 @@ LEDGER_TOP_FIELDS = (
     "history", "lessons", "test_results", "work_items", "access",
     "governance_meta", "lifecycle", "next_queue", "doc_index", "coding_spec",
     "observations", "registry", "goals", "provenance", "docs",
-    "retired_caps", "execution",
+    "retired_caps", "execution", "agent_notes",
 )
 
 RELATIONS = (

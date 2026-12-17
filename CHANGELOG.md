@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+帐本新增 `agent_notes` 区，让 agent 记录计划、观察与教训（2026-12-17；owner 在 Item 110 选「照设计加」）：只能经 `agent_gateway` 写入（`note-add`／`note-confirm`／`note-archive`，writer 角色；确认须人批准且批准人不得是作者；封存 proposed 不需批准，封存 confirmed 须人批准）。任务卡 `next_queue[].agent_notes` 与 `ledger_control.py plan`（新增 `--scope`）只附 confirmed 笔记；超过 30 天未确认的 proposed 由生成器告警、不改账本。等级、绑定、指纹、健康度等派生计算不读笔记（有隔离测试）。新增不变量 `agent_notes_valid`（无此区判 `na`），总数 34→35，全仓现行字面量同步。说明见 `docs/17`。工具副本有改动，下游需重新批准升级。一般提交，未升版、未打 tag。
+
 看板檔名不再依賴 checkout 目錄名（2026-12-17，Julia）：剔除 demo-shop 後，把本倉 clone 到其他目錄名跑 `check.sh` 會紅 4 個階段（看板按目錄名解析成 `<目錄名>.html`）。`board_path` 改為優先取 `registry.json` 的可選欄位 `project.slug`（或 registry/2 中 `root="."` 專案的 `slug`），未宣告的專案行為不變；slug 不能當檔名時直接報錯。本倉宣告 `ledger-driven-dev`；`finalize.sh` 的看板預注入改走同一解析層。工具副本有改動，下游需重新批准升級；下游要獲得同樣效果須在自己的 registry 加 `project.slug`。一般提交，未升版、未打 tag。
 
 剔除 demo-shop 範例，以本倉自身為唯一落地專案（2026-12-17，Julia；owner：「去掉 demo 案例，就用 ledger 本項目做專案」）：刪除 `examples/demo-shop/`（40 檔），工具副本由三份收為 `templates/`↔`governance/` 兩份。`check.sh`／CI 的看板、帳本、冪等、升級接入、工作台、規模預算等檢查改查本倉 `governance/`（會寫入的階段在本倉暫存副本上跑）；證據分層階段、獨立專案帳本校驗、activation 探針與需要受控狀態的測試改用 `tests/_sample.py` 在暫存目錄現場生成的樣本專案（不入庫）。本體詞表補上本倉帳本早已存在的頂層鍵 `retired_caps`／`execution`（原先只查 demo，未曾對本倉跑過）。本倉沒有獨立領域模型與行為事實源，系統模型的 P04（領域模型）／P07（行為視圖）過去由 demo-shop 的檔案充數，2026-12-17 起如實標 `missing`（裁決選 A），對應斷言由空清單改為精確等於這兩項。黃金範例改為對本倉執行（原腳本仍呼叫已刪除的專家腳本）。下游注意：看板模板與工具副本文字有改動，目標專案需重新批准升級。一般提交，未升版、未打 tag。

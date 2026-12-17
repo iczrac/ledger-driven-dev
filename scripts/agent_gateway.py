@@ -32,7 +32,7 @@ v0.9.0 的权限边界只写在专家卡的散文里（专家组现已剔除，�
 这是**策略执行点，不是操作系统沙箱**。若平台把 shell 与目标项目目录同时暴露给
 Agent，它仍可直接调用底层脚本。要强隔离必须用容器 / 只读挂载 / CI 只接受网关产物。
 本仓库的做法是：只把本网关注册为 Agent 的写工具，底层脚本保留为人工逃生舱，
-并由 `check.sh` 的端到端阶段验证「网关写入后 34 条不变量仍成立」。
+并由 `check.sh` 的端到端阶段验证「网关写入后 35 条不变量仍成立」。
 
 用法
 ----
@@ -66,6 +66,10 @@ import ledger_decide  # noqa: E402
 import ledger_lesson  # noqa: E402
 import lifecycle  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
+from registry_codec import (NOTE_KINDS, NOTES_SCHEMA, note_items,  # noqa: E402
+                            note_scopes)
+
 try:
     import fcntl
 except ImportError:  # pragma: no cover - Windows 场景，见 E6 诚实边界
@@ -89,7 +93,8 @@ ROLE_POLICIES: dict[str, list[str]] = {
                "retire", "restore", "generate", "code", "bootstrap", "discover",
                "goal-create", "goal-approve", "goal-reject", "goal-advance",
                "goal-achieve", "goal-deactivate", "goal-pause", "goal-resume",
-               "goal-propose", "status", "verify"],
+               "goal-propose", "note-add", "note-confirm", "note-archive",
+               "status", "verify"],
     # releaser：可升级 / 发版。unfreeze / archive 仍须人批准（approval=True）。
     "releaser": ["decide-release", "freeze", "unfreeze", "archive", "upgrade-plan",
                  "status", "verify"],
@@ -135,6 +140,12 @@ ACTIONS: dict[str, dict] = {
     "goal-pause": dict(kind="ledger-write", guard="status", code=False, registry=False),
     "goal-resume": dict(kind="ledger-write", guard="status", code=False, registry=False),
     "goal-propose": dict(kind="ledger-write", guard="status", code=False, registry=False),
+    # agent_notes：agent 记计划/观察/教训的唯一写入口。确认须人批准；封存
+    # proposed 不需批准，封存 confirmed 需要（见 evaluate 的 human_approval）。
+    "note-add": dict(kind="ledger-write", guard="status", code=False, registry=False),
+    "note-confirm": dict(kind="ledger-write", guard="status", code=False, registry=False,
+                         approval=True),
+    "note-archive": dict(kind="ledger-write", guard="status", code=False, registry=False),
 }
 
 LIFECYCLE_ACTIONS = {"freeze", "unfreeze", "archive", "retire", "restore",
@@ -272,12 +283,22 @@ def evaluate(ledger: dict, req: dict, guard_result: dict | None,
     else:
         add("registry_cas", True, "该动作不依赖手写清单")
 
-    if spec and spec.get("approval"):
+    note = _find_note(ledger, req.get("note_id", "")) if action in (
+        "note-confirm", "note-archive") else None
+    archiving_confirmed = (action == "note-archive" and note is not None
+                           and note.get("status") == "confirmed")
+    if spec and (spec.get("approval") or archiving_confirmed):
         approver = req.get("approved_by") or ""
-        add("human_approval", bool(approver) and approver != agent,
-            "人工批准已记录" if approver and approver != agent else
-            "解冻/归档必须有人批准，且 Agent 不得自我批准",
-            "" if approver and approver != agent else "传 --approved-by <人>")
+        ok = bool(approver) and approver != agent
+        if action in ("note-confirm", "note-archive"):
+            # 笔记要的是人批准：另一个已登记 agent 的 id 不能充当人。
+            ok = ok and approver not in {a.get("id") for a in acc.get("agents") or []}
+        if action == "note-confirm" and note is not None:
+            ok = ok and approver != note.get("author")
+        add("human_approval", ok,
+            "人工批准已记录" if ok else
+            "该动作必须有人批准，且执行 Agent / 笔记作者不得自我批准",
+            "" if ok else "传 --approved-by <人>")
 
     lc = ledger.get("lifecycle") if isinstance(ledger.get("lifecycle"), dict) else {}
     state = str(lc.get("state", "active"))
@@ -329,7 +350,81 @@ def evaluate(ledger: dict, req: dict, guard_result: dict | None,
             "apply": bool(req.get("apply", False))}
 
 
-def dispatch(ledger: dict, req: dict) -> tuple[dict, str]:
+def _find_note(ledger: dict, note_id: str) -> dict | None:
+    return next((n for n in note_items(ledger) if n.get("id") == note_id), None)
+
+
+def _next_note_id(ledger: dict) -> str:
+    """现存条目与审计记录里的最大序号 +1：条目被手删也不复用编号。"""
+    used = [n.get("id") for n in note_items(ledger)]
+    used += [e.get("note_id") for e in _access(ledger).get("audit", [])]
+    numbers = [int(m.group(1)) for x in used
+               if (m := re.fullmatch(r"AN-(\d+)", str(x or "")))]
+    return f"AN-{max(numbers, default=0) + 1:03d}"
+
+
+def _check_evidence_ref(ledger: dict, root: Path, ref: str) -> None:
+    ids = {e.get("id") for e in ledger.get("entries", [])}
+    history = ledger.get("history") or {}
+    ids |= {e.get("id") for e in history.get("events", [])}
+    if ref and ref in ids:
+        return
+    path = Path(ref)
+    if (path.parts and not path.is_absolute() and ".." not in path.parts
+            and (root / path).exists()):
+        return
+    raise ValueError(f"evidence_refs 无法解析（需项目内相对路径或事件/决策 id）：{ref}")
+
+
+def add_note(ledger: dict, req: dict, root: Path, registry: dict | None) -> dict:
+    """写一条 proposed 笔记；author / id / date / status 由工具决定。"""
+    kind, scope = req.get("kind", ""), req.get("note_scope", "")
+    text, model = str(req.get("text", "")).strip(), str(req.get("model", "")).strip()
+    if kind not in NOTE_KINDS:
+        raise ValueError(f"--kind 必须是 {' / '.join(NOTE_KINDS)}")
+    if scope not in note_scopes(ledger, registry):
+        raise ValueError(f"--scope 无法解析为能力码、模块码或工作项 id：{scope!r}")
+    if not text or not model:
+        raise ValueError("note-add 需要 --text 与 --model")
+    refs = list(req.get("evidence") or [])
+    for ref in refs:
+        _check_evidence_ref(ledger, root, ref)
+    block = ledger.setdefault("agent_notes", {"schema": NOTES_SCHEMA, "items": []})
+    if (not isinstance(block, dict) or block.get("schema") != NOTES_SCHEMA
+            or not isinstance(block.get("items"), list)):
+        raise ValueError("账本 agent_notes 结构非法，拒绝写入")
+    item = {"id": _next_note_id(ledger), "kind": kind, "scope": scope, "text": text,
+            "author": req["agent"], "model": model,
+            "date": datetime.now(timezone.utc).date().isoformat(),
+            "status": "proposed", "evidence_refs": refs}
+    block["items"].append(item)
+    return item
+
+
+def change_note(ledger: dict, req: dict) -> dict:
+    """note-confirm：proposed → confirmed；note-archive：→ archived。"""
+    note = _find_note(ledger, req.get("note_id", ""))
+    if note is None:
+        raise ValueError(f"笔记不存在：{req.get('note_id', '')!r}")
+    approver = req.get("approved_by", "")
+    if req["action"] == "note-confirm":
+        if note.get("status") != "proposed":
+            raise ValueError(f"只有 proposed 可确认（当前 {note.get('status')}）")
+        if not approver or approver in (req["agent"], note.get("author")):
+            raise ValueError("确认须人批准，且不得是作者或执行 Agent")
+        note["status"], note["confirmed_by"] = "confirmed", approver
+    else:
+        if note.get("status") == "archived":
+            raise ValueError("笔记已封存")
+        if note.get("status") == "confirmed" and (
+                not approver or approver == req["agent"]):
+            raise ValueError("封存 confirmed 笔记须人批准")
+        note["status"] = "archived"
+    return note
+
+
+def dispatch(ledger: dict, req: dict, root: Path | None = None,
+             registry: dict | None = None) -> tuple[dict, str]:
     """网关亲自写账本：只允许白名单动作，复用既有纯函数，不复制业务逻辑。"""
     a = req["action"]
     actor = req["agent"]
@@ -363,6 +458,14 @@ def dispatch(ledger: dict, req: dict) -> tuple[dict, str]:
         cand = ledger_lesson.dismiss_lesson(ledger, req.get("candidate", ""),
                                             req.get("reason", ""))
         return ledger, f"驳回候选 {cand['id']}"
+
+    if a == "note-add":
+        n = add_note(ledger, req, root, registry)
+        req["note_id"] = n["id"]
+        return ledger, f"写入笔记 {n['id']} proposed"
+    if a in ("note-confirm", "note-archive"):
+        n = change_note(ledger, req)
+        return ledger, f"笔记 {n['id']} → {n['status']}"
 
     # 目标编排：全部委托给纯函数层，网关只提供身份/CAS/审计/落盘。
     gid = req.get("goal_id", "")
@@ -485,6 +588,12 @@ def request(target: Path, args: argparse.Namespace) -> dict:
         "impact": getattr(args, "impact", "") or "",
         "proposed_description": getattr(args, "proposed_description", "") or "",
         "proposed_criteria": _load_json_arg(getattr(args, "proposed_criteria", "") or ""),
+        # agent_notes 字段。
+        "note_id": getattr(args, "note_id", "") or "",
+        "kind": getattr(args, "kind", "") or "",
+        "note_scope": getattr(args, "note_scope", "") or "",
+        "text": getattr(args, "text", "") or "",
+        "model": getattr(args, "model", "") or "",
         "apply": bool(args.apply),
     }
     digest = registry_sha(gov)
@@ -509,7 +618,11 @@ def request(target: Path, args: argparse.Namespace) -> dict:
                 message = "许可已签发（网关不代写）"
                 if spec["kind"] == "ledger-write":
                     try:
-                        ledger, message = dispatch(ledger, req)
+                        reg = gov / "registry.json"
+                        registry = (json.loads(reg.read_text(encoding="utf-8"))
+                                    if req["action"] == "note-add" and reg.is_file()
+                                    else None)
+                        ledger, message = dispatch(ledger, req, target, registry)
                     except ValueError as exc:
                         result["decision"] = "deny"
                         result["denied_by"] = ["dispatch_rejected"]
@@ -531,6 +644,7 @@ def request(target: Path, args: argparse.Namespace) -> dict:
                 _audit(acc, {"agent": req["agent"], "action": req["action"],
                              "code": req["code"], "reason": req["reason"],
                              "approved_by": req["approved_by"],
+                             **({"note_id": req["note_id"]} if req["note_id"] else {}),
                              "registry_sha": digest2,
                              "fingerprint_before": before,
                              "outcome": "applied" if spec["kind"] == "ledger-write"
@@ -629,7 +743,7 @@ def main(argv: list[str] | None = None) -> int:
     p_req.add_argument("--action-text", default="")
     p_req.add_argument("--superseded-by", default="")
     p_req.add_argument("--evidence", action="append", default=[],
-                       help="发版型决策的依据路径（可多次）")
+                       help="发版型决策的依据路径；note-add 的 evidence_refs（可多次）")
     p_req.add_argument("--supersedes", default="",
                        help="被本决策取代的决策 id（发版型）")
     p_req.add_argument("--category", default="",
@@ -647,6 +761,13 @@ def main(argv: list[str] | None = None) -> int:
     p_req.add_argument("--impact", default="", help="提议：影响")
     p_req.add_argument("--proposed-description", default="", help="提议：新描述（仅人批准后生效）")
     p_req.add_argument("--proposed-criteria", default="", help="提议：新判据 JSON")
+    # agent_notes
+    p_req.add_argument("--note-id", default="", help="笔记 ID（AN-###）")
+    p_req.add_argument("--kind", default="", help="笔记类型 plan / observation / lesson")
+    p_req.add_argument("--scope", dest="note_scope", default="",
+                       help="笔记归属：能力码、模块码或工作项 id")
+    p_req.add_argument("--text", default="", help="笔记正文")
+    p_req.add_argument("--model", default="", help="写笔记的模型标识")
     p_req.add_argument("--apply", action="store_true")
     p_req.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)

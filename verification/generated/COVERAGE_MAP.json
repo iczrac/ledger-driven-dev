@@ -5,13 +5,13 @@
     "model": 14,
     "code": 140,
     "config": 8,
-    "tests": 124,
+    "tests": 125,
     "docs": 67,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 508,
+  "total": 509,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2010,6 +2010,11 @@
     },
     {
       "path": "tests/meta/test_agent_gateway.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_agent_notes.py",
       "owner": "tests",
       "rule": "test source"
     },

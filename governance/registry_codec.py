@@ -11,6 +11,8 @@
 4. 责任扩张：registry codec ＋ 投影宣告 codec——消费方可在
    ``governance_meta.projection_policy`` 显式宣告 ``test_results: opt-out``，
    唯一判据在这里，生成器 / 校验器 / 升级器 / 工作台共用，不得各写一份。
+5. agent_notes 只读判据：scope 解析、confirmed 匹配、结构校验与超期判定，
+   网关 / 生成器 / 校验器 / 控制入口共用。笔记只是附注，任何派生计算不得读它。
 
 纪律：本模块只读输入、不写文件、不猜缺失证据。显式 ``caps[].code`` 只要合法
 就是稳定身份；否则按列表序号派生。迁移期间不得重排 caps。
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import re
 from copy import deepcopy
+from datetime import date, timedelta
 
 SCHEMA = "registry/2"
 LEGACY_SCHEMA = "registry/1"
@@ -157,3 +160,122 @@ def iter_caps(registry: dict) -> list[dict]:
                     "hints": list(cap.get("hints") or []),
                 })
     return out
+
+
+# ---------------- agent_notes（agent 的计划 / 观察 / 教训）----------------
+NOTES_SCHEMA = "agent-notes/1"
+NOTE_ID_RE = re.compile(r"^AN-\d{3,}$")
+NOTE_KINDS = ("plan", "observation", "lesson")
+NOTE_STATUSES = ("proposed", "confirmed", "archived")
+NOTE_STALE_DAYS = 30
+NOTE_CARD_KEYS = ("id", "kind", "scope", "text", "author", "confirmed_by", "date",
+                  "evidence_refs")
+
+
+def _rows(value) -> list[dict]:
+    return [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
+
+
+def note_items(ledger: dict) -> list[dict]:
+    """容错读取笔记条目：任何畸形内容都当作没有，不得让消费方崩溃。"""
+    block = ledger.get("agent_notes") if isinstance(ledger, dict) else None
+    return _rows(block.get("items")) if isinstance(block, dict) else []
+
+
+def note_scopes(ledger: dict, registry: dict | None) -> set[str]:
+    """可解析的 scope：能力码、模块全码、工作项 id（账本或 registry）。
+
+    不认项目码、``PROJECT``、两段域前缀与裸模块号；已退役能力码仍在账本登记，
+    因此旧笔记不会在能力退役后变成悬空。
+    """
+    out = {str(x.get("code", "")) for x in _rows(ledger.get("retired_caps"))}
+    model = ledger.get("capability_model")
+    for p in _rows(model.get("projects") if isinstance(model, dict) else None):
+        for m in _rows(p.get("modules")):
+            out.add(str(m.get("code", "")))
+            out.update(str(c.get("code", "")) for c in _rows(m.get("caps")))
+    out.update(str(w.get("id", "")) for w in _rows(ledger.get("work_items")))
+    try:
+        for cap in iter_caps(registry or {}):
+            out.add(cap["code"])
+            out.add(code_namespace(cap["project_code"], cap["module_code"]))
+    except (AttributeError, TypeError, ValueError):
+        pass  # registry 坏掉由 registry 自己的校验报告，这里只认账本
+    out.discard("")
+    return out
+
+
+def confirmed_notes(ledger: dict, scopes) -> list[dict]:
+    """scope 精确命中的 confirmed 笔记（只读投影，按 id 排序）。"""
+    wanted = set(scopes)
+    hits = [{k: n[k] for k in NOTE_CARD_KEYS if k in n}
+            for n in note_items(ledger)
+            if n.get("status") == "confirmed" and isinstance(n.get("scope"), str)
+            and n["scope"] in wanted]
+    return sorted(hits, key=lambda n: str(n.get("id", "")))
+
+
+def card_note_scopes(ledger: dict, code: str, module_code: str) -> set[str]:
+    """能力任务卡的「同 scope」：该能力、其主模块、挂在该能力上的工作项。"""
+    out = {code, module_code}
+    out.update(str(w.get("id", "")) for w in _rows(ledger.get("work_items"))
+               if w.get("scope") == code)
+    out.discard("")
+    return out
+
+
+def _note_date(value) -> date | None:
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def stale_notes(ledger: dict, today: date) -> list[dict]:
+    """超过 30 天仍未确认的 proposed 笔记；只报告，归档走 note-archive。"""
+    limit = today - timedelta(days=NOTE_STALE_DAYS)
+    return [n for n in note_items(ledger)
+            if n.get("status") == "proposed"
+            and (d := _note_date(n.get("date"))) is not None and d < limit]
+
+
+def note_errors(ledger: dict, registry: dict | None) -> list[str]:
+    """不变量 agent_notes_valid 的判据；仅在账本存在该区时调用。"""
+    block = ledger.get("agent_notes")
+    if not isinstance(block, dict) or block.get("schema") != NOTES_SCHEMA:
+        return [f"agent_notes.schema 必须是 {NOTES_SCHEMA}"]
+    items = block.get("items")
+    if not isinstance(items, list):
+        return ["agent_notes.items 不是数组"]
+    errors: list[str] = []
+    scopes = note_scopes(ledger, registry)
+    seen: set[str] = set()
+    for n in items:
+        if not isinstance(n, dict):
+            errors.append("含非对象元素")
+            continue
+        nid = str(n.get("id", ""))
+        if not NOTE_ID_RE.fullmatch(nid) or nid in seen:
+            errors.append(f"id 非法或重复：{nid}")
+        seen.add(nid)
+        if n.get("kind") not in NOTE_KINDS:
+            errors.append(f"{nid}: kind 非法")
+        if n.get("status") not in NOTE_STATUSES:
+            errors.append(f"{nid}: status 非法")
+        if not isinstance(n.get("scope"), str) or n["scope"] not in scopes:
+            errors.append(f"{nid}: scope 无法解析")
+        for key in ("text", "author", "model"):
+            if not isinstance(n.get(key), str) or not n[key].strip():
+                errors.append(f"{nid}: 缺 {key}")
+        if _note_date(n.get("date")) is None:
+            errors.append(f"{nid}: date 非法")
+        refs = n.get("evidence_refs")
+        if not isinstance(refs, list) or not all(isinstance(r, str) and r for r in refs):
+            errors.append(f"{nid}: evidence_refs 必须是字符串数组")
+        if n.get("status") == "confirmed":
+            who = str(n.get("confirmed_by") or "").strip()
+            if not who or who == n.get("author"):
+                errors.append(f"{nid}: confirmed 必须有 confirmed_by 且不等于 author")
+    return errors
