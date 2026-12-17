@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+复核 fb10fad 后的修正（2026-12-18；另一上下文只读复核黄灯）：① 验收章现记蓋章当时的 `accepted_model_digest` 与该任务证据摘要 `accepted_evidence_digest`；两者未变才保留原章，变了（含没记摘要的旧章）按本次批准人与日期重盖，原章完整移入该任务的 `previous_acceptances`。② 从未验收的施工链起跑不再第一次必红：finalize 在人审回填后重算容量与产品；固化的 `DIAG_SNAPSHOT.json` 不再存 `first_to_saturate`（它随验收改变，而快照是被验收的证据），`CAPACITY_SIMULATION.json` 与即时 `diagnose` 输出保留该栏。③ intent-to-add 只登记 `tests`／`scripts`／`templates`／`skills`，不吞 stderr，finalize 失败时撤销。④ 直译器转发脚本改用 POSIX 单引号。一般提交，未升版、未打 tag。
+
 入口脚本先验 Python 版本，finalize 改动后一次即绿（2026-12-18；owner 拍板 item 117 第一批 E）：① 新增 `scripts/select_python.sh`，`finalize.sh`／`check.sh`／黄金范例开头统一选直译器（`PYTHON` 优先，否则 `python3.13`→`3.10`），不达 3.10 立即非 0 退出；`rebuild_all.py` 开头同线拦截；CI／release 钉 `PYTHON: python`。② 第一次必红的根因有两处：`DIAG_SNAPSHOT.json` 记录了覆盖层是否同代，而它的哈希又是覆盖层 health 依赖的证据 TI-EV-04（自指），快照内容一变就绑到过渡态，现快照不再记该两栏；新增测试文件在 git index 外被产证拒收，现 finalize 开头以 intent-to-add 登记新文件。③ 施工链重 bind 保留已验收任务的 `accepted_by`／`accepted_at`，`accept` 只给尚无批准人的任务盖章（原先每次 finalize 都按参数与当天日期全部重盖）。一般提交，未升版、未打 tag。
 
 文档目标与代码成果对账修复（2026-12-17；owner 在对话中要求「全部完成」）：① `.workbuddy/` 技能副本经 `asset_bundle.py install` 重装，清掉专家组剔除后残留的 9 份 EXPERT.md 与 `expert-route`／`expert-run`，`installed_assets_binding` 转绿；② 校验器对 `status=achieved` 的目标做后置复核：按当前账本复算判据（`invariant_all` 取本次其它检查结果），任一回退即把 `goal_loop_valid` 判红并点名「目标:判据」，账本里的 achieved 记录不改写；③ 新增迁移 `M12-agent-notes`（只建空 `agent_notes` 容器，免批准），本仓已应用，`agent_notes_valid` 由 na 转为实判 pass；`docs/06` 迁移表补上 M12；④ 文档已由主题重组收敛，不再手抄本体数字，不另加对账；⑤ `spec_check.json` 启用 `required_files` 与 `broken_links`（`links.docs` 支持 glob，零匹配计命中），移除已不存在的 `experts/**` 扫描；⑥ 图纸确认门默认生效：出图命令不带 `--intent-file` 时消费当前目录 `intent.json`，失锁／未点头同样阻断，当前目录无 intent 才降级为提示。不变量仍 35 条。一般提交，未升版、未打 tag。

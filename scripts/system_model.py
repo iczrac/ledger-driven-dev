@@ -625,6 +625,25 @@ def _load_build_loop() -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+STAMP_KEYS = ("accepted_by", "accepted_at",
+              "accepted_model_digest", "accepted_evidence_digest")
+
+
+def apply_stamp(row: dict, md: str, evidence_digest: str, by: str, at: str) -> None:
+    """驗收章只在蓋章當時的模型與證據沒變時有效；變了就重蓋，舊章進歷史。
+
+    沒記摘要的舊章無從證明「沒變」，同樣按變了處理。
+    """
+    if (row.get("accepted_by") and row.get("accepted_model_digest") == md
+            and row.get("accepted_evidence_digest") == evidence_digest):
+        return
+    if row.get("accepted_by"):
+        row.setdefault("previous_acceptances", []).append(
+            {k: row[k] for k in STAMP_KEYS if k in row})
+    row.update(accepted_by=by, accepted_at=at, accepted_model_digest=md,
+               accepted_evidence_digest=evidence_digest)
+
+
 def _module_owned_nodes(group: dict) -> list:
     """模組在圖紙上宣告持有的模型節點：realizes 的能力 + 自己的端口。"""
     owned = [c for c in (group.get("realizes") or []) if c]
@@ -1189,6 +1208,19 @@ def diagnose() -> dict:
         "status": "gaps_found" if any(gaps.values()) else "clear",
         "ok": True,  # 工具執行成功；不代表系統無缺口
     }
+
+
+def write_diag_snapshot(diag: dict) -> None:
+    """固化診斷快照。它是證據 TI-EV-04，所以不收由驗收結果推得的值。
+
+    first_to_saturate 依容量負載排序，負載＝已驗收節點數：留著的話，驗收本身就會
+    改掉被驗收的證據。即時的 diagnose 輸出仍有這一欄。
+    """
+    kept = {**diag, "unknowns": {k: v for k, v in diag["unknowns"].items()
+                                 if k != "first_to_saturate"}}
+    (ROOT / DIAG_SNAPSHOT).parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / DIAG_SNAPSHOT).write_text(json.dumps(kept, ensure_ascii=False, indent=2) + "\n",
+                                      encoding="utf-8")
 
 
 def source_ref_ok(ref: object, charter: dict) -> bool:
@@ -1887,8 +1919,7 @@ def main() -> int:
         for path, content in rendered_views(c, d, md, []):
             (ROOT / path).write_text(content, encoding="utf-8")
         diag = diagnose()
-        (ROOT / DIAG_SNAPSHOT).write_text(json.dumps(diag, ensure_ascii=False, indent=2) + "\n",
-                                           encoding="utf-8")
+        write_diag_snapshot(diag)
         (ROOT / EXECUTION_VALIDATION).write_text(
             render_execution_validation(projection, overlay, md), encoding="utf-8")
         print(json.dumps({"execution": True, "slots": len(projection["execution_slots"]),
@@ -1983,9 +2014,7 @@ def main() -> int:
         if getattr(args, "apply_diag", False):
             if not args.approved_by:
                 raise SystemExit("diagnose --apply 需要 --approved-by")
-            (ROOT / DIAG_SNAPSHOT).parent.mkdir(parents=True, exist_ok=True)
-            (ROOT / DIAG_SNAPSHOT).write_text(json.dumps(diag, ensure_ascii=False, indent=2) + "\n",
-                                               encoding="utf-8")
+            write_diag_snapshot(diag)
             print(json.dumps({"snapshot": DIAG_SNAPSHOT.as_posix(),
                               "status": diag["status"],
                               "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
@@ -2060,9 +2089,7 @@ def main() -> int:
             (ROOT / path).write_text(content, encoding="utf-8")
             built_views.append(path.as_posix())
         diag = diagnose()
-        (ROOT / DIAG_SNAPSHOT).parent.mkdir(parents=True, exist_ok=True)
-        (ROOT / DIAG_SNAPSHOT).write_text(json.dumps(diag, ensure_ascii=False, indent=2) + "\n",
-                                           encoding="utf-8")
+        write_diag_snapshot(diag)
         nodes = chain_nodes(d)
         evidence = {ev: {"artifacts": {a.as_posix(): sha256_file(a) for a in arts},
                          "computed_by": "ai",
@@ -2074,21 +2101,20 @@ def main() -> int:
         tis = [{"id": t["id"], "kind": "test_intent", "node": t["id"],
                 "state": "executed", "evidence": TI_EVIDENCE[t["id"]]}
                for t in d.get("test_intents") or []]
-        # 重 bind 不抹掉验收史：同一任务（id＋节点）已记的批准人与日期原样带过来。
+        # 重 bind 只把舊章與歷史帶過來；章是否仍有效由 accept 比對摘要決定。
+        keep = (*STAMP_KEYS, "previous_acceptances")
         old = _load_build_loop()
         stamps = {(r.get("id"), r.get("node")): r for r in
                   (old.get("items") or []) + (old.get("test_intents") or [])}
         for row in items + tis:
             prior = stamps.get((row["id"], row["node"])) or {}
-            if prior.get("accepted_by"):
-                row.update(accepted_by=prior["accepted_by"],
-                           accepted_at=prior.get("accepted_at"))
+            row.update({k: prior[k] for k in keep if k in prior})
         loop = {"schema": "system-model-build-loop/1", "model_digest": md,
                 "chain": nodes, "items": items, "test_intents": tis,
                 "evidence": evidence,
                 "built_at": __import__("datetime").date.today().isoformat(),
                 "built_by": "ai", "authorized_by": args.approved_by}
-        loop.update({k: old[k] for k in ("accepted_by", "accepted_at") if old.get(k)})
+        loop.update({k: old[k] for k in keep if k in old})
         (ROOT / BUILD_LOOP).write_text(json.dumps(loop, ensure_ascii=False, indent=2) + "\n",
                                        encoding="utf-8")
         print(json.dumps({"built": True, "items": len(items),
@@ -2115,14 +2141,15 @@ def main() -> int:
         if any(t.get("state") != "executed" for t in loop.get("test_intents") or []):
             raise SystemExit("尚有測試意圖未 executed，不可驗收")
         today = __import__("datetime").date.today().isoformat()
+        bound = loop.get("evidence") or {}
         for item in loop["items"] + (loop.get("test_intents") or []):
             item["state"] = "accepted"
-            if not item.get("accepted_by"):
-                item["accepted_by"] = args.approved_by
-                item["accepted_at"] = today
-        if not loop.get("accepted_by"):
-            loop["accepted_by"] = args.approved_by
-            loop["accepted_at"] = today
+            apply_stamp(item, report["model_digest"],
+                        digest((bound.get(item.get("evidence")) or {}).get("artifacts")),
+                        args.approved_by, today)
+        apply_stamp(loop, report["model_digest"],
+                    digest({k: v.get("artifacts") for k, v in bound.items()}),
+                    args.approved_by, today)
         p.write_text(json.dumps(loop, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps({"accepted": True, "by": args.approved_by,
                           "nodes": len(loop["items"])}, ensure_ascii=False, indent=2)

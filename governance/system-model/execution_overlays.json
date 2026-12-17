@@ -1,7 +1,7 @@
 {
   "schema": "execution-overlays/1",
   "model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-  "execution_digest": "sha256:95a4213a8fad2cd43fb1ca6aad68a64b9c324927769dea68337bf6efc49b5b93",
+  "execution_digest": "sha256:0e2e71228faf4a56bfc0ffcfcc693e1d00a783c3ee77a82e7de00ce326e42569",
   "health_note": "health 由證據派生，不手填；目前用整份 project 測試報告的結論，尚無節點級用例映射（見 health_basis）。",
   "human_owned": true,
   "state": "draft",

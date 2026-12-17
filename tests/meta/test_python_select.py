@@ -42,7 +42,7 @@ class PythonSelectTest(unittest.TestCase):
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         self.log = self.tmp / "calls.log"
-        for tool in ("bash", "sh", "dirname", "mktemp", "rm", "chmod", "cat", "git"):
+        for tool in ("bash", "sh", "dirname", "mktemp", "rm", "chmod", "cat", "git", "sed"):
             (self.bin / tool).symlink_to(shutil.which(tool))
         self.repo = self.tmp / "repo"
         for rel in (*ENTRIES, "scripts/select_python.sh"):
@@ -101,6 +101,38 @@ class PythonSelectTest(unittest.TestCase):
             with self.subTest(source=name):
                 res = self._run("scripts/probe.sh", **extra)
                 self.assertEqual(res.stdout.strip(), "True", res.stderr)
+
+    def test_search_prefers_newest_version_in_order(self):
+        names = ("python3.13", "python3.12", "python3.11", "python3.10")
+        for name in names:
+            path = self.bin / name
+            path.write_text('#!/bin/sh\ncase "$*" in *version_info*) exit 0 ;; esac\n'
+                            f'echo {name}\n', encoding="utf-8")
+            path.chmod(0o755)
+        probe = self.repo / "scripts" / "probe.sh"
+        probe.write_text('set -eu\n. "$(dirname "$0")/select_python.sh"\npython3 x\n',
+                         encoding="utf-8")
+        for name in names:
+            with self.subTest(expect=name):
+                res = self._run("scripts/probe.sh")
+                self.assertEqual(res.stdout.strip(), name, res.stderr)
+            (self.bin / name).unlink()
+
+    def test_shim_is_plain_posix_sh_for_awkward_paths(self):
+        """转发脚本由 /bin/sh 执行：引号不能依赖 bash 的 ``$'...'``（dash 看不懂）。"""
+        odd = self.tmp / "直译 器's & dir"
+        odd.mkdir()
+        (odd / "python3.11").symlink_to(sys.executable)
+        probe = self.repo / "scripts" / "probe.sh"
+        sh = shutil.which("dash") or shutil.which("sh")
+        probe.write_text(
+            'set -eu\n. "$(dirname "$0")/select_python.sh"\n'
+            f'"{sh}" "$(command -v python3)" -c "print(1)"\n', encoding="utf-8")
+        for locale in ("C", "en_US.UTF-8"):
+            with self.subTest(locale=locale):
+                res = self._run("scripts/probe.sh", PYTHON=str(odd / "python3.11"),
+                                LC_ALL=locale)
+                self.assertEqual(res.stdout.strip(), "1", res.stderr)
 
     def test_rebuild_all_refuses_old_interpreter_at_start(self):
         """CI 与人都会直接调 rebuild_all.py，同一条版本线要在它开头拦住。"""

@@ -39,7 +39,9 @@ ldd_select_python() {
       || ldd_python_refuse "PATH 上找不到可用的 python3.13/3.12/3.11/3.10（不存在或版本低于 3.10）"
   fi
   LDD_PYTHON_SHIM="$(mktemp -d)"
-  printf '#!/bin/sh\nexec %q "$@"\n' "$found" > "$LDD_PYTHON_SHIM/python3"
+  # 轉發腳本由 /bin/sh 執行：用 POSIX 單引號（內含的 ' 改寫成 '\''），不用 bash 的 %q。
+  printf "#!/bin/sh\nexec '%s' \"\$@\"\n" \
+    "$(printf '%s' "$found" | sed "s/'/'\\\\''/g")" > "$LDD_PYTHON_SHIM/python3"
   chmod +x "$LDD_PYTHON_SHIM/python3"
   export PATH="$LDD_PYTHON_SHIM:$PATH" PYTHON="$found"
 }

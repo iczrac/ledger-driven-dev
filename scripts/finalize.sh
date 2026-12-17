@@ -75,7 +75,20 @@ cleanup_pending() {
     PENDING_REF=""
   fi
 }
-trap 'cleanup_pending; ldd_python_cleanup' EXIT
+# 本次以 intent-to-add 登記的路徑；失敗時要撤銷，工作樹的 index 回到原樣。
+INTENT_FILES=()
+unregister_untracked() {
+  [ "${#INTENT_FILES[@]}" -eq 0 ] ||
+    git --literal-pathspecs reset -q -- "${INTENT_FILES[@]}"
+  INTENT_FILES=()
+}
+on_exit() {
+  local rc=$?
+  [ "$rc" -eq 0 ] || unregister_untracked
+  cleanup_pending
+  ldd_python_cleanup
+}
+trap on_exit EXIT
 WANT_TAG="v$(python3 - <<'PY'
 import sys
 sys.path.insert(0, 'scripts')
@@ -91,10 +104,14 @@ if ! git rev-parse -q --verify "refs/tags/$WANT_TAG" >/dev/null; then
 fi
 
 # 產證拒收 git index 外的測試文件，各清單投影也只看 index；而 git add -A 在最後一步，
-# 新增文件因此第一次必紅。這裡只登記路徑（intent-to-add），不暫存任何內容。
+# 新增文件因此第一次必紅。這裡只登記門禁讀得到的路徑（intent-to-add，不暫存內容）。
 register_untracked() {
-  git ls-files -z --others --exclude-standard |
-    git add --intent-to-add --pathspec-from-file=- --pathspec-file-nul 2>/dev/null
+  local f
+  while IFS= read -r -d '' f; do
+    INTENT_FILES+=("$f")
+  done < <(git ls-files -z --others --exclude-standard -- tests scripts templates skills)
+  [ "${#INTENT_FILES[@]}" -eq 0 ] ||
+    git --literal-pathspecs add --intent-to-add -- "${INTENT_FILES[@]}"
 }
 register_untracked
 
@@ -146,6 +163,11 @@ step '3n/14 施工鏈重 bind（S3 前）' \
 step '3o/14 施工鏈人審回填（S3 前）' \
   python3 scripts/system_model.py accept --apply --approved-by "$APPROVED_BY"
 # health 讀施工鏈的證據摘要：3l 時鏈尚未重綁，綁定後須再生一次才同代。
+# 3i／3j 讀的是回填前的鏈；驗收狀態一變，容量與產品要按回填後的鏈重算。
+step '3o2/14 容量資料重生（人審回填後）' \
+  python3 scripts/system_model.py capacity --apply --approved-by "$APPROVED_BY"
+step '3o3/14 六產物投影重生（人審回填後）' \
+  python3 scripts/system_model.py products --apply --approved-by "$APPROVED_BY"
 step '3p/14 執行覆蓋層重生（施工鏈綁定後）' \
   python3 scripts/system_model.py execution --apply --approved-by "$APPROVED_BY"
 

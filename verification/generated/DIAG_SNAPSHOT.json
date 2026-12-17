@@ -94,8 +94,7 @@
     "capacity": "declared",
     "load": "declared",
     "pressure_result": "computed",
-    "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料就不標綠；有宣告才模擬",
-    "first_to_saturate": "MOD-VIEW"
+    "reason": "RUL-NO-PRESSURE：缺 capacity/load 資料就不標綠；有宣告才模擬"
   },
   "status": "gaps_found",
   "ok": true
