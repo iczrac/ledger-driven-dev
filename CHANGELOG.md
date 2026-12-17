@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+本体收敛 4/4——health 由证据派生（2026-12-17）：`execution_overlays.json` 的 `health` 不再恒为 `unknown`，由证据摘要、施工链状态与整份测试报告推得（`ok`／`warn`／`fail`／`unknown`），每节点带 `health_basis`；目前没有节点级用例映射。账本五维健康分不变。一般提交，未升版、未打 tag。
+
 本体收敛 3/4——规则只有一套（2026-12-17）：机械规则集只有账本不变量与既有检查。R1–R13 与图纸 4 条 `RUL-*` 删去自带的陈述与判定，只留 id、标题与 `checked_by` 索引（`invariant:`／`stage:`／`test:`／`script:`），落点由 `resolve_check` 机械核实并标明是否阻断（`check.sh` 系统模型阶段是 shadow，不阻断）；0 条删除。`diagnose` 的 `unbound_rules`／`ontology_external_rules`／`unbound_governance_rules` 合为 `unmapped_rules`（现为 0）；`ontology_projection.json` 与来源登记不再带 `rules`。不变量仍 35 条。一般提交，未升版、未打 tag。
 
 本体收敛 2/4——型别只有一个登记处（2026-12-17）：`Event`／`StateMachine`／`Rule`／`Contract` 登记进 `ONTOLOGY.json`（带 `source_ref`），删除无实例、无字段、无代码引用的 `Claim`／`Outcome`／`Pattern`（`generalizesFrom` 的 range 改为 `Event`），合计 19 型；词表 `HistoryEvent.kind` 更名 `Event.kind`。`ontology_projection.json`（`ontology-projection/2`）不再自带 `defined`／`sourced_types` 清单，只留执行槽位与 `source_checks`。`ontology_digest` 改变，下游需重新批准升级。一般提交，未升版、未打 tag。

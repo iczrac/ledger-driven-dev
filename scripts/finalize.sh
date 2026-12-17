@@ -129,6 +129,9 @@ step '3n/14 施工鏈重 bind（S3 前）' \
   python3 scripts/system_model.py build --apply --approved-by "$APPROVED_BY"
 step '3o/14 施工鏈人審回填（S3 前）' \
   python3 scripts/system_model.py accept --apply --approved-by "$APPROVED_BY"
+# health 讀施工鏈的證據摘要：3l 時鏈尚未重綁，綁定後須再生一次才同代。
+step '3p/14 執行覆蓋層重生（施工鏈綁定後）' \
+  python3 scripts/system_model.py execution --apply --approved-by "$APPROVED_BY"
 
 step '4/14 rebuild_all 全链产证' \
   python3 scripts/rebuild_all.py --target . --approved-by "$APPROVED_BY"

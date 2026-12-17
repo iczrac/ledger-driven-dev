@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.D3.15
 - cap_name: 本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动
 - source_report: governance/test_report.json
-- source_digest: bf4eecb6c63b6d5e
-- source_sha256: 7d287081a33f912c499a40cbd9f9340b32769051f98055c1c7ab2536c90de543
-- report_generated_at: 2026-12-17 16:27 HKT
-- generated_at: 2026-12-17T16:27:00+08:00
+- source_digest: c26589a4afd5d790
+- source_sha256: 51ff2a1118a30902f2fcd245520cb4dacc1473dde33e8dc74325f42509650b5d
+- report_generated_at: 2026-12-17 16:39 HKT
+- generated_at: 2026-12-17T16:39:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/core/test_maturity_analytics.py", "tests/views/test_board_d3_views.py", "tests/core/test_verify.py", "tests/meta/test_upgrade.py"]
 - 声明未覆盖: []

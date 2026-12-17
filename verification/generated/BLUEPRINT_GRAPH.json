@@ -1355,6 +1355,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_node_health.py",
+      "type": "component",
+      "label": "test_node_health.py",
+      "path": "tests/meta/test_node_health.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_ontology.py",
       "type": "component",
       "label": "test_ontology.py",
@@ -3193,6 +3200,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_node_health.py",
+      "to": "component:scripts/system_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_node_health.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_ontology.py",
       "to": "component:scripts/ledger_feedback.py",
       "kind": "depends"
@@ -4650,6 +4667,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_lifecycle.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_node_health.py",
       "kind": "contains"
     },
     {

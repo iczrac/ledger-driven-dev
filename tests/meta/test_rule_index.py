@@ -46,6 +46,11 @@ class RuleIndexTest(unittest.TestCase):
                             r["id"])
         self.assertEqual(len(ontology.invariant_ids(ROOT)), 35)
 
+    def test_landings_enforce_the_behaviour_and_not_only_the_shape(self):
+        # 只查引用形状的不变量挡不住「经验没人消费」与「人批准门被拆掉」。
+        self.assertIn("test:tests/core/test_lesson_handoff.py", M.RULE_INDEX["R8"][1])
+        self.assertIn("test:tests/meta/test_agent_gateway.py", M.RULE_INDEX["R10"][1])
+
     def test_diagnose_reports_unmapped_rules_only(self):
         gaps = M.diagnose()["gaps"]
         self.assertEqual(gaps["unmapped_rules"], [])

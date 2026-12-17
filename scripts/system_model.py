@@ -348,7 +348,8 @@ def ontology_report(md: str) -> dict:
 
 # 唯一机械规则集是账本不变量与既有检查。R1–R13 只是索引：id＋标题＋checked_by，
 # 不带自己的陈述与判定。落点写法：invariant:<id> · stage:<check.sh 阶段函数> ·
-# test:<测试文件> · script:<脚本>。圖紙的 RUL-* 用同一写法，索引在 blueprint_design.rules[]。
+# test:<测试文件> · script:<脚本>。test: 落点只在重跑测试时阻断（check.sh 复用已提交
+# 报告，CI 主作业先 rebuild_all 重跑）。圖紙的 RUL-* 用同一写法，索引在 blueprint_design.rules[]。
 _SM_TEST = "test:tests/tooling/test_system_model.py"
 RULE_INDEX = {
     "R1": ("單一權威源", ["stage:stage_spec", "stage:stage_sync", "invariant:board_embed_synced"]),
@@ -364,9 +365,11 @@ RULE_INDEX = {
                      "invariant:history_event_fingerprints",
                      "invariant:history_state_encoding", "invariant:history_current_matches",
                      "invariant:supersede_chain_consistent"]),
-    "R8": ("經驗必須被消費", ["invariant:queue_lessons_confirmed", "invariant:lesson_actionable"]),
+    "R8": ("經驗必須被消費", ["invariant:queue_lessons_confirmed", "invariant:lesson_actionable",
+                        "test:tests/core/test_lesson_handoff.py"]),
     "R9": ("機械才擋門禁", ["script:scripts/check.sh", "test:tests/meta/test_check_gate.py"]),
-    "R10": ("人拍板不可逆", ["invariant:agent_notes_valid", "stage:stage_upgrade_access"]),
+    "R10": ("人拍板不可逆", ["invariant:agent_notes_valid", "stage:stage_upgrade_access",
+                     "test:tests/meta/test_agent_gateway.py"]),
     "R11": ("觀察必分流", ["stage:stage_feedback"]),
     "R12": ("消費端唯讀", ["invariant:installed_assets_binding",
                       "test:tests/meta/test_agent_gateway.py"]),
@@ -837,6 +840,46 @@ def project_issue_refs(nid: str, inputs: dict, work_items: list) -> list:
     return out
 
 
+HEALTH_NOTE = ("health 由證據派生，不手填；目前用整份 project 測試報告的結論，"
+               "尚無節點級用例映射（見 health_basis）。")
+
+
+def report_overall() -> str | None:
+    p = ROOT / "governance/test_report.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8")).get("overall")
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def stale_evidence(loop: dict) -> set[str]:
+    """build_loop 記的摘要與現行檔案不符（或無法重算）的證據 id。"""
+    known = evidence_artifacts()
+    recorded = loop.get("evidence") or {}
+    stale = set()
+    for ev_id in set(known) | set(recorded):
+        want = {a.as_posix(): sha256_file(a) for a in known.get(ev_id, ())}
+        if not want or (recorded.get(ev_id) or {}).get("artifacts") != want:
+            stale.add(ev_id)
+    return stale
+
+
+def node_health(lifecycle: str, refs: list, overall: str | None, stale: set,
+                tier: str | None) -> tuple[str, str]:
+    """單一節點的 (health, health_basis)；health ∈ ok／warn／fail／unknown。"""
+    if refs:
+        if stale & set(refs):
+            return "fail", "stale-evidence"
+        if overall != "pass":
+            return "fail", "project-report"
+        if lifecycle == "accepted":
+            return "ok", "project-report"
+        return "warn", "unaccepted-evidence"
+    if tier == "declared":
+        return "warn", "declared-only"
+    return "unknown", "no-evidence"
+
+
 def build_execution_overlays(md: str) -> dict:
     """本體只宣告槽位；此檔由執行模型持有值，用 ID 指回權威源。"""
     design = load(DESIGN)
@@ -855,6 +898,8 @@ def build_execution_overlays(md: str) -> dict:
                       ("rule", "rules"), ("test_intent", "test_intents")):
         node_ids += [x.get("id") for x in (design.get(key) or []) if x.get("id")]
     node_ids = [n for n in node_ids if n]
+    overall, stale = report_overall(), stale_evidence(loop)
+    tiers = {c.get("id"): c.get("evidence_tier") for c in design.get("capabilities") or []}
     rows = []
     for nid in node_ids:
         lifecycle, evidence = "unknown", []
@@ -867,23 +912,30 @@ def build_execution_overlays(md: str) -> dict:
                 if w.get("scope") == nid or
                 nid in [r.get("value") for r in (w.get("refs") or []) if isinstance(r, dict)]]
         issue_refs = project_issue_refs(nid, inputs, work_items)
+        health, basis = node_health(lifecycle, evidence, overall, stale, tiers.get(nid))
         rows.append({"node_id": nid, "lifecycle": lifecycle, "issue_refs": issue_refs,
                      "phase_goals": project_phase_goals(nid, src_refs.get(nid, ""),
                                                         charter, inputs),
                      "work_item_refs": refs, "evidence_refs": evidence,
                      "owner_approval": None,
                      "capacity": (cap_decl.get("items") or {}).get(nid, {}).get("capacity", "unknown"),
-                     "health": "unknown", "last_event_ref": None,
+                     "health": health, "health_basis": basis,
+                     "last_event_ref": None,
                      "source_refs": {"lifecycle": BUILD_LOOP.as_posix(),
                                       "issues": "governance/DECISION_LEDGER.json#work_items",
                                       "issue_bindings": f"{EXECUTION_INPUTS.as_posix()}#issue_bindings",
                                       "work_items": "governance/DECISION_LEDGER.json#work_items",
                                       "phase_goals": f"{EXECUTION_INPUTS.as_posix()}#phase_goals",
-                                      "capacity": CAPACITY_DECLARATIONS.as_posix()}})
+                                      "capacity": CAPACITY_DECLARATIONS.as_posix(),
+                                      "health": "governance/test_report.json#overall＋"
+                                                f"{BUILD_LOOP.as_posix()}#evidence"}})
     return {"schema": "execution-overlays/1", "model_digest": md,
             "execution_digest": digest({"loop": loop, "work_items": work_items,
                                          "capacity": cap_decl.get("items") or {},
-                                         "execution_inputs": inputs}),
+                                         "execution_inputs": inputs,
+                                         "health_inputs": {"report_overall": overall,
+                                                           "stale": sorted(stale)}}),
+            "health_note": HEALTH_NOTE,
             "human_owned": True, "state": "draft", "read_only": False,
             "slot_ref": f"{ONTO_PROJECTION.as_posix()}#execution_slots",
             "last_decision": next(

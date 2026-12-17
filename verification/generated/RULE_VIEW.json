@@ -88,6 +88,11 @@
           "ref": "stage:stage_upgrade_access",
           "present": true,
           "blocking": true
+        },
+        {
+          "ref": "test:tests/meta/test_agent_gateway.py",
+          "present": true,
+          "blocking": true
         }
       ]
     },
@@ -401,6 +406,11 @@
         },
         {
           "ref": "invariant:lesson_actionable",
+          "present": true,
+          "blocking": true
+        },
+        {
+          "ref": "test:tests/core/test_lesson_handoff.py",
           "present": true,
           "blocking": true
         }

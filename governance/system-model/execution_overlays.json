@@ -1,7 +1,8 @@
 {
   "schema": "execution-overlays/1",
   "model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-  "execution_digest": "sha256:ddeaa71ec17ee5138c2f4a33981855b987b8db3efe8fa29e291a8ce5e555fab1",
+  "execution_digest": "sha256:a97f8b64ada7399aaae4c847416d7942100e4e004efc83a30cb6c445f9a2da5b",
+  "health_note": "health 由證據派生，不手填；目前用整份 project 測試報告的結論，尚無節點級用例映射（見 health_basis）。",
   "human_owned": true,
   "state": "draft",
   "read_only": false,
@@ -48,7 +49,8 @@
       ],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "ok",
+      "health_basis": "project-report",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -56,7 +58,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -77,6 +80,7 @@
       "owner_approval": null,
       "capacity": "unknown",
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -84,7 +88,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -105,6 +110,7 @@
       "owner_approval": null,
       "capacity": "unknown",
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -112,7 +118,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -133,6 +140,7 @@
       "owner_approval": null,
       "capacity": "unknown",
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -140,7 +148,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -161,6 +170,7 @@
       "owner_approval": null,
       "capacity": "unknown",
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -168,7 +178,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -188,7 +199,8 @@
       "evidence_refs": [],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "warn",
+      "health_basis": "declared-only",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -196,7 +208,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -216,7 +229,8 @@
       "evidence_refs": [],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "warn",
+      "health_basis": "declared-only",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -224,7 +238,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -246,7 +261,8 @@
       ],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "ok",
+      "health_basis": "project-report",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -254,7 +270,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -274,7 +291,8 @@
       "evidence_refs": [],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "warn",
+      "health_basis": "declared-only",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -282,7 +300,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -303,6 +322,7 @@
       "owner_approval": null,
       "capacity": 2,
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -310,7 +330,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -331,6 +352,7 @@
       "owner_approval": null,
       "capacity": 3,
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -338,7 +360,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -360,7 +383,8 @@
       ],
       "owner_approval": null,
       "capacity": 3,
-      "health": "unknown",
+      "health": "ok",
+      "health_basis": "project-report",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -368,7 +392,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -389,6 +414,7 @@
       "owner_approval": null,
       "capacity": "unknown",
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -396,7 +422,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -417,6 +444,7 @@
       "owner_approval": null,
       "capacity": "unknown",
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -424,7 +452,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -437,6 +466,7 @@
       "owner_approval": null,
       "capacity": "unknown",
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -444,7 +474,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -457,6 +488,7 @@
       "owner_approval": null,
       "capacity": "unknown",
       "health": "unknown",
+      "health_basis": "no-evidence",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -464,7 +496,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -486,7 +519,8 @@
       ],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "ok",
+      "health_basis": "project-report",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -494,7 +528,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -516,7 +551,8 @@
       ],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "ok",
+      "health_basis": "project-report",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -524,7 +560,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -547,7 +584,8 @@
       ],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "ok",
+      "health_basis": "project-report",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -555,7 +593,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     },
     {
@@ -577,7 +616,8 @@
       ],
       "owner_approval": null,
       "capacity": "unknown",
-      "health": "unknown",
+      "health": "ok",
+      "health_basis": "project-report",
       "last_event_ref": null,
       "source_refs": {
         "lifecycle": "governance/system-model/build_loop.json",
@@ -585,7 +625,8 @@
         "issue_bindings": "governance/system-model/execution_inputs.json#issue_bindings",
         "work_items": "governance/DECISION_LEDGER.json#work_items",
         "phase_goals": "governance/system-model/execution_inputs.json#phase_goals",
-        "capacity": "governance/system-model/capacity_declarations.json"
+        "capacity": "governance/system-model/capacity_declarations.json",
+        "health": "governance/test_report.json#overall＋governance/system-model/build_loop.json#evidence"
       }
     }
   ]
