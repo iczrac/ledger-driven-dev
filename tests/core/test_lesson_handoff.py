@@ -21,6 +21,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from _base import ROOT, sample_copy, run_generator
+from registry_codec import migrate_lesson_items
 import goal_ledger as gl
 import goal_loop
 
@@ -53,8 +54,11 @@ def _lesson() -> dict:
 
 def _write_lessons(ledger: Path, items: list[dict]) -> None:
     d = json.loads(ledger.read_text(encoding="utf-8"))
-    d.setdefault("lessons", {"spec": {}, "items": [], "candidates": []})
-    d["lessons"]["items"] = items
+    d.setdefault("lessons", {"spec": {}, "candidates": []})
+    # 经验只存放在 agent_notes：替换样本自带的经验笔记，经迁移函数写入。
+    d.pop("agent_notes", None)
+    d["lessons"]["items"] = [dict(x) for x in items]
+    migrate_lesson_items(d, "批准人乙")
     ledger.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
 
 

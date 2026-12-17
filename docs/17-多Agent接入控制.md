@@ -188,15 +188,17 @@ Agent：status 取票据 → request dry-run → apply → 改代码 → 重跑�
 
 ### agent_notes：agent 的计划、观察与教训
 
-账本顶层 `agent_notes`（`agent-notes/1`）是 agent 记笔记的地方。它是**附注**，不是事实源：
+账本顶层 `agent_notes`（`agent-notes/1`）是观察与教训的唯一存放处，也放计划附注：
 能力等级、绑定、历史指纹、健康度等派生计算一律不读它。旧账本没有此区，首次
 `note-add` 时建立。
 
 每条笔记：`id`（`AN-###`，工具分配、不复用）、`kind`（`plan` / `observation` /
 `lesson`）、`scope`、`text`、`author`（执行 agent）、`model`、`date`（UTC）、`status`
 （`proposed` / `confirmed` / `archived`）、`evidence_refs`（可空；项目内相对路径或
-事件/决策 id）、`confirmed_by`。`scope` 只认能力码、模块全码（如 `METHOD.M1`）与工作项
-id；不认项目码、`PROJECT`、两段域前缀或裸模块号。
+事件/决策 id）、`confirmed_by`；选填 `title` / `action` / `source_events` / `from_candidate`，
+其中 `kind=lesson` 必须有 `action`（`note-add --action-text`）。`scope` 有两种形状，任何
+`kind` 通用：字符串只认能力码、模块全码（如 `METHOD.M1`）与工作项 id；match 对象
+`{capabilities, projects, domains, levels}` 任一维度命中即相关，全空 = 全局。
 
 | 动作 | 角色 | 人批准 |
 |---|---|---|
@@ -207,7 +209,7 @@ id；不认项目码、`PROJECT`、两段域前缀或裸模块号。
 
 ```bash
 python3 scripts/agent_gateway.py --target P request --agent ci-agent --action note-add \
-  --kind lesson --scope DEMO.API.QUERY.01 --text "先跑契约测试" --model <模型> \
+  --kind lesson --scope DEMO.API.QUERY.01 --text "先跑契约测试" --action-text "先跑契约测试" --model <模型> \
   --evidence docs/README.md --expect-fingerprint <fp> --apply
 python3 scripts/agent_gateway.py --target P request --agent ci-agent --action note-confirm \
   --note-id AN-001 --approved-by <人> --expect-fingerprint <fp> --apply
@@ -215,6 +217,7 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent --action no
 
 **消费只给 `confirmed`**：
 - 封存后任务卡要等下次重跑生成器才撤下；`plan` 是现读，立即生效。
+- 任务卡 `next_queue[].lessons` 是命中的 `kind=lesson` 笔记（`id/title/insight/action`）。
 - 任务卡 `next_queue[].agent_notes`：scope 为该能力码、其主模块（不含 `serves`）、或挂在该
   能力上的工作项 id。由生成器附加，所以确认后要重跑生成器才出现；没有命中就没有这个字段。
 - `ledger_control.py plan`：`agent_notes` 只含 `--scope`（可重复）或 intent 字面出现的
@@ -222,7 +225,7 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent --action no
 
 **超期**：`proposed` 超过 30 天未确认，生成器打印 `[WARN]`，不改账本；要归档走
 `note-archive`。不变量 `agent_notes_valid` 校验结构、id 唯一、scope 可解析与确认纪律
-（无此区判 `na`）。
+（无此区判 `na`）。经验确认走 `lesson-confirm`（须人批准），同样写进这里。
 
 ## 五、边界与反模式（必须如实告知接入方）
 

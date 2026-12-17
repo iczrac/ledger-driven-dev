@@ -220,7 +220,7 @@ class VerifyTest(unittest.TestCase):
 
     def test_detects_lesson_without_action(self):
         def mutate(d):
-            d["lessons"]["items"][0]["action"] = ""
+            d["agent_notes"]["items"][0]["action"] = ""
         self._corrupt_and_check(mutate, "lessons_valid")
 
     def test_detects_missing_document(self):
@@ -304,7 +304,7 @@ class TristateTest(unittest.TestCase):
                        if c["id"] == "test_results_binding_valid")
             self.assertEqual(row["status"], "na")
             self.assertFalse(row["ok"])
-            self.assertEqual(payload["na"], 6)  # 测试投影 + 健康明细 + 资产 + 目标编排 + 测试记录证据 + agent_notes
+            self.assertEqual(payload["na"], 5)  # 测试投影 + 健康明细 + 资产 + 目标编排 + 测试记录证据
             self.assertEqual(payload["passed"],
                              len(payload["checks"]) - payload["na"])
             self.assertEqual(payload["failed"], 0)
@@ -321,7 +321,7 @@ class TristateTest(unittest.TestCase):
             hard = self._run(root, ledger, reg, board,
                              "--strict", "--require-active")
             self.assertEqual(hard.returncode, 1)
-            self.assertEqual(json.loads(hard.stdout)["na"], 6)  # 投影 + 健康明细 + 资产 + 目标 + 测试记录证据 + agent_notes
+            self.assertEqual(json.loads(hard.stdout)["na"], 5)  # 投影 + 健康明细 + 资产 + 目标 + 测试记录证据
 
 
 if __name__ == "__main__":

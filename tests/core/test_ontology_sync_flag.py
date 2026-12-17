@@ -60,6 +60,7 @@ SOURCE_FILES = (
     "scripts/agent_gateway.py",
     "templates/build_capability_model.py",
     "templates/verify_ledger.py",
+    "templates/registry_codec.py",
     "blueprint/graph.py",
 )
 

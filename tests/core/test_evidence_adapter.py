@@ -114,6 +114,26 @@ class NoRegressTest(unittest.TestCase):
         self.assertEqual(gen.LEVELS_CODE(2), 2)
 
 
+class SubTestFailureTest(unittest.TestCase):
+    """subTest 失败必须进报告，否则产证门禁对它视而不见。"""
+
+    def test_failed_subtest_turns_report_red(self):
+        import run_tests
+        with tempfile.TemporaryDirectory() as td:
+            tests = Path(td) / "tests"
+            tests.mkdir()
+            (tests / "test_subtest_probe.py").write_text(
+                "import unittest\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_x(self):\n"
+                "        for i in (1, 2):\n"
+                "            with self.subTest(i=i):\n"
+                "                self.assertEqual(i, 1)\n", encoding="utf-8")
+            report = run_tests.run(tests, "test_*.py", Path(td))
+            self.assertEqual(report["overall"], "fail", report["summary"])
+            self.assertEqual([c["status"] for c in report["cases"]], ["fail"])
+
+
 class RunTestsSourceBindingTest(unittest.TestCase):
     """v2.20.0（B 项）：run_tests.py 必须能像 import-report 一样绑定源码目录。"""
 

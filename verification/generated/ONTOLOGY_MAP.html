@@ -58,8 +58,8 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <tr><td><b>Decision</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">entries[]</td></tr>
 <tr><td><b>Evidence</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">entries[].evidence[] / test_results</td></tr>
 <tr><td><b>Invariant</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">verify_ledger.py add() ids</td></tr>
-<tr><td><b>Lesson</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">lessons.items[]</td></tr>
-<tr><td><b>Observation</b></td><td>实体 · BC-FEEDBACK<br><code>BC-FEEDBACK</code></td><td class="code">feedback/observations.jsonl</td></tr>
+<tr><td><b>Lesson</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">agent_notes.items[kind=lesson]</td></tr>
+<tr><td><b>Observation</b></td><td>实体 · BC-FEEDBACK<br><code>BC-FEEDBACK</code></td><td class="code">agent_notes.items[kind=observation]（帐本内唯一存放处）；跨库回流包 feedback/observations.jsonl</td></tr>
 <tr><td><b>Outcome</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">test_results / verify 输出</td></tr>
 <tr><td><b>Pattern</b></td><td>实体 · BC-METHOD<br><code>BC-METHOD</code></td><td class="code">lessons / 回归用例</td></tr>
 <tr><td><b>Project</b></td><td>实体 · BC-DOMAIN<br><code>BC-DOMAIN</code></td><td class="code">capability_model.projects[]</td></tr>
@@ -76,6 +76,6 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <footer class="foot">
 <div><b>数据来源</b>：<code>verification/generated/BLUEPRINT_GRAPH.json</code>、<code>verification/generated/ONTOLOGY.json</code></div>
 <div><b>探针判定</b>：黑户词 0（schema ontology-probe/1）</div>
-<div><b>模型摘要（sha256）</b>：<code>d66527bd4d83ceae0c18a876a19c68da26248f3940feb4d3df1942f9305f5d83</code></div>
+<div><b>模型摘要（sha256）</b>：<code>5055169e19441182840363c41919046745df4d93e64b13ae7ddb28158ee49690</code></div>
 </footer></body>
 </html>

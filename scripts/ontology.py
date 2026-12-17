@@ -71,6 +71,7 @@ SOURCE_FILES = (
     ("scripts/agent_gateway.py", "value_domains"),
     ("templates/build_capability_model.py", "value_domains"),
     ("templates/verify_ledger.py", "axioms"),
+    ("templates/registry_codec.py", "value_domains"),
     ("blueprint/graph.py", "entity_types"),
 )
 
@@ -94,7 +95,7 @@ BOUNDED_CONTEXTS = (
 OBSERVED_BINDINGS: dict[str, tuple[str, str, str]] = {
     "Capability.level": ("templates/build_capability_model.py", "LEVELS", "L-prefix"),
     "Capability.evidence_tier": ("templates/build_capability_model.py", "EVIDENCE_TIER_SPEC", "tiers"),
-    "Lesson.status": ("templates/verify_ledger.py", "LESSON_STATUS", "set"),
+    "Lesson.status": ("templates/registry_codec.py", "NOTE_STATUSES", "tuple"),
     "WorkItem.kind": ("scripts/work_panel.py", "KINDS", "set"),
     "WorkItem.status": ("scripts/work_panel.py", "STATUSES", "set"),
     "WorkItem.severity": ("scripts/work_panel.py", "SEVERITIES", "set"),
@@ -122,8 +123,9 @@ ENTITY_TYPES = (
     {"id": "Risk", "bc": "BC-FEEDBACK", "source": "work_items[kind=issue] / observations"},
     {"id": "Action", "bc": "BC-FACT", "source": "work_items[] / upgrade_log"},
     {"id": "Outcome", "bc": "BC-VERIFY", "source": "test_results / verify 输出"},
-    {"id": "Observation", "bc": "BC-FEEDBACK", "source": "feedback/observations.jsonl"},
-    {"id": "Lesson", "bc": "BC-FACT", "source": "lessons.items[]"},
+    {"id": "Observation", "bc": "BC-FEEDBACK",
+     "source": "agent_notes.items[kind=observation]（帐本内唯一存放处）；跨库回流包 feedback/observations.jsonl"},
+    {"id": "Lesson", "bc": "BC-FACT", "source": "agent_notes.items[kind=lesson]"},
     {"id": "Pattern", "bc": "BC-METHOD", "source": "lessons / 回归用例"},
     {"id": "Agent", "bc": "BC-ADOPT", "source": "access.agents[]"},
     {"id": "Asset", "bc": "BC-METHOD", "source": "governance_meta.method_assets"},

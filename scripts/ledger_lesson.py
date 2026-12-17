@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""把 lessons.candidates 确认成经验条目，或写明理由驳回。
+"""把 lessons.candidates 确认成 agent_notes 的 lesson 笔记，或写明理由驳回。
 
-纪律由代码保证：候选必须存在、confirmed 必须有 insight 与 action、
+纪律由代码保证：候选必须存在、confirmed 必须有 insight 与 action 且有批准人、
 驳回必须给理由。确认后须重跑生成器，任务卡才会携带新经验。
 """
 from __future__ import annotations
@@ -9,16 +9,21 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from datetime import datetime
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
+from registry_codec import (NOTES_SCHEMA, NOTE_MATCH_KEYS, lesson_text,  # noqa: E402
+                            note_items)
 
 
 def next_id(items: list[dict]) -> str:
     nums = [
         int(m.group(1)) for x in items
-        if (m := re.match(r"^L-(\d+)$", str(x.get("id", ""))))
+        if (m := re.match(r"^AN-(\d+)$", str(x.get("id", ""))))
     ]
-    return f"L-{max(nums, default=0) + 1:03d}"
+    return f"AN-{max(nums, default=0) + 1:03d}"
 
 
 def _find(lessons: dict, cand_id: str) -> dict:
@@ -29,31 +34,45 @@ def _find(lessons: dict, cand_id: str) -> dict:
 
 
 def confirm_lesson(ledger: dict, cand_id: str, title: str,
-                   insight: str, action: str, scope: dict | None = None) -> dict:
+                   insight: str, action: str, scope: dict | None = None, *,
+                   approved_by: str = "", author: str = "derive",
+                   model: str = "") -> dict:
+    """候选 → agent_notes 里的 confirmed lesson 笔记（经验的唯一存放处）。"""
     if not insight or not action:
         raise ValueError("confirmed 经验必须同时提供 insight（为什么）与 action（下次怎么做）")
-    lessons = ledger.setdefault("lessons", {"spec": {}, "items": [], "candidates": []})
+    if not approved_by or approved_by == author:
+        raise ValueError("确认经验须人批准（--approved-by），且批准人不得是作者")
+    lessons = ledger.setdefault("lessons", {"spec": {}, "candidates": []})
     cand = _find(lessons, cand_id)
-    items = lessons.setdefault("items", [])
+    block = ledger.setdefault("agent_notes", {"schema": NOTES_SCHEMA, "items": []})
+    if (not isinstance(block, dict) or block.get("schema") != NOTES_SCHEMA
+            or not isinstance(block.get("items"), list)):
+        raise ValueError("账本 agent_notes 结构非法，拒绝写入")
+    suggested = dict(cand.get("suggested_scope") or {}) if scope is None else dict(scope)
     item = {
-        "id": next_id(items),
+        "id": next_id(note_items(ledger)),
+        "kind": "lesson",
         "status": "confirmed",
-        "created_ts": datetime.now().strftime("%Y-%m-%d %H:%M HKT"),
+        "confirmed_by": approved_by,
+        "author": author,
+        "model": model or "unspecified",
+        "date": datetime.now(timezone.utc).date().isoformat(),
         "title": title,
-        "insight": insight,
+        "text": lesson_text(insight, action),
         "action": action,
-        "scope": scope if scope is not None else dict(cand.get("suggested_scope") or {}),
+        "scope": {k: v for k, v in suggested.items() if k in NOTE_MATCH_KEYS},
+        "evidence_refs": [str(x) for x in suggested.get("decisions") or [] if x],
         "source_events": list(cand.get("source_events") or []),
         "from_candidate": cand_id,
     }
-    items.append(item)
+    block["items"].append(item)
     return item
 
 
 def dismiss_lesson(ledger: dict, cand_id: str, reason: str) -> dict:
     if not reason:
         raise ValueError("驳回候选必须写明理由，否则同一信号会反复打扰")
-    lessons = ledger.setdefault("lessons", {"spec": {}, "items": [], "candidates": []})
+    lessons = ledger.setdefault("lessons", {"spec": {}, "candidates": []})
     cand = _find(lessons, cand_id)
     cand["status"] = "dismissed"
     cand["dismiss_reason"] = reason
@@ -85,6 +104,7 @@ def main() -> None:
     ap.add_argument("--insight")
     ap.add_argument("--action")
     ap.add_argument("--reason")
+    ap.add_argument("--approved-by", default="", help="批准人（确认经验必填）")
     ap.add_argument("--scope-capabilities")
     ap.add_argument("--scope-projects")
     ap.add_argument("--scope-domains")
@@ -99,7 +119,8 @@ def main() -> None:
                 raise ValueError("确认经验需要 --title")
             item = confirm_lesson(ledger, args.candidate, args.title,
                                   args.insight or "", args.action or "",
-                                  scope_from_args(args))
+                                  scope_from_args(args),
+                                  approved_by=args.approved_by)
             message = f"已确认 {item['id']} ← {args.candidate}（scope={item['scope']}）"
         else:
             dismiss_lesson(ledger, args.candidate, args.reason or "")

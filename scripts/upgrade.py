@@ -65,6 +65,7 @@ v1.7.0 的可适配性收敛
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import shutil
@@ -78,7 +79,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # 投影宣告 codec 的唯一权威源在 templates/registry_codec.py；与工具副本共用判据。
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
 
-from registry_codec import cap_code as codec_cap_code  # noqa: E402
+from registry_codec import migrate_lesson_items, cap_code as codec_cap_code  # noqa: E402
 from registry_codec import normalize_projects  # noqa: E402
 from registry_codec import projection_opted_out  # noqa: E402
 from ledger_io import (board_synced, load_ledger, sha256_bytes, sha256_file,
@@ -130,7 +131,8 @@ TOOLING: dict[str, str] = {
     "governance/vendor/d3.v7.min.js": "templates/vendor/d3.v7.min.js",
 }
 
-# 迁移只允许新增字段。任何需要改写历史/条目的迁移都必须另写人工方案。
+# 迁移只允许新增字段（M11 是经批准的例外：原样搬移经验条目，不改内容）。
+# 任何需要改写历史/条目的迁移都必须另写人工方案。
 MIGRATIONS: list[dict] = [
     dict(id="M1-governance-meta", field="governance_meta", kind="ledger-field",
          name="写入版本与迁移元数据", approval=True,
@@ -165,6 +167,9 @@ MIGRATIONS: list[dict] = [
          kind="registry-migration",
          name="把旧手写 test_records 声明迁到生成器路径", approval=True,
          note="只在生成器路径已存在时收敛别名；外科式改声明、不重排 registry，需 --approved-by"),
+    dict(id="M11-lesson-notes", field="lessons.items", kind="ledger-field",
+         name="把经验条目迁入 agent_notes（kind=lesson）", approval=True,
+         note="唯一的搬移型迁移：原 id 与字段全部保留，只删空出来的 lessons.items；先备份"),
 ]
 
 # v1.4.0：基线不可后补。升级动作之前先导出一次观察包，才能 diff 出升级带来的改善。
@@ -441,6 +446,8 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
             needed.append(MIGRATIONS[8])
         if _test_record_alias_changes(target):
             needed.append(MIGRATIONS[9])
+        if "items" in (ledger.get("lessons") or {}):
+            needed.append(MIGRATIONS[10])
 
     noop = bool(ledger) and not needed and not blocks
     # **本体摘要重绑定不是迁移**：plan.noop=true 时 apply 仍可能只碰
@@ -572,6 +579,9 @@ def apply(target: Path, approved_by: str, *,
     raw = (gov / "DECISION_LEDGER.json").read_bytes()
     bid = _snapshot(target, raw, p)
     ids = [m["id"] for m in p["migrations"]]
+    if "M11-lesson-notes" in ids:
+        # 写任何文件之前先在副本上试迁：迁不动就整个升级不动手。
+        migrate_lesson_items(copy.deepcopy(ledger), approved_by)
 
     meta = ledger.get("governance_meta") if isinstance(ledger.get("governance_meta"), dict) else None
     if "M1-governance-meta" in ids:
@@ -626,6 +636,8 @@ def apply(target: Path, approved_by: str, *,
         ledger["goals"] = goals
     if "M10-test-records-path" in ids:
         _migrate_registry_test_records(target, approved_by)
+    if "M11-lesson-notes" in ids:
+        migrate_lesson_items(ledger, approved_by)
 
     assets = assets_manifest(source_root)
     meta["method_version"] = METHOD_VERSION

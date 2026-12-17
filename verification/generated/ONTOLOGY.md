@@ -1,6 +1,6 @@
 # 本体投影（generated，只读）
 
-schema `ledger-ontology/1` · digest `fdf9086456411fdbe97514946f9f4e0b8a28ac66d6f90d853eca3a7dd5e53e9a`
+schema `ledger-ontology/1` · digest `a137374b9d44bd91195214627bdea07297b159245c069408ce84179134bad12a`
 
 由 `python3 scripts/ontology.py build --apply --approved-by <人>` 从事实源渲染。
 **不是人工文档，也不是第二事实源**：删掉本文件后 build 可逐字节复原。
@@ -42,7 +42,7 @@ schema `ledger-ontology/1` · digest `fdf9086456411fdbe97514946f9f4e0b8a28ac66d6
 | `Check.status` | fail · na · pass | `仅文档声明` | — |
 | `Decision.status` | decided · deferred · done · proposed · superseded | `仅文档声明` | — |
 | `HistoryEvent.kind` | change · genesis · manual | `仅文档声明` | — |
-| `Lesson.status` | confirmed · draft · retired | `templates/verify_ledger.py#LESSON_STATUS` | 是 |
+| `Lesson.status` | archived · confirmed · proposed | `templates/registry_codec.py#NOTE_STATUSES` | 是 |
 | `LessonCandidate.status` | dismissed · open | `仅文档声明` | — |
 | `Observation.affected_axis` | access · board_skeleton · evidence · general · hygiene · installed_assets · ledger_version · lifecycle · method_assets · method_version · ontology · registry · scale · test_results · tool_hashes · work_items | `scripts/ledger_feedback.py#AXES` | 是 |
 | `Observation.disposition` | invariant · migration · regression · scenario · wontfix | `scripts/ledger_feedback.py#DISPOSITIONS` | 是 |
@@ -71,8 +71,8 @@ schema `ledger-ontology/1` · digest `fdf9086456411fdbe97514946f9f4e0b8a28ac66d6
 | Risk | BC-FEEDBACK | `work_items[kind=issue] / observations` |
 | Action | BC-FACT | `work_items[] / upgrade_log` |
 | Outcome | BC-VERIFY | `test_results / verify 输出` |
-| Observation | BC-FEEDBACK | `feedback/observations.jsonl` |
-| Lesson | BC-FACT | `lessons.items[]` |
+| Observation | BC-FEEDBACK | `agent_notes.items[kind=observation]（帐本内唯一存放处）；跨库回流包 feedback/observations.jsonl` |
+| Lesson | BC-FACT | `agent_notes.items[kind=lesson]` |
 | Pattern | BC-METHOD | `lessons / 回归用例` |
 | Agent | BC-ADOPT | `access.agents[]` |
 | Asset | BC-METHOD | `governance_meta.method_assets` |
@@ -111,13 +111,14 @@ schema `ledger-ontology/1` · digest `fdf9086456411fdbe97514946f9f4e0b8a28ac66d6
 
 | 文件 | 角色 | sha256 |
 |---|---|---|
-| `docs/STANDARD.md` | ubiquitous_language | `56f32516e1bc1f50…` |
+| `docs/STANDARD.md` | ubiquitous_language | `e4da24efd0e8f2e1…` |
 | `scripts/work_panel.py` | value_domains | `86dc70cd96d19b96…` |
 | `scripts/scenario_matrix.py` | value_domains | `4761fbeb19c059ce…` |
 | `scripts/ledger_feedback.py` | value_domains | `d900f93e871fc992…` |
-| `scripts/agent_gateway.py` | value_domains | `483595488d7b7948…` |
-| `templates/build_capability_model.py` | value_domains | `5749881c69c86893…` |
-| `templates/verify_ledger.py` | axioms | `59bcf43592833a21…` |
+| `scripts/agent_gateway.py` | value_domains | `a58d74fd0c9f8608…` |
+| `templates/build_capability_model.py` | value_domains | `7de6a0e41d8e1b99…` |
+| `templates/verify_ledger.py` | axioms | `5315a9659db0e81c…` |
+| `templates/registry_codec.py` | value_domains | `01b8b81ffd3dfd09…` |
 | `blueprint/graph.py` | entity_types | `57bdad9fd2f49c80…` |
 
 漂移条目：0

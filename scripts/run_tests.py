@@ -174,6 +174,19 @@ class _Recorder(unittest.TextTestResult):
         self.cases.append(self._case(test, "error"))
         super().addError(test, err)
 
+    def addSubTest(self, test, subtest, err):
+        # 子测试失败时 addSuccess/addFailure 都不会被调用；不在这里记，
+        # 报告就会漏掉失败、整份判绿。同一用例只记一条，error 盖过 fail。
+        if err is not None:
+            status = "fail" if issubclass(err[0], test.failureException) else "error"
+            row = self._case(test, status)
+            prev = next((c for c in self.cases if c["id"] == row["id"]), None)
+            if prev is None:
+                self.cases.append(row)
+            elif status == "error":
+                prev["status"] = status
+        super().addSubTest(test, subtest, err)
+
     def addSkip(self, test, reason):
         self.cases.append(self._case(test, "skip"))
         super().addSkip(test, reason)

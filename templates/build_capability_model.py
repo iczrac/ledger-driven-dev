@@ -50,14 +50,16 @@ try:
     from registry_codec import code_namespace as _codec_code_namespace
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
-    from registry_codec import NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, stale_notes
+    from registry_codec import (NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, lesson_notes,
+                                lesson_view, stale_notes)
 except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from registry_codec import cap_code as codec_cap_code
     from registry_codec import code_namespace as _codec_code_namespace
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
-    from registry_codec import NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, stale_notes
+    from registry_codec import (NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, lesson_notes,
+                                lesson_view, stale_notes)
 
 # v2.32.0：目标对齐窗口投影器。治理副本与 method 侧共用同一实现。
 try:
@@ -177,11 +179,11 @@ LESSONS_SPEC = {
         "受影响能力点列在 affected_capabilities；",
         "候选 reason 只陈述事实（谁、缺哪一级证据、持续几个事件、当前等级与完成度），"
         "因果由人赋予意义；每条候选附可执行 next_action，指不出下一步的候选不产出；",
-        "人/AI 将候选确认成 items，填写 insight（学到了什么）与 action（下次怎么做）；",
+        "人将候选确认成 agent_notes 的 lesson 笔记（insight＋action），这是经验的唯一存放处；",
         "next_queue 按 scope 匹配 confirmed 经验并附到任务卡，让下一轮站在前人结论上开工。",
     ],
     "candidate_rules": ["downgrade", "stagnation", "superseded_decision"],
-    "status": ["draft", "confirmed", "retired"],
+    "status": ["proposed", "confirmed", "archived"],
 }
 
 CODE_EXT = {".py", ".ts", ".tsx", ".js", ".jsx", ".go", ".rs", ".java",
@@ -1281,12 +1283,12 @@ def build_lesson_candidates(ledger: dict, events: list[dict],
     族签名 = (kind, 缺失证据层级, 目标等级)，只由 state_digest 可复算的字段构成。
     """
     prior = list(ledger.get("lessons", {}).get("candidates", []))
-    lessons_now = ledger.get("lessons", {})
+    legacy = ledger.get("lessons", {}).get("items") or []  # 未迁移的旧账本
     dismissed = [c for c in prior if c.get("status") == "dismissed"]
     # 只有「已驳回」或「已转成经验条目」的候选才不再提示；
     # open 候选按规则稳定重算（id 由信号确定），否则会交替消失/重现，破坏幂等。
     known = {c.get("id") for c in dismissed} | {
-        x.get("from_candidate") for x in lessons_now.get("items", [])
+        x.get("from_candidate") for x in [*lesson_notes(ledger), *legacy]
         if x.get("from_candidate")
     }
     out: list[dict] = []
@@ -1463,9 +1465,8 @@ def evolve(ledger: dict, model: dict, ts: str) -> dict | None:
             }
             events.append(new_event)
 
-    lessons = ledger.setdefault("lessons", {"spec": LESSONS_SPEC, "items": [], "candidates": []})
+    lessons = ledger.setdefault("lessons", {"spec": LESSONS_SPEC, "candidates": []})
     lessons["spec"] = LESSONS_SPEC
-    lessons.setdefault("items", [])
     lessons["candidates"] = build_lesson_candidates(ledger, events, model)
 
     model["history"] = {
@@ -1475,23 +1476,9 @@ def evolve(ledger: dict, model: dict, ts: str) -> dict | None:
     }
     model["lessons"] = {
         "spec": LESSONS_SPEC,
-        "items": lessons["items"],
         "candidates": lessons["candidates"],
     }
     return new_event
-
-
-def lesson_matches(item: dict, task: dict, domain: str) -> bool:
-    """已确认经验与任务卡的 scope 匹配：空 scope 视为全局经验。"""
-    if item.get("status") != "confirmed":
-        return False
-    sc = item.get("scope") or {}
-    caps, projs = sc.get("capabilities") or [], sc.get("projects") or []
-    doms, lvls = sc.get("domains") or [], sc.get("levels") or []
-    if not (caps or projs or doms or lvls):
-        return True
-    return (task["code"] in caps or task["project"] in projs
-            or domain in doms or task["level"] in lvls)
 
 
 def _runtime_risk_index(entries: list[dict] | None) -> dict[str, tuple]:
@@ -1544,7 +1531,7 @@ def paused_project_codes(ledger: dict) -> set[str]:
     return out
 
 
-def build_next_queue(model: dict, limit: int = 10, lessons: dict | None = None,
+def build_next_queue(model: dict, limit: int = 10,
                      health_gain: dict[str, float] | None = None,
                      runtime_signals: list[dict] | None = None,
                      paused_projects: set[str] | None = None,
@@ -1615,17 +1602,16 @@ def build_next_queue(model: dict, limit: int = 10, lessons: dict | None = None,
                     task["risk_score"] = risk[0]
                     task["risk_signal"] = risk[1]
                     task["risk_evidence"] = risk[2]
-                # 经验层接入：任务卡自带相关已确认经验，执行者无需另行检索
-                items = (lessons or {}).get("items", []) or model.get("lessons", {}).get("items", [])
-                task["lessons"] = [
-                    {"id": x.get("id"), "title": x.get("title"),
-                     "insight": x.get("insight"), "action": x.get("action")}
-                    for x in items if lesson_matches(x, task, domain)
-                ]
-                # agent_notes 只作任务卡附注：不参与排序、等级、指纹或健康度。
+                # 任务卡自带相关已确认笔记，执行者无需另行检索；笔记不参与
+                # 排序、等级、指纹或健康度。lessons 是 kind=lesson 那部分的卡片形状。
                 notes = confirmed_notes(
                     note_ledger or {},
-                    card_note_scopes(note_ledger or {}, c["code"], m["code"]))
+                    card_note_scopes(note_ledger or {}, c["code"], m["code"]),
+                    {"capabilities": {c["code"]}, "projects": {p["code"]},
+                     "domains": {domain}, "levels": {c["level_code"]}})
+                by_id = {n.get("id"): n for n in lesson_notes(note_ledger or {})}
+                task["lessons"] = [lesson_view(by_id[n["id"]])
+                                   for n in notes if n.get("id") in by_id]
                 if notes:
                     task["agent_notes"] = notes
                 tasks.append(task)
@@ -2016,7 +2002,7 @@ def apply_analytics(model: dict, ledger: dict,
     gain = {a["code"]: a["health_gain"]
             for a in analytics["recommended_actions"]}
     model["next_queue"] = build_next_queue(
-        model, lessons=ledger.get("lessons"), health_gain=gain, note_ledger=ledger,
+        model, health_gain=gain, note_ledger=ledger,
         runtime_signals=runtime_signals,
         paused_projects=paused_project_codes(ledger))
     return health
@@ -2239,7 +2225,7 @@ def main() -> None:
         print(f"历史：{model['history']['event_count']} 事件 · 指纹 {model['history']['current_fingerprint']}"
               + (f" · 将追加 #{new_event['seq']} {new_event['type']}" if new_event else " · 无变化（幂等）"))
         ls = ledger.get("lessons", {})
-        print(f"经验：{len(ls.get('items', []))} 条已确认 · {len(ls.get('candidates', []))} 个候选")
+        print(f"经验：{sum(1 for n in lesson_notes(ledger) if n.get('status') == 'confirmed')} 条已确认 · {len(ls.get('candidates', []))} 个候选")
         print("\n下一轮任务队列（SELECT 产出，按完成度升序）：")
         for t in model["next_queue"]:
             gap = "/".join(t["missing_evidence"]) or "无显式缺口"

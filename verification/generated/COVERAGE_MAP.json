@@ -5,13 +5,13 @@
     "model": 14,
     "code": 140,
     "config": 8,
-    "tests": 125,
+    "tests": 126,
     "docs": 67,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 509,
+  "total": 510,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2080,6 +2080,11 @@
     },
     {
       "path": "tests/meta/test_ledger_decide_guard.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_lesson_store.py",
       "owner": "tests",
       "rule": "test source"
     },

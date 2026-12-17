@@ -10,7 +10,7 @@
 | 规划文档 | `<project>/docs/plans/<HINT>_PLAN.md` 或 `*_ROADMAP.md` | `DATA_PIPELINE_PLAN.md` |
 | 测试记录 | `<project>/docs/test_records/<CAP_CODE>_TEST_RECORD.md`（由生成器派生，禁止手改） | `METHOD.GOV.FEEDBACK.01_TEST_RECORD.md` |
 | 决策 | 只在账本 `entries`，id `D-NNN`，永不复用 | `D-003` |
-| 经验 | 只在账本 `lessons.items`，id `L-NNN`；候选 `LC-XXXXXX` | `L-001` |
+| 经验 | 只在账本 `agent_notes`（`kind=lesson`），id `AN-NNN`（迁入的旧条目保留 `L-NNN`）；候选 `LC-XXXXXX` | `AN-001` |
 | 能力编码 | `{项目}.{模块}.{能力域}.{NN}` | `DEMO.CORE.PRICE.02` |
 
 **文件名里的 HINT 必须与 `registry.json` 中该能力的 `hints` 匹配**，否则生成器识别不到，能力不会升级。这是最容易被忽略的约定，已沉淀为示例经验 `L-001`。
@@ -70,7 +70,7 @@
 | Check | status | fail · na · pass | templates/verify_ledger.py#三态语义 |
 | Decision | status | decided · deferred · done · proposed · superseded | entries[].status |
 | HistoryEvent | kind | change · genesis · manual | templates/build_capability_model.py#HISTORY_SPEC |
-| Lesson | status | confirmed · draft · retired | templates/verify_ledger.py#LESSON_STATUS |
+| Lesson | status | archived · confirmed · proposed | templates/registry_codec.py#NOTE_STATUSES |
 | LessonCandidate | status | dismissed · open | templates/build_capability_model.py#LESSONS_SPEC |
 | Observation | affected_axis | access · board_skeleton · evidence · general · hygiene · installed_assets · ledger_version · lifecycle · method_assets · method_version · ontology · registry · scale · test_results · tool_hashes · work_items | scripts/ledger_feedback.py#AXES |
 | Observation | disposition | invariant · migration · regression · scenario · wontfix | scripts/ledger_feedback.py#DISPOSITIONS |

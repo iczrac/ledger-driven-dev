@@ -1660,7 +1660,7 @@ function flowData(){
     failed:cases.filter(c=>c.status==='fail'||c.status==='error').length,
     terms:(ONTO_DATA||[]).length,
     modules:((VIEW_DATA.module_map||{}).modules||[]).length,
-    lessons:((VIEW_DATA.lessons||{}).items||[]).length,
+    lessons:lessonItems().length,
     projects:((VIEW_DATA.architecture||{}).projects||[]).length
   };
 }
@@ -1840,7 +1840,7 @@ function render(){
     stat((cnt.proposed||0)+(cnt.deferred||0),'待裁决 / 暂缓','var(--amber)','pending')+
     stat(cnt.superseded||0,'已被取代（取代链）','var(--red)','history')+
     stat(((VIEW_DATA.history||{}).events||[]).length,'历史事件（append-only）','var(--purple)','history')+
-    stat(((VIEW_DATA.lessons||{}).items||[]).length,'已确认经验','var(--green)','lessons')+
+    stat(lessonItems().length,'已确认经验','var(--green)','lessons')+
     stat((VIEW_DATA.work_items||[]).filter(x=>x.status!=='done').length,'未关闭 TODO / Issue','var(--amber)','workbench')+
     stat(((VIEW_DATA.goals||{}).items||[]).filter(g=>g.status==='achieved').length+' / '+
          ((VIEW_DATA.goals||{}).items||[]).length,'目标已达成','var(--green)','goals')+
@@ -2046,8 +2046,16 @@ function renderHistory(box){
   box.innerHTML=html; bindCapLinks(box); bindMore(box);
 }
 
+// 经验只存放在 agent_notes（kind=lesson）；这里只做显示用的形状转换。
+function lessonItems(){
+  return (((VIEW_DATA.agent_notes||{}).items)||[]).filter(n=>n&&n.kind==='lesson'&&n.status==='confirmed').map(n=>{
+    const t=String(n.text||''), a=String(n.action||'');
+    return Object.assign({}, n, {insight: a&&t.endsWith(a)?t.slice(0,-a.length).trim():t,
+                                 title: n.title||t});
+  });
+}
 function renderLessons(box){
-  const ls=VIEW_DATA.lessons||{}, items=ls.items||[], cands=ls.candidates||[], spec=ls.spec||{};
+  const ls=VIEW_DATA.lessons||{}, items=lessonItems(), cands=ls.candidates||[], spec=ls.spec||{};
   document.getElementById('legend').innerHTML='<span>'+esc(spec.purpose||'')+'</span>';
   const filt=x=>!query||JSON.stringify(x).toLowerCase().includes(query);
   let I=items.filter(filt), C=cands.filter(filt);
@@ -2063,7 +2071,7 @@ function renderLessons(box){
 }
 function lessonCard(x, confirmed){
   const sc=x.scope||{}, sug=x.suggested_scope||{};
-  const chips=[].concat(sc.capabilities||[],sc.projects||[],sc.domains||[],sc.levels||[],
+  const chips=[].concat(typeof sc==='string'?[sc]:[],sc.capabilities||[],sc.projects||[],sc.domains||[],sc.levels||[],
     sug.capabilities||[],sug.decisions||[],sug.projects||[]).map(s=>'<span class="chip s">'+esc(s)+'</span>').join('');
   const ev=(x.source_events||[]).map(n=>'<a class="link" href="#" data-evt="'+esc(n)+'">#'+esc(n)+'</a>').join('')||
     '<span style="color:var(--mut);font-size:11px">无绑定事件</span>';
@@ -2163,9 +2171,15 @@ function capHistoryHtml(code){
 }
 function capLessonsHtml(c){
   const parts=c.code.split('.');
-  const items=((VIEW_DATA.lessons||{}).items||[]).filter(x=>{
+  // 字符串 scope 与任务卡同口径：该能力、其主模块、挂在该能力上的工作项。
+  const near=[c.code]
+    .concat((((VIEW_DATA.capability_model||{}).projects)||[]).flatMap(p=>p.modules||[])
+      .filter(m=>(m.caps||[]).some(x=>x.code===c.code)).map(m=>m.code))
+    .concat((VIEW_DATA.work_items||[]).filter(w=>w.scope===c.code).map(w=>w.id));
+  const items=lessonItems().filter(x=>{
     if(x.status!=='confirmed') return false;
     const sc=x.scope||{};
+    if(typeof sc==='string') return near.includes(sc);
     const caps=sc.capabilities||[], projs=sc.projects||[], doms=sc.domains||[], lvls=sc.levels||[];
     if(!(caps.length||projs.length||doms.length||lvls.length)) return true;
     return caps.includes(c.code)||projs.includes(parts[0])||doms.includes(parts[2])||lvls.includes(c.level_code);

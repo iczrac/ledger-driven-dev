@@ -6,7 +6,7 @@
     {
       "path": "docs/STANDARD.md",
       "role": "ubiquitous_language",
-      "sha256": "56f32516e1bc1f50ed8259a09f435896b3c955bdd2c94a65ee34573add361ca8"
+      "sha256": "e4da24efd0e8f2e1f60ef3b4ceb4003ef24deeb2d87b34f3a69116cb188542f1"
     },
     {
       "path": "scripts/work_panel.py",
@@ -26,17 +26,22 @@
     {
       "path": "scripts/agent_gateway.py",
       "role": "value_domains",
-      "sha256": "483595488d7b7948bf42e5273a0259b7a309303016512cf4f61c38f32e5253dd"
+      "sha256": "a58d74fd0c9f8608c6248f2b51e6bf5d01fe29501b5b7339bed6415adeee4ca2"
     },
     {
       "path": "templates/build_capability_model.py",
       "role": "value_domains",
-      "sha256": "5749881c69c8689331aa4391cd2c4467b3319fa43dbf5d5af32e1f1fa517d97e"
+      "sha256": "7de6a0e41d8e1b99d814ebd8945a933336c4ee9d8b824bbb01909889b5d597b8"
     },
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "59bcf43592833a21d8081950797877899ca5f4c1695f638c7ee287b28fa050f6"
+      "sha256": "5315a9659db0e81c43769757e0d118e811a2da9e7707197c83f3639f6c86ce8c"
+    },
+    {
+      "path": "templates/registry_codec.py",
+      "role": "value_domains",
+      "sha256": "01b8b81ffd3dfd09b8bd03b59917748f9f5160fc88ea4bef12b7ee7015f8dbb6"
     },
     {
       "path": "blueprint/graph.py",
@@ -146,12 +151,12 @@
     {
       "id": "Observation",
       "bc": "BC-FEEDBACK",
-      "source": "feedback/observations.jsonl"
+      "source": "agent_notes.items[kind=observation]（帐本内唯一存放处）；跨库回流包 feedback/observations.jsonl"
     },
     {
       "id": "Lesson",
       "bc": "BC-FACT",
-      "source": "lessons.items[]"
+      "source": "agent_notes.items[kind=lesson]"
     },
     {
       "id": "Pattern",
@@ -420,18 +425,18 @@
       "entity": "Lesson",
       "field": "status",
       "values": [
+        "archived",
         "confirmed",
-        "draft",
-        "retired"
+        "proposed"
       ],
       "declared_ref": "docs/STANDARD.md#四",
-      "implementation": "templates/verify_ledger.py#LESSON_STATUS",
+      "implementation": "templates/registry_codec.py#NOTE_STATUSES",
       "observed_values": [
+        "archived",
         "confirmed",
-        "draft",
-        "retired"
+        "proposed"
       ],
-      "observed_ref": "templates/verify_ledger.py#LESSON_STATUS"
+      "observed_ref": "templates/registry_codec.py#NOTE_STATUSES"
     },
     {
       "id": "LessonCandidate.status",
@@ -801,9 +806,9 @@
     "value_domains": 18,
     "relations": 8,
     "axioms": 42,
-    "source_files": 8,
+    "source_files": 9,
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "fdf9086456411fdbe97514946f9f4e0b8a28ac66d6f90d853eca3a7dd5e53e9a"
+  "ontology_digest": "a137374b9d44bd91195214627bdea07297b159245c069408ce84179134bad12a"
 }

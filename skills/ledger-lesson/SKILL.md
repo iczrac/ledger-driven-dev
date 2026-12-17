@@ -36,8 +36,8 @@ metadata:
 | 项 | 值 |
 |---|---|
 | 输入 | 候选 id（`LC-XXXXXX`）+ `insight` / `action` / `scope`，或驳回理由 |
-| 输出 | `lessons.items` 新增 confirmed 条目，或候选设为 `dismissed` |
-| 副作用 | 写 `lessons`；随后必须重跑生成器让任务卡携带新经验 |
+| 输出 | `agent_notes` 新增 confirmed 的 `kind=lesson` 笔记（`--approved-by` 必填），或候选设为 `dismissed` |
+| 副作用 | 写 `agent_notes`（驳回只写 `lessons.candidates`）；随后必须重跑生成器让任务卡携带新经验 |
 
 ## 步骤
 
@@ -52,7 +52,7 @@ PY
 
 # 2a. 确认成经验：必须有 insight 和 action
 python3 scripts/ledger_lesson.py --ledger governance/DECISION_LEDGER.json \
-    --candidate LC-C1CDBB --confirm \
+    --candidate LC-C1CDBB --confirm --approved-by <人> \
     --title "长期停滞先查阻塞而非降优先级" \
     --insight "连续两个事件完成度不变通常意味着缺的不是时间，而是明确的下一步证据。" \
     --action "在 next_queue 命中两次仍无进展时，写一条 proposed 决策明确补哪一种证据。"

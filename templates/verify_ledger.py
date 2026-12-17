@@ -27,7 +27,7 @@
 16. history_event_fingerprints：事件指纹自证（防篡改）
 17. history_state_encoding：状态快照编码合法
 18. history_current_matches：末事件指纹 == 当前能力模型指纹
-19. lessons_valid：经验条目合法（confirmed 必含洞察与行动）
+19. lessons_valid：经验笔记（agent_notes kind=lesson）合法，旧 lessons.items 已迁走
 20. lesson_candidates_dedup：候选去重且不与已确认条目冲突
 21. queue_lessons_confirmed：任务卡只引用已确认经验
 22. work_items_valid：节点 TODO / issue 的 id、kind、status、severity、scope 合法；
@@ -55,7 +55,7 @@
     root_cause.signature）不得超过 1 条；无 signature 的旧候选维持旧口径。
     没有可判定的同源字段 = 未启用（na），同源重复 = fail（L-6）。
     缺 source_events 的候选不参与同源判定——那是 L-5 的生产端缺口，不由 L-6 代判
-34. lesson_actionable：每条候选必含非空 next_action；候选集合为空 = 未启用（na）（L-6）
+34. lesson_actionable：候选必含 next_action、confirmed 经验笔记必含 action；无候选且笔记无缺口 = 未启用（na）（L-6）
 
 35. agent_notes_valid：agent 笔记区 schema 合法、id 唯一、scope 可解析、
     confirmed 必有 confirmed_by 且不等于 author（账本无 agent_notes 区判 na）
@@ -96,6 +96,7 @@ from pathlib import Path
 # v2.0.1：校验器与生成器共用同一 registry codec，避免第二套 code 规则。
 try:
     from registry_codec import cap_code as registry_cap_code
+    from registry_codec import lesson_notes
     from registry_codec import note_errors
     from registry_codec import iter_caps as registry_iter_caps
     from registry_codec import normalize_projects
@@ -104,6 +105,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from registry_codec import cap_code as registry_cap_code
+    from registry_codec import lesson_notes
     from registry_codec import note_errors
     from registry_codec import iter_caps as registry_iter_caps
     from registry_codec import normalize_projects
@@ -124,7 +126,6 @@ DOC_INDEX_PATH_KEYS = (
     "contracts", "impl", "unit_tests", "test_records",
 )
 EVIDENCE_KEYS = ("impl", "contract", "unit_test", "test_record")
-LESSON_STATUS = {"draft", "confirmed", "retired"}
 
 
 # 以下两个函数是与生成器一致的独立实现：双实现交叉验证，能发现任一方的规范漂移。
@@ -813,22 +814,23 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
     add("history_current_matches", current_fp == latest_fp,
         f"当前={current_fp} 末事件={latest_fp}（不一致请重跑生成器）")
 
-    # 14/15. 经验层合法性与去重
+    # 14/15. 经验层合法性与去重。经验只存放在 agent_notes（kind=lesson）。
     lessons = ledger.get("lessons") or {}
-    items, candidates = lessons.get("items") or [], lessons.get("candidates") or []
+    candidates = lessons.get("candidates") or []
+    notes_lessons = lesson_notes(ledger)
     lesson_errors: list[str] = []
     if not isinstance(lessons, dict) or not lessons:
         lesson_errors.append("lessons 缺失，请先重跑生成器")
-    lids = [x.get("id") for x in items]
+    elif lessons.get("items"):
+        lesson_errors.append("lessons.items 仍有数据：先跑 upgrade.py apply 迁入 agent_notes")
+    lids = [x.get("id") for x in notes_lessons]
     dup_lids = sorted({x for x in lids if lids.count(x) > 1})
     if dup_lids:
         lesson_errors.append(f"重复 id={dup_lids}")
     seqs = {ev.get("seq") for ev in events or []}
-    for x in items:
-        st = x.get("status")
-        if st not in LESSON_STATUS:
-            lesson_errors.append(f"{x.get('id')}: 非法状态 {st}")
-        if st == "confirmed" and (not x.get("insight") or not x.get("action")):
+    for x in notes_lessons:
+        if x.get("status") == "confirmed" and not (
+                str(x.get("text") or "").strip() and str(x.get("action") or "").strip()):
             lesson_errors.append(f"{x.get('id')}: confirmed 缺 insight/action")
         for s in x.get("source_events") or []:
             if s not in seqs:
@@ -855,17 +857,25 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
     # 已从历史 state_digest 反查取代决策的事件 seq；查不到真实事件时仍留空，
     # 由本判据记 na，不编造、不代判 fail——每条不变量只管自己那件事，
     # 否则会把上游缺口误记成下游的红灯。
+    # 经验笔记与候选同一条可执行性判准：都得说清下一步怎么做。笔记只追加
+    # 失败项（confirmed 缺 action），不改变「无候选 = na」的口径。
+    notes_no_action = [str(x.get("id")) for x in notes_lessons
+                       if x.get("status") == "confirmed"
+                       and not str(x.get("action") or "").strip()]
+    no_action = [c.get("id") or "?" for c in candidates
+                 if not str(c.get("next_action") or "").strip()]
+    if not candidates and not notes_no_action:
+        add("lesson_actionable", True, "未提供候选，跳过", status="na")
+    else:
+        add("lesson_actionable", not no_action and not notes_no_action,
+            f"缺 next_action={no_action[:5]} 经验笔记缺 action={notes_no_action[:5]}")
     if not candidates:
         add("lesson_candidates_distinct", True, "未提供候选，跳过", status="na")
-        add("lesson_actionable", True, "未提供候选，跳过", status="na")
     else:
         groups: dict[tuple, int] = {}
         skipped: list[str] = []
-        no_action: list[str] = []
         for c in candidates:
             cid = c.get("id") or "?"
-            if not str(c.get("next_action") or "").strip():
-                no_action.append(cid)
             ev, kind = c.get("source_events"), c.get("kind")
             if not isinstance(ev, list) or not ev or not isinstance(kind, str) or not kind:
                 skipped.append(cid)
@@ -885,11 +895,9 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
         else:
             add("lesson_candidates_distinct", not repeats,
                 f"跳过={skipped[:5]} 同源重复={repeats[:5]}")
-        add("lesson_actionable", not no_action,
-            f"缺 next_action={no_action[:5]}")
 
     # 16. 任务卡引用的经验必须是已确认条目（否则 AI 会消费草稿结论）
-    confirmed = {x.get("id") for x in items if x.get("status") == "confirmed"}
+    confirmed = {x.get("id") for x in notes_lessons if x.get("status") == "confirmed"}
     q_errors = [
         f"{t.get('code')}→{ref.get('id')}"
         for t in (cm.get("next_queue") or [])

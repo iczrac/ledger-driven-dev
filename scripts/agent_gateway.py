@@ -68,7 +68,7 @@ import lifecycle  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
 from registry_codec import (NOTE_KINDS, NOTES_SCHEMA, note_items,  # noqa: E402
-                            note_scopes)
+                            is_match_scope, note_scopes)
 
 try:
     import fcntl
@@ -108,7 +108,8 @@ ACTIONS: dict[str, dict] = {
     # 这条动作把该路径补成正规通道。guard 复用 decide（同一类预检）。
     "decide-release": dict(kind="ledger-write", guard="decide", code=False,
                             registry=False),
-    "lesson-confirm": dict(kind="ledger-write", guard="lesson", code=False, registry=False),
+    "lesson-confirm": dict(kind="ledger-write", guard="lesson", code=False, registry=False,
+                           approval=True),
     "lesson-dismiss": dict(kind="ledger-write", guard="lesson", code=False, registry=False),
     "claim": dict(kind="ledger-write", guard="claim", code=True, registry=False),
     "release": dict(kind="ledger-write", guard="release", code=True, registry=False),
@@ -382,10 +383,16 @@ def add_note(ledger: dict, req: dict, root: Path, registry: dict | None) -> dict
     text, model = str(req.get("text", "")).strip(), str(req.get("model", "")).strip()
     if kind not in NOTE_KINDS:
         raise ValueError(f"--kind 必须是 {' / '.join(NOTE_KINDS)}")
-    if scope not in note_scopes(ledger, registry):
-        raise ValueError(f"--scope 无法解析为能力码、模块码或工作项 id：{scope!r}")
+    if isinstance(scope, str) and scope.startswith("{"):
+        scope = _load_json_arg(scope)
+    if not (is_match_scope(scope)
+            or (isinstance(scope, str) and scope in note_scopes(ledger, registry))):
+        raise ValueError(f"--scope 无法解析为能力码、模块码、工作项 id 或 match 对象：{scope!r}")
     if not text or not model:
         raise ValueError("note-add 需要 --text 与 --model")
+    action_text = str(req.get("action_text", "")).strip()
+    if kind == "lesson" and not action_text:
+        raise ValueError("kind=lesson 的笔记需要 --action-text（下次怎么做）")
     refs = list(req.get("evidence") or [])
     for ref in refs:
         _check_evidence_ref(ledger, root, ref)
@@ -397,6 +404,10 @@ def add_note(ledger: dict, req: dict, root: Path, registry: dict | None) -> dict
             "author": req["agent"], "model": model,
             "date": datetime.now(timezone.utc).date().isoformat(),
             "status": "proposed", "evidence_refs": refs}
+    if action_text:
+        item["action"] = action_text
+    if str(req.get("title", "")).strip():
+        item["title"] = str(req["title"]).strip()
     block["items"].append(item)
     return item
 
@@ -412,6 +423,8 @@ def change_note(ledger: dict, req: dict) -> dict:
             raise ValueError(f"只有 proposed 可确认（当前 {note.get('status')}）")
         if not approver or approver in (req["agent"], note.get("author")):
             raise ValueError("确认须人批准，且不得是作者或执行 Agent")
+        if note.get("kind") == "lesson" and not str(note.get("action") or "").strip():
+            raise ValueError("kind=lesson 的笔记缺 action，不能确认")
         note["status"], note["confirmed_by"] = "confirmed", approver
     else:
         if note.get("status") == "archived":
@@ -452,7 +465,10 @@ def dispatch(ledger: dict, req: dict, root: Path | None = None,
     if a == "lesson-confirm":
         item = ledger_lesson.confirm_lesson(
             ledger, req.get("candidate", ""), req.get("title", ""),
-            req.get("insight", ""), req.get("action_text", ""))
+            req.get("insight", ""), req.get("action_text", ""),
+            author=actor, approved_by=req.get("approved_by", ""),
+            model=req.get("model", ""))
+        req["note_id"] = item["id"]
         return ledger, f"确认经验 {item['id']}"
     if a == "lesson-dismiss":
         cand = ledger_lesson.dismiss_lesson(ledger, req.get("candidate", ""),
@@ -765,7 +781,7 @@ def main(argv: list[str] | None = None) -> int:
     p_req.add_argument("--note-id", default="", help="笔记 ID（AN-###）")
     p_req.add_argument("--kind", default="", help="笔记类型 plan / observation / lesson")
     p_req.add_argument("--scope", dest="note_scope", default="",
-                       help="笔记归属：能力码、模块码或工作项 id")
+                       help="笔记归属：能力码、模块码、工作项 id，或 match 对象 JSON")
     p_req.add_argument("--text", default="", help="笔记正文")
     p_req.add_argument("--model", default="", help="写笔记的模型标识")
     p_req.add_argument("--apply", action="store_true")

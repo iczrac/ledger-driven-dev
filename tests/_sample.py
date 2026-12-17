@@ -263,7 +263,9 @@ def build_sample(base: Path) -> Path:
         generate()
 
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
-    ledger["lessons"]["items"] = [_LESSON]
+    from registry_codec import migrate_lesson_items  # noqa: PLC0415
+    ledger["lessons"]["items"] = [dict(_LESSON)]
+    migrate_lesson_items(ledger, "张三")
     ledger_path.write_text(_dump(ledger), encoding="utf-8")
 
     report = gov / "test_report.json"

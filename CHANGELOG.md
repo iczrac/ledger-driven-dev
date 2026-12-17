@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+本体收敛 1/4——教训只有一个存放处（2026-12-17；owner 选「照建议收敛」）：`agent_notes` 是观察与教训的唯一存放处，`lessons` 只留派生的 `candidates`，`lessons.items` 移除。`lesson-confirm`（网关）与 `ledger_lesson.py` 写 `kind=lesson`、`status=confirmed` 的笔记，并新增**须人批准**（`--approved-by`，批准人不得是作者）。任务卡 `lessons`、控制面与看板只读笔记区。笔记 `scope` 统一为字符串或 match 对象（`capabilities/projects/domains/levels`），`kind=lesson` 必须有 `action`。升级迁移 `M11-lesson-notes` 原样搬移旧条目（保留原 id；`retired→archived`、`draft→proposed`、`author/model=migration`、`scope.decisions→evidence_refs`），未迁移前 `lessons_valid` 判红。另修门禁漏洞：`run_tests.py` 原先不记录 `subTest` 失败，整份报告会判绿；现在记为该用例 fail／error。下游需重新批准升级。不变量仍 35 条。一般提交，未升版、未打 tag。
+
 帐本新增 `agent_notes` 区，让 agent 记录计划、观察与教训（2026-12-17；owner 在 Item 110 选「照设计加」）：只能经 `agent_gateway` 写入（`note-add`／`note-confirm`／`note-archive`，writer 角色；确认须人批准且批准人不得是作者；封存 proposed 不需批准，封存 confirmed 须人批准）。任务卡 `next_queue[].agent_notes` 与 `ledger_control.py plan`（新增 `--scope`）只附 confirmed 笔记；超过 30 天未确认的 proposed 由生成器告警、不改账本。等级、绑定、指纹、健康度等派生计算不读笔记（有隔离测试）。新增不变量 `agent_notes_valid`（无此区判 `na`），总数 34→35，全仓现行字面量同步。说明见 `docs/17`。工具副本有改动，下游需重新批准升级。一般提交，未升版、未打 tag。
 
 看板檔名不再依賴 checkout 目錄名（2026-12-17，Julia）：剔除 demo-shop 後，把本倉 clone 到其他目錄名跑 `check.sh` 會紅 4 個階段（看板按目錄名解析成 `<目錄名>.html`）。`board_path` 改為優先取 `registry.json` 的可選欄位 `project.slug`（或 registry/2 中 `root="."` 專案的 `slug`），未宣告的專案行為不變；slug 不能當檔名時直接報錯。本倉宣告 `ledger-driven-dev`；`finalize.sh` 的看板預注入改走同一解析層。工具副本有改動，下游需重新批准升級；下游要獲得同樣效果須在自己的 registry 加 `project.slug`。一般提交，未升版、未打 tag。

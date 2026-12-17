@@ -168,8 +168,13 @@ NOTE_ID_RE = re.compile(r"^AN-\d{3,}$")
 NOTE_KINDS = ("plan", "observation", "lesson")
 NOTE_STATUSES = ("proposed", "confirmed", "archived")
 NOTE_STALE_DAYS = 30
-NOTE_CARD_KEYS = ("id", "kind", "scope", "text", "author", "confirmed_by", "date",
-                  "evidence_refs")
+NOTE_CARD_KEYS = ("id", "kind", "scope", "title", "text", "action", "author",
+                  "confirmed_by", "date", "evidence_refs")
+# scope 两种形状：字符串（能力码 / 模块码 / 工作项 id）或 match 对象（任一维度命中；
+# 全空 = 全局）。所有 kind 通用。
+NOTE_MATCH_KEYS = ("capabilities", "projects", "domains", "levels")
+NOTE_OPTIONAL_TEXT_KEYS = ("title", "action", "from_candidate")
+MIGRATED_ID_RE = re.compile(r"^L-\d{3,}$")  # 旧经验条目迁入后保留原 id
 
 
 def _rows(value) -> list[dict]:
@@ -205,14 +210,126 @@ def note_scopes(ledger: dict, registry: dict | None) -> set[str]:
     return out
 
 
-def confirmed_notes(ledger: dict, scopes) -> list[dict]:
-    """scope 精确命中的 confirmed 笔记（只读投影，按 id 排序）。"""
+def is_match_scope(scope) -> bool:
+    return (isinstance(scope, dict) and set(scope) <= set(NOTE_MATCH_KEYS)
+            and all(isinstance(v, list) and all(isinstance(x, str) for x in v)
+                    for v in scope.values()))
+
+
+def scope_applies(scope, wanted: set[str], context: dict | None = None) -> bool:
+    """字符串 scope 精确命中 wanted；match 对象按任务卡上下文匹配。
+
+    没有任务卡上下文时（控制面），项目与能力域从 wanted 里的四段式能力码推得；
+    等级无从推得，不参与匹配。
+    """
+    if isinstance(scope, str):
+        return scope in wanted
+    if not is_match_scope(scope):
+        return False
+    if not any(scope.values()):
+        return True
+    if context is None:
+        parts = [code.split(".") for code in wanted]
+        context = {"capabilities": wanted,
+                   "projects": {p[0] for p in parts if len(p) == 4},
+                   "domains": {p[2] for p in parts if len(p) == 4},
+                   "levels": set()}
+    return any(set(scope.get(k) or []) & set(context.get(k) or [])
+               for k in NOTE_MATCH_KEYS)
+
+
+def confirmed_notes(ledger: dict, scopes, context: dict | None = None) -> list[dict]:
+    """scope 命中的 confirmed 笔记（只读投影，按 id 排序）。"""
     wanted = set(scopes)
     hits = [{k: n[k] for k in NOTE_CARD_KEYS if k in n}
             for n in note_items(ledger)
-            if n.get("status") == "confirmed" and isinstance(n.get("scope"), str)
-            and n["scope"] in wanted]
+            if n.get("status") == "confirmed"
+            and scope_applies(n.get("scope"), wanted, context)]
     return sorted(hits, key=lambda n: str(n.get("id", "")))
+
+
+def lesson_notes(ledger: dict) -> list[dict]:
+    return [n for n in note_items(ledger) if n.get("kind") == "lesson"]
+
+
+def lesson_view(note: dict) -> dict:
+    """任务卡 / 看板用的经验形状。text 存「insight＋action」，这里拆回 insight。"""
+    text, action = str(note.get("text") or ""), str(note.get("action") or "")
+    insight = text[:-len(action)].rstrip() if action and text.endswith(action) else text
+    return {"id": note.get("id"), "title": note.get("title") or insight,
+            "insight": insight, "action": action}
+
+
+def lesson_text(insight: str, action: str) -> str:
+    return "\n".join(x for x in (str(insight or "").strip(), str(action or "").strip()) if x)
+
+
+def migrate_lesson_items(ledger: dict, approved_by: str) -> int:
+    """把旧 lessons.items 搬进 agent_notes（kind=lesson）并删掉该键；返回条数。
+
+    不丢数据：原 id 保留；match 语义之外的 scope.decisions 进 evidence_refs；
+    其余未认得的字段原样带上。
+    """
+    lessons = ledger.get("lessons")
+    if not isinstance(lessons, dict) or "items" not in lessons:
+        return 0
+    rows = lessons.get("items") or []
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        raise ValueError("lessons.items 结构非法，拒绝迁移（避免丢数据）")
+    block = ledger.get("agent_notes")
+    if block is None:
+        block = {"schema": NOTES_SCHEMA, "items": []}
+    if (not isinstance(block, dict) or block.get("schema") != NOTES_SCHEMA
+            or not isinstance(block.get("items"), list)):
+        raise ValueError("账本 agent_notes 结构非法，拒绝迁移")
+    status_map = {"confirmed": "confirmed", "retired": "archived", "draft": "proposed"}
+    taken = {str(n.get("id")) for n in _rows(block["items"])}
+    moved: list[dict] = []
+    for row in rows:
+        old_scope = row.get("scope") or {}
+        if not isinstance(old_scope, dict):
+            raise ValueError(f"{row.get('id')}: scope 不是对象，拒绝迁移（避免丢数据）")
+        scope = {k: [str(x) for x in (v if isinstance(v, list) else [v])]
+                 for k, v in old_scope.items() if k in NOTE_MATCH_KEYS and v is not None}
+        rest = {k: v for k, v in old_scope.items()
+                if k not in NOTE_MATCH_KEYS and k != "decisions"}
+        note = {k: v for k, v in row.items()
+                if k not in ("insight", "scope", "status") and v is not None}
+        if "action" in note:
+            note["action"] = str(note["action"]).strip()
+        nid = str(row.get("id") or "")
+        if not MIGRATED_ID_RE.fullmatch(nid) or nid in taken:
+            raise ValueError(f"经验 id 非法或与笔记冲突，拒绝迁移：{nid!r}")
+        taken.add(nid)
+        created = str(row.get("created_ts") or "")[:10]
+        refs = [str(x) for x in [*(row.get("evidence_refs") or []),
+                                 *(old_scope.get("decisions") or [])] if x]
+        filled = {
+            "id": nid, "kind": "lesson", "scope": scope,
+            "text": lesson_text(row.get("insight"), row.get("action"))
+                    or str(row.get("title") or nid),
+            "author": "migration", "model": "migration",
+            "date": created if _note_date(created) else date.today().isoformat(),
+            "status": status_map.get(row.get("status"), "proposed"),
+            "evidence_refs": list(dict.fromkeys(refs)),
+        }
+        if row.get("status") not in status_map:
+            note["legacy_status"] = row.get("status")
+        # 旧条目自带的同名字段不静默覆盖：另存为 legacy_<字段>。
+        for key in ("kind", "author", "model", "date", "confirmed_by"):
+            if note.get(key) not in (None, filled.get(key)):
+                note[f"legacy_{key}"] = note.pop(key)
+        note.update(filled)
+        if rest:
+            note["legacy_scope"] = rest
+        if note["status"] == "confirmed":
+            note["confirmed_by"] = approved_by
+        moved.append(note)
+    if moved:
+        block["items"].extend(moved)
+        ledger["agent_notes"] = block
+    del lessons["items"]
+    return len(moved)
 
 
 def card_note_scopes(ledger: dict, code: str, module_code: str) -> set[str]:
@@ -257,15 +374,21 @@ def note_errors(ledger: dict, registry: dict | None) -> list[str]:
             errors.append("含非对象元素")
             continue
         nid = str(n.get("id", ""))
-        if not NOTE_ID_RE.fullmatch(nid) or nid in seen:
+        if not (NOTE_ID_RE.fullmatch(nid) or MIGRATED_ID_RE.fullmatch(nid)) or nid in seen:
             errors.append(f"id 非法或重复：{nid}")
         seen.add(nid)
         if n.get("kind") not in NOTE_KINDS:
             errors.append(f"{nid}: kind 非法")
         if n.get("status") not in NOTE_STATUSES:
             errors.append(f"{nid}: status 非法")
-        if not isinstance(n.get("scope"), str) or n["scope"] not in scopes:
+        scope = n.get("scope")
+        if not (is_match_scope(scope) or (isinstance(scope, str) and scope in scopes)):
             errors.append(f"{nid}: scope 无法解析")
+        for key in NOTE_OPTIONAL_TEXT_KEYS:
+            if key in n and not isinstance(n[key], str):
+                errors.append(f"{nid}: {key} 必须是字符串")
+        if "source_events" in n and not isinstance(n["source_events"], list):
+            errors.append(f"{nid}: source_events 必须是数组")
         for key in ("text", "author", "model"):
             if not isinstance(n.get(key), str) or not n[key].strip():
                 errors.append(f"{nid}: 缺 {key}")

@@ -101,15 +101,15 @@
 |---|---|---|---|
 | `capability_model` | build_capability_model.py | rewrite | 能力等级、完成度、组件树、文档索引、next_queue 的派生结果；禁止手改。 |
 | `history.events` | build_capability_model.py | append-only | 状态指纹链；末事件指纹必须等于当前能力模型指纹。 |
-| `entries` | ledger_decide.py / ledger_lesson.py | manual | 决策 D-NNN；人裁决，AI 只能新增 proposed。 |
-| `lessons.items / lessons.candidates` | ledger_lesson.py / 生成器 | manual / 派生 | 已确认经验与自动识别的候选，任务卡只引用 confirmed。 |
+| `entries` | ledger_decide.py | manual | 决策 D-NNN；人裁决，AI 只能新增 proposed。 |
+| `lessons.candidates` | 生成器 | 派生 | 自动识别的经验候选；确认后写入 agent_notes，这里不存经验本身。 |
 | `lifecycle / lifecycle.log` | lifecycle.py | state-field / append-only | 冻结、归档、批准人、状态变更日志。**不是 governance/lifecycle.log 文件**。 |
 | `retired_caps / execution.claims` | lifecycle.py | state-field | 退役编码登记与任务领用锁，保证编码不复用、同码不被两个执行者同时领用。 |
 | `provenance` | init_project.py | bootstrap | 接入来源（template / 草稿相对路径）、模式与意图，外部绝对路径自动脱敏。 |
 | `governance_meta / upgrade_log` | upgrade.py | state-field / append-only | 版本七轴、已应用迁移、工具 sha256 与升级/回滚日志。**不是 UPGRADE_LOG.md 文件**。 |
 | `governance_meta.method_assets / board_skeleton / installed_assets` | upgrade.py | state-field | 整包资产摘要、看板骨架摘要，以及项目级已安装副本的逐文件绑定；三者任一漂移都要重新批准升级。 |
 | `work_items` | work_panel.py | state-field | 节点级 TODO / issue 的唯一写入点；scope 可指向项目、模块或四段式能力编码。 |
-| `agent_notes` | agent_gateway.py（agent 经网关写入） | state-field | agent 的计划/观察/教训附注；人确认后才随任务卡下发，任何派生计算不读它。 |
+| `agent_notes` | agent_gateway.py（agent 经网关写入）/ ledger_lesson.py | state-field | 观察与教训的唯一存放处（含计划附注）；人确认后才随任务卡下发，等级、指纹与健康度不读它。 |
 | `test_results` | work_panel.py sync-tests | state-field | 测试报告的可验证投影（source_sha256 绑定原报告）；供工作台显示模块/组件级逐用例结果。 |
 | `access / access.audit` | agent_gateway.py | state-field / append-only | Agent 名册、编码租约、revision 与写入审计。**不是 AGENTS.yaml 或独立审计日志**。 |
 

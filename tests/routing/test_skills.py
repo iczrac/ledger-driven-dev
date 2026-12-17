@@ -39,12 +39,13 @@ class LessonTest(unittest.TestCase):
 
     def test_confirm_requires_insight_and_action(self):
         with self.assertRaises(ValueError):
-            confirm_lesson(self.ledger, self.cid, "标题", "有洞察", "")
-        self.assertEqual(len(self.ledger["lessons"]["items"]), 1)
+            confirm_lesson(self.ledger, self.cid, "标题", "有洞察", "", approved_by="张三")
+        self.assertEqual(len(self.ledger["agent_notes"]["items"]), 1)
 
     def test_confirm_links_back_to_candidate(self):
-        item = confirm_lesson(self.ledger, self.cid, "标题", "为什么", "下次怎么做")
-        self.assertEqual(item["id"], "L-002")
+        item = confirm_lesson(self.ledger, self.cid, "标题", "为什么", "下次怎么做",
+                              approved_by="张三")
+        self.assertEqual(item["id"], "AN-001")
         self.assertEqual(item["from_candidate"], self.cid)
         self.assertEqual(item["scope"], {"capabilities": ["DEMO.API.QUERY.01"]})
 
@@ -60,10 +61,11 @@ class LessonTest(unittest.TestCase):
 
     def test_unknown_candidate_rejected(self):
         with self.assertRaises(ValueError):
-            confirm_lesson(self.ledger, "LC-NOPE", "标题", "洞察", "行动")
+            confirm_lesson(self.ledger, "LC-NOPE", "标题", "洞察", "行动", approved_by="张三")
 
     def test_id_never_reuses(self):
-        self.assertEqual(next_lesson_id(self.ledger["lessons"]["items"]), "L-002")
+        self.assertEqual(next_lesson_id(self.ledger["agent_notes"]["items"]), "AN-001")
+        self.assertEqual(next_lesson_id([{"id": "AN-007"}]), "AN-008")
 
 
 if __name__ == "__main__":

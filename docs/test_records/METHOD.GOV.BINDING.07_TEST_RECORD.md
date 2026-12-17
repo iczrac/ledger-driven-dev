@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.BINDING.07
 - cap_name: 符号绑定判据（dogfood 负向探针：测试用动态加载，绑定判据应抓不到）
 - source_report: governance/test_report.json
-- source_digest: b6caf2effd32233e
-- source_sha256: dee4977245a09ffdb072336ba96d1cbfca2fa21154414172877db7e828f5e755
-- report_generated_at: 2026-12-17 12:48 HKT
-- generated_at: 2026-12-17T12:48:00+08:00
+- source_digest: 2b627d08d784ba0f
+- source_sha256: e3d9455e1cd22c06a726d4d5ac3900fc37f68cdf897730669534646d556f3a1f
+- report_generated_at: 2026-12-17 14:12 HKT
+- generated_at: 2026-12-17T14:12:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/core/test_binding_advisory.py"]
 - 声明未覆盖: []

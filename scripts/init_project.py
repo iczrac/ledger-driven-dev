@@ -186,7 +186,7 @@ def build_ledger(name: str, code: str, mode: str, provenance: dict,
             "confidence": "high",
         }],
         "history": {"spec": {}, "events": []},
-        "lessons": {"spec": {}, "items": [], "candidates": []},
+        "lessons": {"spec": {}, "candidates": []},
         "module_map": {"modules": [], "pages_path": "artifacts/control_center/pages/"},
         "architecture": {"projects": []},
     }

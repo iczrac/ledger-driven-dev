@@ -48,13 +48,13 @@ CONTRACT_GLOBS = (
 LEDGER_FILE = "governance/DECISION_LEDGER.json"
 
 # 语义 scope token → 实际写入档案。
-# 依据：entries / lessons.items / governance_meta / lifecycle / docs.registry /
+# 依据：entries / agent_notes / governance_meta / lifecycle / docs.registry /
 # docs.obligations 都是 DECISION_LEDGER.json 内的字段（doc_lifecycle.py:222
 # 明写 "registry": "governance/DECISION_LEDGER.json#docs.registry"）；
 # access / retired_caps 同为账本内字段，一并映射，避免集合漏列造成假阴性。
 SEMANTIC_SCOPE_FILES: dict[str, tuple[str, ...]] = {
     "entries": (LEDGER_FILE,),
-    "lessons.items": (LEDGER_FILE,),
+    "agent_notes": (LEDGER_FILE,),
     "governance_meta": (LEDGER_FILE,),
     "lifecycle": (LEDGER_FILE,),
     "docs.registry": (LEDGER_FILE,),

@@ -334,7 +334,8 @@ class GatewayTest(unittest.TestCase):
             before = tree_hash(target)
             res = request(target, ns(**{**base_req(
                 target, action="lesson-confirm", code="", candidate="LC-NOPE",
-                title="x", insight="y", action_text="z"), "apply": True}))
+                title="x", insight="y", action_text="z",
+                approved_by="张三"), "apply": True}))
             self.assertEqual(res["decision"], "deny")
             self.assertIn("dispatch_rejected", res["denied_by"])
             self.assertEqual(tree_hash(target), before)

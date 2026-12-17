@@ -81,7 +81,7 @@ def build_project(base: Path, mods: int, caps_per: int, files: int,
               "entries": ent, "module_map": {"modules": []},
               "architecture": {"projects": []},
               "history": {"spec": {}, "events": evs},
-              "lessons": {"spec": {}, "items": [], "candidates": []}}
+              "lessons": {"spec": {}, "candidates": []}}
     (gov / "DECISION_LEDGER.json").write_text(
         json.dumps(ledger, ensure_ascii=False), encoding="utf-8")
     tpl = TEMPLATE.read_text(encoding="utf-8")

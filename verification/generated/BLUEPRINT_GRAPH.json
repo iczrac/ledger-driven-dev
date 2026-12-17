@@ -1341,6 +1341,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_lesson_store.py",
+      "type": "component",
+      "label": "test_lesson_store.py",
+      "path": "tests/meta/test_lesson_store.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_lifecycle.py",
       "type": "component",
       "label": "test_lifecycle.py",
@@ -3132,6 +3139,31 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_lesson_store.py",
+      "to": "component:scripts/ledger_control.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_lesson_store.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_lesson_store.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_lesson_store.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_lesson_store.py",
+      "to": "component:tests/meta/test_agent_notes.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_lifecycle.py",
       "to": "component:scripts/lifecycle.py",
       "kind": "depends"
@@ -4559,6 +4591,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_ledger_decide_guard.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_lesson_store.py",
       "kind": "contains"
     },
     {

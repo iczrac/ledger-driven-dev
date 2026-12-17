@@ -37,6 +37,7 @@ def governed():
         shutil.copytree(sample_project(), dst, ignore=shutil.ignore_patterns("__pycache__"))
         upgrade_apply(dst, "张三")
         ledger = load_ledger(dst / "governance")
+        ledger.pop("agent_notes", None)  # 样本自带一条经验笔记；本组从空笔记区起步
         for name, role in (("ci-agent", "writer"), ("other-agent", "writer"),
                            ("ro-agent", "reader")):
             register(ledger, name, role, "张三")
@@ -59,6 +60,8 @@ def call(target: Path, action: str, *, agent: str = "ci-agent", **kw) -> dict:
 def add(target: Path, **kw) -> dict:
     args = dict(kind="lesson", note_scope=CODE, text="先跑契约测试", model="m-1")
     args.update(kw)
+    if args["kind"] == "lesson":
+        args.setdefault("action_text", "先跑契约测试")
     return call(target, "note-add", **args)
 
 
@@ -70,6 +73,8 @@ def note(nid: str, scope: str, status: str = "confirmed", **kw) -> dict:
     row = dict(id=nid, kind="lesson", scope=scope, text=f"笔记 {nid}", author="ci-agent",
                model="m-1", date=TODAY.isoformat(), status=status,
                evidence_refs=[])
+    if row["kind"] == "lesson":
+        row.setdefault("action", "照做")
     if status == "confirmed":
         row["confirmed_by"] = "张三"
     row.update(kw)
@@ -114,7 +119,8 @@ class GatewayNoteTest(unittest.TestCase):
             self.assertEqual(notes(target), [{
                 "id": "AN-001", "kind": "lesson", "scope": CODE, "text": "先跑契约测试",
                 "author": "ci-agent", "model": "m-1", "date": TODAY.isoformat(),
-                "status": "proposed", "evidence_refs": ["docs/README.md"]}])
+                "status": "proposed", "evidence_refs": ["docs/README.md"],
+                "action": "先跑契约测试"}])
             ledger = load_ledger(target / "governance")
             self.assertEqual(ledger["agent_notes"]["schema"], "agent-notes/1")
             self.assertEqual(current_fingerprint(ledger), before)
@@ -260,6 +266,7 @@ class IsolationAndConsumptionTest(unittest.TestCase):
                 model.pop("generated_at")  # 分钟级时间戳，与笔记无关
                 for task in model["next_queue"]:
                     task.pop("agent_notes", None)
+                    task.pop("lessons", None)  # kind=lesson 笔记的卡片投影
                 return (model, ledger["history"], ledger["work_items"],
                         ledger["lessons"], ledger["architecture"])
 

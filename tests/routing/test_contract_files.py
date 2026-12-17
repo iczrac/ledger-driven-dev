@@ -28,7 +28,7 @@ class ContractFilesTest(unittest.TestCase):
         self.assertEqual(paths, sorted(set(paths)))
 
     def test_semantic_tokens_map_to_actual_write_target(self):
-        for token in ("entries", "lessons.items", "governance_meta", "lifecycle",
+        for token in ("entries", "agent_notes", "governance_meta", "lifecycle",
                       "docs.registry", "docs.obligations"):
             with self.subTest(token=token):
                 self.assertEqual(expand_scopes(ROOT, [token]),

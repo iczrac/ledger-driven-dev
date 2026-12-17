@@ -45,7 +45,7 @@ VALID_INTENTS = {
 
 # 合法写入范围（对齐 EXPERT_CARDS.writes 的并集 + 只读）
 VALID_SCOPES = {
-    "none", "entries", "lessons.items", "src/**", "tests/**",
+    "none", "entries", "agent_notes", "src/**", "tests/**",
     "docs/test_records/**", "governance/registry.json",
     "governance/DECISION_LEDGER.json", "lifecycle", "retired_caps",
     "governance_meta", "access", "docs.registry", "docs.obligations",
