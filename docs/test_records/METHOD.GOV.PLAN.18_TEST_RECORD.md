@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.PLAN.18
 - cap_name: 规划入口（一句人话 → 执行清单）
 - source_report: governance/test_report.json
-- source_digest: 2b627d08d784ba0f
-- source_sha256: e3d9455e1cd22c06a726d4d5ac3900fc37f68cdf897730669534646d556f3a1f
-- report_generated_at: 2026-12-17 14:12 HKT
-- generated_at: 2026-12-17T14:12:00+08:00
+- source_digest: 656fac29c88274e0
+- source_sha256: 601572db0e655f2e6084a3002c53ee7b7ad6f8b8ceeab27cdbcf8e73c208a898
+- report_generated_at: 2026-12-17 14:31 HKT
+- generated_at: 2026-12-17T14:31:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/tooling/test_planner_plan.py"]
 - 声明未覆盖: []

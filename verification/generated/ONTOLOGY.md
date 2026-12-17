@@ -1,6 +1,6 @@
 # 本体投影（generated，只读）
 
-schema `ledger-ontology/1` · digest `a137374b9d44bd91195214627bdea07297b159245c069408ce84179134bad12a`
+schema `ledger-ontology/1` · digest `5f2bb74956ef04e28d931a1959815fc86507f0eaa77453f62e666424a3cf0e6a`
 
 由 `python3 scripts/ontology.py build --apply --approved-by <人>` 从事实源渲染。
 **不是人工文档，也不是第二事实源**：删掉本文件后 build 可逐字节复原。
@@ -25,7 +25,7 @@ schema `ledger-ontology/1` · digest `a137374b9d44bd91195214627bdea07297b159245c
 | confidence | 序数尺度 | 否 | `<Type>.confidence` |
 | disposition | Observation | 否 | `<Type>.disposition` |
 | evidence_tier | Capability | 否 | `<Type>.evidence_tier` |
-| kind | HistoryEvent, WorkItem | 是 | `<Type>.kind` |
+| kind | Event, WorkItem | 是 | `<Type>.kind` |
 | level | Capability | 否 | `<Type>.level` |
 | role | Agent | 否 | `<Type>.role` |
 | severity | Observation, WorkItem | 是 | `<Type>.severity` |
@@ -41,7 +41,7 @@ schema `ledger-ontology/1` · digest `a137374b9d44bd91195214627bdea07297b159245c
 | `Capability.level` | L0 · L1 · L2 · L3 · L4 · L5 | `templates/build_capability_model.py#LEVELS` | 是 |
 | `Check.status` | fail · na · pass | `仅文档声明` | — |
 | `Decision.status` | decided · deferred · done · proposed · superseded | `仅文档声明` | — |
-| `HistoryEvent.kind` | change · genesis · manual | `仅文档声明` | — |
+| `Event.kind` | change · genesis · manual | `仅文档声明` | — |
 | `Lesson.status` | archived · confirmed · proposed | `templates/registry_codec.py#NOTE_STATUSES` | 是 |
 | `LessonCandidate.status` | dismissed · open | `仅文档声明` | — |
 | `Observation.affected_axis` | access · board_skeleton · evidence · general · hygiene · installed_assets · ledger_version · lifecycle · method_assets · method_version · ontology · registry · scale · test_results · tool_hashes · work_items | `scripts/ledger_feedback.py#AXES` | 是 |
@@ -67,16 +67,17 @@ schema `ledger-ontology/1` · digest `a137374b9d44bd91195214627bdea07297b159245c
 | Decision | BC-FACT | `entries[]` |
 | Rationale | BC-FACT | `entries[].rationale` |
 | Evidence | BC-VERIFY | `entries[].evidence[] / test_results` |
-| Claim | BC-VERIFY | `entries[].decision` |
 | Risk | BC-FEEDBACK | `work_items[kind=issue] / observations` |
 | Action | BC-FACT | `work_items[] / upgrade_log` |
-| Outcome | BC-VERIFY | `test_results / verify 输出` |
 | Observation | BC-FEEDBACK | `agent_notes.items[kind=observation]（帐本内唯一存放处）；跨库回流包 feedback/observations.jsonl` |
 | Lesson | BC-FACT | `agent_notes.items[kind=lesson]` |
-| Pattern | BC-METHOD | `lessons / 回归用例` |
 | Agent | BC-ADOPT | `access.agents[]` |
 | Asset | BC-METHOD | `governance_meta.method_assets` |
 | Invariant | BC-VERIFY | `verify_ledger.py add() ids` |
+| Event | BC-FACT | `history.events[]` |
+| StateMachine | BC-VERIFY | `build_loop items[].state` |
+| Rule | BC-VERIFY | `blueprint_design rules[]` |
+| Contract | BC-METHOD | `blueprint_design module_groups[].ports[]` |
 
 ## 关系（domain → range / 基数 / 派生）
 
@@ -88,7 +89,7 @@ schema `ledger-ontology/1` · digest `a137374b9d44bd91195214627bdea07297b159245c
 | `verifiedBy` | Capability → Evidence | 0..N | `test_results / evidence_binding` |
 | `decides` | Decision → Capability | 0..N | `capability_model decision refs` |
 | `actsOn` | Action → Capability | 0..N | `work_items[].scope` |
-| `generalizesFrom` | Lesson → Outcome | 1..N | `lessons.candidates[]` |
+| `generalizesFrom` | Lesson → Event | 1..N | `lessons.candidates[].source_events` |
 | `detects` | Observation → Risk | 0..N | `feedback/observations.jsonl` |
 
 ## 公理
@@ -111,14 +112,14 @@ schema `ledger-ontology/1` · digest `a137374b9d44bd91195214627bdea07297b159245c
 
 | 文件 | 角色 | sha256 |
 |---|---|---|
-| `docs/STANDARD.md` | ubiquitous_language | `e4da24efd0e8f2e1…` |
+| `docs/STANDARD.md` | ubiquitous_language | `e4e1eadd41409fba…` |
 | `scripts/work_panel.py` | value_domains | `86dc70cd96d19b96…` |
 | `scripts/scenario_matrix.py` | value_domains | `4761fbeb19c059ce…` |
 | `scripts/ledger_feedback.py` | value_domains | `d900f93e871fc992…` |
 | `scripts/agent_gateway.py` | value_domains | `a58d74fd0c9f8608…` |
 | `templates/build_capability_model.py` | value_domains | `7de6a0e41d8e1b99…` |
 | `templates/verify_ledger.py` | axioms | `5315a9659db0e81c…` |
-| `templates/registry_codec.py` | value_domains | `01b8b81ffd3dfd09…` |
+| `templates/registry_codec.py` | value_domains | `b4ef97506d7c5925…` |
 | `blueprint/graph.py` | entity_types | `57bdad9fd2f49c80…` |
 
 漂移条目：0

@@ -1362,6 +1362,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_ontology_registry.py",
+      "type": "component",
+      "label": "test_ontology_registry.py",
+      "path": "tests/meta/test_ontology_registry.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_platform_contract.py",
       "type": "component",
       "label": "test_platform_contract.py",
@@ -3189,6 +3196,21 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_ontology_registry.py",
+      "to": "component:scripts/ontology.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_ontology_registry.py",
+      "to": "component:scripts/system_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_ontology_registry.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_platform_contract.py",
       "to": "component:scripts/board_contract.py",
       "kind": "depends"
@@ -4606,6 +4628,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_ontology.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_ontology_registry.py",
       "kind": "contains"
     },
     {

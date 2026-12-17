@@ -5,13 +5,13 @@
     "model": 14,
     "code": 140,
     "config": 8,
-    "tests": 126,
+    "tests": 127,
     "docs": 67,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 510,
+  "total": 511,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2095,6 +2095,11 @@
     },
     {
       "path": "tests/meta/test_ontology.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_ontology_registry.py",
       "owner": "tests",
       "rule": "test source"
     },

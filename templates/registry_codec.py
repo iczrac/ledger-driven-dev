@@ -302,7 +302,8 @@ def migrate_lesson_items(ledger: dict, approved_by: str) -> int:
             raise ValueError(f"经验 id 非法或与笔记冲突，拒绝迁移：{nid!r}")
         taken.add(nid)
         created = str(row.get("created_ts") or "")[:10]
-        refs = [str(x) for x in [*(row.get("evidence_refs") or []),
+        own = row.get("evidence_refs") or []
+        refs = [str(x) for x in [*(own if isinstance(own, list) else [own]),
                                  *(old_scope.get("decisions") or [])] if x]
         filled = {
             "id": nid, "kind": "lesson", "scope": scope,

@@ -213,7 +213,7 @@ class RealRepoSmokeTest(unittest.TestCase):
             self.assertTrue(data["ok"])     # 三个黑户已收编：system/component/depends
             self.assertEqual(data["undeclared_node_types"], [])
             self.assertEqual(data["undeclared_relations"], [])
-            self.assertEqual(data["counts"]["ontology_entity_types"], 18)
+            self.assertEqual(data["counts"]["ontology_entity_types"], 19)
             self.assertEqual(data["counts"]["ontology_relations"], 8)
             self.assertEqual(data["summary"]["drawable_entities"], 4)
         finally:

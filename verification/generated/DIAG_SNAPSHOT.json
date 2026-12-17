@@ -34,7 +34,7 @@
   "ontology_projection": {
     "exists": true,
     "ok": true,
-    "defined": 26,
+    "defined": 27,
     "sourced": 4,
     "missing": 0,
     "unsourced_ratio": 0.0,

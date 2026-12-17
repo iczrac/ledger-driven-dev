@@ -119,17 +119,23 @@ ENTITY_TYPES = (
     {"id": "Decision", "bc": "BC-FACT", "source": "entries[]"},
     {"id": "Rationale", "bc": "BC-FACT", "source": "entries[].rationale"},
     {"id": "Evidence", "bc": "BC-VERIFY", "source": "entries[].evidence[] / test_results"},
-    {"id": "Claim", "bc": "BC-VERIFY", "source": "entries[].decision"},
     {"id": "Risk", "bc": "BC-FEEDBACK", "source": "work_items[kind=issue] / observations"},
     {"id": "Action", "bc": "BC-FACT", "source": "work_items[] / upgrade_log"},
-    {"id": "Outcome", "bc": "BC-VERIFY", "source": "test_results / verify 输出"},
     {"id": "Observation", "bc": "BC-FEEDBACK",
      "source": "agent_notes.items[kind=observation]（帐本内唯一存放处）；跨库回流包 feedback/observations.jsonl"},
     {"id": "Lesson", "bc": "BC-FACT", "source": "agent_notes.items[kind=lesson]"},
-    {"id": "Pattern", "bc": "BC-METHOD", "source": "lessons / 回归用例"},
     {"id": "Agent", "bc": "BC-ADOPT", "source": "access.agents[]"},
     {"id": "Asset", "bc": "BC-METHOD", "source": "governance_meta.method_assets"},
     {"id": "Invariant", "bc": "BC-VERIFY", "source": "verify_ledger.py add() ids"},
+    # system model 用到的型别：这里是唯一登记处；system_model 只按 source_ref 核实实例。
+    {"id": "Event", "bc": "BC-FACT", "source": "history.events[]",
+     "source_ref": "governance/DECISION_LEDGER.json#history.events"},
+    {"id": "StateMachine", "bc": "BC-VERIFY", "source": "build_loop items[].state",
+     "source_ref": "governance/system-model/build_loop.json#items"},
+    {"id": "Rule", "bc": "BC-VERIFY", "source": "blueprint_design rules[]",
+     "source_ref": "governance/system-model/blueprint_design.json#rules"},
+    {"id": "Contract", "bc": "BC-METHOD", "source": "blueprint_design module_groups[].ports[]",
+     "source_ref": "governance/system-model/blueprint_design.json#module_groups"},
 )
 
 # 账本允许出现的顶层键（两个真实项目形状合并）。新增键若未登记 → undeclared_entity。
@@ -156,8 +162,8 @@ RELATIONS = (
      "derivation": "capability_model decision refs", "source_ref": "templates/verify_ledger.py#decision_refs_valid"},
     {"id": "actsOn", "domain": "Action", "range": "Capability", "cardinality": "0..N",
      "derivation": "work_items[].scope", "source_ref": "templates/verify_ledger.py#work_item_refs_valid"},
-    {"id": "generalizesFrom", "domain": "Lesson", "range": "Outcome", "cardinality": "1..N",
-     "derivation": "lessons.candidates[]", "source_ref": "templates/verify_ledger.py#lesson_candidates_dedup"},
+    {"id": "generalizesFrom", "domain": "Lesson", "range": "Event", "cardinality": "1..N",
+     "derivation": "lessons.candidates[].source_events", "source_ref": "templates/verify_ledger.py#lesson_candidates_dedup"},
     {"id": "detects", "domain": "Observation", "range": "Risk", "cardinality": "0..N",
      "derivation": "feedback/observations.jsonl", "source_ref": "scripts/ledger_feedback.py"},
 )

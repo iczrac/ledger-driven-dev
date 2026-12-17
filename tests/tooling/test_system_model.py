@@ -486,7 +486,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         self.assertEqual(op["sourced"], 4)
         self.assertLess(op["unsourced_ratio"], 0.5)
         proj = json.loads((ROOT / M.ONTO_PROJECTION).read_text(encoding="utf-8"))
-        self.assertEqual([t["id"] for t in proj["sourced_types"]],
+        self.assertEqual([t["id"] for t in proj["source_checks"]],
                          ["Event", "StateMachine", "Rule", "Contract"])
         self.assertEqual(proj["missing_types"], [])
         self.assertEqual(len(proj["rules"]), 13)
@@ -502,7 +502,7 @@ class SystemModelTest(__import__("unittest").TestCase):
             self.assertTrue(src["semantics"], name)
         md = M.check()["model_digest"]
         proj = M.build_ontology_projection(md)
-        for item in proj["sourced_types"] + proj["missing_types"]:
+        for item in proj["source_checks"]:
             path = item["source_ref"].split("#")[0]
             self.assertTrue((ROOT / path).is_file(), item["id"])
             for extra in item.get("also_source_refs") or []:
@@ -557,7 +557,7 @@ class SystemModelTest(__import__("unittest").TestCase):
                                 for t in degraded["missing_types"]))
             self.assertTrue(all(t["verify_error"] for t in degraded["missing_types"]))
             self.assertEqual(degraded["coverage"]["missing_types"], 4)
-            self.assertEqual(degraded["coverage"]["unsourced_ratio"], 0.133)
+            self.assertEqual(degraded["coverage"]["unsourced_ratio"], 0.148)
             self.assertFalse(degraded["coverage"]["stop"])
         finally:
             p.write_text(original, encoding="utf-8")
@@ -567,7 +567,7 @@ class SystemModelTest(__import__("unittest").TestCase):
         original = p.read_bytes()
         try:
             proj = json.loads(original.decode("utf-8"))
-            proj["defined"] = proj["defined"][:-1]
+            proj["source_checks"] = proj["source_checks"][:-1]
             p.write_text(json.dumps(proj, ensure_ascii=False, indent=2), encoding="utf-8")
             r = M.check()
             self.assertFalse(r["ok"])

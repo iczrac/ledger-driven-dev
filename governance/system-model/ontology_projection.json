@@ -1,170 +1,13 @@
 {
-  "schema": "ontology-projection/1",
+  "schema": "ontology-projection/2",
   "model_digest": "sha256:f1b3612f75f15e8cc5850a7726231c83521d258b3973f26a0c00bd354b2bc2f2",
   "source": "verification/generated/ONTOLOGY.json",
   "read_only": true,
   "sources": "governance/system-model/ontology_sources.json",
-  "sources_digest": "sha256:083e9145c3c7bccbc616e510259578be59ad6323b0e8d41e69c4ff340e5ced65",
-  "sources_note": "本體投影的本地來源登錄檔：逐項說明 Event／StateMachine／Rule／Contract 四個型別與 R1–R13 十三條規則各自由哪個 repo 內檔案的哪個欄位投影而來。build_ontology_projection 只讀這裡的登錄並逐項機械核實（檔案存在＋欄位解析成功＋元素欄位齊備），核實不過就退回 fallback 狀態並記 verify_error，不硬湊、不把 foreign 內容貼進本體。規則 R1–R13 的權威陳述仍在外部設計檔（authority_ref 標 foreign），本地只有 RULE_BINDINGS 的 id／標題／verifies 綁定，故狀態維持 external 並記 unknown。",
-  "defined": [
-    {
-      "id": "Project",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Module",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Capability",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "System",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Component",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Decision",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Rationale",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Evidence",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Claim",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Risk",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Action",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Outcome",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Observation",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Lesson",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Pattern",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Agent",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Asset",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "Invariant",
-      "kind": "entity",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "contains",
-      "kind": "relation",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "depends",
-      "kind": "relation",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "supersedes",
-      "kind": "relation",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "verifiedBy",
-      "kind": "relation",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "decides",
-      "kind": "relation",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "actsOn",
-      "kind": "relation",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "generalizesFrom",
-      "kind": "relation",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    },
-    {
-      "id": "detects",
-      "kind": "relation",
-      "state": "defined",
-      "source_ref": "verification/generated/ONTOLOGY.json"
-    }
-  ],
-  "sourced_types": [
+  "sources_digest": "sha256:144177773fb20fca66dbae676f60f78c22122e6e7d9b9f9130e1fa7fa4571cbe",
+  "sources_note": "本體投影的本地來源登錄檔（型別本身只登記在 ONTOLOGY.json）：逐項說明 Event／StateMachine／Rule／Contract 四個型別與 R1–R13 十三條規則各自由哪個 repo 內檔案的哪個欄位投影而來。build_ontology_projection 只讀這裡的登錄並逐項機械核實（檔案存在＋欄位解析成功＋元素欄位齊備），核實不過就退回 fallback 狀態並記 verify_error，不硬湊、不把 foreign 內容貼進本體。規則 R1–R13 的權威陳述仍在外部設計檔（authority_ref 標 foreign），本地只有 RULE_BINDINGS 的 id／標題／verifies 綁定，故狀態維持 external 並記 unknown。",
+  "ontology_digest": "5f2bb74956ef04e28d931a1959815fc86507f0eaa77453f62e666424a3cf0e6a",
+  "source_checks": [
     {
       "id": "Event",
       "kind": "type",
@@ -179,11 +22,9 @@
         "field": "history.events[]（定義處：history.spec）",
         "algorithm": "讀 history.events，逐筆核實含 seq／ts／type／fingerprint_before／fingerprint_after／changes／state_digest；非空即視為 Event 型別在本地有實例來源。",
         "basis": "外部設計檔 §3 的 Event 型別 ↔ 本 repo 帳本歷史層的事件帳（append-only，由 tests/core/test_history.py 守）。",
-        "not_established": "本地來源只提供事件實例與事件帳語意；未在 ONTOLOGY.json 宣告 Event 型別，是否納入本體詞彙由人裁決。"
+        "not_established": "本地來源只提供事件實例與事件帳語意；型別本身登記在 ONTOLOGY.json。"
       },
-      "unknowns": [
-        "Event 是否應升為 ONTOLOGY.json 的 entity_types：unknown（未經人裁決，本輪不寫本體）"
-      ]
+      "unknowns": []
     },
     {
       "id": "StateMachine",
@@ -508,8 +349,8 @@
     }
   ],
   "coverage": {
-    "defined_types": 26,
-    "sourced_types": 4,
+    "defined_types": 27,
+    "verified_sources": 4,
     "missing_types": 0,
     "unsourced_ratio": 0.0,
     "stop": false

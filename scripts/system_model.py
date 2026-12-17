@@ -260,22 +260,18 @@ def verify_source(path: str, field: str, spec: dict) -> tuple[bool, str]:
 
 
 def build_ontology_projection(md: str) -> dict:
-    """把 ONTOLOGY.json 的既有型別投影進模型，缺源型別與外部規則改由來源登錄檔投影。
+    """型別只登記在 ONTOLOGY.json；這裡只放執行槽位與來源核實，不另抄型別清單。
 
-    來源登錄檔（ontology_sources.json）逐項宣告 repo 內可核實的來源；這裡只做
-    機械核實與投影，不把 foreign 內容當本地事實：核實不過就退回 fallback 狀態。
+    來源登錄檔（ontology_sources.json）逐項宣告 repo 內可核實的來源；這裡做
+    機械核實，不把 foreign 內容當本地事實：型別未登記、登記的 source_ref 不符或
+    核實不過，就退回 fallback 狀態。
     """
     onto = load(ONTOLOGY)
     sources = load(ONTO_SOURCES)
     catalogue = sources.get("sources") or {}
-    defined = []
-    for key, kind in (("entity_types", "entity"), ("relations", "relation")):
-        for item in onto.get(key) or []:
-            name = item.get("id") or item.get("name")
-            if name:
-                defined.append({"id": name, "kind": kind, "state": "defined",
-                                "source_ref": ONTOLOGY.as_posix()})
-    sourced_types, missing_types = [], []
+    registered = {t["id"]: t for t in onto.get("entity_types") or []}
+    total = len(registered) + len(onto.get("relations") or [])
+    source_checks = []
     for entry in sources.get("types") or []:
         src = catalogue.get(entry.get("source")) or {}
         path, field = src.get("path", ""), src.get("field", "")
@@ -291,6 +287,11 @@ def build_ontology_projection(md: str) -> dict:
             if not eok:
                 ok, err = False, eerr
             also_refs.append(f"{epath}#{efield}")
+        declared = registered.get(entry["id"])
+        if declared is None:
+            ok, err = False, f"ONTOLOGY 未登記型別 {entry['id']}"
+        elif ok and declared.get("source_ref") != ref:
+            ok, err = False, f"來源與 ONTOLOGY 的 source_ref 不符：{ref}"
         item = {"id": entry["id"], "kind": entry.get("kind", "type"),
                 "state": entry["state"] if ok else entry.get("fallback_state",
                                                             "requires_local_source"),
@@ -300,7 +301,8 @@ def build_ontology_projection(md: str) -> dict:
                 "unknowns": entry.get("unknowns") or []}
         if not ok:
             item["verify_error"] = err
-        (sourced_types if ok else missing_types).append(item)
+        source_checks.append(item)
+    missing_types = [c for c in source_checks if not c["verified"]]
     rules = []
     for entry in sources.get("rules") or []:
         src = catalogue.get(entry.get("local_source")) or {}
@@ -321,20 +323,21 @@ def build_ontology_projection(md: str) -> dict:
         if not ok:
             item["verify_error"] = err
         rules.append(item)
-    defined_count, missing_count = len(defined), len(missing_types)
-    ratio = missing_count / (defined_count + missing_count) if defined_count else 1.0
+    missing_count = len(missing_types)
+    ratio = missing_count / total if total else 1.0
     slots = [{"id": sid, "type": typ, "cardinality": card,
               "authority": authority, "filled_by": filled_by}
              for sid, typ, card, authority, filled_by in EXECUTION_SLOTS]
-    return {"schema": "ontology-projection/1", "model_digest": md,
+    return {"schema": "ontology-projection/2", "model_digest": md,
             "source": ONTOLOGY.as_posix(), "read_only": True,
             "sources": ONTO_SOURCES.as_posix(), "sources_digest": digest(sources),
             "sources_note": sources.get("note", ""),
-            "defined": defined, "sourced_types": sourced_types,
+            "ontology_digest": onto.get("ontology_digest"),
+            "source_checks": source_checks,
             "missing_types": missing_types, "rules": rules,
             "execution_slots": slots,
-            "coverage": {"defined_types": defined_count,
-                          "sourced_types": len(sourced_types),
+            "coverage": {"defined_types": total - missing_count,
+                          "verified_sources": len(source_checks) - missing_count,
                           "missing_types": missing_count,
                           "unsourced_ratio": round(ratio, 3), "stop": ratio > 0.5}}
 
@@ -355,7 +358,7 @@ def ontology_report(md: str) -> dict:
         errors.append("ontology 未來源型別過半，依文件 stop 條件停止擴充")
     return {"exists": True, "ok": not errors, "errors": errors,
             "defined": want["coverage"]["defined_types"],
-            "sourced": want["coverage"]["sourced_types"],
+            "sourced": want["coverage"]["verified_sources"],
             "missing": want["coverage"]["missing_types"],
             "unsourced_ratio": want["coverage"]["unsourced_ratio"],
             "exit_met": not errors}
@@ -1511,8 +1514,11 @@ def render_registry_bridge(bridge: dict, md: str) -> str:
 
 
 def render_ontology_projection(projection: dict, md: str) -> str:
-    defined = projection["defined"]
-    sourced = projection.get("sourced_types") or []
+    onto = load(ONTOLOGY)
+    defined = [{"id": x["id"], "kind": kind, "state": "defined"}
+               for key, kind in (("entity_types", "entity"), ("relations", "relation"))
+               for x in onto.get(key) or []]
+    sourced = [c for c in projection["source_checks"] if c["verified"]]
     missing = projection["missing_types"]
     rules = projection["rules"]
     cov = projection["coverage"]
@@ -1853,14 +1859,15 @@ def main() -> int:
         c, d = load(CHARTER), load(DESIGN)
         for path, content in rendered_views(c, d, report["model_digest"], []):
             (ROOT / path).write_text(content, encoding="utf-8")
-        print(json.dumps({"ontology": True, "defined": len(projection["defined"]),
-                          "sourced": len(projection["sourced_types"]),
+        cov = projection["coverage"]
+        print(json.dumps({"ontology": True, "defined": cov["defined_types"],
+                          "sourced": cov["verified_sources"],
                           "missing": len(projection["missing_types"]),
                           "rules": len(projection["rules"]),
                           "model_digest": report["model_digest"],
                           "approved_by": args.approved_by}, ensure_ascii=False, indent=2)
-              if args.json else f"已生成本體投影：{len(projection['defined'])} 型別／"
-                                f"{len(projection['sourced_types'])} 本地來源／"
+              if args.json else f"已生成本體投影：{cov['defined_types']} 型別／"
+                                f"{cov['verified_sources']} 本地來源／"
                                 f"{len(projection['missing_types'])} 缺源／"
                                 f"{len(projection['rules'])} 外部規則")
         return 0

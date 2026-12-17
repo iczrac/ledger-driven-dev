@@ -38,37 +38,38 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <header class="hero"><h1>本体行 · 本体声明的语义，图纸画得出多少</h1><p class="sub">本体 = 语义字典 + 对账基准。覆盖率由 ontology_probe 实测，判定不在本页重造。</p></header>
 <div class="note"><b>怎么读</b>：绿＝图纸真正在用的语义；黄＝本体声明了但图纸画不出来（能力边界，不是错误）；红＝图上用了、本体没定义（黑户词，必须为零——本页有就有问题）。</div>
 <div class="cards">
-<div class="card"><h2>实体类型覆盖</h2><div class="cov">4<small> / 18（22%）</small></div><div class="track"><span style="width:22.2%;background:#2e7d32"></span><span style="width:77.8%;background:#fff8e1"></span></div><div class="kv">画得出：<span class="chip" style="background:#e8f5e9;color:#2e7d32">Capability</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">Component</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">Module</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">System</span></div><div class="kv">画不出 <b>14</b> 种</div></div>
+<div class="card"><h2>实体类型覆盖</h2><div class="cov">4<small> / 19（21%）</small></div><div class="track"><span style="width:21.1%;background:#2e7d32"></span><span style="width:78.9%;background:#fff8e1"></span></div><div class="kv">画得出：<span class="chip" style="background:#e8f5e9;color:#2e7d32">Capability</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">Component</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">Module</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">System</span></div><div class="kv">画不出 <b>15</b> 种</div></div>
 <div class="card"><h2>关系类型覆盖</h2><div class="cov">2<small> / 8（25%）</small></div><div class="track"><span style="width:25.0%;background:#2e7d32"></span><span style="width:75.0%;background:#fff8e1"></span></div><div class="kv">画得出：<span class="chip" style="background:#e8f5e9;color:#2e7d32">contains</span>、<span class="chip" style="background:#e8f5e9;color:#2e7d32">depends</span></div><div class="kv">画不出 <b>6</b> 种</div></div>
 </div>
 <div class="note"><b>失明点</b>：以下治理维度在本体里有语义，但图纸上画不出来——改图纸时这些维度不会被看见。</div>
 <div class="blind">
 <div class="bcard"><h3>BC-ADOPT</h3><span class="chip">Agent</span></div>
 <div class="bcard"><h3>BC-DOMAIN</h3><span class="chip">Project</span></div>
-<div class="bcard"><h3>BC-FACT</h3><span class="chip">Action</span><span class="chip">Decision</span><span class="chip">Lesson</span><span class="chip">Rationale</span></div>
+<div class="bcard"><h3>BC-FACT</h3><span class="chip">Action</span><span class="chip">Decision</span><span class="chip">Event</span><span class="chip">Lesson</span><span class="chip">Rationale</span></div>
 <div class="bcard"><h3>BC-FEEDBACK</h3><span class="chip">Observation</span><span class="chip">Risk</span></div>
-<div class="bcard"><h3>BC-METHOD</h3><span class="chip">Asset</span><span class="chip">Pattern</span></div>
-<div class="bcard"><h3>BC-VERIFY</h3><span class="chip">Claim</span><span class="chip">Evidence</span><span class="chip">Invariant</span><span class="chip">Outcome</span></div>
+<div class="bcard"><h3>BC-METHOD</h3><span class="chip">Asset</span><span class="chip">Contract</span></div>
+<div class="bcard"><h3>BC-VERIFY</h3><span class="chip">Evidence</span><span class="chip">Invariant</span><span class="chip">Rule</span><span class="chip">StateMachine</span></div>
 </div>
 <table><thead><tr><th style="width:160px">画不出的语义</th><th style="width:150px">类型 / 限界</th><th>本体里的定义与来源</th></tr></thead><tbody>
 <tr><td><b>Action</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">work_items[] / upgrade_log</td></tr>
 <tr><td><b>Agent</b></td><td>实体 · BC-ADOPT<br><code>BC-ADOPT</code></td><td class="code">access.agents[]</td></tr>
 <tr><td><b>Asset</b></td><td>实体 · BC-METHOD<br><code>BC-METHOD</code></td><td class="code">governance_meta.method_assets</td></tr>
-<tr><td><b>Claim</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">entries[].decision</td></tr>
+<tr><td><b>Contract</b></td><td>实体 · BC-METHOD<br><code>BC-METHOD</code></td><td class="code">blueprint_design module_groups[].ports[]</td></tr>
 <tr><td><b>Decision</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">entries[]</td></tr>
+<tr><td><b>Event</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">history.events[]</td></tr>
 <tr><td><b>Evidence</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">entries[].evidence[] / test_results</td></tr>
 <tr><td><b>Invariant</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">verify_ledger.py add() ids</td></tr>
 <tr><td><b>Lesson</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">agent_notes.items[kind=lesson]</td></tr>
 <tr><td><b>Observation</b></td><td>实体 · BC-FEEDBACK<br><code>BC-FEEDBACK</code></td><td class="code">agent_notes.items[kind=observation]（帐本内唯一存放处）；跨库回流包 feedback/observations.jsonl</td></tr>
-<tr><td><b>Outcome</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">test_results / verify 输出</td></tr>
-<tr><td><b>Pattern</b></td><td>实体 · BC-METHOD<br><code>BC-METHOD</code></td><td class="code">lessons / 回归用例</td></tr>
 <tr><td><b>Project</b></td><td>实体 · BC-DOMAIN<br><code>BC-DOMAIN</code></td><td class="code">capability_model.projects[]</td></tr>
 <tr><td><b>Rationale</b></td><td>实体 · BC-FACT<br><code>BC-FACT</code></td><td class="code">entries[].rationale</td></tr>
 <tr><td><b>Risk</b></td><td>实体 · BC-FEEDBACK<br><code>BC-FEEDBACK</code></td><td class="code">work_items[kind=issue] / observations</td></tr>
+<tr><td><b>Rule</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">blueprint_design rules[]</td></tr>
+<tr><td><b>StateMachine</b></td><td>实体 · BC-VERIFY<br><code>BC-VERIFY</code></td><td class="code">build_loop items[].state</td></tr>
 <tr><td><b>actsOn</b></td><td>关系 · —<br><code>Action → Capability（0..N）</code></td><td class="code">work_items[].scope</td></tr>
 <tr><td><b>decides</b></td><td>关系 · —<br><code>Decision → Capability（0..N）</code></td><td class="code">capability_model decision refs</td></tr>
 <tr><td><b>detects</b></td><td>关系 · —<br><code>Observation → Risk（0..N）</code></td><td class="code">feedback/observations.jsonl</td></tr>
-<tr><td><b>generalizesFrom</b></td><td>关系 · —<br><code>Lesson → Outcome（1..N）</code></td><td class="code">lessons.candidates[]</td></tr>
+<tr><td><b>generalizesFrom</b></td><td>关系 · —<br><code>Lesson → Event（1..N）</code></td><td class="code">lessons.candidates[].source_events</td></tr>
 <tr><td><b>supersedes</b></td><td>关系 · —<br><code>Decision → Decision（0..1）</code></td><td class="code">entries[].supersedes</td></tr>
 <tr><td><b>verifiedBy</b></td><td>关系 · —<br><code>Capability → Evidence（0..N）</code></td><td class="code">test_results / evidence_binding</td></tr>
 </tbody></table>
@@ -76,6 +77,6 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <footer class="foot">
 <div><b>数据来源</b>：<code>verification/generated/BLUEPRINT_GRAPH.json</code>、<code>verification/generated/ONTOLOGY.json</code></div>
 <div><b>探针判定</b>：黑户词 0（schema ontology-probe/1）</div>
-<div><b>模型摘要（sha256）</b>：<code>5055169e19441182840363c41919046745df4d93e64b13ae7ddb28158ee49690</code></div>
+<div><b>模型摘要（sha256）</b>：<code>c6899c5975b7358a9cee2f5866f9f9a41996f6cc6e1dcadc8ca9fcd8edb4633b</code></div>
 </footer></body>
 </html>

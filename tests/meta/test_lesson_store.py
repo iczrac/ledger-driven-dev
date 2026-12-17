@@ -170,6 +170,9 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(got["evidence_refs"], ["docs/a.md", "D-001"])
         self.assertEqual(got["scope"], {"projects": ["DEMO"]})
         self.assertNotIn("title", got)
+        ledger = {"lessons": {"items": [dict(OLD, evidence_refs="docs/a.md")]}}
+        migrate_lesson_items(ledger, "张三")
+        self.assertEqual(ledger["agent_notes"]["items"][0]["evidence_refs"], ["docs/a.md"])
 
 
 class ViewConsumersTest(unittest.TestCase):

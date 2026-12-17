@@ -69,7 +69,7 @@
 | Capability | level | L0 · L1 · L2 · L3 · L4 · L5 | templates/build_capability_model.py#LEVELS |
 | Check | status | fail · na · pass | templates/verify_ledger.py#三态语义 |
 | Decision | status | decided · deferred · done · proposed · superseded | entries[].status |
-| HistoryEvent | kind | change · genesis · manual | templates/build_capability_model.py#HISTORY_SPEC |
+| Event | kind | change · genesis · manual | templates/build_capability_model.py#HISTORY_SPEC |
 | Lesson | status | archived · confirmed · proposed | templates/registry_codec.py#NOTE_STATUSES |
 | LessonCandidate | status | dismissed · open | templates/build_capability_model.py#LESSONS_SPEC |
 | Observation | affected_axis | access · board_skeleton · evidence · general · hygiene · installed_assets · ledger_version · lifecycle · method_assets · method_version · ontology · registry · scale · test_results · tool_hashes · work_items | scripts/ledger_feedback.py#AXES |

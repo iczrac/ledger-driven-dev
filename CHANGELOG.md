@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+本体收敛 2/4——型别只有一个登记处（2026-12-17）：`Event`／`StateMachine`／`Rule`／`Contract` 登记进 `ONTOLOGY.json`（带 `source_ref`），删除无实例、无字段、无代码引用的 `Claim`／`Outcome`／`Pattern`（`generalizesFrom` 的 range 改为 `Event`），合计 19 型；词表 `HistoryEvent.kind` 更名 `Event.kind`。`ontology_projection.json`（`ontology-projection/2`）不再自带 `defined`／`sourced_types` 清单，只留执行槽位与 `source_checks`。`ontology_digest` 改变，下游需重新批准升级。一般提交，未升版、未打 tag。
+
 本体收敛 1/4——教训只有一个存放处（2026-12-17；owner 选「照建议收敛」）：`agent_notes` 是观察与教训的唯一存放处，`lessons` 只留派生的 `candidates`，`lessons.items` 移除。`lesson-confirm`（网关）与 `ledger_lesson.py` 写 `kind=lesson`、`status=confirmed` 的笔记，并新增**须人批准**（`--approved-by`，批准人不得是作者）。任务卡 `lessons`、控制面与看板只读笔记区。笔记 `scope` 统一为字符串或 match 对象（`capabilities/projects/domains/levels`），`kind=lesson` 必须有 `action`。升级迁移 `M11-lesson-notes` 原样搬移旧条目（保留原 id；`retired→archived`、`draft→proposed`、`author/model=migration`、`scope.decisions→evidence_refs`），未迁移前 `lessons_valid` 判红。另修门禁漏洞：`run_tests.py` 原先不记录 `subTest` 失败，整份报告会判绿；现在记为该用例 fail／error。下游需重新批准升级。不变量仍 35 条。一般提交，未升版、未打 tag。
 
 帐本新增 `agent_notes` 区，让 agent 记录计划、观察与教训（2026-12-17；owner 在 Item 110 选「照设计加」）：只能经 `agent_gateway` 写入（`note-add`／`note-confirm`／`note-archive`，writer 角色；确认须人批准且批准人不得是作者；封存 proposed 不需批准，封存 confirmed 须人批准）。任务卡 `next_queue[].agent_notes` 与 `ledger_control.py plan`（新增 `--scope`）只附 confirmed 笔记；超过 30 天未确认的 proposed 由生成器告警、不改账本。等级、绑定、指纹、健康度等派生计算不读笔记（有隔离测试）。新增不变量 `agent_notes_valid`（无此区判 `na`），总数 34→35，全仓现行字面量同步。说明见 `docs/17`。工具副本有改动，下游需重新批准升级。一般提交，未升版、未打 tag。
