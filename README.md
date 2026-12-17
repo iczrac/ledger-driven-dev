@@ -16,7 +16,7 @@
 
 ## 安装与上手
 
-需要 Python 3 与 git。所有命令可用 `./ledger <command> [args...]` 调用（清单以 `cli_manifest.json` 为准），上手指南见 [CLI_GUIDE.html](verification/generated/CLI_GUIDE.html)。
+需要 Python ≥ 3.10 与 git（入口脚本认 `PYTHON` 环境变量，否则找 `python3.13`–`python3.10`）。所有命令可用 `./ledger <command> [args...]` 调用（清单以 `cli_manifest.json` 为准），上手指南见 [CLI_GUIDE.html](verification/generated/CLI_GUIDE.html)。
 
 ```bash
 # 看本仓看板：浏览器打开 governance/ledger-driven-dev.html

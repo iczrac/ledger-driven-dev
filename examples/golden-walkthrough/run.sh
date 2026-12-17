@@ -13,6 +13,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
+. "$ROOT/scripts/select_python.sh"
 
 # 真实存在的意图样本：结构化复述声明（能力码锚定到本仓账本）。
 INTENT_FILE="examples/golden-walkthrough/intent.json"

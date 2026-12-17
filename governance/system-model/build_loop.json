@@ -166,15 +166,15 @@
     },
     "TI-EV-04": {
       "artifacts": {
-        "verification/generated/DIAG_SNAPSHOT.json": "sha256:8487c7b088bc985940ac52acd951e5c8547dfdc50e527ca811f1b0eed978871f"
+        "verification/generated/DIAG_SNAPSHOT.json": "sha256:41fa6b8751d4edf7096f5e43e01a1f9df135dbd08948a618ab292daf3bba8cee"
       },
       "computed_by": "ai",
       "built_views": []
     }
   },
-  "built_at": "2026-12-17",
+  "built_at": "2026-12-18",
   "built_by": "ai",
-  "authorized_by": "repo owner via chat request 2026-12-17",
+  "authorized_by": "Julia",
   "accepted_by": "repo owner via chat request 2026-12-17",
   "accepted_at": "2026-12-17"
 }

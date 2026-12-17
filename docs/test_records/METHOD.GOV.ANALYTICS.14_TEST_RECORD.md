@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.ANALYTICS.14
 - cap_name: 可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if
 - source_report: governance/test_report.json
-- source_digest: 4834a512d3666a2e
-- source_sha256: dad299d1c41717040ea2533e21e95db238e4f1a44e1c786681ced6e7013f1379
-- report_generated_at: 2026-12-17 21:40 HKT
-- generated_at: 2026-12-17T21:40:00+08:00
+- source_digest: 6f1bf7595d3032ab
+- source_sha256: 904bd1852b09a44c35e55a73544efbc335a2f0c1cab0e5abcd7e0f0c9df1c49b
+- report_generated_at: 2026-12-18 01:25 HKT
+- generated_at: 2026-12-18T01:25:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/core/test_maturity_analytics.py", "tests/views/test_board_analytics_views.py"]
 - 声明未覆盖: []

@@ -1178,7 +1178,9 @@ def diagnose() -> dict:
                                                              "exit_met")},
         "governance_edges": {k: ge_r.get(k) for k in ("exists", "ok", "rules", "products",
                                                       "unmapped_rules", "missing_products", "exit_met")},
-        "execution_overlays": {k: ex_r.get(k) for k in ("exists", "ok", "nodes", "unfilled", "exit_met")},
+        # 不记覆盖层的 ok／exit_met：本快照的哈希是证据 TI-EV-04，覆盖层又依赖证据是否过期，
+        # 记了就自指——绑定的是过渡态，下一次重写即失配。同代与否只由 check() 判。
+        "execution_overlays": {k: ex_r.get(k) for k in ("exists", "nodes", "unfilled")},
         "gaps": gaps,
         "unknowns": {"capacity": sim["capacity"], "load": sim["load"],
                       "pressure_result": sim["pressure_result"],
@@ -2072,11 +2074,21 @@ def main() -> int:
         tis = [{"id": t["id"], "kind": "test_intent", "node": t["id"],
                 "state": "executed", "evidence": TI_EVIDENCE[t["id"]]}
                for t in d.get("test_intents") or []]
+        # 重 bind 不抹掉验收史：同一任务（id＋节点）已记的批准人与日期原样带过来。
+        old = _load_build_loop()
+        stamps = {(r.get("id"), r.get("node")): r for r in
+                  (old.get("items") or []) + (old.get("test_intents") or [])}
+        for row in items + tis:
+            prior = stamps.get((row["id"], row["node"])) or {}
+            if prior.get("accepted_by"):
+                row.update(accepted_by=prior["accepted_by"],
+                           accepted_at=prior.get("accepted_at"))
         loop = {"schema": "system-model-build-loop/1", "model_digest": md,
                 "chain": nodes, "items": items, "test_intents": tis,
                 "evidence": evidence,
                 "built_at": __import__("datetime").date.today().isoformat(),
                 "built_by": "ai", "authorized_by": args.approved_by}
+        loop.update({k: old[k] for k in ("accepted_by", "accepted_at") if old.get(k)})
         (ROOT / BUILD_LOOP).write_text(json.dumps(loop, ensure_ascii=False, indent=2) + "\n",
                                        encoding="utf-8")
         print(json.dumps({"built": True, "items": len(items),
@@ -2105,10 +2117,12 @@ def main() -> int:
         today = __import__("datetime").date.today().isoformat()
         for item in loop["items"] + (loop.get("test_intents") or []):
             item["state"] = "accepted"
-            item["accepted_by"] = args.approved_by
-            item["accepted_at"] = today
-        loop["accepted_by"] = args.approved_by
-        loop["accepted_at"] = today
+            if not item.get("accepted_by"):
+                item["accepted_by"] = args.approved_by
+                item["accepted_at"] = today
+        if not loop.get("accepted_by"):
+            loop["accepted_by"] = args.approved_by
+            loop["accepted_at"] = today
         p.write_text(json.dumps(loop, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps({"accepted": True, "by": args.approved_by,
                           "nodes": len(loop["items"])}, ensure_ascii=False, indent=2)

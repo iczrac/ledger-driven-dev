@@ -104,6 +104,10 @@ import tempfile
 import time
 from pathlib import Path
 
+if sys.version_info < (3, 10):
+    sys.exit("[python] FAIL: rebuild_all.py 需要 Python ≥ 3.10，当前 "
+             f"{sys.version_info[0]}.{sys.version_info[1]}（{sys.executable}）")
+
 try:  # pragma: no cover - 非 POSIX 平台降级为「只用事後比對」
     import fcntl
 except ImportError:  # pragma: no cover

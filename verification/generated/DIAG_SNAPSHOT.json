@@ -51,10 +51,8 @@
   },
   "execution_overlays": {
     "exists": true,
-    "ok": true,
     "nodes": 20,
-    "unfilled": 13,
-    "exit_met": true
+    "unfilled": 13
   },
   "gaps": {
     "orphan_out": [],

@@ -24,6 +24,9 @@ jobs:
   evidence:
     name: 权威门禁与产证 (Python 3.13)
     runs-on: ubuntu-latest
+    # 入口脚本优先认 PYTHON；runner 另带系统 python3.x，不钉住会选到别的版本。
+    env:
+      PYTHON: python
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,6 +60,8 @@ jobs:
   matrix:
     name: 跨版本分层验证 (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    env:
+      PYTHON: python
     strategy:
       fail-fast: false
       matrix:

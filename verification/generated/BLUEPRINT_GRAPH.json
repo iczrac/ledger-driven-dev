@@ -1320,6 +1320,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_finalize_first_run.py",
+      "type": "component",
+      "label": "test_finalize_first_run.py",
+      "path": "tests/meta/test_finalize_first_run.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_finalize_guard.py",
       "type": "component",
       "label": "test_finalize_guard.py",
@@ -1387,6 +1394,13 @@
       "type": "component",
       "label": "test_platform_contract.py",
       "path": "tests/meta/test_platform_contract.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_python_select.py",
+      "type": "component",
+      "label": "test_python_select.py",
+      "path": "tests/meta/test_python_select.py",
       "meta": {}
     },
     {
@@ -3142,6 +3156,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_finalize_first_run.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_finalize_guard.py",
       "to": "component:scripts/acceptance.py",
       "kind": "depends"
@@ -3283,6 +3302,11 @@
     },
     {
       "from": "component:tests/meta/test_platform_contract.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_python_select.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -4658,6 +4682,11 @@
     },
     {
       "from": "module:tests/meta",
+      "to": "component:tests/meta/test_finalize_first_run.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
       "to": "component:tests/meta/test_finalize_guard.py",
       "kind": "contains"
     },
@@ -4704,6 +4733,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_platform_contract.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_python_select.py",
       "kind": "contains"
     },
     {

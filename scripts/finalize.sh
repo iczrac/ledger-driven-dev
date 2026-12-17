@@ -48,6 +48,8 @@ APPROVED_BY="${1:-iczrac}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$REPO_ROOT"
+# shellcheck source=scripts/select_python.sh
+. "$SCRIPT_DIR/select_python.sh"
 
 fail() {
   printf '[finalize] FAIL: %s\n' "$*" >&2
@@ -73,7 +75,7 @@ cleanup_pending() {
     PENDING_REF=""
   fi
 }
-trap cleanup_pending EXIT
+trap 'cleanup_pending; ldd_python_cleanup' EXIT
 WANT_TAG="v$(python3 - <<'PY'
 import sys
 sys.path.insert(0, 'scripts')
@@ -87,6 +89,14 @@ if ! git rev-parse -q --verify "refs/tags/$WANT_TAG" >/dev/null; then
   git update-ref "$PENDING_REF" HEAD
   printf '[finalize] 暫借 %s（提交後改打 annotated tag 並推送）\n' "$PENDING_REF"
 fi
+
+# 產證拒收 git index 外的測試文件，各清單投影也只看 index；而 git add -A 在最後一步，
+# 新增文件因此第一次必紅。這裡只登記路徑（intent-to-add），不暫存任何內容。
+register_untracked() {
+  git ls-files -z --others --exclude-standard |
+    git add --intent-to-add --pathspec-from-file=- --pathspec-file-nul 2>/dev/null
+}
+register_untracked
 
 step '1/14 治理骨架自舉（S2 先落，派生才同代）' \
   python3 scripts/rebuild_all.py --target . --stages S2 --approved-by "$APPROVED_BY"

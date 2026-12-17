@@ -4,6 +4,8 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=scripts/select_python.sh
+. "$ROOT/scripts/select_python.sh"
 MODE="${1:-all}"
 # 本仓自身就是唯一落地项目：看板、账本、注册表全部取 governance/。
 # 看板文件名由唯一解析层给出；改名期间脚本不需要改字面量。
