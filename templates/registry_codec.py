@@ -415,8 +415,10 @@ def note_errors(ledger: dict, registry: dict | None) -> list[str]:
 # ---------------------------------------------------------------------------
 RUNTIME_SCHEMA = "ledger-runtime-evidence/1"
 RUNTIME_RUN_FIELDS = ("command", "started_at", "finished_at", "exit_code", "result", "env",
-                      "source_digest", "output_summary", "output_sha256", "recorded_by")
+                      "source_digest", "output_summary", "approved_by", "reason")
 # 测试运行不是运行证据：它们是 L3/L4 已经用过的那一类证据。
+# 注意：这条正则只防误用（把测试命令当成运行命令），**不是安全检查**——换个写法就能绕过。
+# 真正的把关是人签核：记录里的 approved_by 要确认这个命令确实执行了该能力。
 TEST_RUN_RE = re.compile(r"unittest|pytest|py\.test|nosetests|tox\b|run_tests|check\.sh",
                          re.I)
 
@@ -534,6 +536,34 @@ def _model_caps(ledger: dict) -> dict[str, dict]:
     return out
 
 
+GENERATOR_EVENT_TYPES = frozenset({"genesis", "change"})
+
+
+def _formally_regressed(events: list[dict], gen_events: list[dict], close_seq: int,
+                        code: str, target: int) -> bool:
+    """结案之后，生成器是否真的把该能力从 ≥目标降到了 <目标（转移纪录 + 前后快照等级差都对得上）。"""
+    for ev in gen_events:
+        eseq = int(ev.get("seq", 0) or 0)
+        if eseq <= close_seq:
+            continue
+        before = [g for g in events if isinstance(g.get("state_digest"), dict)
+                  and int(g.get("seq", 0) or 0) < eseq]
+        before.sort(key=lambda g: int(g.get("seq", 0) or 0))
+        if not before:
+            continue
+        for t in (ev.get("changes") or {}).get("level_transitions") or []:
+            if t.get("code") != code:
+                continue
+            frm, to = level_num(t.get("from")), level_num(t.get("to"))
+            if frm is None or to is None or frm < target or to >= target:
+                continue
+            was = int(((before[-1]["state_digest"]).get(code) or {}).get("l", -1))
+            now = int(((ev["state_digest"]).get(code) or {}).get("l", -1))
+            if was == frm and now == to:
+                return True
+    return False
+
+
 def decision_problems(ledger: dict, freeze_ids: set[str] | None) -> tuple[list[str], list[str]]:
     """决策的账本内一致性 + 真实等级检查。返回 (问题, 提示)。
 
@@ -559,6 +589,16 @@ def decision_problems(ledger: dict, freeze_ids: set[str] | None) -> tuple[list[s
         elif ev.get("type") == "decision_close":
             for did in ch.get("decisions") or []:
                 closes.setdefault(did, ev)
+
+    # 立项当时的等级快照只认工具写的 decision_write，且它的模型快照必须和紧邻的前一个
+    # 生成器事件一致（ledger_decide 写入时的模型就是上一次生成器写下的那份）。
+    gen_events = sorted((ev for ev in events if ev.get("type") in GENERATOR_EVENT_TYPES
+                         and isinstance(ev.get("state_digest"), dict)),
+                        key=lambda ev: int(ev.get("seq", 0) or 0))
+    for did, w in cap_writes.items():
+        prior = [g for g in gen_events if int(g.get("seq", 0) or 0) < int(w.get("seq", 0) or 0)]
+        if prior and w.get("state_digest") != prior[-1].get("state_digest"):
+            problems.append(f"{did}:立项事件的模型快照与前一个生成器事件不一致")
 
     for e in entries:
         did = e.get("id")
@@ -592,23 +632,29 @@ def decision_problems(ledger: dict, freeze_ids: set[str] | None) -> tuple[list[s
         if c is None:
             problems.append(f"{did}:status=done 但无 decision_close 结案事件（手动修改？）")
             continue
+        seq = int(c.get("seq", 0) or 0)
         cap = caps.get(code)
         if cap is None:
-            problems.append(f"{did}:结案的能力 {code} 不在能力模型里")
+            # 能力经正式退役或从 registry 移除后不在模型里：生成器写了「removed」纪录、或账本里有
+            # 退役登记（lifecycle retired_caps）才算；已结案的决策降为提示，不永久判红。
+            removed = any(
+                ev.get("type") in GENERATOR_EVENT_TYPES and int(ev.get("seq", 0) or 0) > seq
+                and code in ((ev.get("changes") or {}).get("removed") or [])
+                for ev in events)
+            retired = any(isinstance(r, dict) and r.get("code") == code
+                          for r in (ledger.get("retired_caps") or []))
+            if removed or retired:
+                notes.append(f"{did}:已结案但能力 {code} 之后已{'退役' if retired else '从 registry 移除'}")
+            else:
+                problems.append(f"{did}:结案的能力 {code} 不在能力模型里，也没有移除或退役纪录")
             continue
         gap = closure_gap(int(cap.get("level", 0) or 0), None, target)
         if gap is None:
             continue
-        # 结案后能力经 --allow-regress 正式降级：不追溯翻红，列为提示（结案当时达标是已发生的事实；
-        # 从没达标的才是红）。降级必须在历史里留有生成器写的 level_transitions 事件。
-        seq = int(c.get("seq", 0) or 0)
-        regressed = any(
-            int(ev.get("seq", 0) or 0) > seq
-            and any(t.get("code") == code and (level_num(t.get("from")) or 0) >= target
-                    and (level_num(t.get("to")) if level_num(t.get("to")) is not None else 0) < target
-                    for t in (ev.get("changes") or {}).get("level_transitions") or [])
-            for ev in events)
-        if regressed:
+        # 结案后能力经 --allow-regress 正式降级：不追溯翻红，列为提示。认定条件：生成器写的事件
+        # （genesis/change，不是任意带 level_transitions 的事件），其转移纪录与前后两次模型快照
+        # 的等级差对得上。
+        if _formally_regressed(events, gen_events, seq, code, target):
             notes.append(f"{did}:已结案但 {code} 之后经 --allow-regress 降级，目前{gap}")
         else:
             problems.append(f"{did}:status=done 但{code} {gap}（结案只看生成器算出的真实等级）")

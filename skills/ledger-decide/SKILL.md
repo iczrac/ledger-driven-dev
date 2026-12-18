@@ -25,8 +25,12 @@ metadata:
 python3 <方法仓>/scripts/xxx.py --root .
 ```
 
-`<方法仓>` 就是安装技能时记录在 `governance/ASSET_MANIFEST.json` 的 `method_repo` 字段。
+`<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
 写 `governance/xxx.py` 的是项目内的工具副本，直接在项目根调用。
+
+**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py verify` 会报 `method_repo`。
+在新机器上的方法仓里重跑 `python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>`
+即可重新记录。
 
 ## When to Use
 
@@ -75,6 +79,10 @@ python3 scripts/ledger_decide.py done --ledger governance/DECISION_LEDGER.json \
 3. **不做价值裁决**：优先级由人定，你只提供任务卡和选项；
 4. **写入只能 proposed**：`done` 只能经 `ledger_decide.py done`（或 `ledger_finish.py --close-decisions`）流转，且对应能力已达决策目标等级；结案只看生成器算出的真实等级（账本里自填的字段不采信），防手改靠 `ledger_append_only.py` 沿 git 历史逐对比对；立项的 `--target-level` 必须高于能力当前等级；
 5. **取代而非改写**：推翻旧决策用 `supersedes`，不删旧条目。
+
+## 威胁模型
+
+**威胁模型**：工具要防的是 agent 走捷径（用受支持的指令或参数取巧）和粗心的手动修改；蓄意手写账本 JSON（伪造事件、快照、转移纪录）不在工具防范范围内，交给 git 审查加 CI 的已提交状态检查；伪造证据本身（例如 CI 也会跑的假测试）、改写 git 历史（靠分支保护）同样不在范围内。`verify` 与只追加检查都不能防蓄意伪造，文档与技能都不得暗示它们能。
 
 ## 失败处理
 

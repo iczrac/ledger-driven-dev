@@ -5,13 +5,13 @@
     "model": 14,
     "code": 149,
     "config": 8,
-    "tests": 148,
+    "tests": 149,
     "docs": 49,
     "derived": 153,
     "ci": 2,
-    "unowned": 0
+    "unowned": 1
   },
-  "total": 523,
+  "total": 525,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -27,6 +27,11 @@
       "path": ".gitignore",
       "owner": "config",
       "rule": "repository-level config/license"
+    },
+    {
+      "path": ".ledger-method-repo",
+      "owner": "unowned",
+      "rule": "no rule matched"
     },
     {
       "path": "CHANGELOG.md",
@@ -1789,6 +1794,11 @@
       "rule": "test source"
     },
     {
+      "path": "tests/adoption/test_trial01_round4.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
       "path": "tests/core/__init__.py",
       "owner": "tests",
       "rule": "test source"
@@ -2629,5 +2639,7 @@
       "rule": "method-repo self-evaluation artifacts"
     }
   ],
-  "unowned": []
+  "unowned": [
+    ".ledger-method-repo"
+  ]
 }

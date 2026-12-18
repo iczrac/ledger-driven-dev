@@ -118,7 +118,9 @@ def report(target: Path, source_root: Path = ROOT) -> dict:
         "history_events": len(events),
         "capabilities": caps,
         "test_inputs": n_inputs,
-        "governance_files": len([p for p in gov.rglob("*") if p.is_file()]),
+        # runtime/<能力码>.json 是逐能力的运行证据记录，条数随能力数走，不挤占治理层文件预算
+        "governance_files": len([p for p in gov.rglob("*") if p.is_file()
+                                 and "runtime" not in p.relative_to(gov).parts[:1]]),
         "project_files": _count_files(target),
         "render_cards": max(len(entries), len(events), caps),
         "work_items": len(ledger.get("work_items") or []),

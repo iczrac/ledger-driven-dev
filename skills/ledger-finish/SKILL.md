@@ -25,8 +25,12 @@ metadata:
 python3 <方法仓>/scripts/xxx.py --root .
 ```
 
-`<方法仓>` 就是安装技能时记录在 `governance/ASSET_MANIFEST.json` 的 `method_repo` 字段。
+`<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
 写 `governance/xxx.py` 的是项目内的工具副本，直接在项目根调用。
+
+**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py verify` 会报 `method_repo`。
+在新机器上的方法仓里重跑 `python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>`
+即可重新记录。
 
 ## When to Use
 
@@ -53,9 +57,13 @@ python3 <方法仓>/scripts/ledger_append_only.py --root .
 ## 硬纪律
 
 1. **结案只看真实等级**：账本里自己填的字段（例如结案事件的 `level_reached`）一律不采信；
-2. **L5 要独立运行证据**：与当前实现版本绑定，实现一变就过期降回 L4；unittest／pytest／`run_tests` 不算；
+2. **L5 要独立运行证据**：与当前实现版本绑定，实现一变就过期降回 L4（降级重算要带 `--allow-regress`，否则生成器拒绝写盘）；unittest／pytest／`run_tests` 不算；
 3. **批准人由人给**：`--approved-by` 不得是执行的 Agent；
-4. **不手改账本**：状态、事件、运行证据记录都只经上面的命令写；手改会被只追加检查（对照 git 历史）抓到。
+4. **不手改账本**：状态、事件、运行证据记录都只经上面的命令写；粗心的手动修改会被只追加检查（对照 git 历史）抓到；蓄意手写账本 JSON 不在工具防范范围内（见下面的威胁模型）。
+
+## 威胁模型
+
+**威胁模型**：工具要防的是 agent 走捷径（用受支持的指令或参数取巧）和粗心的手动修改；蓄意手写账本 JSON（伪造事件、快照、转移纪录）不在工具防范范围内，交给 git 审查加 CI 的已提交状态检查；伪造证据本身（例如 CI 也会跑的假测试）、改写 git 历史（靠分支保护）同样不在范围内。`verify` 与只追加检查都不能防蓄意伪造，文档与技能都不得暗示它们能。
 
 ## 失败处理
 

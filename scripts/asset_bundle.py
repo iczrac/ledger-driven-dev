@@ -263,15 +263,13 @@ def install(target: Path, *, approved_by: str = "", apply: bool = False,
         "file_count": b["file_count"],
         "counts": b["counts"],
         "install_root": INSTALL_ROOT,
-        # 方法仓路径：技能里的 <方法仓>/scripts/xxx.py 指向它。清单本身不入库（.gitignore），
-        # 路径只存在本机，不进提交的产物，也不参与整包摘要。
-        "method_repo": str(source_root.resolve()),
         "files": [{"path": r["path"], "sha256": r["sha256"]} for r in b["files"]],
         "note": "由 asset_bundle.py 生成的只读副本清单；手改副本会被 verify 判漂移",
     }
     mp = target / MANIFEST_REL
     mp.parent.mkdir(parents=True, exist_ok=True)
     mp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_method_repo_pointer(target, source_root)
 
     bound = False
     if bind_ledger and (target / "governance" / "DECISION_LEDGER.json").is_file():
@@ -290,6 +288,26 @@ def install(target: Path, *, approved_by: str = "", apply: bool = False,
             "removed": removed, "ledger_bound": bound,
             "message": "资产已可用；请跑 verify 与 post_upgrade 复验"
                        + retired_note(plan["retired"], prune_retired)}
+
+
+METHOD_REPO_FILE = ".ledger-method-repo"
+
+
+def write_method_repo_pointer(target: Path, source_root: Path) -> None:
+    """技能里的 <方法仓>/scripts/xxx.py 指向的本机路径。放在项目根的 .ledger-method-repo，
+    并确保它被 .gitignore——绝对路径只属于这台机器，不进任何提交的产物。"""
+    target = Path(target)
+    (target / METHOD_REPO_FILE).write_text(str(Path(source_root).resolve()) + "\n", encoding="utf-8")
+    ignore = target / ".gitignore"
+    have = ignore.read_text(encoding="utf-8").splitlines() if ignore.is_file() else []
+    if METHOD_REPO_FILE not in have:
+        ignore.write_text(("\n".join(have) + "\n" if have else "") + METHOD_REPO_FILE + "\n",
+                          encoding="utf-8")
+
+
+def repair_command(target: Path, source_root: Path) -> str:
+    return (f"python3 {Path(source_root).resolve() / 'scripts' / 'asset_bundle.py'} install "
+            f"--target {Path(target).resolve()} --apply --approved-by <人>")
 
 
 def retired_note(retired: list[dict], pruned: bool) -> str:
@@ -314,6 +332,16 @@ def verify(target: Path, source_root: Path = ROOT) -> dict:
             errors.append({"id": "missing", "path": r["path"], "reason": "资产副本缺失"})
         elif _sha256_file(p) != r["sha256"]:
             errors.append({"id": "drift", "path": r["path"], "reason": "副本内容与权威源不一致"})
+
+    pointer = target / METHOD_REPO_FILE
+    recorded = pointer.read_text(encoding="utf-8").strip() if pointer.is_file() else ""
+    if not recorded or not (Path(recorded) / "scripts" / "asset_bundle.py").is_file():
+        errors.append({
+            "id": "method_repo", "path": METHOD_REPO_FILE,
+            "reason": ("本机没有记录方法仓路径" if not recorded else
+                       f"记录的方法仓路径 {recorded} 在这台机器上不存在")
+                      + "（换机器、换用户后需要重新记录）；技能里的 <方法仓>/scripts/ 调用会失败。"
+                      f"修复：{repair_command(target, source_root)}"})
 
     manifest = read_manifest(target)
     if not manifest:

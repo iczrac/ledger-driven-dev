@@ -202,7 +202,7 @@ class BudgetTest(unittest.TestCase):
         self.assertEqual(r["schema"], "scale-budget/1")
         self.assertEqual(r["status"], "ok")
         self.assertEqual(r["target"], ".")
-        self.assertLess(r["metrics"]["governance_files"], 25)  # 含 3 份 L5 运行证据记录（逐能力一个文件）
+        self.assertLess(r["metrics"]["governance_files"], 20)  # runtime/ 记录不计入预算
         self.assertIn("固定", r["fixed_layout"]["note"])
         self.assertEqual(r["metrics"]["render_page_size"], 200)
 

@@ -131,7 +131,8 @@ def probe(config: dict) -> dict:
             "products": {
                 "ledger_bytes": (gov / "DECISION_LEDGER.json").stat().st_size,
                 "board_bytes": (gov / filename_for(gov)).stat().st_size,
-                "governance_files": len([x for x in gov.rglob("*") if x.is_file()]),
+                "governance_files": len([x for x in gov.rglob("*") if x.is_file()
+                                         and "runtime" not in x.relative_to(gov).parts[:1]]),
                 "project_files": budget["metrics"]["project_files"],
             },
             "model": {"capabilities": d["capability_model"]["summary"]["capabilities"],

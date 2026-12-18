@@ -7,15 +7,20 @@ L5（生产闭环）不再等于「有 governance 目录 + governance_gate 开�
 运行（unittest / pytest / run_tests / check.sh 一律拒收）。实现一变，摘要不再相符，
 生成器下一次重算就把该能力降回 L4——必须重新运行、重新记录。
 
+**人签核**：``--approved-by`` 与 ``--reason`` 必填，记录里写入签核人与理由。签核人要确认这个命令
+确实在真实环境里执行了该能力——这是真正的把关。「测试类命令拒收」的正则只防误用（把测试命令
+当运行命令），不是安全检查，换个写法就能绕过。蓄意手写这份 JSON 不在工具防范范围内，交给
+git 审查与 CI。输出只留摘要（``output_summary``），不保存也不宣称输出哈希。
+
 补证据只有这一个受支持的写入口，不要手改 ``<治理目录>/runtime/<能力码>.json``。
 
 用法：
     python3 scripts/ledger_runtime.py record --root P --code NOTES.CORE.STORE.01 \\
-        --run "python3 -m notes.cli --file /tmp/n.json list" --approved-by <人> \\
+        --run "python3 -m notes.cli --file /tmp/n.json list" --approved-by <人> --reason <理由> \\
         [--artifact out/report.txt] [--timeout 300] [--no-regen]
     python3 scripts/ledger_runtime.py status --root P [--json]
 
-``record`` 会先在项目根真实执行 ``--run``（不经 shell，按空白切词），把结果追加进记录文件
+``record`` 会先在项目根真实执行 ``--run``（不经 shell，用 ``shlex.split`` 切词），把结果追加进记录文件
 （失败的运行也如实记录，但不授予 L5），再 ``git add`` 记录文件并重算投影。
 退出码：0 记录成功且命令通过；1 命令失败（已如实记录）；2 用法错误或被拒收。
 """
@@ -65,11 +70,13 @@ def _env_fingerprint() -> dict:
             "machine": platform.machine()}
 
 
-def record(root: Path, code: str, command: str, approved_by: str, *,
+def record(root: Path, code: str, command: str, approved_by: str, reason: str = "", *,
            artifact: str | None = None, timeout: int = 300, regen: bool = True) -> dict:
     root = Path(root).resolve()
     if not approved_by.strip():
         raise ValueError("记录运行证据必须有 --approved-by（人批准；批准人不得是执行的 Agent）")
+    if not reason.strip():
+        raise ValueError("记录运行证据必须有 --reason（签核人确认该命令确实执行了该能力的依据）")
     if not command.strip():
         raise ValueError("--run 不能为空")
     project, raw_cap, cap = _find_cap(root, code)
@@ -111,9 +118,9 @@ def record(root: Path, code: str, command: str, approved_by: str, *,
         "env": _env_fingerprint(),
         "source_digest": digest,
         "output_summary": out.strip()[-800:],
-        "output_sha256": hashlib.sha256(out.encode("utf-8")).hexdigest(),
         "artifact": art,
-        "recorded_by": approved_by.strip(),
+        "approved_by": approved_by.strip(),
+        "reason": reason.strip(),
     }
     rel = runtime_record_rel(project.get("governance_dir", "governance"), code)
     path = proj_root / rel
@@ -167,7 +174,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--root", required=True, help="下游项目根")
     r.add_argument("--code", required=True, help="能力码")
     r.add_argument("--run", required=True, help="在项目根执行的命令（不经 shell）；不能是测试运行")
-    r.add_argument("--approved-by", default="", help="批准人（必填）")
+    r.add_argument("--approved-by", default="", help="签核人（必填）：确认命令确实执行了该能力")
+    r.add_argument("--reason", default="", help="签核理由（必填）")
     r.add_argument("--artifact", help="可选：命令产出的文件（相对项目根），记录其 sha256")
     r.add_argument("--timeout", type=int, default=300)
     r.add_argument("--no-regen", action="store_true", help="不自动重算投影")
@@ -180,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         if args.command == "record":
-            res = record(Path(args.root), args.code, args.run, args.approved_by,
+            res = record(Path(args.root), args.code, args.run, args.approved_by, args.reason,
                          artifact=args.artifact, timeout=args.timeout, regen=not args.no_regen)
             print(f"已记录 {res['code']} 的运行证据（{res['result']}，exit {res['exit_code']}，"
                   f"版本 {res['source_digest']}；{res['projection']}）→ {res['record']}")

@@ -49,7 +49,7 @@ from registry_codec import cap_code as codec_cap_code  # noqa: E402
 from discover_project import sanitize_code  # noqa: E402
 
 
-GITIGNORE_LINES = (".ledger-write.lock",)
+GITIGNORE_LINES = (".ledger-write.lock", ".ledger-method-repo")
 
 
 def ensure_git_and_ignore(target: Path, *, git: bool = True) -> list[str]:

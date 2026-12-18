@@ -1131,6 +1131,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/adoption/test_trial01_round4.py",
+      "type": "component",
+      "label": "test_trial01_round4.py",
+      "path": "tests/adoption/test_trial01_round4.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/core/__init__.py",
       "type": "component",
       "label": "__init__.py",
@@ -3142,6 +3149,21 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/adoption/test_trial01_round4.py",
+      "to": "component:scripts/scale_budget.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round4.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round4.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/core/test_binding_advisory.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
@@ -4954,6 +4976,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_trial01_round2.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_trial01_round4.py",
       "kind": "contains"
     },
     {

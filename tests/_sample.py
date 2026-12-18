@@ -246,7 +246,7 @@ def _write_runtime_evidence(base: Path, project: Path) -> None:
                     "finished_at": "2026-12-01T10:00:01+08:00", "exit_code": 0, "result": "pass",
                     "env": {"python": "3.11.0", "platform": "sample", "machine": "sample"},
                     "source_digest": digest, "output_summary": "",
-                    "output_sha256": "0" * 64, "artifact": None, "recorded_by": "sample"}]}))
+                    "artifact": None, "approved_by": "sample", "reason": "样本夹具"}]}))
 
 
 def build_sample(base: Path) -> Path:

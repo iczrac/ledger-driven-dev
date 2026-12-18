@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.GATE.22
 - cap_name: 确认门（画图纸前人必须点头）
 - source_report: governance/test_report.json
-- source_digest: 44e8580b2ee4ff08
-- source_sha256: 43342fe9c6796ace73913eadf4fe39aaded588e96ed8cbd68bb2732776007885
-- report_generated_at: 2026-12-18 13:41 HKT
-- generated_at: 2026-12-18T13:41:00+08:00
+- source_digest: 946020525a3eddf5
+- source_sha256: b66c855ed9773e58dd7f61f0f0ff536983822dd4b4dd8fca3ecd096930f2876d
+- report_generated_at: 2026-12-18 14:17 HKT
+- generated_at: 2026-12-18T14:17:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/tooling/test_blueprint_gate.py"]
 - 声明未覆盖: []

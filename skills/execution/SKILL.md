@@ -25,8 +25,12 @@ metadata:
 python3 <方法仓>/scripts/xxx.py --root .
 ```
 
-`<方法仓>` 就是安装技能时记录在 `governance/ASSET_MANIFEST.json` 的 `method_repo` 字段。
+`<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
 写 `governance/xxx.py` 的是项目内的工具副本，直接在项目根调用。
+
+**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py verify` 会报 `method_repo`。
+在新机器上的方法仓里重跑 `python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>`
+即可重新记录。
 
 ## When to Use
 
@@ -89,7 +93,7 @@ python3 governance/verify_ledger.py --root P --strict
 | 任务卡描述含糊或指向不存在的路径 | 退回账本治理侧，不自行脑补 |
 | 同一能力已有未完结的 `proposed` 决策 | 停止重复立项 |
 | 测试失败 | 修实现或如实记录阻塞，**不删测试、不改断言换绿** |
-| `scenario_guard` 出现 `block` | 先修阻塞项，不继续写 |
+| `scenario_guard` 出现 `block` | 先修阻塞项，不继续写。读法：加 `--json`，看 `blocked_actions`（被拦的动作，非空就停）、`allowed_actions`（可以做的）和每条 `checks[]` 的 `blocks`／`fix`（缺什么、怎么修）；默认退出码 0 表示「读成功」，要让存在 block 时退出码非 0 用 `--strict`（退出码 2）。`lifecycle`（冻结／归档）见 `agent-gate`。 |
 | 门禁或账本校验未全绿 | 停在本轮，不交回「已完成」 |
 | 需要产品取舍 / 放弃能力 | 停下来问人 |
 

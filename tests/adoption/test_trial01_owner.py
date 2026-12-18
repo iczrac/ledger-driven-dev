@@ -25,13 +25,13 @@ class DownstreamSkillsTest(unittest.TestCase):
         manifest = json.loads((root / "governance" / "ASSET_MANIFEST.json").read_text("utf-8"))
         return root, manifest
 
-    def test_installed_manifest_records_the_method_repo_path(self):
-        _root, manifest = self._installed()
-        self.assertEqual(manifest.get("method_repo"), str(ROOT))
+    def test_install_records_the_method_repo_path_outside_tracked_files(self):
+        root, _manifest = self._installed()
+        self.assertEqual((root / ".ledger-method-repo").read_text(encoding="utf-8").strip(), str(ROOT))
 
     def test_every_installed_skill_command_resolves_in_a_fresh_downstream_project(self):  # B2
         root, manifest = self._installed()
-        method_repo = Path(manifest["method_repo"])
+        method_repo = Path((root / ".ledger-method-repo").read_text(encoding="utf-8").strip())
         skills = sorted((root / ".workbuddy" / "skills").glob("*/SKILL.md"))
         self.assertTrue(skills, "核心技能不能为零")
         bad = {}
@@ -150,13 +150,13 @@ class L5RuntimeEvidenceTest(unittest.TestCase):
     def test_recorded_runtime_evidence_grants_l5_and_verify_is_green(self):  # A2
         root = gated_project_at_l4()
         p = dn.run(RUNTIME, "record", "--root", root, "--code", CODE, "--run", RUN_CMD,
-                   "--approved-by", "t")
+                   "--approved-by", "t", "--reason", "ok")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual(levels(root)[CODE], 5)
         rec = json.loads((root / "governance/runtime" / f"{CODE}.json").read_text(encoding="utf-8"))
         run = rec["runs"][-1]
         for key in ("command", "started_at", "finished_at", "exit_code", "env", "source_digest",
-                    "output_sha256", "recorded_by"):
+                    "approved_by", "reason"):
             self.assertIn(key, run)
         code, fails, out = dn.verify(root)
         self.assertEqual((code, fails), (0, []), out)
@@ -164,7 +164,7 @@ class L5RuntimeEvidenceTest(unittest.TestCase):
     def test_changing_the_implementation_makes_the_evidence_stale(self):  # A2 同代
         root = gated_project_at_l4()
         dn.run(RUNTIME, "record", "--root", root, "--code", CODE, "--run", RUN_CMD,
-               "--approved-by", "t")
+               "--approved-by", "t", "--reason", "ok")
         (root / "notes/store.py").write_text(
             "def add(items, text):\n    return items + [text, text]\n", encoding="utf-8")
         dn.git(root, "add", "-A")
@@ -178,7 +178,7 @@ class L5RuntimeEvidenceTest(unittest.TestCase):
                     "python3 governance/run_tests.py --dir tests --out /tmp/x.json",
                     "python3 tests/unit/test_store.py"):
             p = dn.run(RUNTIME, "record", "--root", root, "--code", CODE, "--run", cmd,
-                       "--approved-by", "t")
+                       "--approved-by", "t", "--reason", "ok")
             self.assertEqual(p.returncode, 2, cmd + p.stdout + p.stderr)
             self.assertIn("测试运行", p.stdout + p.stderr)
         self.assertFalse((root / "governance/runtime" / f"{CODE}.json").exists())
@@ -186,7 +186,7 @@ class L5RuntimeEvidenceTest(unittest.TestCase):
     def test_failed_run_is_recorded_honestly_but_grants_nothing(self):
         root = gated_project_at_l4()
         p = dn.run(RUNTIME, "record", "--root", root, "--code", CODE, "--run",
-                   "python3 -c 'raise SystemExit(3)'", "--approved-by", "t")
+                   "python3 -c 'raise SystemExit(3)'", "--approved-by", "t", "--reason", "ok")
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
         self.assertEqual(levels(root)[CODE], 4)
 
@@ -199,7 +199,7 @@ class L5RuntimeEvidenceTest(unittest.TestCase):
     def test_verify_catches_a_broken_runtime_record(self):  # A2 verify 结构检查
         root = gated_project_at_l4()
         dn.run(RUNTIME, "record", "--root", root, "--code", CODE, "--run", RUN_CMD,
-               "--approved-by", "t")
+               "--approved-by", "t", "--reason", "ok")
         path = root / "governance/runtime" / f"{CODE}.json"
         rec = json.loads(path.read_text(encoding="utf-8"))
         del rec["runs"][-1]["env"]
@@ -217,7 +217,7 @@ class L5RuntimeEvidenceTest(unittest.TestCase):
         dn.run(FINISH, "--root", root, "--approved-by", "t")
         for code in ("NOTES.CORE.STORE.01", "NOTES.CORE.SEARCH.02"):
             dn.run(RUNTIME, "record", "--root", root, "--code", code, "--run", RUN_CMD.replace(
-                "store", code.split(".")[2].lower()), "--approved-by", "t")
+                "store", code.split(".")[2].lower()), "--approved-by", "t", "--reason", "ok")
         self.assertEqual(set(levels(root).values()), {5})
         for rel in ("notes/store.py", "notes/search.py"):
             (root / rel).write_text("X = 1\n", encoding="utf-8")
