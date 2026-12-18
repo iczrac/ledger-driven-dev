@@ -183,6 +183,25 @@ class DocOwnerBatchTest(unittest.TestCase):
                                "--json").stdout)
         self.assertTrue(any(i["status"] == "suspect" for i in check["issues"]))
 
+    def test_keeps_covers_already_set_on_registered_doc(self):
+        """covers 只由 batch-cover 写：正文提到别的编码，也不得盖掉已定的覆盖契约。"""
+        root = tiny()
+        run("doc_lifecycle.py", "seed", "--target", str(root),
+            "--approved-by", "tester", "--json")
+        chosen = {"codes": ["METHOD.GOV.LAYOUT.04"], "decisions": ["D-001"]}
+        data = ledger(root)
+        data["docs"]["registry"]["docs/plans/T_PLAN.md"]["covers"] = chosen
+        (root / "governance" / "DECISION_LEDGER.json").write_text(
+            json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        p = root / "docs" / "plans" / "T_PLAN.md"
+        p.write_text(p.read_text(encoding="utf-8") + "METHOD.GOV.PANEL.03 D-002\n",
+                     encoding="utf-8")
+        proc = approve(root, spec(root, [dict(self.ENTRY)]))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        meta = ledger(root)["docs"]["registry"]["docs/plans/T_PLAN.md"]
+        self.assertEqual(meta["owner"], "iczrac")
+        self.assertEqual(meta["covers"], chosen)
+
     def test_history_event_carries_scope_and_signature(self):
         root = tiny()
         proc = approve(root, spec(root, [dict(self.ENTRY)]))

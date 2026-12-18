@@ -26,11 +26,11 @@
 
 ```json
 {"schema": "intent-restate/0", "raw_intent": "用户原话", "restatement": "自己的话复述",
- "intents": ["code"], "capabilities": ["PROJ.MODULE.DOMAIN.NN"],
+ "intents": ["code"], "capabilities": ["METHOD.GOV.RESTATE.08"],
  "write_scope": ["docs/test_records/**"], "open_questions": []}
 ```
 
-校验：schema、复述非照抄、意图合法、能力码能在 registry 或账本找到、写入范围合法、只读意图不得写、无多业务意图竞争、`meta` 元指令必须带开放问题。任一 reject → `reject`；否则有待澄清 → `need_clarification`；否则 `allow`（退出码 2 / 1 / 0）。
+校验：schema、复述非照抄、意图合法、能力码能在账本（能力模型、任务队列、工作项 `scope`）里找到、写入范围合法、只读意图不得写、无多业务意图竞争、`meta` 元指令一律要人确认（有没有开放问题都是如此）。任一 reject → `reject`；否则有待澄清 → `need_clarification`；否则 `allow`（退出码 2 / 1 / 0）。
 
 ```bash
 python3 scripts/intent_restate.py --target . --intent-file intent.json --json
@@ -46,17 +46,17 @@ python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict
 
 场景空间由 [场景矩阵](../verification/generated/SCENARIO_MATRIX.md) 定义（`scripts/scenario_matrix.py` 单一定义，每个「已覆盖」都有探针）。推导公理：状态完备、证据对当前源码有效、单点写入、时间可逆、未知即停止、边界闭合。已知残差包括多仓联合门禁与生成器全量重算成本。
 
-生命周期状态（`lifecycle.py`）：冻结期拒绝写入（`unfreeze`、`status`、`release` 除外）；归档为终态。`unfreeze`／`archive` 必须人批准。
+生命周期状态（`lifecycle.py`）：冻结期拒绝写入（`unfreeze`、`status`、`release` 除外），经网关请求时只放行 `unfreeze`；归档为终态。`unfreeze`／`archive` 必须人批准。
 
 ## 四、网关
 
-`agent_gateway.py`（`agent-gate/1`）是唯一写入口，默认拒绝。一次请求依次过门，任一 `deny` 整体拒绝：
+`agent_gateway.py`（`agent-gate/1`）是给 agent 的唯一写入口，默认拒绝。一次请求依次过门，任一 `deny` 整体拒绝：
 
 1. 账本有 `access` 登记（未升级即拒）
 2. 动作在白名单
 3. agent 已登记且启用
 4. 角色有权
-5. 能力码在 `scopes` 内
+5. 能力码在 `scopes` 内（设了 `scopes` 且动作带能力码时）
 6. 指纹 CAS
 7. 依赖手写清单的动作带 `registry_sha256`
 8. 需批准的动作有人批准且非自批
@@ -74,7 +74,7 @@ python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict
 
 ### 账本内 access
 
-`access/1`：`revision`、`agents[]`（id、role、enabled、scopes、批准人）、`leases[]`、`audit[]`（append-only，许可与拒绝都留痕）。并发靠三层：`fcntl` 文件锁（锁内重读并重判）、指纹 CAS、租约 + revision。
+`access/1`：`revision`、`agents[]`（id、role、enabled、scopes、批准人）、`leases[]`、`audit[]`（append-only；只记 `--apply` 成功的写入、许可与注册，dry-run 和被拒请求不落审计）。并发靠三层：`fcntl` 文件锁（锁内重读并重判）、指纹 CAS、租约 + revision。
 
 ### 接入步骤
 
@@ -82,15 +82,15 @@ python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict
 # 1) 项目先完成升级（建立 access，见 06）
 # 2) 人批准注册；agent 不得自注册
 python3 scripts/agent_gateway.py --target P register --agent ci-agent --role writer \
-  --approved-by 张三 --scope DEMO.API. --apply
+  --approved-by 张三 --scope METHOD.GOV. --apply
 # 3) 取票据
 python3 scripts/agent_gateway.py --target P status --json
 # 4) 先 dry-run，allow 后再 --apply
 python3 scripts/agent_gateway.py --target P request --agent ci-agent \
-  --action claim --code DEMO.API.QUERY.01 --expect-fingerprint "$FP" --json
+  --action claim --code METHOD.GOV.RESTATE.08 --expect-fingerprint "$FP" --json
 ```
 
-编码动作用 `--action code`（另带 `--expect-registry-sha`）取得许可，改完后重跑测试与生成器。平台只把 `agent_gateway.py status/request` 注册为写工具；`ledger_decide.py`、`ledger_lesson.py`、`lifecycle.py` 是人工逃生舱。`deny` 后不得换 id 或换动作重试。
+编码动作用 `--action code`（另带 `--expect-registry-sha`）取得许可，改完后重跑测试与生成器。接入平台时应只把 `agent_gateway.py status/request` 注册为写工具；`ledger_decide.py`、`ledger_lesson.py`、`lifecycle.py` 是人工逃生舱。`deny` 后不得换 id 或换动作重试。
 
 ### agent_notes 动作
 
@@ -108,9 +108,9 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent \
 账本 `goals`（`goals/1`）：`goal_id`、描述、机读判据、`max_loops`／`current_loop`、状态（`active`／`paused`／`achieved`／`deactivated`）、授权人与批准人、`direction_lock`（描述与判据的摘要）、提议与审计。
 
 - **方向锁**：执行侧擅改描述或判据会被不变量 `goal_loop_valid` 抓到；调整只能 `goal-propose`，人 `goal-approve` 后重算。
-- **预算**：超过 `max_loops` 即失活；连续 `stall_limit`（默认 2）轮无进展判停滞并暂停。
+- **预算**：`goal-advance` 超过 `max_loops` 会被拒；`goal_loop.py` 在预算用尽仍未达成时给出 `goal-deactivate`，连续 `stall_limit`（默认 2）轮无进展时给出 `goal-pause`。
 - 判据 `metric`：`cap_level`、`queue_empty`、`invariant_all`、`method_version`、`level_progress`；未知值判 false。
-- `goal_loop.py` 默认 dry-run，只输出轨迹与**待批准的网关命令**，自己不落盘。
+- `goal_loop.py` 只读预演，只输出轨迹与**待批准的网关命令**，自己不落盘。
 
 ```bash
 python3 scripts/goal_loop.py --target P --goal-id G-001 --json

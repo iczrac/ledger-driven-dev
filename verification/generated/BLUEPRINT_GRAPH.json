@@ -3121,6 +3121,11 @@
     },
     {
       "from": "component:tests/meta/test_doc_architecture.py",
+      "to": "component:scripts/doc_lifecycle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_architecture.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },

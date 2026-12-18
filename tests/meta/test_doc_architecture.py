@@ -1,9 +1,21 @@
 """docs 文件架构规范化：三类文档分层、双作用域 generated、路径与编号口径一致。"""
 MODULE_ID = "meta"
+import json
+import sys
 import unittest
 from pathlib import Path
 
 from _base import ROOT
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from doc_lifecycle import CODE_RE, DECISION_RE  # noqa: E402
+
+# 账本里尚未重批的旧 covers（demo-shop 时代的范例编码）。covers 只能经 owner 批准的
+# batch-cover 改写；重批落账后删掉本表。只许减、不许增。
+PENDING_STALE_COVERS = {
+    "docs/02-账本与本体格式.md": {"DEMO.CORE.ORDER.01"},
+    "docs/04-agent接入与网关.md": {"DEMO.API.QUERY.01"},
+}
 
 
 def read(rel: str) -> str:
@@ -32,6 +44,27 @@ class DocArchitectureTest(unittest.TestCase):
         """file_layout 与升级与安装篇不得再写过时的 docs/01-21。"""
         for f in ("scripts/file_layout.py", "docs/06-升级与安装.md"):
             self.assertNotIn("docs/01-21", read(f), f"{f} 仍写 01-21")
+
+    def test_topic_doc_covers_reference_existing_codes_and_decisions(self):
+        """docs/0*.md 的 covers（含正文可被抽出的编码）只能指向真实能力与决策。"""
+        ledger = json.loads(read("governance/DECISION_LEDGER.json"))
+        codes = set(CODE_RE.findall(read("governance/registry.json")))
+        codes |= {c["code"] for p in ledger["capability_model"]["projects"]
+                  for m in p["modules"] for c in m["caps"]}
+        decisions = {e["id"] for e in ledger["entries"]}
+        docs = sorted((ROOT / "docs").glob("0*.md"))
+        self.assertTrue(docs)
+        for path in docs:
+            rel = path.relative_to(ROOT).as_posix()
+            text = path.read_text(encoding="utf-8")
+            covers = (ledger["docs"]["registry"].get(rel) or {}).get("covers") or {}
+            with self.subTest(doc=rel, source="body"):
+                self.assertEqual(set(CODE_RE.findall(text)) - codes, set())
+                self.assertEqual(set(DECISION_RE.findall(text)) - decisions, set())
+            with self.subTest(doc=rel, source="docs.registry"):
+                self.assertEqual(set(covers.get("codes") or []) - codes
+                                 - PENDING_STALE_COVERS.get(rel, set()), set())
+                self.assertEqual(set(covers.get("decisions") or []) - decisions, set())
 
     # 退役编号不复用（与能力编码同一规矩）：2026-12-17 专家组剔除，12-专家路由与
     # 25-专家团自动编排删除，编号留空而不是让后面 25 份文件整体改名。
