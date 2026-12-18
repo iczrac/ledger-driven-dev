@@ -27,6 +27,17 @@
 """
 from __future__ import annotations
 
+import sys as _sys  # ldd-pycheck：入口版本检查（tests/adoption 逐脚本核对）
+if _sys.version_info < (3, 10):
+    import shutil as _shutil
+    _alts = [_p for _p in (_shutil.which("python3.%d" % _m) for _m in (13, 12, 11, 10)) if _p]
+    _sys.stderr.write(
+        "[python] FAIL: 需要 Python ≥ 3.10，当前 %d.%d（%s）。%s用环境变量指定解释器："
+        "PYTHON=<解释器路径>，并用它运行本脚本（例如 $PYTHON %s ...）。\n"
+        % (_sys.version_info[0], _sys.version_info[1], _sys.executable,
+           ("本机找得到：" + "、".join(_alts) + "。") if _alts else "", __file__))
+    raise SystemExit(2)
+
 import argparse
 import json
 import re
@@ -300,7 +311,9 @@ def finish(root: Path, approved_by: str, close_decisions: bool,
         summary = level_summary(root)
         if summary:
             print(f"[完成] {summary}")
-        print(f"[下一步] 提交：git -C {root} add -A && git -C {root} commit -m '<说明>'")
+        print("[下一步] 生成物（账本、看板、测试报告与记录）有变化属正常，请提交，提交之后下一次"
+              f"只追加检查才有新的比对基线：git -C {quote(root)} add -A && "
+              f"git -C {quote(root)} commit -m '<说明>'")
         return 0, steps
     except Stop as stop:
         steps.append({"step": stop.step, "ok": False, "detail": stop.why})

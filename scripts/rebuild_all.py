@@ -90,6 +90,17 @@ verified 如实回落 declared；若不落盘，线上报告永远停在旧版�
 
 from __future__ import annotations
 
+import sys as _sys  # ldd-pycheck：入口版本检查（tests/adoption 逐脚本核对）
+if _sys.version_info < (3, 10):
+    import shutil as _shutil
+    _alts = [_p for _p in (_shutil.which("python3.%d" % _m) for _m in (13, 12, 11, 10)) if _p]
+    _sys.stderr.write(
+        "[python] FAIL: 需要 Python ≥ 3.10，当前 %d.%d（%s）。%s用环境变量指定解释器："
+        "PYTHON=<解释器路径>，并用它运行本脚本（例如 $PYTHON %s ...）。\n"
+        % (_sys.version_info[0], _sys.version_info[1], _sys.executable,
+           ("本机找得到：" + "、".join(_alts) + "。") if _alts else "", __file__))
+    raise SystemExit(2)
+
 import argparse
 import hashlib
 import importlib.util

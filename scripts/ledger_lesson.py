@@ -6,6 +6,17 @@
 """
 from __future__ import annotations
 
+import sys as _sys  # ldd-pycheck：入口版本检查（tests/adoption 逐脚本核对）
+if _sys.version_info < (3, 10):
+    import shutil as _shutil
+    _alts = [_p for _p in (_shutil.which("python3.%d" % _m) for _m in (13, 12, 11, 10)) if _p]
+    _sys.stderr.write(
+        "[python] FAIL: 需要 Python ≥ 3.10，当前 %d.%d（%s）。%s用环境变量指定解释器："
+        "PYTHON=<解释器路径>，并用它运行本脚本（例如 $PYTHON %s ...）。\n"
+        % (_sys.version_info[0], _sys.version_info[1], _sys.executable,
+           ("本机找得到：" + "、".join(_alts) + "。") if _alts else "", __file__))
+    raise SystemExit(2)
+
 import argparse
 import json
 import re
@@ -93,11 +104,21 @@ def scope_from_args(args) -> dict | None:
     return result or None
 
 
+def list_candidates(ledger: dict) -> list[dict]:
+    """只读：候选清单（id、kind、状态、原因、范围）。"""
+    return [{"id": c.get("id"), "kind": c.get("kind"), "status": c.get("status"),
+             "reason": c.get("reason"), "scope": c.get("suggested_scope"),
+             "next_action": c.get("next_action")}
+            for c in (ledger.get("lessons") or {}).get("candidates", [])]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("mode", nargs="?", choices=["list"],
+                    help="list＝只读列出候选（不写账本）；省略＝确认或驳回某个候选")
     ap.add_argument("--ledger", required=True)
-    ap.add_argument("--candidate", required=True, help="候选 id，如 LC-C1CDBB")
-    group = ap.add_mutually_exclusive_group(required=True)
+    ap.add_argument("--candidate", help="候选 id，如 LC-C1CDBB（确认／驳回必填）")
+    group = ap.add_mutually_exclusive_group()
     group.add_argument("--confirm", action="store_true", help="确认成经验条目")
     group.add_argument("--dismiss", action="store_true", help="驳回候选")
     ap.add_argument("--title")
@@ -109,7 +130,21 @@ def main() -> None:
     ap.add_argument("--scope-projects")
     ap.add_argument("--scope-domains")
     ap.add_argument("--scope-levels")
+    ap.add_argument("--json", action="store_true", help="list 时输出 JSON")
     args = ap.parse_args()
+
+    if args.mode == "list":
+        rows = list_candidates(json.loads(Path(args.ledger).read_text(encoding="utf-8")))
+        if args.json:
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+        else:
+            for r in rows:
+                print(f"{r['id']}  [{r['kind']}/{r['status']}]  {r['reason']}")
+            if not rows:
+                print("没有候选（lessons.candidates 为空）")
+        return
+    if not args.candidate or not (args.confirm or args.dismiss):
+        ap.error("确认／驳回需要 --candidate 与 --confirm 或 --dismiss；只想看候选请用 list 子命令")
 
     path = Path(args.ledger)
     ledger = json.loads(path.read_text())

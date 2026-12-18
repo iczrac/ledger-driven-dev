@@ -47,16 +47,15 @@ python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 | 输出 | `agent_notes` 新增 confirmed 的 `kind=lesson` 笔记（`--approved-by` 必填），或候选设为 `dismissed` |
 | 副作用 | 写 `agent_notes`（驳回只写 `lessons.candidates`）；随后必须重跑生成器让任务卡携带新经验 |
 
+## 批准人说明
+
+确认经验要 `--approved-by`，必须是人；人不在场时停下来请人批准，或由人事先授权一个代号；试用时代填的名字要标明是代填。
+
 ## 步骤
 
 ```bash
-# 1. 看候选与来源事件（事件可到看板「演进历史」对照）
-python3 - <<'PY'
-import json
-d=json.load(open('governance/DECISION_LEDGER.json'))
-for c in d['lessons']['candidates']:
-    print(c['id'], c['kind'], c['reason'], 'events=', c['source_events'])
-PY
+# 1. 只读列出候选（id、种类、状态、原因）；事件可到看板「演进历史」对照
+python3 scripts/ledger_lesson.py list --ledger governance/DECISION_LEDGER.json
 
 # 2a. 确认成经验：必须有 insight 和 action
 python3 scripts/ledger_lesson.py --ledger governance/DECISION_LEDGER.json \

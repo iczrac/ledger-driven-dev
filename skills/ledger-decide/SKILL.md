@@ -76,6 +76,27 @@ python3 scripts/ledger_decide.py done --ledger governance/DECISION_LEDGER.json \
 python3 <方法仓>/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
 ```
 
+## 登记能力点：registry.json 是唯一允许手改的输入
+
+`governance/registry.json` 是唯一允许手改的输入文件（没有专门的登记指令：登记能力点就是编辑它）。生成器每次重算会**重排它的版面并补写 `test_records` 声明**，所以每次改之前先重新读一遍文件，别凭记忆里的文本去替换。往 `modules[].caps` 里新增一个条目的完整示例：
+
+```json
+{
+  "code": "CORE",
+  "name": "核心",
+  "src": ["notes/"],
+  "caps": [
+    {"name": "存储", "domain": "STORE", "impl": ["notes/store.py"], "tests": ["tests/unit/test_store.py"]}
+  ]
+}
+```
+
+改完先跑生成器与 `verify --strict`；实现与单测还没写时照样可以先登记，规划阶段 verify 不会失败。
+
+## 批准人（`--approved-by`）
+
+批准人必须是人，不得是执行的 Agent。人不在场时，Agent 不要自己编一个名字：**停下来请人批准**，或由人**事先授权一个代号**（写进任务说明或对话里，再用这个代号）。沙盒试用时 Agent 代填的名字（例如 `trial-owner`）只是试用代填，不是真人批准，要在记录里和回报里标明。
+
 ## 硬纪律
 
 1. **一能力一决策**：已有未完结 `proposed` 时拒绝重复立项；

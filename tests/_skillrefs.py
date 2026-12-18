@@ -14,6 +14,7 @@ TOKEN = re.compile(r"[\w./$\-{}]*[\w\-]+\.(?:py|sh)\b|\./ledger\b")
 
 def referenced_commands(text: str) -> list[str]:
     text = re.sub(r"## 执行语境.*?(?=\n## )", "", text, flags=re.S)
+    text = re.sub(r"```json\n.*?```", "", text, flags=re.S)  # JSON 示例里的 notes/store.py 是被治理项目的文件，不是命令
     spans = re.findall(r"```[\w-]*\n(.*?)```", text, re.S)
     spans += re.findall(r"`([^`\n]+)`", re.sub(r"```[\w-]*\n.*?```", "", text, flags=re.S))
     found: set[str] = set()

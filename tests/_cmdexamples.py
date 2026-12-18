@@ -269,9 +269,23 @@ HINT = "改成放进 ```bash 围栏（一行一条，续行用行尾 \\）；只
 HISTORY_MARK = "<!-- cmd-format: history -->"
 
 
-def scan_text(text: str) -> str:
-    """历史发版记录不改写：标记行之后的内容不纳入命令格式扫描（比照 CHANGELOG、docs/archive）。"""
-    return text.split(HISTORY_MARK, 1)[0]
+HISTORY_FILES = ("RELEASE_CHECKLIST.md",)
+
+
+def scan_text(text: str, src: str = "") -> str:
+    """历史发版记录不改写：只对 RELEASE_CHECKLIST.md、且标记**独占一行**时，标记行之后的内容不纳入扫描
+    （比照 CHANGELOG、docs/archive）。其它文件里哪怕行内引用了标记原文也不生效。"""
+    if Path(src).name not in HISTORY_FILES:
+        return text
+    lines = text.splitlines(keepends=True)
+    for i, ln in enumerate(lines):
+        if ln.strip() == HISTORY_MARK:
+            return "".join(lines[:i])
+    return text
+
+
+def marker_on_its_own_line(text: str) -> bool:
+    return any(ln.strip() == HISTORY_MARK for ln in text.splitlines())
 
 
 SUBS_RUNNER = (
@@ -324,7 +338,7 @@ def sub_after_hits(line: str) -> list[str]:
 def analyze(text: str, src: str = "") -> tuple[list[Call], list[str]]:
     """按格式约定分析一份文档：返回 (围栏内抽到的调用, 违反约定的问题)。"""
     names = set(SCRIPTS)
-    text = scan_text(text)
+    text = scan_text(text, src)
     calls: list[Call] = []
     problems: list[str] = []
     in_bash = False
@@ -409,7 +423,7 @@ def analyze_output(text: str, src: str = "") -> list[Call]:
     """脚本运行时印出的提示：逐行抽取，命令前的「修复：」之类前缀与命令后的说明都去掉。"""
     calls: list[Call] = []
     for no, ln in enumerate(text.splitlines(), 1):
-        m = re.search(r"((?:python[\d.]*)\s.*)", ln)
+        m = re.search(r"((?:python[\d.]*|\$\{?PY\w*\}?)\s.*)", ln)
         if not m:
             continue
         try:
@@ -452,11 +466,11 @@ def json_strings(obj) -> list[str]:
     return out
 
 
-def crude_counts(text: str) -> dict[str, int]:
+def crude_counts(text: str, src: str = "") -> dict[str, int]:
     """独立于抽取器的粗扫：每个脚本以「解释器＋脚本」或「脚本＋参数」形式被调用的行数（围栏内外都数）。"""
     names = set(SCRIPTS)
     counts: dict[str, int] = {}
-    for line in scan_text(text).splitlines():
+    for line in scan_text(text, src).splitlines():
         per: dict[str, int] = {}
         for rx in (INTERP_CALL, FLAG_AFTER):
             here: dict[str, int] = {}
@@ -491,7 +505,7 @@ def coverage_gaps(text: str, calls: list[Call], src: str = "") -> list[str]:
     for c in calls:
         got[c.script] = got.get(c.script, 0) + 1
     return [f"{src}: {name} 粗扫 {n} 条，抽取 {got.get(name, 0)} 条"
-            for name, n in sorted(crude_counts(text).items()) if n > got.get(name, 0)]
+            for name, n in sorted(crude_counts(text, src).items()) if n > got.get(name, 0)]
 
 
 def verdict(text: str, src: str = "t") -> list[str]:
@@ -504,7 +518,7 @@ def printed_script_paths(text: str) -> list[str]:
     """脚本运行时印出的命令里引用的 scripts/X.py（X 是方法仓脚本）路径词，原样返回。"""
     out: list[str] = []
     for ln in text.splitlines():
-        m = re.search(r"((?:python|pypy)[\d.]*\s.*)", ln)
+        m = re.search(r"((?:python|pypy)[\d.]*\s.*|\$\{?PY\w*\}?\s.*)", ln)
         if not m:
             continue
         try:

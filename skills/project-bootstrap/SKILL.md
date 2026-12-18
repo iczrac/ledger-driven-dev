@@ -63,6 +63,23 @@ cd /path/to/project && python3 governance/build_capability_model.py --root . --d
 python3 governance/verify_ledger.py --root . --strict
 ```
 
+## 登记能力点：registry.json 是唯一允许手改的输入
+
+`governance/registry.json` 是唯一允许手改的输入文件（没有专门的登记指令：登记能力点就是编辑它）。生成器每次重算会**重排它的版面并补写 `test_records` 声明**，所以每次改之前先重新读一遍文件，别凭记忆里的文本去替换。往 `modules[].caps` 里新增一个条目的完整示例：
+
+```json
+{
+  "code": "CORE",
+  "name": "核心",
+  "src": ["notes/"],
+  "caps": [
+    {"name": "存储", "domain": "STORE", "impl": ["notes/store.py"], "tests": ["tests/unit/test_store.py"]}
+  ]
+}
+```
+
+改完先跑生成器与 `verify --strict`；实现与单测还没写时照样可以先登记，规划阶段 verify 不会失败。
+
 ## 解读输出
 
 - `跳过（已存在）` → 保护生效；确认是否该人工合并，不要顺手加 `--force`；

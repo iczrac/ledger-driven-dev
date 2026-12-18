@@ -11,32 +11,32 @@
     {
       "path": "scripts/work_panel.py",
       "role": "value_domains",
-      "sha256": "7dd270a596176d1d4583f2b3fa159b38d009cc661dda9edc497cfac4671857af"
+      "sha256": "91c086059b00e90e7e36a42b2284462e48bfd757865339aebd3c4b47019ff8e8"
     },
     {
       "path": "scripts/scenario_matrix.py",
       "role": "value_domains",
-      "sha256": "4761fbeb19c059ceabd6cd10e183d26485771b863e6378234232d9eb864a3117"
+      "sha256": "322e06853cc45a455fdc1642c344d70133ee13235d8b73985c204a9944003982"
     },
     {
       "path": "scripts/ledger_feedback.py",
       "role": "value_domains",
-      "sha256": "d900f93e871fc992d7778b223e0c92a5b2fcd472ecad16471f377930944f4b2c"
+      "sha256": "8cc1e234ae39fef6f5f3812dc7358551aa736b5c2f1c99360233228741113dc5"
     },
     {
       "path": "scripts/agent_gateway.py",
       "role": "value_domains",
-      "sha256": "458d8b75fb590fbb19b5815df40bcd0c2bb2b23d4307258175c9a66c4cb5826c"
+      "sha256": "f1e00bd2028fc6d7bfe020f1966756316da8bcf9354cf3c59e693fd66ebb5bf2"
     },
     {
       "path": "templates/build_capability_model.py",
       "role": "value_domains",
-      "sha256": "458f468eccbb1c67fd53924645767d69b91e11e0c277b6efdb5a1a73b1083ac9"
+      "sha256": "27a186c05c60ca486c8a83946445cf6f30ca47114ae7a9a35ab8751fc9fb51ea"
     },
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "2dbc456737108efe31037f1d0b402d7dbd583f501692caada199e7df5281e98f"
+      "sha256": "c48330726c2dfc4701bc579b48bf01bc0bca5fbac3cdde89337c038ef7a2da7d"
     },
     {
       "path": "templates/registry_codec.py",
@@ -819,5 +819,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "2972e57652ccfe700090a6af14ae631aa7451fdef8bd077dc123f0e8ba460ffd"
+  "ontology_digest": "469351aec7cb57e84aab75bc1e260ac6782138449b3552bf607229223215e705"
 }

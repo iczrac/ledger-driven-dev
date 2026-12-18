@@ -30,9 +30,21 @@
 """
 from __future__ import annotations
 
+import sys as _sys  # ldd-pycheck：入口版本检查（tests/adoption 逐脚本核对）
+if _sys.version_info < (3, 10):
+    import shutil as _shutil
+    _alts = [_p for _p in (_shutil.which("python3.%d" % _m) for _m in (13, 12, 11, 10)) if _p]
+    _sys.stderr.write(
+        "[python] FAIL: 需要 Python ≥ 3.10，当前 %d.%d（%s）。%s用环境变量指定解释器："
+        "PYTHON=<解释器路径>，并用它运行本脚本（例如 $PYTHON %s ...）。\n"
+        % (_sys.version_info[0], _sys.version_info[1], _sys.executable,
+           ("本机找得到：" + "、".join(_alts) + "。") if _alts else "", __file__))
+    raise SystemExit(2)
+
 import argparse
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -314,22 +326,27 @@ def main() -> int:
 
     reg_path = gov / "registry.json"
     method = HERE.parent
-    print(f"\n完成（模式 {args.mode}）。接下来按顺序跑（在 {target} 下）：")
+    print(f"\n完成（模式 {args.mode}）。接下来按顺序跑（在 {target} 下，命令里的 <…> 是占位符）：")
+    print("  0. 指定一个 ≥ 3.10 的解释器（系统默认的 python3 可能更旧，旧版本脚本会以退出码 2 报错）：")
+    print(f"     export PYTHON={shlex.quote(sys.executable)}")
     print(f"  1. 编辑 {reg_path}：往 modules 里登记模块与能力点"
           + ("（来自只读草稿，请人工精简）" if args.mode == "adopt" else "（照 _example 的写法）"))
-    print(f"  2. 安装技能（只读副本，需人批准）：")
+    print("     registry.json 是唯一允许手改的输入文件，生成器会重排它并补写 test_records")
+    print(f"  2. 安装技能（只读副本，需人批准；批准人由人给，不在场时先停下请人批准）：")
     print("     " + method_cmd("asset_bundle", "install", "--target", target, "--apply",
-                              "--approved-by", "<人>"))
-    print(f"  3. python3 governance/build_capability_model.py --root .   # 生成；规划阶段 verify 不会失败")
-    print(f"     python3 governance/verify_ledger.py --root . --strict")
-    print(f"  4. 为能力点立项（标题三段式「项目短名 · 类型 · 简述」）：")
+                              "--approved-by", "<人>", interpreter="$PYTHON"))
+    print("  3. 生成；规划阶段 verify 不会失败：")
+    print("     $PYTHON governance/build_capability_model.py --root .")
+    print("     $PYTHON governance/verify_ledger.py --root . --strict")
+    print(f"  4. 为能力点立项（标题三段式「项目短名 · 类型 · 简述」；--ledger 的相对路径要求 cwd 是项目根）：")
     print("     " + method_cmd("ledger_decide", "--ledger", "governance/DECISION_LEDGER.json",
                               "--code", "<能力码>", "--title", f"{code} · 能力建设 · <简述>",
                               "--rationale", "<依据>", "--target-level", "L3",
-                              "--approved-by", "<人>", "--reason", "<理由>"))
-    print(f"  5. 写实现与单测，然后一键收口（测试→产证→测试记录→同步→重算→校验→决策结案）：")
+                              "--approved-by", "<人>", "--reason", "<理由>", interpreter="$PYTHON"))
+    print(f"  5. 写实现与单测（tests/ 及其子目录要有 __init__.py，否则标准 unittest discover 加载不了），"
+          "然后一键收口（测试→产证→测试记录→同步→重算→校验→决策结案）：")
     print("     " + method_cmd("ledger_finish", "--root", ".", "--approved-by", "<人>",
-                              "--close-decisions"))
+                              "--close-decisions", interpreter="$PYTHON"))
     print(f"  6. 浏览器打开 {gov / filename_for(gov)} 查看看板（徽章显示声明/实测）")
     return 0
 

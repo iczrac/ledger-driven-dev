@@ -84,6 +84,17 @@ na 绝不计入 pass。旧版把「未启用」写成 pass，于是 24/24 全绿
 """
 from __future__ import annotations
 
+import sys as _sys  # ldd-pycheck：入口版本检查（tests/adoption 逐脚本核对）
+if _sys.version_info < (3, 10):
+    import shutil as _shutil
+    _alts = [_p for _p in (_shutil.which("python3.%d" % _m) for _m in (13, 12, 11, 10)) if _p]
+    _sys.stderr.write(
+        "[python] FAIL: 需要 Python ≥ 3.10，当前 %d.%d（%s）。%s用环境变量指定解释器："
+        "PYTHON=<解释器路径>，并用它运行本脚本（例如 $PYTHON %s ...）。\n"
+        % (_sys.version_info[0], _sys.version_info[1], _sys.executable,
+           ("本机找得到：" + "、".join(_alts) + "。") if _alts else "", __file__))
+    raise SystemExit(2)
+
 import argparse
 import hashlib
 import json
@@ -1698,7 +1709,11 @@ def main() -> None:
               (f"，{failed} 失败" if failed else "") +
               (f"，{na} 未启用（na）" if na else ""))
         if inactive:
-            print("未启用：" + ", ".join(inactive))
+            print("未启用：" + "；".join(
+                f"{r['id']}（{(r['detail'] or '该能力未启用').strip()[:70]}）"
+                for r in results if r["status"] == "na"))
+            print("  na 的含意：该能力还没接上数据或没启用，不是失败也不算通过；"
+                  "补上对应证据后会自动变成 pass，--require-active 可把它判成失败。")
 
     if args.strict and blocking:
         raise SystemExit(1)

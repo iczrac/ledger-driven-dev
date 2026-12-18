@@ -123,8 +123,8 @@ class RebuildAllStandaloneTest(unittest.TestCase):
 class HistoryIsNotRewrittenTest(unittest.TestCase):
     def test_marker_text_is_excluded_but_text_before_it_is_still_checked(self):
         bad = "说明：`upgrade.py apply --approved-by iczrac`"
-        self.assertEqual(verdict(f"# 通用\n\n{HISTORY_MARK}\n\n{bad}\n"), [])
-        self.assertTrue(verdict(f"{bad}\n\n{HISTORY_MARK}\n"))
+        self.assertEqual(verdict(f"# 通用\n\n{HISTORY_MARK}\n\n{bad}\n", "RELEASE_CHECKLIST.md"), [])
+        self.assertTrue(verdict(f"{bad}\n\n{HISTORY_MARK}\n", "RELEASE_CHECKLIST.md"))
 
     def test_release_checklist_keeps_its_released_entries_verbatim(self):
         text = (ROOT / "RELEASE_CHECKLIST.md").read_text(encoding="utf-8")
@@ -139,7 +139,8 @@ class HistoryIsNotRewrittenTest(unittest.TestCase):
 
     def test_convention_doc_mentions_history_marker(self):
         text = (ROOT / "docs" / "03-证据与可信.md").read_text(encoding="utf-8")
-        self.assertIn(HISTORY_MARK, text)
+        self.assertNotIn(HISTORY_MARK, text, "约定文档不再出现标记原文")
+        self.assertIn("历史标记", text)
         self.assertIn("子命令", text)
 
 
@@ -199,6 +200,8 @@ def RuntimeSamples() -> dict[str, str]:
     out["asset_bundle verify"] = "\n".join(json_strings(json.loads(v.stdout)))
     u = dn.run(dn.script("upgrade.py"), "--target", root, "verify", "--json")
     out["upgrade verify"] = "\n".join(json_strings(json.loads(u.stdout)))
+    pl = dn.run(dn.script("upgrade.py"), "--target", root, "plan")
+    out["upgrade plan (人读)"] = pl.stdout
     r = dn.run(dn.script("rebuild_all.py"), "--target", root, "--check")
     out["rebuild_all"] = r.stdout + r.stderr
     c = dn.run(dn.script("ledger_control.py"), "plan", "--target", dn.tmpdir() / "with space" / "nope",

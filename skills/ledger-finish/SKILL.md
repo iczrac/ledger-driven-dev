@@ -57,6 +57,19 @@ python3 <方法仓>/scripts/ledger_runtime.py status --root .
 python3 <方法仓>/scripts/ledger_append_only.py --root .
 ```
 
+## 批准人（`--approved-by`）
+
+批准人必须是人，不得是执行的 Agent。人不在场时，Agent 不要自己编一个名字：**停下来请人批准**，或由人**事先授权一个代号**（写进任务说明或对话里，再用这个代号）。沙盒试用时 Agent 代填的名字（例如 `trial-owner`）只是试用代填，不是真人批准，要在记录里和回报里标明。
+
+## 收口之后要提交
+
+`ledger_finish` 只暂存、不提交。收口之后账本、看板、测试报告、测试记录这些生成物有变化属正常，请提交（命令结尾也会印出来）；提交之后下一次只追加检查才有新的比对基线：
+
+```bash
+git add -A
+git commit -m "<说明>"
+```
+
 ## 硬纪律
 
 1. **结案只看真实等级**：账本里自己填的字段（例如结案事件的 `level_reached`）一律不采信；
