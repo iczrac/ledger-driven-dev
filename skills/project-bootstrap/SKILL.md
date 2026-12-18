@@ -22,7 +22,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-$PYTHON <方法仓>/scripts/xxx.py --root .
+"${PYTHON:-python3}" <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -32,7 +32,7 @@ $PYTHON <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+"${PYTHON:-python3}" <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -52,15 +52,15 @@ $PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 
 ```bash
 # 新建：空目录
-$PYTHON scripts/init_project.py --target /path/to/new --code NEW --name "新项目" --intent "新建项目"
+"${PYTHON:-python3}" scripts/init_project.py --target /path/to/new --code NEW --name "新项目" --intent "新建项目"
 
 # 接入：已确认草稿
-$PYTHON scripts/init_project.py --target /path/to/legacy --mode adopt \
+"${PYTHON:-python3}" scripts/init_project.py --target /path/to/legacy --mode adopt \
   --from-draft /path/to/legacy/governance/registry.draft.json --code LEG --intent "接手历史项目"
 
 # 两种模式都必须做：
-cd /path/to/project && $PYTHON governance/build_capability_model.py --root . --dry-run
-$PYTHON governance/verify_ledger.py --root . --strict
+cd /path/to/project && "${PYTHON:-python3}" governance/build_capability_model.py --root . --dry-run
+"${PYTHON:-python3}" governance/verify_ledger.py --root . --strict
 ```
 
 ## 登记能力点：registry.json 是唯一允许手改的输入

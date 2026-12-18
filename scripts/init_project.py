@@ -345,19 +345,19 @@ def main() -> int:
     print("     registry.json 是唯一允许手改的输入文件，生成器会重排它并补写 test_records")
     print(f"  2. 安装技能（只读副本，需人批准；批准人由人给，不在场时先停下请人批准）：")
     print("     " + method_cmd("asset_bundle", "install", "--target", target, "--apply",
-                              "--approved-by", "<人>", interpreter="$PYTHON"))
+                              "--approved-by", "<人>"))
     print("  3. 生成；规划阶段 verify 不会失败：")
-    print("     $PYTHON governance/build_capability_model.py --root .")
-    print("     $PYTHON governance/verify_ledger.py --root . --strict")
+    print('     "${PYTHON:-python3}" governance/build_capability_model.py --root .')
+    print('     "${PYTHON:-python3}" governance/verify_ledger.py --root . --strict')
     print(f"  4. 为能力点立项（标题三段式「项目短名 · 类型 · 简述」；--ledger 的相对路径要求 cwd 是项目根）：")
     print("     " + method_cmd("ledger_decide", "--ledger", "governance/DECISION_LEDGER.json",
                               "--code", "<能力码>", "--title", f"{code} · 能力建设 · <简述>",
                               "--rationale", "<依据>", "--target-level", "L3",
-                              "--approved-by", "<人>", "--reason", "<理由>", interpreter="$PYTHON"))
+                              "--approved-by", "<人>", "--reason", "<理由>"))
     print(f"  5. 写实现与单测（tests/ 及其子目录要有 __init__.py，否则标准 unittest discover 加载不了），"
           "然后一键收口（测试→产证→测试记录→同步→重算→校验→决策结案）：")
     print("     " + method_cmd("ledger_finish", "--root", ".", "--approved-by", "<人>",
-                              "--close-decisions", interpreter="$PYTHON"))
+                              "--close-decisions"))
     print(f"  6. 浏览器打开 {gov / filename_for(gov)} 查看看板（徽章显示声明/实测）")
     return 0
 

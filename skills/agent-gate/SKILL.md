@@ -22,7 +22,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-$PYTHON <方法仓>/scripts/xxx.py --root .
+"${PYTHON:-python3}" <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -32,7 +32,7 @@ $PYTHON <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+"${PYTHON:-python3}" <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## 输入 / 输出契约
@@ -61,26 +61,26 @@ access_registry → known_action → agent_identity → role_policy → scope_po
 
 ```bash
 # 0) 前置：项目必须已升级（access 登记由 M2 建立）
-$PYTHON scripts/upgrade.py --target P plan --json
-$PYTHON scripts/upgrade.py --target P apply --approved-by <人>
+"${PYTHON:-python3}" scripts/upgrade.py --target P plan --json
+"${PYTHON:-python3}" scripts/upgrade.py --target P apply --approved-by <人>
 # 按 post_upgrade 的 17 步重新取证、核对资产/版面/预算并复验
 
 # 1) 取票据
-$PYTHON scripts/agent_gateway.py --target P status --json
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P status --json
 FP=<status.current_fingerprint>   RS=<status.registry_sha256>
 
 # 2) 人批准注册（Agent 不得自注册，--approved-by 不得等于 --agent）
-$PYTHON scripts/agent_gateway.py --target P register \
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P register \
   --agent ci-agent --role writer --approved-by <人> --apply
 
 # 3) 先 dry-run，再 apply
-$PYTHON scripts/agent_gateway.py --target P request --agent ci-agent \
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P request --agent ci-agent \
   --action claim --code DEMO.API.QUERY.01 --expect-fingerprint "$FP" --json
-$PYTHON scripts/agent_gateway.py --target P request --agent ci-agent \
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P request --agent ci-agent \
   --action claim --code DEMO.API.QUERY.01 --expect-fingerprint "$FP" --apply --json
 
 # 4) 编码类动作只签许可，由底层工具带同一指纹执行
-$PYTHON scripts/agent_gateway.py --target P request --agent ci-agent \
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P request --agent ci-agent \
   --action code --code DEMO.API.QUERY.01 --expect-fingerprint "$FP" \
   --expect-registry-sha "$RS" --json
 ```

@@ -185,7 +185,7 @@ class OneHelperBuildsPrintedCommandsTest(unittest.TestCase):
         cmd = method_cmd("ledger_finish", "--root", "/tmp/my proj/x", "--approved-by", "O'Brien",
                          method_repo=Path("/opt/ledger driven dev"))
         parts = shlex.split(cmd)
-        self.assertEqual(parts[:2], ["$PYTHON", "/opt/ledger driven dev/scripts/ledger_finish.py"])
+        self.assertEqual(parts[:2], ["${PYTHON:-python3}", "/opt/ledger driven dev/scripts/ledger_finish.py"])
         self.assertEqual(parts[-3:], ["/tmp/my proj/x", "--approved-by", "O'Brien"])
 
     def test_no_other_script_assembles_python_script_command_strings(self):

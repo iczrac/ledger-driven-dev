@@ -23,6 +23,7 @@ RUNTIME = dn.script("ledger_runtime.py")
 BUNDLE = dn.script("asset_bundle.py")
 CODE1 = "NOTES.CORE.STORE.01"
 CODE2 = "NOTES.CORE.SEARCH.02"
+PY = '"${PYTHON:-python3}"'
 
 
 def lp(root):
@@ -273,7 +274,7 @@ class MethodRepoPathTest(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0)
         out = p.stdout + p.stderr
         self.assertIn("method_repo", out)
-        self.assertIn(f"$PYTHON {BUNDLE} install --target {root} --apply --approved-by", out)
+        self.assertIn(json.dumps(f"{PY} {BUNDLE} install --target {root}")[1:-1], out)  # --json 里引号被转义
         (root / ".ledger-method-repo").write_text("/no/such/place\n", encoding="utf-8")
         p = dn.run(BUNDLE, "verify", "--target", root, "--json")
         self.assertNotEqual(p.returncode, 0)
@@ -333,10 +334,10 @@ class SmallItemsTest(unittest.TestCase):
         commit(root, "no freeze")
         p = check(root)
         self.assertEqual(p.returncode, 1)
-        hint = [ln for ln in p.stdout.splitlines() if "freeze" in ln and "$PYTHON" in ln]
+        hint = [ln for ln in p.stdout.splitlines() if "freeze" in ln and "PYTHON:-python3" in ln]
         self.assertTrue(hint, p.stdout)
-        self.assertIn(f"$PYTHON {APPEND_ONLY}", hint[0])
-        self.assertNotRegex(hint[0], r"\$PYTHON scripts/")
+        self.assertIn(f"{PY} {APPEND_ONLY}", hint[0])
+        self.assertNotRegex(hint[0], r"(?<![\w/.\-])scripts/\w+\.py")
 
     def test_docs_and_skill_say_regress_needs_allow_regress(self):  # 7
         for rel in ("docs/03-证据与可信.md", "skills/ledger-finish/SKILL.md"):

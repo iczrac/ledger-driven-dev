@@ -1,6 +1,7 @@
 # scripts/select_python.sh — 入口脚本的统一直译器选择（由各入口 source，不单独执行）
 #
-# 优先环境变量 PYTHON（指定了就只认它）；否则从高到低找 PATH 上所有 python3.X（X ≥ 10，含 3.14、3.15 等）。
+# 优先环境变量 PYTHON（指定了就只认它）；否则先依序找 3.13 → 3.10，都没有才往更高版本找（3.14、3.15…）；
+# 这样 PATH 上多装一个新版本不会悄悄换掉已提交测试报告所用的解释器。
 # 找不到或版本低于 3.10 立即退出，不让流程跑到一半才坏。
 # 选中后在 PATH 前面放一个 python3 转发脚本，入口内与子进程里的 ``python3``
 # 都落到同一个直译器。入口若自设 EXIT trap，须一并调用 ldd_python_cleanup。
@@ -28,7 +29,7 @@ ldd_select_python() {
       || ldd_python_refuse "PYTHON=$PYTHON 不存在或版本低于 3.10"
     found="$path"
   else
-    for v in 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do
+    for v in 13 12 11 10 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
       name="python3.$v"
       path="$(command -v "$name" || true)"
       if [ -n "$path" ] && ldd_python_ok "$path"; then

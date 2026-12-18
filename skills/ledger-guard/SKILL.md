@@ -37,13 +37,13 @@ metadata:
 bash scripts/check.sh
 
 # 等价的显式分解（排错时用）
-$PYTHON -m unittest discover -s tests -v          # 1. 单元与集成测试
+"${PYTHON:-python3}" -m unittest discover -s tests -v          # 1. 单元与集成测试
 # 2. 35 条不变量
-$PYTHON governance/verify_ledger.py --root . --strict
+"${PYTHON:-python3}" governance/verify_ledger.py --root . --strict
 # 3. 文档结构/链接/状态词；串起 doc lint 与义务门禁
-$PYTHON scripts/doc_lifecycle.py lint --target . --json
+"${PYTHON:-python3}" scripts/doc_lifecycle.py lint --target . --json
 # 4. 五项文档不变量（shadow）
-$PYTHON scripts/doc_lifecycle.py check --target . --json
+"${PYTHON:-python3}" scripts/doc_lifecycle.py check --target . --json
 bash scripts/check.sh --only-doc-lifecycle        # 5. 文档生命周期（shadow）阶段
 bash scripts/check.sh --only-idempotence           # 6. 连续重跑幂等
 ```

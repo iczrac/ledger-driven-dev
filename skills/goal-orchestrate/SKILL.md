@@ -44,7 +44,7 @@ metadata:
 ### 1. 人批准创建目标
 
 ```bash
-$PYTHON scripts/agent_gateway.py --target P request \
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P request \
   --agent goal-agent --action goal-create \
   --goal-id G-001 --title "把 D3 能力点升到 L5" \
   --criteria '[{"id":"c1","metric":"cap_level","target":"METHOD.GOV.D3.15","op":"gte","value":5}]' \
@@ -59,7 +59,7 @@ $PYTHON scripts/agent_gateway.py --target P request \
 ### 2. dry-run 循环（只读，默认）
 
 ```bash
-$PYTHON scripts/goal_loop.py --target P --goal-id G-001 --json
+"${PYTHON:-python3}" scripts/goal_loop.py --target P --goal-id G-001 --json
 ```
 
 每轮：生命周期闸门 → 取 next_queue 一条 → ledger_control 计划 → `verify_ledger --strict`
@@ -70,7 +70,7 @@ $PYTHON scripts/goal_loop.py --target P --goal-id G-001 --json
 
 ```bash
 # 预算内推进（由预算授权，仍走网关审计）
-$PYTHON scripts/agent_gateway.py --target P request \
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P request \
   --agent goal-agent --action goal-advance --goal-id G-001 \
   --expect-fingerprint <fp> --apply
 # 超预算失活 / 达标
@@ -83,7 +83,7 @@ $PYTHON scripts/agent_gateway.py --target P request \
 Agent **不得**直接改目标。只能提议：
 
 ```bash
-$PYTHON scripts/agent_gateway.py --target P request \
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P request \
   --agent goal-agent --action goal-propose --goal-id G-001 \
   --original-goal "..." --proposed-change "..." --rationale "..." --impact "..." \
   --proposed-description "..." --proposed-criteria '[...]' --apply

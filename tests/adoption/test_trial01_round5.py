@@ -12,6 +12,7 @@ from _cmdexamples import analyze, check_calls, json_strings, parse_problem, verd
 BUNDLE = dn.script("asset_bundle.py")
 RUNTIME = dn.script("ledger_runtime.py")
 CODE = "NOTES.CORE.STORE.01"
+PY = '"${PYTHON:-python3}"'
 
 
 def sources() -> dict[str, str]:
@@ -45,15 +46,15 @@ class SmallFixesTest(unittest.TestCase):
         root = dn.planned_project()
         p = dn.run(BUNDLE, "verify", "--target", root, "--json")
         hint = json.loads(p.stdout)["hint"]
-        self.assertIn(f"$PYTHON {BUNDLE} install", hint)
-        self.assertNotIn("python3 scripts/", hint)
+        self.assertIn(f"{PY} {BUNDLE} install", hint)
+        self.assertNotRegex(hint, r"(?<![\w/.\-])scripts/\w+\.py")
         u = dn.run(dn.script("upgrade.py"), "--target", root, "verify", "--json")
         fixes = [x for x in json_strings(json.loads(u.stdout))
-                 if x.startswith("$PYTHON ") and "upgrade.py" in x and "apply" in x]
+                 if x.startswith(PY + " ") and "upgrade.py" in x and "apply" in x]
         self.assertTrue(fixes, u.stdout[-300:])
         for fix in fixes:
-            self.assertIn(f"$PYTHON {dn.script('upgrade.py')}", fix)
-            self.assertNotIn("python3 scripts/", fix)
+            self.assertIn(f"{PY} {dn.script('upgrade.py')}", fix)
+            self.assertNotRegex(fix, r"(?<![\w/.\-])scripts/\w+\.py")
 
     def test_whitespace_signer_and_reason_are_rejected(self):
         root = dn.planned_project(sources=True)

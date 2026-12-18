@@ -22,7 +22,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-$PYTHON <方法仓>/scripts/xxx.py --root .
+"${PYTHON:-python3}" <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -32,7 +32,7 @@ $PYTHON <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+"${PYTHON:-python3}" <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -57,26 +57,26 @@ $PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 
 ```bash
 # 0) 动手前先确认「此刻能不能动」（只读预检）
-$PYTHON scripts/scenario_guard.py --target P --json
+"${PYTHON:-python3}" scripts/scenario_guard.py --target P --json
 
 # 1) 读队列里的下一张卡：code / level → target_level / missing_evidence / docs / lessons
-$PYTHON scripts/ledger_control.py plan --target P --intent "按任务卡开发" --json
+"${PYTHON:-python3}" scripts/ledger_control.py plan --target P --intent "按任务卡开发" --json
 
 # 2) 需要新增一条 proposed 决策时，走决策入口（一次一能力，引用真实证据）
-$PYTHON scripts/ledger_decide.py --ledger P/governance/DECISION_LEDGER.json \
+"${PYTHON:-python3}" scripts/ledger_decide.py --ledger P/governance/DECISION_LEDGER.json \
     --code DEMO.API.QUERY.01 --title "补齐接口单测" --rationale "任务卡缺 L3 证据" --json
 
 # 3) 多 Agent 场景：写动作一律走唯一写入口，先 dry-run 再 apply
-$PYTHON scripts/agent_gateway.py --target P status --json
-$PYTHON scripts/agent_gateway.py --target P request --agent ci-agent \
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P status --json
+"${PYTHON:-python3}" scripts/agent_gateway.py --target P request --agent ci-agent \
     --action code --code DEMO.API.QUERY.01 --expect-fingerprint "$FP" --json
 
 # 4) 按缺口补：契约 → 实现 → 单测 → 测试记录（测试记录是派生层，不手写）
-cd P && $PYTHON governance/run_tests.py --dir tests --top . --out governance/test_report.json --label project
+cd P && "${PYTHON:-python3}" governance/run_tests.py --dir tests --top . --out governance/test_report.json --label project
 
 # 5) 收口与复验（跑测试、产证、测试记录、同步、重算、校验；批准人由人给）
-$PYTHON scripts/ledger_finish.py --root P --approved-by <人>
-$PYTHON governance/verify_ledger.py --root P --strict
+"${PYTHON:-python3}" scripts/ledger_finish.py --root P --approved-by <人>
+"${PYTHON:-python3}" governance/verify_ledger.py --root P --strict
 ```
 
 ## 输入 / 输出契约

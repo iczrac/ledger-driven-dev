@@ -16,7 +16,7 @@
 
 ## 安装与上手
 
-需要 Python ≥ 3.10 与 git。`./ledger` 和 `check.sh` 这类 shell 入口先认 `PYTHON` 环境变量，没设时才自己在 PATH 上找最高的 python3.X（X ≥ 10）；Python 入口脚本只检查版本（不够就以退出码 2 报错并列出本机可用的解释器），不会自己换解释器——`PYTHON` 也是给你自己敲的命令用的。所有命令可用 `./ledger <command> [args...]` 调用（清单以 `cli_manifest.json` 为准），上手指南见 [CLI_GUIDE.html](verification/generated/CLI_GUIDE.html)。
+需要 Python ≥ 3.10 与 git。`./ledger` 和 `check.sh` 这类 shell 入口先认 `PYTHON` 环境变量；没设时先依序找 PATH 上的 python3.13 到 python3.10，都没有才往更高版本找。Python 入口脚本只检查版本（不够就以退出码 2 报错并给出 `PYTHON` 用法），不会自己换解释器。文档与脚本印出的命令写 `"${PYTHON:-python3}"`：没设 `PYTHON` 时回落到 `python3`，版本不够照样得到友好的退出码 2。`check.sh` 比对的是产出 `governance/test_report.json` 的解释器版本：换了版本要重新产出，运行 `bash scripts/finalize.sh <人>`。所有命令可用 `./ledger <command> [args...]` 调用（清单以 `cli_manifest.json` 为准），上手指南见 [CLI_GUIDE.html](verification/generated/CLI_GUIDE.html)。
 
 ```bash
 # 0. 指定一个 ≥ 3.10 的解释器（系统默认的 python3 可能更旧；旧版本下脚本会以退出码 2 报错并列出本机可用的解释器）
@@ -24,20 +24,20 @@ export PYTHON=python3.11
 # 看本仓看板：浏览器打开 governance/ledger-driven-dev.html
 
 # 1. 接入自己的项目：先只读判定
-$PYTHON scripts/ledger_control.py plan --target /path/to/project --intent "接手现有项目" --json
+"${PYTHON:-python3}" scripts/ledger_control.py plan --target /path/to/project --intent "接手现有项目" --json
 # 新项目（目录不存在会自动创建，并 git init、写 .gitignore；结尾列出接下来要跑的命令）
-$PYTHON scripts/init_project.py --target /path/to/new --code MYPROJ --name "我的项目" --intent "新建项目"
+"${PYTHON:-python3}" scripts/init_project.py --target /path/to/new --code MYPROJ --name "我的项目" --intent "新建项目"
 # 2. 安装技能（只读副本，需人批准：<人> 填真人的名字或事先授权的代号）
-$PYTHON scripts/asset_bundle.py install --target /path/to/new --apply --approved-by <人>
+"${PYTHON:-python3}" scripts/asset_bundle.py install --target /path/to/new --apply --approved-by <人>
 # 3. 规划：登记能力点（编辑 governance/registry.json）→ 生成与校验 → 立项
 cd /path/to/new
-$PYTHON governance/build_capability_model.py --root .
-$PYTHON governance/verify_ledger.py --root . --strict
-$PYTHON /path/to/ledger-driven-dev/scripts/ledger_decide.py --ledger governance/DECISION_LEDGER.json \
+"${PYTHON:-python3}" governance/build_capability_model.py --root .
+"${PYTHON:-python3}" governance/verify_ledger.py --root . --strict
+"${PYTHON:-python3}" /path/to/ledger-driven-dev/scripts/ledger_decide.py --ledger governance/DECISION_LEDGER.json \
   --code <能力码> --title "MYPROJ · 能力建设 · 实现存储" --rationale "规划" \
   --target-level L3 --approved-by <人> --reason "本轮规划"
 # 4. 实现与单测写完后，一键收口（测试 → 产证 → 测试记录 → 同步 → 重算 → 校验 → 决策结案）
-$PYTHON /path/to/ledger-driven-dev/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
+"${PYTHON:-python3}" /path/to/ledger-driven-dev/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
 # 5. 收口只暂存不提交：生成物有变化属正常，请提交
 git add -A
 git commit -m "实现 + 收口"
@@ -45,7 +45,7 @@ git commit -m "实现 + 收口"
 
 几点要说明：
 
-- **为什么写 `$PYTHON`**：它是 `./ledger` 和 shell 入口认的环境变量，脚本打印出来的命令也用它（Python 入口脚本本身只检查版本）；每条示例都能被测试按脚本自己的参数解析器检查；`./ledger` 是方法仓里的分发器，下游项目里没有。
+- **为什么写 `"${PYTHON:-python3}"`**：它是 `./ledger` 和 shell 入口认的环境变量，脚本打印出来的命令也用它（Python 入口脚本本身只检查版本）；每条示例都能被测试按脚本自己的参数解析器检查；`./ledger` 是方法仓里的分发器，下游项目里没有。
 - **批准人**：`--approved-by` 必须是人，不得是执行的 Agent。人不在场时 Agent 要停下来请人批准，或由人事先授权一个代号；沙盒试用时 Agent 代填的名字只是试用代填，不是真人批准，要标明。
 - **登记能力点**：`governance/registry.json` 是唯一允许手改的输入文件（没有专门的登记指令）。生成器每次重算会重排它的版面并补写 `test_records`，改之前先重新读一遍。完整示例见下面两段（技能 [project-bootstrap](skills/project-bootstrap/SKILL.md) 里也有）。
 - **相对路径**：`--ledger governance/DECISION_LEDGER.json` 这类相对路径要求当前目录是项目根目录。

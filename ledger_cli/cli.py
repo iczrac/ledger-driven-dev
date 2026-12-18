@@ -132,11 +132,18 @@ def newer_pythons(path_env: str) -> list[str]:
     return [found[k] for k in sorted(found, reverse=True)]
 
 
+def preferred_pythons(path_env: str) -> list[str]:
+    """候选顺序：先 3.13 → 3.10，都没有才往更高版本（升序）找；和 select_python.sh 一致。"""
+    by_minor = {int(os.path.basename(p)[8:]): p for p in newer_pythons(path_env)}
+    order = [13, 12, 11, 10] + sorted(k for k in by_minor if k > 13)
+    return [by_minor[k] for k in order if k in by_minor]
+
+
 def pick_interpreter(environ, version_info, current: str, path_env: str):
     """子命令用哪个解释器：返回 (解释器路径, 错误文案)。
 
     顺序：设了 PYTHON 就只认它（找不到或版本不够是错误）；没设时，当前解释器够新就用当前的，
-    不够新才在 PATH 上找最高的 python3.X（X ≥ 10）。
+    不够新才在 PATH 上先找 3.13→3.10、再找更高版本。
     """
     want = (environ.get("PYTHON") or "").strip()
     if want:
@@ -146,7 +153,7 @@ def pick_interpreter(environ, version_info, current: str, path_env: str):
         return "", f"PYTHON={want} 不存在或版本低于 3.10"
     if tuple(version_info[:2]) >= (3, 10):
         return current, ""
-    for cand in newer_pythons(path_env):
+    for cand in preferred_pythons(path_env):
         if _is_new_enough(cand):
             return cand, ""
     return "", (f"需要 Python ≥ 3.10，当前 {version_info[0]}.{version_info[1]}，PATH 上也找不到 "

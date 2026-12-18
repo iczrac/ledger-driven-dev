@@ -21,7 +21,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-$PYTHON <方法仓>/scripts/xxx.py --root .
+"${PYTHON:-python3}" <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -31,7 +31,7 @@ $PYTHON <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+"${PYTHON:-python3}" <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -57,20 +57,20 @@ $PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 
 ```bash
 # 只读取证
-$PYTHON scripts/work_panel.py --target P check --json
+"${PYTHON:-python3}" scripts/work_panel.py --target P check --json
 # 给 Agent 的节点摘要
-$PYTHON scripts/work_panel.py --target P nodes --json
+"${PYTHON:-python3}" scripts/work_panel.py --target P nodes --json
 # 投影测试报告
-$PYTHON scripts/work_panel.py --target P sync-tests --apply \
+"${PYTHON:-python3}" scripts/work_panel.py --target P sync-tests --apply \
     --approved-by "审批人姓名" --json
-$PYTHON scripts/work_panel.py --target P add --kind todo \
+"${PYTHON:-python3}" scripts/work_panel.py --target P add --kind todo \
     --scope DEMO.CORE.ORDER.01 --title "补边界用例" --severity high \
     --refs D-001,path:tests/unit/test_order.py \
     --apply --approved-by "审批人姓名" --json
-$PYTHON scripts/work_panel.py --target P close --id W-TODO-001 \
+"${PYTHON:-python3}" scripts/work_panel.py --target P close --id W-TODO-001 \
     --apply --approved-by "审批人姓名" --json
 # 35 条不变量
-cd P && $PYTHON governance/verify_ledger.py --root . --strict
+cd P && "${PYTHON:-python3}" governance/verify_ledger.py --root . --strict
 ```
 
 所有写动作默认 dry-run；`--apply` 必须 `--approved-by`。写盘走
@@ -107,7 +107,7 @@ cd P && $PYTHON governance/verify_ledger.py --root . --strict
 `test_report.json` 是开放契约，不限定测试框架。非 unittest 栈用：
 
 ```bash
-$PYTHON scripts/work_panel.py --target P import-report --from ci/junit.xml \
+"${PYTHON:-python3}" scripts/work_panel.py --target P import-report --from ci/junit.xml \
     --adapter auto --source-dir src,tests --apply --approved-by <人>
 ```
 

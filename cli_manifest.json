@@ -318,7 +318,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/init_project.py",
       "source": "scripts",
-      "source_digest": "2cc21848bee5eb0e",
+      "source_digest": "a0402f91e90f3315",
       "summary": "初始化项目治理骨架：支持新建（greenfield）与存量接入（adopt）两种模式。",
       "supports_json": false,
       "tier": "primary",

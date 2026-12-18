@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 FAKE_OLD = ("import runpy, sys\nsys.version_info = (3, 9, 6, 'final', 0)\n"
             "path = sys.argv[1]; sys.argv = [path, '--help']\nrunpy.run_path(path, run_name='__main__')\n")
+PY = '"${PYTHON:-python3}"'
 
 
 def _exe(path: Path, body: str = "#!/bin/sh\nexit 0\n", mode: int = 0o755) -> Path:
@@ -86,13 +87,13 @@ class PickInterpreterTest(unittest.TestCase):  # 4
     def test_unset_uses_current_when_new_enough(self):
         self.assertEqual(self.cli.pick_interpreter({}, (3, 11), "/cur/python", ""), ("/cur/python", ""))
 
-    def test_unset_and_old_picks_highest_on_path_and_errors_when_none(self):
+    def test_unset_and_old_prefers_3_13_to_3_10_then_higher_and_errors_when_none(self):
         d = self.tmp / "bin"
         d.mkdir()
         for v in (10, 14):
             _exe(d / f"python3.{v}", "#!/bin/sh\necho True\n")
         got, err = self.cli.pick_interpreter({}, (3, 9), "/cur/python", str(d))
-        self.assertEqual((got, err), (str(d / "python3.14"), ""))
+        self.assertEqual((got, err), (str(d / "python3.10"), ""))  # 3.13–3.10 优先于 3.14
         got, err = self.cli.pick_interpreter({}, (3, 9), "/cur/python", str(self.tmp / "empty"))
         self.assertEqual(got, "")
         self.assertIn("3.10", err)
@@ -116,7 +117,7 @@ class PickInterpreterTest(unittest.TestCase):  # 4
 class PrintedCommandsUseDollarPythonTest(unittest.TestCase):  # 5
     def test_method_cmd_default_interpreter(self):
         from _cmdline import method_cmd
-        self.assertTrue(method_cmd("ledger_finish.py", "--root", ".").startswith("$PYTHON "))
+        self.assertTrue(method_cmd("ledger_finish.py", "--root", ".").startswith(PY + " "))
 
     def test_init_and_plan_output_never_print_a_bare_python3_command(self):
         root = dn.tmpdir() / "x"
@@ -125,7 +126,7 @@ class PrintedCommandsUseDollarPythonTest(unittest.TestCase):  # 5
         for name, out in (("init", init.stdout), ("plan", plan.stdout)):
             bad = [ln for ln in out.splitlines() if re.match(r"\s*python3\s+\S*(scripts|governance)/", ln)]
             self.assertEqual(bad, [], name)
-            self.assertIn("$PYTHON ", out, name)
+            self.assertIn(PY + " ", out, name)
 
     def test_skill_bash_fences_have_no_line_starting_with_python3(self):
         bad = []
@@ -156,7 +157,7 @@ class AllNewerInterpretersListedTest(unittest.TestCase):  # 6
     def test_select_python_sh_knows_newer_than_3_13(self):
         t = (ROOT / "scripts" / "select_python.sh").read_text(encoding="utf-8")
         self.assertNotIn("python3.13 python3.12 python3.11 python3.10", t)
-        self.assertRegex(t, r"for v in 30 .*15 14 13")
+        self.assertRegex(t, r"for v in 13 12 11 10 14 15")
 
 
 class NaReasonsAreAccurateTest(unittest.TestCase):  # 7

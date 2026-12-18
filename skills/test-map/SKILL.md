@@ -50,12 +50,12 @@ metadata:
 ## 步骤
 
 ```bash
-$PYTHON scripts/test_modules.py --check
-$PYTHON scripts/test_modules.py --emit-md verification/generated/TEST_MODULES.md
-$PYTHON -m unittest discover -s tests -v
-$PYTHON scripts/run_tests.py --dir tests --top . --out /tmp/repo-tests.json --label repo
+"${PYTHON:-python3}" scripts/test_modules.py --check
+"${PYTHON:-python3}" scripts/test_modules.py --emit-md verification/generated/TEST_MODULES.md
+"${PYTHON:-python3}" -m unittest discover -s tests -v
+"${PYTHON:-python3}" scripts/run_tests.py --dir tests --top . --out /tmp/repo-tests.json --label repo
 # 被治理项目的模块单测缺口
-$PYTHON scripts/test_modules.py --target P --json
+"${PYTHON:-python3}" scripts/test_modules.py --target P --json
 ```
 
 `--target` 输出 `test-module-coverage/1`：每个能力模块的

@@ -22,7 +22,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-$PYTHON <方法仓>/scripts/xxx.py --root .
+"${PYTHON:-python3}" <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -32,7 +32,7 @@ $PYTHON <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+"${PYTHON:-python3}" <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -51,7 +51,7 @@ $PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 
 ```bash
 # 1. 先看任务卡（含缺失证据、文档、经验）
-$PYTHON - <<'PY'
+"${PYTHON:-python3}" - <<'PY'
 import json
 d=json.load(open('governance/DECISION_LEDGER.json'))
 for t in d['capability_model']['next_queue'][:3]:
@@ -59,7 +59,7 @@ for t in d['capability_model']['next_queue'][:3]:
 PY
 
 # 2. 用脚本写入 proposed（自动检查重复、分配 id、填证据）
-$PYTHON scripts/ledger_decide.py --ledger governance/DECISION_LEDGER.json \
+"${PYTHON:-python3}" scripts/ledger_decide.py --ledger governance/DECISION_LEDGER.json \
     --code DEMO.API.QUERY.01 --title "DEMO · 能力建设 · 补齐订单查询接口单测" \
     --rationale "next_queue rank 1，缺契约/单测/测试记录" --target-level L3 \
     --approved-by <人> --reason "本轮规划"
@@ -67,13 +67,13 @@ $PYTHON scripts/ledger_decide.py --ledger governance/DECISION_LEDGER.json \
 #    写入后下游项目会自动重算投影，不用再手动跑生成器。
 
 # 3. 验证（决策变更不应破坏任何不变量）
-$PYTHON governance/verify_ledger.py --root . --strict
+"${PYTHON:-python3}" governance/verify_ledger.py --root . --strict
 
 # 4. 实现完成后结案（只认证据：能力没达到决策目标等级就拒绝并说明缺什么）
-$PYTHON scripts/ledger_decide.py done --ledger governance/DECISION_LEDGER.json \
+"${PYTHON:-python3}" scripts/ledger_decide.py done --ledger governance/DECISION_LEDGER.json \
     --id D-002 --approved-by <人> --reason "单测通过，证据达标"
 # 或者在下游项目一键收口（不要和上一条同时跑）
-$PYTHON <方法仓>/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
+"${PYTHON:-python3}" <方法仓>/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
 ```
 
 ## 登记能力点：registry.json 是唯一允许手改的输入

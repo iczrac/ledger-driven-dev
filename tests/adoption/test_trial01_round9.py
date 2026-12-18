@@ -139,15 +139,15 @@ class ReadmeAndInitAgreeTest(unittest.TestCase):
         fences = "\n".join(b.split("```", 1)[0] for b in text.split("```bash")[1:])
         code_lines = [ln for ln in fences.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
         self.assertFalse([ln for ln in code_lines if ln.lstrip().startswith("python")],
-                         "README 代码块统一写 $PYTHON")
-        self.assertTrue([ln for ln in code_lines if ln.startswith("$PYTHON ")])
+                         "README 代码块统一写 \"${PYTHON:-python3}\"")
+        self.assertTrue([ln for ln in code_lines if ln.startswith('"${PYTHON:-python3}" ')])
 
     def test_init_prints_the_same_spelling_and_sets_the_interpreter_first(self):
         out = dn.init_project(dn.tmpdir() / "initout").stdout
         self.assertIn("export PYTHON=", out)
-        self.assertLess(out.index("export PYTHON="), out.index("$PYTHON "))
+        self.assertLess(out.index("export PYTHON="), out.index('"${PYTHON:-python3}" '))
         import re
-        self.assertFalse(re.findall(r"(?m)^\s*(?:\d\.\s+)?python3?[\d.]*\s", out), "init 印出的命令统一写 $PYTHON")
+        self.assertFalse(re.findall(r"(?m)^\s*(?:\d\.\s+)?python3?[\d.]*\s", out), "init 印出的命令统一写 \"${PYTHON:-python3}\"")
 
     def test_readme_explains_install_step_approver_cwd_and_init_files(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8")

@@ -13,15 +13,19 @@ from pathlib import Path
 METHOD_ROOT = Path(__file__).resolve().parents[1]
 
 
+# 印出的命令里的解释器：PYTHON 没设时回落到 python3（直接 `$PYTHON x.py` 会把 .py 当可执行文件跑，得到 126）
+PY_REF = '"${PYTHON:-python3}"'
+
+
 def quote(value) -> str:
     return shlex.quote(str(value))
 
 
 def method_cmd(script: str, *args, method_repo: Path | str | None = None,
-               interpreter: str = "$PYTHON") -> str:
-    """``$PYTHON <方法仓>/scripts/<script>.py <args…>``，路径与每个参数都 shlex.quote。
+               interpreter: str = PY_REF) -> str:
+    """``"${PYTHON:-python3}" <方法仓>/scripts/<script>.py <args…>``，路径与每个参数都 shlex.quote。
 
-    解释器写 ``$PYTHON``，和 README、init 印出的步骤一致：先 ``export PYTHON=<≥3.10 的解释器>``。"""
+    解释器写 ``"${PYTHON:-python3}"``（引号要带），和 README、init 印出的步骤一致：先 ``export PYTHON=<≥3.10 的解释器>``。"""
     base = Path(method_repo).resolve() if method_repo else METHOD_ROOT
     path = base / "scripts" / f"{script.removesuffix('.py')}.py"
     return " ".join([interpreter, quote(path), *(quote(a) for a in args)])
@@ -38,4 +42,4 @@ def absolutize(command: str, method_repo: Path | str | None = None) -> str:
     """
     base = Path(method_repo).resolve() if method_repo else METHOD_ROOT
     out = _REL_SCRIPT.sub(lambda m: quote(base / "scripts" / f"{m.group(1)}.py"), command)
-    return re.sub(r"(?<![\w$./-])python3(?=\s)", "$PYTHON", out)
+    return re.sub(r"(?<![\w$./\"-])python3(?=\s)", lambda m: PY_REF, out)

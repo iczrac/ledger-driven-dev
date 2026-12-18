@@ -77,7 +77,8 @@
         "tests/adoption/test_trial01_round7.py",
         "tests/adoption/test_trial01_round8.py",
         "tests/adoption/test_trial01_round9.py",
-        "tests/adoption/test_trial01_round10.py"
+        "tests/adoption/test_trial01_round10.py",
+        "tests/adoption/test_trial01_round11.py"
       ]
     },
     {

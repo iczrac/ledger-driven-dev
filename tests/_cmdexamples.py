@@ -173,7 +173,8 @@ VALUE_OPTS = {"-X", "-W", "-Q"}
 UV_VALUE_OPTS = {"--with", "--python", "-p", "--project", "--directory", "--env-file", "--extra"}
 ENV_ASSIGN = re.compile(r"^[A-Za-z_]\w*=")
 INTERP = re.compile(r"^(?:.*/)?(?:python|pypy)[\d.]*$")
-ENV_INTERP = re.compile(r"^\$\{?PY(?:THON)?\}?$")
+# 解释器占位：$PYTHON / ${PY} / "${PYTHON:-python3}"（后者是脚本与文档印出的标准写法）
+ENV_INTERP = re.compile(r"^(?:\"?\$\{PYTHON:-[\w.]+\}\"?|\$\{?PY(?:THON)?\}?)$")
 # 合法的命令前缀：不影响「后面是不是脚本调用」
 PREFIX_WORDS = {"time", "nohup", "exec", "command", "!", "{", "$", "if", "then", "else", "elif",
                 "do", "while", "until"}
@@ -258,7 +259,7 @@ FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([\w+-]*)\s*$")
 # 只认方法仓的 scripts/NAME.py（或紧跟解释器的裸 NAME.py）；governance/ 下的项目内副本不在此列。
 INTERP_CALL = re.compile(
     r"(?:\b(?:python|pypy)[\d.]*|\bpy\s+-[\d.]+|\buv\s+run(?:\s+--?[\w-]+(?:\s+(?!python|pypy)[^\s-]\S*)?)*(?:\s+python[\d.]*)?"
-    r"|\$\{?PY\w*\}?|[^\s`\"']*/(?:python|pypy)[\d.]*)\s+(?:-\S+\s+(?:(?<=-X )\S+\s+|(?<=-W )\S+\s+)?)*"
+    r"|(?:\"?\$\{PYTHON:-[\w.]+\}\"?|\$\{?PY\w*\}?)|[^\s`\"']*/(?:python|pypy)[\d.]*)\s+(?:-\S+\s+(?:(?<=-X )\S+\s+|(?<=-W )\S+\s+)?)*"
     r"(?:[^\s`\"']*/scripts/|scripts/|(?![^\s`\"']*/))(\w+)\.py\b")
 FLAG_AFTER = re.compile(
     r"(?:^|[\s`(（\"'])(?:(?:[^\s`\"']*/)?scripts/)?(\w+)\.py[`\"']?\s+-{1,2}[A-Za-z]")
@@ -377,7 +378,7 @@ def analyze(text: str, src: str = "") -> tuple[list[Call], list[str]]:
             continue
         logical, buf = buf + body, ""
         if logical.lstrip().startswith("#"):
-            if re.search(r"(?:python[\d.]*|\$\{?PY\w*\}?)\s[^\n]*scripts/(\w+)\.py|\b(\w+)\.py\s+-{1,2}[A-Za-z]",
+            if re.search(r"(?:python[\d.]*|(?:\"?\$\{PYTHON:-[\w.]+\}\"?|\$\{?PY\w*\}?))\s[^\n]*scripts/(\w+)\.py|\b(\w+)\.py\s+-{1,2}[A-Za-z]",
                          logical):
                 found = INTERP_CALL.search(logical) or FLAG_AFTER.search(logical)
                 if found and found.group(1) in names:
@@ -423,7 +424,7 @@ def analyze_output(text: str, src: str = "") -> list[Call]:
     """脚本运行时印出的提示：逐行抽取，命令前的「修复：」之类前缀与命令后的说明都去掉。"""
     calls: list[Call] = []
     for no, ln in enumerate(text.splitlines(), 1):
-        m = re.search(r"((?:python[\d.]*|\$\{?PY\w*\}?)\s.*)", ln)
+        m = re.search(r"((?:python[\d.]*|(?:\"?\$\{PYTHON:-[\w.]+\}\"?|\$\{?PY\w*\}?))\s.*)", ln)
         if not m:
             continue
         try:
@@ -518,7 +519,7 @@ def printed_script_paths(text: str) -> list[str]:
     """脚本运行时印出的命令里引用的 scripts/X.py（X 是方法仓脚本）路径词，原样返回。"""
     out: list[str] = []
     for ln in text.splitlines():
-        m = re.search(r"((?:python|pypy)[\d.]*\s.*|\$\{?PY\w*\}?\s.*)", ln)
+        m = re.search(r"((?:python|pypy)[\d.]*\s.*|(?:\"?\$\{PYTHON:-[\w.]+\}\"?|\$\{?PY\w*\}?)\s.*)", ln)
         if not m:
             continue
         try:

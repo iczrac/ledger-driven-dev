@@ -18,6 +18,7 @@ from _cmdexamples import (HISTORY_MARK, SCRIPTS, analyze, analyze_output, check_
 RT = "scripts/ledger_runtime.py"
 GOOD = f"python3 {RT} status --root ."
 BUNDLE = dn.script("asset_bundle.py")
+PY = '"${PYTHON:-python3}"'
 
 
 def fence(*lines: str, lang: str = "bash") -> str:
@@ -256,7 +257,7 @@ class RegressionGuardsTest(unittest.TestCase):
         self.assertEqual(dn.init_project(root).returncode, 0)
         u = dn.run(dn.script("upgrade.py"), "--target", root, "verify", "--json")
         fixes = [s for s in json_strings(json.loads(u.stdout))
-                 if s.startswith("$PYTHON ") and "upgrade.py" in s and "apply" in s and "--target" in s]
+                 if s.startswith(PY + " ") and "upgrade.py" in s and "apply" in s and "--target" in s]
         self.assertTrue(fixes)
         for fix in fixes:
             toks = shlex.split(fix)

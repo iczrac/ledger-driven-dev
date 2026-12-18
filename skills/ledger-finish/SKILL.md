@@ -22,7 +22,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-$PYTHON <方法仓>/scripts/xxx.py --root .
+"${PYTHON:-python3}" <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -32,7 +32,7 @@ $PYTHON <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+"${PYTHON:-python3}" <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -43,18 +43,18 @@ $PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 
 ```bash
 # 1. 一键收口：暂存证据文件 → 跑测试 → 产证 → 测试记录 → 同步 → 重算 → 校验；失败即停并印下一步
-$PYTHON <方法仓>/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
+"${PYTHON:-python3}" <方法仓>/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
 
 # 2. 结案（不带 --close-decisions 时手动结）：只看生成器算出的真实等级，不达标会拒绝并说明缺什么
-$PYTHON <方法仓>/scripts/ledger_decide.py done --root . --id D-002 --approved-by <人> --reason "证据达标"
+"${PYTHON:-python3}" <方法仓>/scripts/ledger_decide.py done --root . --id D-002 --approved-by <人> --reason "证据达标"
 
 # 3. L5 运行证据（registry 里 governance_gate=true 才需要）：真的运行能力，不能是测试运行
-$PYTHON <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> \
+"${PYTHON:-python3}" <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> \
     --run "<运行该能力的命令>" --approved-by <人> --reason "<确认命令确实执行了该能力的依据>"
-$PYTHON <方法仓>/scripts/ledger_runtime.py status --root .
+"${PYTHON:-python3}" <方法仓>/scripts/ledger_runtime.py status --root .
 
 # 4. 账本只追加检查（收口会自动跑；单独查）
-$PYTHON <方法仓>/scripts/ledger_append_only.py --root .
+"${PYTHON:-python3}" <方法仓>/scripts/ledger_append_only.py --root .
 ```
 
 ## 批准人（`--approved-by`）

@@ -5,13 +5,13 @@
     "model": 14,
     "code": 150,
     "config": 8,
-    "tests": 155,
+    "tests": 156,
     "docs": 49,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 531,
+  "total": 532,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1795,6 +1795,11 @@
     },
     {
       "path": "tests/adoption/test_trial01_round10.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/test_trial01_round11.py",
       "owner": "tests",
       "rule": "test source"
     },

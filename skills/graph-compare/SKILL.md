@@ -44,10 +44,10 @@ metadata:
 ## 步骤
 
 ```bash
-$PYTHON scripts/architect_from_docs.py --target /path/to/project --dry-run
-$PYTHON scripts/architect_from_docs.py --target /path/to/project
-$PYTHON scripts/trace_git.py --target /path/to/project --max-count 50
-$PYTHON scripts/compare_graphs.py --target /path/to/project \
+"${PYTHON:-python3}" scripts/architect_from_docs.py --target /path/to/project --dry-run
+"${PYTHON:-python3}" scripts/architect_from_docs.py --target /path/to/project
+"${PYTHON:-python3}" scripts/trace_git.py --target /path/to/project --max-count 50
+"${PYTHON:-python3}" scripts/compare_graphs.py --target /path/to/project \
   --git-trace /path/to/project/governance/GIT_TRACE.json
 ```
 
