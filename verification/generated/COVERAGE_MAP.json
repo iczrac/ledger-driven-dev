@@ -3,15 +3,15 @@
   "source": "git 跟踪与未忽略的工作树文件",
   "counts": {
     "model": 14,
-    "code": 145,
+    "code": 147,
     "config": 8,
-    "tests": 145,
+    "tests": 147,
     "docs": 49,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 516,
+  "total": 520,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1204,6 +1204,11 @@
       "rule": "implementation source"
     },
     {
+      "path": "scripts/_skill_scope.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
       "path": "scripts/acceptance.py",
       "owner": "code",
       "rule": "implementation source"
@@ -1390,6 +1395,11 @@
     },
     {
       "path": "scripts/ledger_lesson.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/ledger_runtime.py",
       "owner": "code",
       "rule": "implementation source"
     },
@@ -1714,6 +1724,11 @@
       "rule": "test source"
     },
     {
+      "path": "tests/_skillrefs.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
       "path": "tests/adoption/__init__.py",
       "owner": "tests",
       "rule": "test source"
@@ -1725,6 +1740,11 @@
     },
     {
       "path": "tests/adoption/test_discovery.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/test_trial01_owner.py",
       "owner": "tests",
       "rule": "test source"
     },

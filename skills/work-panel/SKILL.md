@@ -6,6 +6,7 @@ description: |
   "work panel", "test results", "node work", "sync-tests"
 license: MIT
 metadata:
+  scope: method-repo
   author: iczrac
   version: "2.0.0"
   risk_level: write_with_guard

@@ -6,6 +6,7 @@ description: |
   "SKILL.md 漂移", "SKILL.md 缺失", "upgrade M7"
 license: MIT
 metadata:
+  scope: method-repo
   author: iczrac
   version: "2.0.0"
   risk_level: write_with_guard

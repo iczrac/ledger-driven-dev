@@ -7,6 +7,7 @@ description: |
   "brownfield", "legacy", "adopt", "discover", "扫描目录生成清单"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_draft_only

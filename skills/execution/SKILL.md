@@ -7,6 +7,7 @@ description: |
   "跑测试报告", "这条任务卡怎么做", "implement", "code", "fix", "write test"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_with_guard

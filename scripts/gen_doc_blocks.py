@@ -121,7 +121,13 @@ def invariants(root: Path) -> str:
 def skills(root: Path) -> str:
     names = {p.parent.name for p in (root / "skills").glob("*/SKILL.md")}
     covered_exactly("技能", [s for _, group in SKILL_GROUPS for s in group], names)
-    return (f"共 {len(names)} 个技能（技能名来自目录；「场景分组（人写）」由本脚本与目录双向对账）：\n\n"
+    from _skill_scope import DOWNSTREAM, skill_scope
+    scope = {p.parent.name: skill_scope(p.read_text(encoding="utf-8"))
+             for p in (root / "skills").glob("*/SKILL.md")}
+    shipped = sorted(n for n, v in scope.items() if v == DOWNSTREAM)
+    return (f"共 {len(names)} 个技能（技能名来自目录；「场景分组（人写）」由本脚本与目录双向对账）。"
+            f"其中 {len(shipped)} 个核心技能（{codes(shipped)}）声明 `scope: downstream`，"
+            f"会装进下游项目；其余 {len(names) - len(shipped)} 个依赖方法仓脚本，留在方法仓、不进可安装清单：\n\n"
             + table(("分组（人写）", "技能"), [(n, codes(g)) for n, g in SKILL_GROUPS]))
 
 

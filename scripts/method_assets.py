@@ -37,12 +37,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+from _skill_scope import DOWNSTREAM, skill_scope  # noqa: E402
+
 SCHEMA = "method-assets/1"
 ALGORITHM = "sha256-files-v1"
 
 # 分组 → glob（相对方法论仓库根）。顺序固定，输出稳定。
 ASSET_GROUPS: dict[str, str] = {
-    "skills": "skills/*/SKILL.md",
+    "skills": "skills/*/SKILL.md",          # 只含 scope=downstream 的可下发技能
+    "skills_repo": "skills/*/SKILL.md",     # scope=method-repo：留在方法仓，不进可安装清单
     "scripts": "scripts/*.py",
     "templates": "templates/*",
     "method_docs": "docs/[0-9][0-9]-*.md",
@@ -62,7 +65,7 @@ INSTALLABLE_GROUPS: tuple[str, ...] = ("skills", "templates", "standard")
 # 那在纯快照下几乎恒真，无法判定，且会把「改脚本注释」误判成契约变更。
 
 # 资产齐备性下限：少一个技能都应被 check 拦下，而不是静默算出新摘要。
-MIN_COUNTS = {"skills": 20, "scripts": 26,
+MIN_COUNTS = {"skills": 2, "skills_repo": 10, "scripts": 26,
               "templates": 5, "method_docs": 6, "standard": 1}
 EXCLUDED_PARTS = {"__pycache__", ".git"}
 
@@ -80,6 +83,10 @@ def manifest(root: Path = ROOT) -> dict:
     for group, pattern in ASSET_GROUPS.items():
         paths = sorted(p for p in root.glob(pattern)
                        if p.is_file() and not set(p.parts) & EXCLUDED_PARTS)
+        if group in ("skills", "skills_repo"):
+            want = DOWNSTREAM if group == "skills" else None
+            paths = [p for p in paths
+                     if (skill_scope(p.read_text(encoding="utf-8")) == DOWNSTREAM) == (want is not None)]
         counts[group] = len(paths)
         for p in paths:
             rel = p.relative_to(root).as_posix()

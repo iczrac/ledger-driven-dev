@@ -223,6 +223,32 @@ _LESSON = {
 }
 
 
+def _write_runtime_evidence(base: Path, project: Path) -> None:
+    """样本项目开着 governance_gate；L5 还要独立运行证据，这里给每个有实现的能力造一份合法记录。
+
+    记录绑定当前实现版本；样本里的实现文件在各轮生成之间不变，所以记录一直同代。
+    """
+    sys.path.insert(0, str(ROOT / "templates"))
+    from build_capability_model import impl_source_digest  # noqa: PLC0415
+    from registry_codec import RUNTIME_SCHEMA, cap_code  # noqa: PLC0415
+    reg = _registry()
+    cfg = reg["project"]
+    for module in reg["modules"]:
+        for idx, cap in enumerate(module["caps"], 1):
+            code = cap_code(cfg["code"], module["code"], cap["domain"], idx, cap.get("code"))
+            if code == "DEMO.API.QUERY.01":
+                continue  # 接口能力只到 L2，不需要运行证据（也守住治理文件数预算）
+            digest = impl_source_digest(base, project, cap.get("impl", []), None)
+            _write(project, f"governance/runtime/{code}.json", _dump({
+                "schema": RUNTIME_SCHEMA, "code": code,
+                "runs": [{
+                    "command": f"python3 -c 'import src'", "started_at": "2026-12-01T10:00:00+08:00",
+                    "finished_at": "2026-12-01T10:00:01+08:00", "exit_code": 0, "result": "pass",
+                    "env": {"python": "3.11.0", "platform": "sample", "machine": "sample"},
+                    "source_digest": digest, "output_summary": "",
+                    "output_sha256": "0" * 64, "artifact": None, "recorded_by": "sample"}]}))
+
+
 def build_sample(base: Path) -> Path:
     """在 ``base`` 下生成样本项目，返回项目目录。"""
     base = base.resolve()
@@ -237,6 +263,8 @@ def build_sample(base: Path) -> Path:
     for rel, data in _BLUEPRINT_INPUTS.items():
         _write(project, rel, _dump(data))
     _write(project, "governance/registry.json", _dump(_registry()))
+
+    _write_runtime_evidence(base, project)
 
     ledger_path = gov / "DECISION_LEDGER.json"
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))

@@ -9,6 +9,7 @@ description: |
   "doc drift", "doc trust", "stale", "suspect", "mark stale", "clear suspect"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_draft_only

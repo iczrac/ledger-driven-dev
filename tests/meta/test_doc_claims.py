@@ -158,8 +158,9 @@ class DocumentedBehaviorTest(unittest.TestCase):
                                     declared_tests=["t.py"], declared_records=[])
             self.assertEqual((level, ev["governance"]), (3, []), "有治理门禁但没有 L4 记录，不能是 L5")
             level, _ = judge_level(root, root, ".", cfg, [], [],
-                                   declared_tests=["t.py"], declared_records=["r.md"])
-            self.assertEqual(level, 5)
+                                   declared_tests=["t.py"], declared_records=["r.md"],
+                                   code="A.B.C.01")
+            self.assertEqual(level, 4, "开关开着，但没有独立运行证据，不能是 L5")
             level, _ = judge_level(root, root, ".", {"governance_gate": False}, [], [],
                                    declared_tests=["t.py"], declared_records=["r.md"])
             self.assertEqual(level, 4)

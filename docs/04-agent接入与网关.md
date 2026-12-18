@@ -4,10 +4,10 @@
 
 ## 一、技能与控制入口
 
-`skills/*/SKILL.md` 是纯文本，可装进 WorkBuddy，也可作任意 agent 的 system prompt / tool spec。权威源是本仓库；目标项目经升级拿到只读副本（见 [06](06-升级与安装.md)）。技能清单以目录与 `asset_bundle.py --check` 为准，按场景分组：
+`skills/*/SKILL.md` 是纯文本，可装进 WorkBuddy，也可作任意 agent 的 system prompt / tool spec。权威源是本仓库；目标项目经升级拿到只读副本（见 [06](06-升级与安装.md)）。技能清单以目录与 `asset_bundle.py --check` 为准；只有声明 `scope: downstream` 的核心技能会装进下游项目，其余留在方法仓，按场景分组：
 
 <!-- gen:skills -->
-共 25 个技能（技能名来自目录；「场景分组（人写）」由本脚本与目录双向对账）：
+共 25 个技能（技能名来自目录；「场景分组（人写）」由本脚本与目录双向对账）。其中 2 个核心技能（`ledger-scan`、`ledger-verify`）声明 `scope: downstream`，会装进下游项目；其余 23 个依赖方法仓脚本，留在方法仓、不进可安装清单：
 
 | 分组（人写） | 技能 |
 | --- | --- |

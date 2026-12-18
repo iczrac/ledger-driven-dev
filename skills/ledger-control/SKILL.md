@@ -9,6 +9,7 @@ description: |
   "plan", "status", "只读投影"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only

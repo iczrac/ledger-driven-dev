@@ -8,6 +8,7 @@ description: |
   "治理目录", "接手项目先看目录", "file layout", "directory map", "layout diff"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only

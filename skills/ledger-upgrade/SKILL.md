@@ -7,6 +7,7 @@ description: |
   "升级后流程", "重新取证", "upgrade", "migrate", "rollback", "method_version"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_with_approval

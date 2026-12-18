@@ -7,6 +7,7 @@ description: |
   "bootstrap", "scaffold", "init project", "adopt project"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_with_guard

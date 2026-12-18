@@ -403,3 +403,79 @@ def note_errors(ledger: dict, registry: dict | None) -> list[str]:
             if not who or who == n.get("author"):
                 errors.append(f"{nid}: confirmed 必须有 confirmed_by 且不等于 author")
     return errors
+
+
+# ---------------------------------------------------------------------------
+# L5 运行证据契约（生成器、verify、ledger_runtime.py 共用一份）
+#
+# L5 不再等于「有 governance 目录 + 开关」。它要求：在真实环境里实际运行过该能力的实现，
+# 留下一份与实现版本（source digest）绑定的记录，且这份证据不是 L3/L4 已经用过的测试证据。
+# 记录是仓库里的 JSON 文件（<governance_dir>/runtime/<能力码>.json），只由
+# scripts/ledger_runtime.py 写入；生成器只认「最近一次通过、且 source_digest 等于当前实现」的那条。
+# ---------------------------------------------------------------------------
+RUNTIME_SCHEMA = "ledger-runtime-evidence/1"
+RUNTIME_RUN_FIELDS = ("command", "started_at", "finished_at", "exit_code", "result", "env",
+                      "source_digest", "output_summary", "output_sha256", "recorded_by")
+# 测试运行不是运行证据：它们是 L3/L4 已经用过的那一类证据。
+TEST_RUN_RE = re.compile(r"unittest|pytest|py\.test|nosetests|tox\b|run_tests|check\.sh",
+                         re.I)
+
+
+def runtime_record_rel(gov_dir: str, code: str) -> str:
+    return f"{str(gov_dir).strip('/')}/runtime/{code}.json"
+
+
+def runtime_source_digest(rows: list[tuple[str, str]]) -> str:
+    """实现文件（相对路径, 内容 sha256）→ 版本摘要；与顺序无关。"""
+    import hashlib
+    payload = "".join(f"{rel}:{sha}\n" for rel, sha in sorted(rows))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
+def validate_runtime_record(record, code: str, test_paths: list[str] | None = None) -> list[str]:
+    """记录结构与「独立性」检查；返回问题清单（空＝合法）。"""
+    if not isinstance(record, dict):
+        return ["运行证据记录必须是 JSON 对象"]
+    problems: list[str] = []
+    if record.get("schema") != RUNTIME_SCHEMA:
+        problems.append(f"schema 必须是 {RUNTIME_SCHEMA}")
+    if record.get("code") != code:
+        problems.append(f"code {record.get('code')!r} 与能力码 {code} 不一致")
+    runs = record.get("runs")
+    if not isinstance(runs, list) or not runs:
+        return problems + ["runs 必须是非空数组"]
+    for i, run in enumerate(runs, 1):
+        tag = f"runs[{i}]"
+        if not isinstance(run, dict):
+            problems.append(f"{tag} 必须是对象")
+            continue
+        for field in RUNTIME_RUN_FIELDS:
+            if field not in run or run[field] in (None, ""):
+                if field == "output_summary" and run.get(field) == "":
+                    continue  # 没有输出是合法的
+                problems.append(f"{tag} 缺 {field}")
+        if not isinstance(run.get("exit_code"), int) or isinstance(run.get("exit_code"), bool):
+            problems.append(f"{tag}.exit_code 必须是整数")
+        if run.get("result") not in ("pass", "fail") or \
+                (run.get("result") == "pass") != (run.get("exit_code") == 0):
+            problems.append(f"{tag}.result 必须与 exit_code 一致（0＝pass）")
+        env = run.get("env")
+        if not isinstance(env, dict) or not env.get("python") or not env.get("platform"):
+            problems.append(f"{tag}.env 须含 python 与 platform（环境指纹）")
+        cmd = str(run.get("command") or "")
+        if TEST_RUN_RE.search(cmd) or any(t and t in cmd for t in (test_paths or [])):
+            problems.append(f"{tag}.command 是测试运行，属于 L3/L4 证据，不是运行证据")
+        art = run.get("artifact")
+        if art is not None and (not isinstance(art, dict) or not art.get("path")
+                                or not art.get("sha256")):
+            problems.append(f"{tag}.artifact 须含 path 与 sha256")
+    return problems
+
+
+def current_runtime_run(record: dict, source_digest: str) -> dict | None:
+    """最近一次「通过且与当前实现版本同代」的运行；没有则 None。"""
+    for run in reversed(record.get("runs") or []):
+        if isinstance(run, dict) and run.get("result") == "pass" \
+                and run.get("source_digest") == source_digest:
+            return run
+    return None

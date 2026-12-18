@@ -7,6 +7,7 @@ description: |
   "restate", "intent gate", "clarify before routing"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.4.0"
   risk_level: read_only

@@ -498,7 +498,8 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
         "installed": {"noop": inst["noop"], "digest": inst["digest"],
                       "file_count": inst["file_count"], "counts": inst["counts"],
                       "missing": inst["missing"], "drifted": inst["drifted"],
-                      "stale_protected": inst["stale_protected"]},
+                      "stale_protected": inst["stale_protected"],
+                      "retired": inst["retired"]},
         "blocks": blocks,
         "noop": noop,
         "ontology_rebind_needed": rebind_needed,
@@ -546,7 +547,8 @@ def _snapshot(target: Path, ledger_bytes: bytes, p: dict) -> str:
 
 
 def apply(target: Path, approved_by: str, *,
-          source_root: Path = SOURCE_ROOT, p: dict | None = None) -> dict:
+          source_root: Path = SOURCE_ROOT, p: dict | None = None,
+          prune_retired: bool = False) -> dict:
     """应用升级：人批准 → 备份 → 加字段 → 同步工具 → 记录 append-only 日志。"""
     if not approved_by:
         raise ValueError("升级必须提供 --approved-by（人工批准）；AI 不得自行升级治理骨架")
@@ -617,7 +619,8 @@ def apply(target: Path, approved_by: str, *,
     # 统一快照已包含安装清单与副本路径，这里不重复备份、也不单独改账本。
     if "M7-asset-install" in ids:
         install_assets(target, approved_by=approved_by, apply=True,
-                       source_root=source_root, bind_ledger=False)
+                       source_root=source_root, bind_ledger=False,
+                       prune_retired=prune_retired)
     if "M8-work-panel" in ids:
         ledger.setdefault("work_items", [])
         if not projection_opted_out(ledger) and "test_results" not in ledger:
@@ -921,6 +924,9 @@ def _render(result: dict) -> str:
         lines.append(f"  可用资产 {inst['file_count']} 个 · 摘要 {inst['digest'][:12]} · "
                      + ("齐备" if inst["noop"] else
                         f"缺 {len(inst['missing'])} / 漂移 {len(inst['drifted'])} → M7"))
+        for r in inst.get("retired", []):
+            lines.append(f"  [不再下发] {r['name']}（{'未改动' if r['state'] == 'unmodified' else '已被改动，保留'}）"
+                         "：升级不会删除；移除未改动的请 apply --prune-retired")
         for b in result["blocks"]:
             lines.append(f"  [BLOCK] {b['id']}：{b['reason']} → {b['fix']}")
         if result["post_upgrade"]:
@@ -947,6 +953,8 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("--json", action="store_true")
         p.add_argument("--approved-by", default="", help="人工批准人（apply/rollback 必需）")
+        p.add_argument("--prune-retired", action="store_true",
+                       help="apply 时移除不再下发且未被改动的旧技能副本（默认只在 plan 里列出，不删）")
         p.add_argument("--backup-id", default="", help="rollback 的备份 id")
         p.add_argument("--source-root", default=str(SOURCE_ROOT),
                        help="方法论仓库根（测试可指向副本）")
@@ -971,7 +979,8 @@ def main(argv: list[str] | None = None) -> int:
             result = plan(target, source_root)
             rc = 2 if result["blocks"] else 0
         elif args.command == "apply":
-            result = apply(target, args.approved_by, source_root=source_root)
+            result = apply(target, args.approved_by, source_root=source_root,
+                           prune_retired=args.prune_retired)
             rc = 0
         elif args.command == "verify":
             result = verify(target, source_root)

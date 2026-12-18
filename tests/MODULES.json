@@ -57,7 +57,9 @@
         "scripts/discover_project.py",
         "scripts/ledger_finish.py",
         "scripts/ledger_append_only.py",
-        "scripts/_decision_record.py"
+        "scripts/_decision_record.py",
+        "scripts/ledger_runtime.py",
+        "scripts/_skill_scope.py"
       ],
       "files": [
         "tests/adoption/test_bootstrap.py",
@@ -66,7 +68,8 @@
         "tests/adoption/test_trial01_p2.py",
         "tests/adoption/test_trial01_p3.py",
         "tests/adoption/test_trial01_review.py",
-        "tests/adoption/test_trial01_round2.py"
+        "tests/adoption/test_trial01_round2.py",
+        "tests/adoption/test_trial01_owner.py"
       ]
     },
     {

@@ -7,6 +7,7 @@ description: |
   "测试都过了吗", "门禁", "guard", "quality gate"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only

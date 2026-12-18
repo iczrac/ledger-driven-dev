@@ -31,7 +31,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <body>
 <header class="hero">
 <h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
-<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 239 个组件 / 23 个能力 / 281 个节点 · 点击模块卡片展开组件</p>
+<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 243 个组件 / 23 个能力 / 285 个节点 · 点击模块卡片展开组件</p>
 </header>
 <div class="bar">
 <div class="legend">
@@ -131,9 +131,10 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-7">
 <div class="card-head" onclick="toggle(7)" title="点击展开 / 收起组件"><span class="caret" id="caret-7">+</span>scripts</div>
-<div class="meta">59 个组件 · 19 个能力</div>
+<div class="meta">61 个组件 · 19 个能力</div>
 <div class="components" id="cmp-7" style="display:none">
 <div class="comp" title="component:scripts/_decision_record.py">_decision_record.py</div>
+<div class="comp" title="component:scripts/_skill_scope.py">_skill_scope.py</div>
 <div class="comp" title="component:scripts/acceptance.py">acceptance.py</div>
 <div class="comp" title="component:scripts/agent_gateway.py">agent_gateway.py</div>
 <div class="comp" title="component:scripts/architect_from_docs.py">architect_from_docs.py</div>
@@ -170,6 +171,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/ledger_finish.py">ledger_finish.py</div>
 <div class="comp" title="component:scripts/ledger_io.py">ledger_io.py</div>
 <div class="comp" title="component:scripts/ledger_lesson.py">ledger_lesson.py</div>
+<div class="comp" title="component:scripts/ledger_runtime.py">ledger_runtime.py</div>
 <div class="comp" title="component:scripts/lifecycle.py">lifecycle.py</div>
 <div class="comp" title="component:scripts/method_assets.py">method_assets.py<span class="cap">方法资产清单</span></div>
 <div class="comp" title="component:scripts/ontology.py">ontology.py<span class="cap">可视化分析层（v2.11.0）：热力图 + 趋势 + 证据链 + 健康度多维 + 卡片墙 + What-if</span><span class="cap">本體引擎：本體投影、詞表與同代守護</span></div>
@@ -209,20 +211,22 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-9">
 <div class="card-head" onclick="toggle(9)" title="点击展开 / 收起组件"><span class="caret" id="caret-9">+</span>tests</div>
-<div class="meta">3 个组件 · 0 个能力</div>
+<div class="meta">4 个组件 · 0 个能力</div>
 <div class="components" id="cmp-9" style="display:none">
 <div class="comp" title="component:tests/_base.py">_base.py</div>
 <div class="comp" title="component:tests/_downstream.py">_downstream.py</div>
 <div class="comp" title="component:tests/_sample.py">_sample.py</div>
+<div class="comp" title="component:tests/_skillrefs.py">_skillrefs.py</div>
 </div>
 </div>
 <div class="card" id="mod-10">
 <div class="card-head" onclick="toggle(10)" title="点击展开 / 收起组件"><span class="caret" id="caret-10">+</span>adoption</div>
-<div class="meta">8 个组件 · 0 个能力</div>
+<div class="meta">9 个组件 · 0 个能力</div>
 <div class="components" id="cmp-10" style="display:none">
 <div class="comp" title="component:tests/adoption/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/adoption/test_bootstrap.py">test_bootstrap.py</div>
 <div class="comp" title="component:tests/adoption/test_discovery.py">test_discovery.py</div>
+<div class="comp" title="component:tests/adoption/test_trial01_owner.py">test_trial01_owner.py</div>
 <div class="comp" title="component:tests/adoption/test_trial01_p1.py">test_trial01_p1.py</div>
 <div class="comp" title="component:tests/adoption/test_trial01_p2.py">test_trial01_p2.py</div>
 <div class="comp" title="component:tests/adoption/test_trial01_p3.py">test_trial01_p3.py</div>

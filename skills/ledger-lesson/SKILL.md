@@ -7,6 +7,7 @@ description: |
   "为什么一直停在 L2", "lesson learned", "confirm lesson"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_with_guard

@@ -6,6 +6,7 @@ description: |
   "哪个模块没测试", "unittest discover", "run_tests 口径"
 license: MIT
 metadata:
+  scope: method-repo
   author: iczrac
   version: "2.0.0"
   risk_level: read_only

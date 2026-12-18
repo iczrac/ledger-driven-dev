@@ -7,6 +7,7 @@ description: |
   "读后写漂移", "版本兼容", "preflight", "scenario guard", "CAS"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only

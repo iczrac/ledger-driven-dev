@@ -27,7 +27,7 @@ class AssetsTest(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertEqual(len(a["digest"]), 64)
         self.assertNotIn("experts", a["counts"])  # 专家组已剔除
-        self.assertGreaterEqual(a["counts"]["skills"], 20)
+        self.assertGreaterEqual(a["counts"]["skills"], 2)  # 只下发核心技能（scope: downstream）
         self.assertEqual(a["file_count"], len(a["files"]))
         self.assertEqual(check_definitions(), [])
         self.assertTrue(all(f["path"].startswith(".workbuddy/") for f in a["files"]))
@@ -145,7 +145,7 @@ class AssetClaimGuardTest(unittest.TestCase):
         src = td / "method"
         (src / "skills" / "ghost").mkdir(parents=True, exist_ok=True)
         (src / "skills" / "ghost" / "SKILL.md").write_text(
-            "---\nname: ghost\ndescription: 测试用\n---\n"
+            "---\nname: ghost\ndescription: 测试用\nmetadata:\n  scope: downstream\n---\n"
             "跑一次：`python3 scripts/ghost_missing.py`\n", encoding="utf-8")
         if with_config:
             (src / "spec_check.json").write_text(json.dumps({
@@ -260,12 +260,26 @@ class InstallableDigestTest(unittest.TestCase):
         """保护网：判定规则变了必须重批，不得因优化而削弱。"""
         ctx, target = self._target_with_installable_digest()
         try:
-            probe = private_repo() / "skills" / "ledger-guard" / "SKILL.md"
+            probe = private_repo() / "skills" / "ledger-scan" / "SKILL.md"  # 下发的核心技能
             original = probe.read_bytes()
             try:
                 probe.write_bytes(original + b"\nprobe\n")
                 self.assertTrue(self._m5_needed(target),
                                 "改 skills/ 必须触发 M5——保护网不可削弱")
+            finally:
+                probe.write_bytes(original)
+        finally:
+            ctx.__exit__(None, None, None)
+
+    def test_repo_only_skill_change_does_not_trigger_m5(self):
+        """留在方法仓的技能不进可安装清单：改它不该让下游重批。"""
+        ctx, target = self._target_with_installable_digest()
+        try:
+            probe = private_repo() / "skills" / "ledger-guard" / "SKILL.md"
+            original = probe.read_bytes()
+            try:
+                probe.write_bytes(original + b"\nprobe\n")
+                self.assertFalse(self._m5_needed(target))
             finally:
                 probe.write_bytes(original)
         finally:

@@ -39,7 +39,8 @@ class AssetsTest(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertEqual(len(a["digest"]), 64)
         self.assertNotIn("experts", a["counts"])  # 专家组已剔除
-        self.assertGreaterEqual(a["counts"]["skills"], 14)
+        self.assertGreaterEqual(a["counts"]["skills"], 2)  # 只下发核心技能
+        self.assertGreaterEqual(a["counts"]["skills_repo"], 10)  # 其余留在方法仓
         self.assertGreaterEqual(a["counts"]["templates"], 3)
         self.assertEqual(a["file_count"], len(a["files"]))
         self.assertTrue(all(not Path(f["path"]).is_absolute() for f in a["files"]))
@@ -201,7 +202,7 @@ class BudgetTest(unittest.TestCase):
         self.assertEqual(r["schema"], "scale-budget/1")
         self.assertEqual(r["status"], "ok")
         self.assertEqual(r["target"], ".")
-        self.assertLess(r["metrics"]["governance_files"], 20)
+        self.assertLess(r["metrics"]["governance_files"], 25)  # 含 3 份 L5 运行证据记录（逐能力一个文件）
         self.assertIn("固定", r["fixed_layout"]["note"])
         self.assertEqual(r["metrics"]["render_page_size"], 200)
 

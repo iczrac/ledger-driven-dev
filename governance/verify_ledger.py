@@ -688,6 +688,28 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
         # v2.2.0：verified 必须带绑定依据且为 bound；缺字段或伪造均拦截
         if c.get("binding_status") != "bound":
             bad_verified.append(f"{c['code']}:unbound_verified")
+    # 4c'. L5 必须带可核对的独立运行证据：记录文件存在、结构合法、不是测试运行，
+    #      且命中的那次运行与模型里记录的实现版本摘要一致（同代）。实现版本是否「现在」
+    #      还对得上，由生成器每次重算判定（变了就降回 L4）；本检查管记录本身与模型一致。
+    from registry_codec import current_runtime_run, validate_runtime_record
+    for c in caps:
+        if c.get("level") != 5:
+            continue
+        rt = c.get("runtime_evidence")
+        if not isinstance(rt, dict) or not rt.get("record"):
+            bad_verified.append(f"{c['code']}:L5无运行证据")
+            continue
+        try:
+            rec = json.loads((repo_root / rt["record"]).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            bad_verified.append(f"{c['code']}:运行证据记录缺失或不可读")
+            continue
+        probs = validate_runtime_record(
+            rec, c["code"], _path_list((c.get("evidence") or {}).get("unit_test")))
+        if probs:
+            bad_verified.append(f"{c['code']}:运行证据不合格({probs[0]})")
+        elif current_runtime_run(rec, str(rt.get("source_digest"))) is None:
+            bad_verified.append(f"{c['code']}:运行证据与模型记录的实现版本不同代")
     add("verified_tier_traceable", not bad_verified, f"不可追溯={bad_verified[:5]}")
 
     # 4d. 低于 L3 的能力不得标 verified（没有单测却声称实测通过）

@@ -7,6 +7,7 @@ description: |
   "文档和测试对不上", "rebuild docs", "code index", "traceability"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_draft_only

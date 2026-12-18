@@ -7,6 +7,7 @@ description: |
   "立项", "规划下一轮", "create decision", "plan next capability"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_with_guard

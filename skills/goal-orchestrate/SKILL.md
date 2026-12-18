@@ -8,6 +8,7 @@ description: |
   "goal loop", "orchestrate goal", "auto iterate", "propose goal change"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.13.0"
   risk_level: read_only

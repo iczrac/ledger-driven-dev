@@ -8,6 +8,7 @@ description: |
   "规模预算", "容量", "scale", "budget", "benchmark", "PAGE_SIZE"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only

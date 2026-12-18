@@ -228,6 +228,14 @@ ENTRIES: list[dict] = [
          purpose="本地 D3 v7 运行时：供追溯树、趋势与热力图做离线交互，不访问 CDN、不引后端。",
          note="由方法仓下发；删除后看板自动回退原生 SVG / details 树，禁止在项目内改版本。",
          expect="d3.v7.min.js"),
+    dict(path="governance/runtime/", kind="dir", layer="事实源层", origin="new",
+         presence="on-demand", owner="ledger_runtime.py", producer="scripts/ledger_runtime.py",
+         write="append-only", commit="yes",
+         guard="verified_tier_traceable（记录结构 / 不是测试运行 / 与模型记录的实现版本同代）",
+         purpose="L5 独立运行证据：<能力码>.json，记录真实运行的命令、时间、环境指纹、结果、"
+                 "输出摘要，并绑定实现版本摘要（source digest）。",
+         note="只由 scripts/ledger_runtime.py record 追加；实现一变记录即过期，能力降回 L4。",
+         expect="ledger-runtime-evidence/1"),
     dict(path="governance/test_report.json", kind="file", layer="派生层", origin="new",
          presence="on-demand", owner="run_tests.py", producer="scripts/run_tests.py",
          write="rewrite", commit="optional",
@@ -673,6 +681,8 @@ def diff(target: Path) -> dict:
             if p.name.endswith(IGNORE_SUFFIX):
                 continue
             rel = p.relative_to(target).as_posix()
+            if rel.startswith("governance/runtime/") and rel.endswith(".json"):
+                continue  # L5 运行证据记录（ledger_runtime.py 写入），逐能力一个文件
             if rel not in known:
                 unexpected.append(rel)
 

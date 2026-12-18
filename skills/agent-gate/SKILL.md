@@ -7,6 +7,7 @@ description: |
   "谁能改账本", "审计", "租约", "agent gate", "access control", "register agent"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: policy_enforcement

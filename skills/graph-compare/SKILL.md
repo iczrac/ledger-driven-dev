@@ -7,6 +7,7 @@ description: |
   "git 跟进决策", "目标架构", "graph diff", "execution order"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_draft_only

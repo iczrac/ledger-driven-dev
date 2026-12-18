@@ -45,6 +45,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _skill_scope import DOWNSTREAM, skill_scope  # noqa: E402
 from ledger_io import load_ledger, write_ledger  # noqa: E402
 from spec_check import check_executable_claims  # noqa: E402
 
@@ -64,7 +65,7 @@ NAME_RE = re.compile(r"^name:\s*([A-Za-z0-9._-]+)\s*$", re.M)
 ASSET_GROUPS: dict[str, tuple[str, str]] = {
     "skills": ("skills/*/SKILL.md", "skills"),
 }
-MIN_COUNTS = {"skills": 14}
+MIN_COUNTS = {"skills": 2}
 
 
 def _sha256_file(p: Path) -> str:
@@ -91,6 +92,10 @@ def bundle_rows(source_root: Path = ROOT) -> list[dict]:
             if not p.is_file() or "__pycache__" in p.parts:
                 continue
             name = p.parent.name
+            # 只下发下游项目跑得起来的核心技能（metadata.scope: downstream）；
+            # 其余留在方法仓，不进可安装清单。
+            if group == "skills" and skill_scope(p.read_text(encoding="utf-8")) != DOWNSTREAM:
+                continue
             rows.append({
                 "group": group,
                 "name": name,
@@ -145,6 +150,42 @@ def read_manifest(target: Path) -> dict:
         return {}
 
 
+def repo_only_skills(source_root: Path = ROOT) -> dict[str, str]:
+    """方法仓里留在仓内的技能 → 其权威源 sha256（用来认出下游里遗留的旧副本）。"""
+    out: dict[str, str] = {}
+    for p in sorted(Path(source_root).glob("skills/*/SKILL.md")):
+        if skill_scope(p.read_text(encoding="utf-8")) != DOWNSTREAM:
+            out[p.parent.name] = _sha256_file(p)
+    return out
+
+
+def retired_copies(target: Path, source_root: Path, old_rows: dict[str, str],
+                   wanted: set[str]) -> list[dict]:
+    """下游里「不再下发」的旧技能副本：来自旧清单、或名字属于现在留在方法仓的技能。
+
+    state=unmodified（与旧清单记录或方法仓现有正文一致，可由 --prune-retired 移除）/
+    modified（被人改过，只报警、绝不删）。
+    """
+    repo_only = repo_only_skills(source_root)
+    found: dict[str, dict] = {}
+    for rel, sha in old_rows.items():
+        if rel in wanted or not rel.startswith(f"{INSTALL_ROOT}/skills/"):
+            continue
+        p = Path(target) / rel
+        if p.is_file():
+            found[rel] = {"path": rel, "name": Path(rel).parts[-2],
+                          "state": "unmodified" if _sha256_file(p) == sha else "modified"}
+    for name, src_sha in repo_only.items():
+        rel = f"{INSTALL_ROOT}/skills/{name}/SKILL.md"
+        p = Path(target) / rel
+        if p.is_file() and rel not in found:
+            cur = _sha256_file(p)
+            known = {src_sha, old_rows.get(rel, "")}
+            found[rel] = {"path": rel, "name": name,
+                          "state": "unmodified" if cur in known else "modified"}
+    return sorted(found.values(), key=lambda r: r["path"])
+
+
 def install_plan(target: Path, source_root: Path = ROOT) -> dict:
     """只读预演：哪些文件缺失、漂移、一致、需要清理。"""
     target, source_root = Path(target), Path(source_root)
@@ -162,22 +203,18 @@ def install_plan(target: Path, source_root: Path = ROOT) -> dict:
             drifted.append(r["path"])
         else:
             ok.append(r["path"])
-    stale = sorted(set(old_rows) - set(wanted))
-    removable, protected = [], []
-    for rel in stale:
-        p = target / rel
-        if not p.is_file():
-            continue
-        # 只清理「与旧清单记录完全一致」的副本；被人改过的一律保留并报警
-        (removable if _sha256_file(p) == old_rows[rel] else protected).append(rel)
-    changes = missing + drifted + removable
+    retired = retired_copies(target, source_root, old_rows, set(wanted))
+    removable = [r["path"] for r in retired if r["state"] == "unmodified"]
+    protected = [r["path"] for r in retired if r["state"] == "modified"]
+    # 不再下发的旧副本只列出，不算「待安装的变更」：升级不会静默删除它们。
+    changes = missing + drifted
     claims = check_claims(source_root)
     return {
         "schema": SCHEMA_INSTALL, "target": ".", "mode": "plan",
         "digest": b["digest"], "file_count": b["file_count"],
         "counts": b["counts"], "missing": missing, "drifted": drifted,
         "unchanged": ok, "stale_removable": removable,
-        "stale_protected": protected, "changes": changes,
+        "stale_protected": protected, "retired": retired, "changes": changes,
         "claim_hits": claims["hits"], "claims_checked": claims["checked"],
         "noop": not changes and old.get("digest") == b["digest"],
         "writes": sorted(set(missing + drifted + [MANIFEST_REL])),
@@ -186,7 +223,8 @@ def install_plan(target: Path, source_root: Path = ROOT) -> dict:
 
 
 def install(target: Path, *, approved_by: str = "", apply: bool = False,
-            source_root: Path = ROOT, bind_ledger: bool = True) -> dict:
+            source_root: Path = ROOT, bind_ledger: bool = True,
+            prune_retired: bool = False) -> dict:
     """默认 dry-run；--apply 才写盘，且必须人批准。"""
     target, source_root = Path(target), Path(source_root)
     plan = install_plan(target, source_root)
@@ -210,10 +248,13 @@ def install(target: Path, *, approved_by: str = "", apply: bool = False,
         dst = target / r["path"]
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes((source_root / r["source"]).read_bytes())
-    for rel in plan["stale_removable"]:
-        p = target / rel
-        if p.is_file():
-            p.unlink()
+    removed: list[str] = []
+    if prune_retired:  # 明确旗标才移除；被人改过的永远保留
+        for rel in plan["stale_removable"]:
+            p = target / rel
+            if p.is_file():
+                p.unlink()
+                removed.append(rel)
 
     manifest = {
         "schema": SCHEMA_MANIFEST,
@@ -243,8 +284,20 @@ def install(target: Path, *, approved_by: str = "", apply: bool = False,
         bound = True
     return {**plan, "mode": "apply", "applied": True, "approved_by": approved_by,
             "installed": plan["missing"] + plan["drifted"],
-            "removed": plan["stale_removable"], "ledger_bound": bound,
-            "message": "资产已可用；请跑 verify 与 post_upgrade 复验"}
+            "removed": removed, "ledger_bound": bound,
+            "message": "资产已可用；请跑 verify 与 post_upgrade 复验"
+                       + retired_note(plan["retired"], prune_retired)}
+
+
+def retired_note(retired: list[dict], pruned: bool) -> str:
+    if not retired:
+        return ""
+    names = "、".join(f"{r['name']}（{'未改动' if r['state'] == 'unmodified' else '已被改动，保留'}）"
+                      for r in retired)
+    if pruned:
+        return f"；不再下发的旧技能：{names}；未改动的已按 --prune-retired 移除"
+    return (f"；不再下发的旧技能仍留在 .workbuddy/skills/：{names}；"
+            "要移除未改动的请加 --prune-retired（被改动的不会删）")
 
 
 def verify(target: Path, source_root: Path = ROOT) -> dict:
@@ -368,6 +421,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--apply", action="store_true", help="install 写盘")
     ap.add_argument("--approved-by", default="", help="人工批准人")
+    ap.add_argument("--prune-retired", action="store_true",
+                    help="install 时移除不再下发且未被改动的旧技能副本（默认只列出）")
     sub = ap.add_subparsers(dest="command")
     def common(p):
         p.add_argument("--target", default=argparse.SUPPRESS, help="被治理项目根目录")
@@ -375,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
         p.add_argument("--apply", action="store_true", default=argparse.SUPPRESS)
         p.add_argument("--approved-by", default=argparse.SUPPRESS)
+        p.add_argument("--prune-retired", action="store_true", default=argparse.SUPPRESS)
         return p
     for name in ("manifest", "install", "verify"):
         common(sub.add_parser(name))
@@ -405,7 +461,8 @@ def main(argv: list[str] | None = None) -> int:
         if command == "install":
             result = install(Path(args.target).expanduser().resolve(),
                              approved_by=args.approved_by, apply=args.apply,
-                             source_root=source_root)
+                             source_root=source_root,
+                             prune_retired=bool(getattr(args, "prune_retired", False)))
             rc = 0
         else:
             result = verify(Path(args.target).expanduser().resolve(), source_root)

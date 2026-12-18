@@ -7,6 +7,7 @@ description: |
   "分页渲染", "board layout", "board-contract", "style drift"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: read_only_with_approved_repair

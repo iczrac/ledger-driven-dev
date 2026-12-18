@@ -9,6 +9,7 @@ description: |
   "freeze", "unfreeze", "archive", "retire", "restore", "claim", "release"
 license: MIT
 metadata:
+  scope: method-repo
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_with_approval

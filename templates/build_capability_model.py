@@ -112,9 +112,11 @@ LEVELS = {
     2: {"code": "L2", "name": "代码已落地", "rule": "src/ 有对应实现模块"},
     3: {"code": "L3", "name": "单测覆盖", "rule": "tests/unit/ 有对应测试"},
     4: {"code": "L4", "name": "运行验证", "rule": "docs/test_records/ 有测试记录"},
-    5: {"code": "L5", "name": "生产闭环", "rule": "有治理门禁 + 运行台账/看板"},
+    5: {"code": "L5", "name": "生产闭环",
+        "rule": "governance_gate 开启 + 与当前实现版本绑定的独立运行证据（ledger_runtime.py record）"},
 }
-LEVELS_CAVEAT = "L5 授予配置了 governance_gate=true 的项目；其他项目最高 L4。"
+LEVELS_CAVEAT = ("L5 只授予配置了 governance_gate=true、且已有与当前实现版本绑定的"
+                 "独立运行证据（非测试运行）的能力；其他一律最高 L4。")
 
 # ---- 分析层（v2.11.0）----
 # 健康度不是新事实，而是把已有账本字段按固定权重投影成一个可读分数。
@@ -617,12 +619,50 @@ def code_namespace(project_code: str, module_code: str) -> str:
     return _codec_code_namespace(project_code, module_code)
 
 
+def impl_source_digest(repo_root: Path, proj_root: Path, impl_globs: list[str],
+                       scope: "RepoScope | None" = None) -> str:
+    """能力实现文件的版本摘要（L5 运行证据与之绑定）；生成器与 ledger_runtime.py 共用。"""
+    from registry_codec import runtime_source_digest
+    files = glob_files(proj_root, impl_globs, scope)
+    return runtime_source_digest([
+        (rel_path(repo_root, f), hashlib.sha256(Path(f).read_bytes()).hexdigest())
+        for f in files if Path(f).is_file()])
+
+
+def judge_runtime_evidence(repo_root: Path, proj_root: Path, gov_dir: str, code: str,
+                           impl_globs: list[str], unit_tests: list[str],
+                           scope: "RepoScope | None") -> tuple[dict | None, str]:
+    """L5 运行证据：返回 (命中的证据摘要或 None, 没命中的原因)。"""
+    from registry_codec import (current_runtime_run, runtime_record_rel,
+                                validate_runtime_record)
+    rel = runtime_record_rel(gov_dir, code)
+    path = proj_root / rel
+    if not path.is_file():
+        return None, f"没有运行证据记录 {rel}"
+    if scope is not None and not scope.allows(path):
+        return None, f"运行证据记录 {rel} 未入库（git add 后再重算）"
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return None, f"运行证据记录不可读：{exc}"
+    problems = validate_runtime_record(record, code, list(unit_tests))
+    if problems:
+        return None, "运行证据记录不合格：" + "；".join(problems[:3])
+    digest = impl_source_digest(repo_root, proj_root, impl_globs, scope)
+    run = current_runtime_run(record, digest)
+    if run is None:
+        return None, "运行证据已过期：实现版本变了或最近一次运行未通过，需要重新记录"
+    return {"record": rel_path(repo_root, path), "source_digest": digest,
+            "command": run["command"], "finished_at": run["finished_at"]}, ""
+
+
 def judge_level(
     repo_root: Path, proj_root: Path, proj_rel: str, cfg: dict,
     impl_globs: list[str], hints: list[str],
     scope: "RepoScope | None" = None,
     declared_tests: list[str] | None = None,
     declared_records: list[str] | None = None,
+    code: str | None = None,
 ) -> tuple[int, dict]:
     """按证据判定 L0-L5，返回 (level, 证据明细)。各级各看各的证据、取最高；L5 需要 ≥L4。
 
@@ -689,12 +729,21 @@ def judge_level(
         level = max(level, 3)
     if ev["test_record"]:
         level = max(level, 4)
+    # L5：开关只是资格；还要有独立的运行证据（与当前实现版本绑定，且不是测试运行）。
     if level >= 4 and gov_hit:
-        ev["governance"] = [
-            f"{proj_rel}/{gov_dir}/DECISION_LEDGER.json",
-            f"{proj_rel}/{gov_dir}/{board_filename_for(proj_root / gov_dir)}",
-        ]
-        level = 5
+        hit, gap = (judge_runtime_evidence(repo_root, proj_root, gov_dir, code,
+                                           impl_globs, ev["unit_test"], scope)
+                    if code else (None, "未提供能力码，无法定位运行证据"))
+        if hit is not None:
+            ev["governance"] = [
+                f"{proj_rel}/{gov_dir}/DECISION_LEDGER.json",
+                f"{proj_rel}/{gov_dir}/{board_filename_for(proj_root / gov_dir)}",
+                hit["record"],
+            ]
+            ev["runtime"] = hit
+            level = 5
+        else:
+            ev["runtime_gap"] = gap
     return level, ev
 
 
@@ -1006,7 +1055,11 @@ def build(repo_root: Path, cfg_all: dict, ledger: dict, test_report: dict | None
                 level, ev = judge_level(
                     repo_root, proj_root, proj_rel, project_cfg, impl_globs, hints,
                     scope=scope, declared_tests=declared_tests,
-                    declared_records=declared_records)
+                    declared_records=declared_records,
+                    code=codec_cap_code(code, mcode, domain, cidx, cap_code_src))
+                # 运行证据信息不放进 evidence（那里只放路径列表，多处按路径消费）。
+                runtime_hit = ev.pop("runtime", None)
+                runtime_gap = ev.pop("runtime_gap", "")
                 # v2.2.0 硬门禁：绑定判定基于**实际证据**（ev 中的 unit_test /
                 # impl），不是 registry 原始声明。无报告时不算（tier 必 declared）。
                 binding_status = None
@@ -1032,6 +1085,7 @@ def build(repo_root: Path, cfg_all: dict, ledger: dict, test_report: dict | None
                     "next_level": min(level + 1, 5),
                     "next_action": (
                         LEVELS[min(level + 1, 5)]["rule"]
+                        + (f"（当前缺口：{runtime_gap}）" if runtime_gap else "")
                         if level < 5 else "保持生产闭环，持续监控"
                     ),
                     "status": (
@@ -1044,6 +1098,8 @@ def build(repo_root: Path, cfg_all: dict, ledger: dict, test_report: dict | None
                         hints, ev, mm_mod, entries, code, scope,
                     ),
                 }
+                if runtime_hit:
+                    cnode["runtime_evidence"] = runtime_hit
                 mnode["caps"].append(cnode)
                 total_caps += 1
                 lc = LEVELS[level]["code"]
@@ -1248,7 +1304,10 @@ def stagnation_next_action(rung: str, target: int, count: int, gov_dirs: list[st
             "（文件名不命中 hints 时证据不被识别，等级不会动）。",
         ],
         "governance": [
-            f"确认 {gov}/ 目录存在，且 {registry} 的 project.governance_gate=true。",
+            f"确认 {gov}/ 目录存在，且 {registry} 的 project.governance_gate=true（默认关闭）；",
+            "在真实环境实际运行该能力并留下运行证据："
+            "`python3 <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> "
+            "--run \"<运行命令，不能是测试>\" --approved-by <人>`（证据与实现版本绑定，实现一变即过期）。",
         ],
     }
     body_steps = steps.get(rung)
@@ -1328,6 +1387,9 @@ def build_lesson_candidates(ledger: dict, events: list[dict],
                     f"需查清是证据文件删除、路径变更还是判定规则变化，并记录防范措施。",
                     [ev.get("seq")], {"capabilities": [t.get("code")]},
                     affected_capabilities=[t.get("code", "")],
+                    # 同一事件里多个能力一起降级（如判定规则变了）是不同的候选：
+                    # 带能力码作根因签名，lesson_candidates_distinct 才不会把它们当重复。
+                    root_cause={"signature": f"downgrade:{t.get('code', '')}"},
                     next_action=(
                         f"查清 {t.get('code')} 掉级的原因：对照 {t.get('from')} 所需的证据清单，"
                         f"逐项核对证据文件是否被删除、路径是否变更、判定规则是否改动；"
