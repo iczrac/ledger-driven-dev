@@ -1798,6 +1798,7 @@ def main() -> int:
     ap.set_defaults(cmd="check")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("check", help="只讀檢查模型")
+    sub.add_parser("projections", help="只讀：已提交的各投影是否同代，不同代退出 1（CI 換報告之前先跑）")
     dg = sub.add_parser("diagnose", help="M3 唯讀診斷：可達性／孤端口／覆蓋缺口")
     dg.add_argument("--json", action="store_true", dest="json_flag",
                     help="輸出 JSON（也可把全域 --json 放在子命令前）")
@@ -1851,6 +1852,12 @@ def main() -> int:
 
     report = check()
     md = report["model_digest"]
+    if args.cmd == "projections":
+        drifted = sorted(k for k, v in report.items()
+                         if isinstance(v, dict) and v.get("exit_met") is False)
+        print(json.dumps({"schema": "projections-check/1", "ok": not drifted,
+                          "drifted": drifted}, ensure_ascii=False, indent=2))
+        return 1 if drifted else 0
     if args.cmd == "simulate":
         design = load(DESIGN)
         profile = (json.loads((ROOT / CAPACITY_PROFILE).read_text(encoding="utf-8"))

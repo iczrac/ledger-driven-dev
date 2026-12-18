@@ -81,16 +81,17 @@ verified / covers / owner / role / 过期语义。它不能把未获人工背书
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
-from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ledger_io import write_ledger  # noqa: E402
 
 SCHEMA = "doc-lifecycle/1"
 BATCH_SPEC_SCHEMA = "doc-owner-batch/1"
@@ -812,150 +813,258 @@ def gate(root: Path, strict: bool = False, as_of: object = None,
 
 
 LIVE_GLOB = "docs/[0-9][0-9]-*.md"
-GENERATED_BLOCK = re.compile(r"(<!-- gen:[\w-]+ -->).*?(<!-- /gen -->)", re.S)
+LIVE_RE = re.compile(r"^docs/\d\d-[^/]+\.md$")
+GENERATED_BLOCK = re.compile(r"<!-- gen:[\w-]+ -->.*?<!-- /gen -->", re.S)
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 BLOCK_NAME = re.compile(r"<!-- gen:([\w-]+) -->")
 ANCHOR_FILE = re.compile(r"<!--\s*claim:\s*(tests/[\w./-]+\.py)::")
-PATH_MENTION = re.compile(r"(?<![\w./-])((?:scripts|templates)/[\w./-]*\w)")
+PATH_MENTION = re.compile(
+    r"(?<![\w./$-])(?:\./|\$\{?ROOT\}?/)?((?:scripts|templates|governance)/[^\s`'\"()（）,;，；、。：！？|\u3000-\u303f\uff00-\uffef]*)")
 BARE_MENTION = re.compile(r"(?<![\w./-])([A-Za-z][\w-]*\.(?:py|sh))\b")
+CODE_SUFFIXES = (".py", ".sh", ".template", ".html", ".js")
+TOP_DIRS = ("scripts/", "templates/", "governance/")
 LIVE_BLOCKING = ("orphan", "uncovered", "obligation_missing", "stale", "stale_unknown",
                  "incomplete", "unreadable")
-BASELINE_EVENTS = ("doc_sync_init", "doc_baseline_move", "doc_baseline_reset", "doc_impact_ack")
-BASELINE_VERSION = 2
-LOCK_NAME = ".ledger-write.lock"
+ACK_TRAILER = re.compile(r"^Doc-Ack:\s*(?P<doc>[^|]+?)\s*\|\s*(?P<files>[^|]+?)\s*\|\s*(?P<why>.+?)\s*$", re.M)
+ACK_MIN_REASON = 12
+ZERO_SHA = re.compile(r"^0+$")
 
 
-def _file_sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+def body_digest(text: str) -> str:
+    """正文指纹：不含生成区块与 HTML 注释（含 claim 锚点），且忽略全部空白。"""
+    stripped = HTML_COMMENT.sub("", GENERATED_BLOCK.sub("", text))
+    return _sha(re.sub(r"\s+", "", stripped))
 
 
-def _body_digest(text: str) -> str:
-    """正文指纹：不含生成区块，且忽略全部空白，所以只差空白不算更新。"""
-    return _sha(re.sub(r"\s+", "", GENERATED_BLOCK.sub(r"\1\2", text)))
+def _git(root: Path, *args: str, binary: bool = False) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+                          text=not binary, timeout=120)
 
 
-def _block_sources(root: Path, names: list[str]) -> list[str]:
-    """生成区块的来源文件（来自 gen_doc_blocks.SOURCES；目标项目没有该脚本则为空）。"""
-    if not names:
-        return []
-    try:
-        import gen_doc_blocks
-    except ImportError:
-        return []
-    found = ["scripts/gen_doc_blocks.py"] if (root / "scripts/gen_doc_blocks.py").is_file() else []
-    for name in names:
-        for pattern in gen_doc_blocks.SOURCES.get(name, ()):
-            found += [f.relative_to(root).as_posix() for f in root.glob(pattern) if f.is_file()]
-    return found
+def _is_commit(root: Path, rev: str) -> bool:
+    return bool(rev) and not ZERO_SHA.match(rev) and \
+        _git(root, "cat-file", "-e", f"{rev}^{{commit}}").returncode == 0
 
 
-def watched_files(root: Path, text: str, codes: list[str]) -> dict[str, str]:
-    """监看清单（自动从正文抽，不需人签）：
+def resolve_base(root: Path, explicit: str = "") -> tuple[str | None, str]:
+    """检查范围的起点（与 HEAD 的 merge-base）。
 
-    covers 能力的 impl ∪ 正文提到的 scripts/、templates/ 路径（含裸文件名）
-    ∪ 生成区块的来源 ∪ 锚点测试文件。活文档自身不计。
+    顺序：--base → 环境变量 LDD_DOC_BASE（CI 填 github.event.before 或 PR 的 merge-base）
+    → origin/main（或 origin/master）与 HEAD 的 merge-base。全零、不存在或被强推掉的
+    提交都退到最后一项。返回 (sha, 来源说明)；没有可用起点返回 (None, 原因)。
     """
-    live = {p.relative_to(root).as_posix() for p in root.glob(LIVE_GLOB)}
-    paths = set(_covered_impl(root, codes))
-    paths |= {m for m in PATH_MENTION.findall(text) if (root / m).is_file()}
+    def merge_base(rev: str) -> str:
+        proc = _git(root, "merge-base", rev, "HEAD")
+        return proc.stdout.strip() if proc.returncode == 0 else ""
+
+    if explicit:
+        if not _is_commit(root, explicit):
+            raise ValueError(f"--base {explicit!r} 不是本仓的提交")
+        return merge_base(explicit) or explicit, "--base"
+    env = os.environ.get("LDD_DOC_BASE", "").strip()
+    note = ""
+    if env:
+        if _is_commit(root, env) and merge_base(env):
+            return merge_base(env), os.environ.get("LDD_DOC_BASE_SOURCE") or "LDD_DOC_BASE"
+        note = f"（LDD_DOC_BASE={env[:12]} 无效，已退回）"
+    for ref in ("origin/main", "origin/master"):
+        if _is_commit(root, ref) and merge_base(ref):
+            return merge_base(ref), f"merge-base({ref}, HEAD){note}"
+    return None, "没有可用的起点（无 --base、无有效 LDD_DOC_BASE、无 origin/main）"
+
+
+class _Side:
+    """比较的一侧：某个提交，或工作树（含未提交与未跟踪文件）。"""
+
+    def __init__(self, root: Path, rev: str | None):
+        self.root, self.rev = root, rev
+        if rev is None:
+            listed = _git(root, "ls-files", "-z", "-c", "-o", "--exclude-standard").stdout
+            self.files = {f for f in listed.split("\0") if f and (root / f).is_file()}
+        else:
+            self.files = {f for f in _git(root, "ls-tree", "-r", "--name-only", "-z", rev).stdout.split("\0") if f}
+
+    def text(self, path: str) -> str | None:
+        if path not in self.files:
+            return None
+        if self.rev is None:
+            return (self.root / path).read_text(encoding="utf-8", errors="replace")
+        proc = _git(self.root, "show", f"{self.rev}:{path}", binary=True)
+        return proc.stdout.decode("utf-8", "replace") if proc.returncode == 0 else None
+
+
+def _changed_files(root: Path, base: str, worktree: bool) -> set[str]:
+    args = ["diff", "--name-only", "-z", "--no-renames", base] + ([] if worktree else ["HEAD"])
+    names = {f for f in _git(root, *args).stdout.split("\0") if f}
+    if worktree:
+        names |= {f for f in _git(root, "ls-files", "-z", "-o", "--exclude-standard").stdout.split("\0") if f}
+    return names
+
+
+def extract_mentions(text: str, universe: set[str]) -> tuple[set[str], list[dict]]:
+    """正文提到的程序文件：显式路径（含 ./、$ROOT/ 前缀）、glob、目录、裸文件名。
+
+    展不开的提及（占位符、找不到、过宽的顶层目录）不会默默丢掉，返回成警告。
+    """
+    found: set[str] = set()
+    warns: list[dict] = []
+
+    def allowed(path: str) -> bool:
+        if path.startswith("governance/"):
+            return path.endswith(".py")
+        return path.endswith(CODE_SUFFIXES)
+
+    for raw in PATH_MENTION.findall(text):
+        mention = re.sub(r"[.:]+$", "", raw)
+        if not mention or mention in TOP_DIRS or mention.rstrip("/") + "/" in TOP_DIRS:
+            warns.append({"status": "unexpanded_mention", "mention": mention or raw,
+                          "reason": "顶层目录过宽，未展开"})
+        elif re.search(r"[<>{}$]", mention):
+            warns.append({"status": "unexpanded_mention", "mention": mention,
+                          "reason": "含占位符，无法展开"})
+        elif any(ch in mention for ch in "*?["):
+            hits = {f for f in universe if fnmatch.fnmatchcase(f, mention) and allowed(f)}
+            (found.update(hits) if hits else warns.append(
+                {"status": "unexpanded_mention", "mention": mention, "reason": "glob 没有匹配到文件"}))
+        elif mention.endswith("/") or not Path(mention).suffix:
+            prefix = mention.rstrip("/") + "/"
+            hits = {f for f in universe if f.startswith(prefix) and allowed(f)}
+            (found.update(hits) if hits else warns.append(
+                {"status": "unexpanded_mention", "mention": mention, "reason": "目录下没有可监看的代码文件"}))
+        elif allowed(mention):
+            (found.add(mention) if mention in universe else warns.append(
+                {"status": "unexpanded_mention", "mention": mention, "reason": "路径不存在"}))
     for name in BARE_MENTION.findall(text):
-        paths |= {f"{d}/{name}" for d in ("scripts", "templates") if (root / d / name).is_file()}
-    paths |= set(_block_sources(root, BLOCK_NAME.findall(text)))
-    paths |= {m for m in ANCHOR_FILE.findall(text) if (root / m).is_file()}
-    return {rel: _file_sha(root / rel) for rel in sorted(paths - live)}
+        found |= {f"{d}/{name}" for d in ("scripts", "templates") if f"{d}/{name}" in universe}
+    return found, warns
 
 
-def _covered_impl(root: Path, codes: list[str]) -> list[str]:
-    path = root / "governance" / "registry.json"
-    if not codes or not path.is_file():
-        return []
-    registry = json.loads(path.read_text(encoding="utf-8"))
-    projects = registry.get("projects") or [
-        {"root": ".", "modules": registry.get("modules") or []}]
-    found = []
+def _covered_impl(registry_text: str | None, codes: list[str], universe: set[str]) -> set[str]:
+    if not codes or not registry_text:
+        return set()
+    try:
+        registry = json.loads(registry_text)
+    except ValueError:
+        return set()
+    projects = registry.get("projects") or [{"root": ".", "modules": registry.get("modules") or []}]
+    found: set[str] = set()
     for project in projects:
-        base = root / str(project.get("root") or ".")
+        base = str(project.get("root") or ".").strip("./")
         for module in project.get("modules") or []:
             for cap in module.get("caps") or []:
                 if cap.get("code") in codes:
                     for pattern in cap.get("impl") or []:
-                        found += [f.relative_to(root).as_posix() for f in base.glob(pattern)
-                                  if f.is_file() and "__pycache__" not in f.parts]
+                        full = f"{base}/{pattern}" if base else pattern
+                        found |= {f for f in universe if fnmatch.fnmatchcase(f, full)
+                                  and "__pycache__" not in f}
     return found
 
 
-def _baseline_digest(baseline: dict) -> str:
-    keep = {k: baseline.get(k) for k in ("body", "files")}
-    return _sha(json.dumps(keep, sort_keys=True, ensure_ascii=False))
+def watched_for(texts: list[str], codes: list[str], registry_text: str | None,
+                universe: set[str]) -> tuple[set[str], list[dict]]:
+    """监看清单（自动从正文抽，不需人签）：covers 的 impl ∪ 正文提到的程序文件
+    ∪ 生成区块来源 ∪ 锚点测试文件。活文档自身不计。texts 是范围两端的正文，取并集。"""
+    paths = _covered_impl(registry_text, codes, universe)
+    warns: list[dict] = []
+    for text in texts:
+        found, w = extract_mentions(text, universe)
+        paths |= found
+        warns += [x for x in w if x not in warns]
+        paths |= {m for m in ANCHOR_FILE.findall(text) if m in universe}
+        names = BLOCK_NAME.findall(text)
+        if names:
+            try:
+                import gen_doc_blocks
+            except ImportError:
+                gen_doc_blocks = None
+            if gen_doc_blocks is not None:
+                paths |= {f for f in ("scripts/gen_doc_blocks.py",) if f in universe}
+                for name in names:
+                    for pattern in gen_doc_blocks.SOURCES.get(name, ()):
+                        paths |= {f for f in universe if fnmatch.fnmatchcase(f, pattern)}
+    return {p for p in paths if not LIVE_RE.match(p)}, warns
 
 
-def _committed_baselines(root: Path) -> dict | None:
-    """git HEAD 里账本的基线；非 git 或还没提交过账本返回 None。"""
-    import subprocess
-    try:
-        proc = subprocess.run(["git", "-C", str(root), "show",
-                               "HEAD:governance/DECISION_LEDGER.json"],
-                              capture_output=True, text=True, timeout=60)
-        if proc.returncode != 0:
-            return None
-        return (json.loads(proc.stdout).get("docs") or {}).get("sync") or {}
-    except (OSError, ValueError):
+def _acks(root: Path, base: str, pending: Path | None) -> list[dict]:
+    """范围内提交信息里的 Doc-Ack trailer；pending 只在 --worktree 时读（本机待贴）。"""
+    texts = _git(root, "log", f"{base}..HEAD", "--format=%B%x00").stdout.split("\0")
+    if pending is not None and pending.is_file():
+        texts.append(pending.read_text(encoding="utf-8"))
+    found = []
+    for text in texts:
+        for m in ACK_TRAILER.finditer(text):
+            found.append({"doc": m["doc"].strip(), "why": m["why"].strip(),
+                          "files": [x.strip() for x in re.split(r"[,、，]", m["files"]) if x.strip()]})
+    return found
+
+
+def _acked(file: str, acks: list[dict], doc: str) -> bool:
+    return any(a["doc"] == doc and len(a["why"]) >= ACK_MIN_REASON
+               and any(t == file or t == Path(file).name for t in a["files"]) for a in acks)
+
+
+def _pending_path(root: Path) -> Path:
+    git_dir = _git(root, "rev-parse", "--absolute-git-dir").stdout.strip()
+    return Path(git_dir) / "doc-ack-pending"
+
+
+def _range(root: Path, base: str, worktree: bool) -> dict:
+    head = _Side(root, None if worktree else "HEAD")
+    old = _Side(root, base)
+    changed = _changed_files(root, base, worktree)
+    ledger_text = head.text("governance/DECISION_LEDGER.json")
+    registry = (json.loads(ledger_text).get("docs") or {}).get("registry") or {} if ledger_text else {}
+    universe = head.files | old.files
+    acks = _acks(root, base, _pending_path(root) if worktree else None)
+    docs = {}
+    for rel in sorted(f for f in head.files if LIVE_RE.match(f)):
+        text_now, text_old = head.text(rel) or "", old.text(rel)
+        codes = ((registry.get(rel) or {}).get("covers") or {}).get("codes") or []
+        reg_text = head.text("governance/registry.json") or old.text("governance/registry.json")
+        watched, warns = watched_for([t for t in (text_now, text_old) if t], codes, reg_text, universe)
+        hit = sorted(watched & changed)
+        body_changed = text_old is None or body_digest(text_now) != body_digest(text_old)
+        docs[rel] = {"watched": watched, "warnings": warns, "changed": hit,
+                     "body_changed": body_changed,
+                     "unacked": [f for f in hit if not _acked(f, acks, rel)]}
+    return {"docs": docs, "acks": acks, "changed": changed}
+
+
+def _doc_issue(rel: str, item: dict, acks: list[dict]) -> dict | None:
+    if not item["changed"] or item["body_changed"] or not item["unacked"]:
         return None
+    short = [a for a in acks if a["doc"] == rel and len(a["why"]) < ACK_MIN_REASON]
+    reason = ("范围内监看的文件已改，而正文没有实质变化（空白、HTML 注释、生成区块不算）："
+              "改本文档正文，或在提交信息里加 Doc-Ack trailer 列全这些文件")
+    if short:
+        reason += f"；已有的 ack 理由不足 {ACK_MIN_REASON} 个字符"
+    return {"path": rel, "status": "code_changed", "files": item["unacked"], "reason": reason}
 
 
-def _live_state(root: Path, ledger: dict) -> dict[str, dict]:
-    """每篇活文档的当前指纹，以及相对工作账本基线的变化。"""
-    docs = ledger.get("docs") or {}
-    registry, baselines = docs.get("registry") or {}, docs.get("sync") or {}
-    state = {}
-    for path in sorted(root.glob(LIVE_GLOB)):
-        rel = path.relative_to(root).as_posix()
-        text = path.read_text(encoding="utf-8")
-        covers = (registry.get(rel) or {}).get("covers") or {}
-        now = {"body": _body_digest(text),
-               "files": watched_files(root, text, covers.get("codes") or [])}
-        base = baselines.get(rel)
-        if base is not None and base.get("v") != BASELINE_VERSION:
-            base = None
-        changed = [] if base is None else sorted(
-            f for f in set(now["files"]) | set(base["files"])
-            if now["files"].get(f) != base["files"].get(f))
-        state[rel] = {"now": now, "base": base, "changed": changed,
-                      "body_changed": base is not None and now["body"] != base["body"]}
-    return state
-
-
-def _last_baseline_event(ledger: dict, doc: str) -> dict | None:
-    for event in reversed((ledger.get("history") or {}).get("events") or []):
-        changes = event.get("changes") or {}
-        if event.get("type") in BASELINE_EVENTS and changes.get("doc") == doc:
-            return event
-    return None
-
-
-def _sync_issue(rel: str, item: dict, ledger: dict | None = None) -> dict | None:
-    if item["base"] is None:
-        return {"path": rel, "status": "no_baseline", "reason": "尚无基线：运行 sync（finalize 会做）"}
-    if ledger is not None:
-        last = _last_baseline_event(ledger, rel)
-        if last is None or last["changes"].get("baseline_digest") != _baseline_digest(item["base"]):
-            return {"path": rel, "status": "baseline_tampered",
-                    "reason": "基线与历史里最后一次移动记录不符：基线只能经 sync / ack 移动"}
-    if item["changed"] and not item["body_changed"]:
-        return {"path": rel, "status": "code_changed", "files": item["changed"],
-                "reason": "监看的文件已改：同一提交改本文档正文，或运行 ack 记录理由"}
-    if item["changed"] or item["body_changed"]:
-        return {"path": rel, "status": "unsynced", "files": item["changed"],
-                "reason": "正文已改但基线未落账：运行 sync（finalize 会做）"}
-    return None
-
-
-def live(root: Path, as_of: object = None) -> dict:
-    """活文档的阻断门禁，只读。"""
+def live(root: Path, as_of: object = None, base: str = "", worktree: bool = False) -> dict:
+    """活文档的阻断门禁，只读；信任来源是 git 范围，不是账本。"""
+    sha, source = resolve_base(root, base)
+    out = {"schema": SCHEMA, "command": "live", "base": sha, "base_source": source,
+           "worktree": worktree}
+    print(f"[doc-gate] base={(sha or 'none')[:12]} source={source}"
+          f"{' worktree' if worktree else ''}", file=sys.stderr)
     ledger = _load_ledger(root)
-    state = _live_state(root, ledger)
     registry = (ledger.get("docs") or {}).get("registry") or {}
-    issues = [i for i in (_sync_issue(rel, item, ledger) for rel, item in state.items()) if i]
-    warnings = []
+    issues: list[dict] = []
+    warnings: list[dict] = []
+    if sha is None:
+        warnings.append({"path": "", "status": "no_base", "reason": source})
+        docs = sorted(p.relative_to(root).as_posix() for p in root.glob(LIVE_GLOB))
+        state = {rel: None for rel in docs}
+    else:
+        rng = _range(root, sha, worktree)
+        state = rng["docs"]
+        for rel, item in state.items():
+            issue = _doc_issue(rel, item, rng["acks"])
+            if issue:
+                issues.append(issue)
+            warnings += [{"path": rel, **w} for w in item["warnings"]]
+        out["files_changed"] = len(rng["changed"])
     for item in check(root, as_of=as_of)["issues"]:
         if item.get("path") not in state:
             continue
@@ -966,151 +1075,43 @@ def live(root: Path, as_of: object = None) -> dict:
         if meta.get("verified") and not (meta.get("source_hash") and meta.get("generated_from")):
             issues.append({"path": rel, "status": "trust",
                            "reason": "有 verified 但缺 source_hash / generated_from"})
-    return {"schema": SCHEMA, "command": "live", "status": "fail" if issues else "ok",
-            "checked": len(state), "issues": issues, "warnings": warnings}
+    return {**out, "status": "fail" if issues else "ok", "checked": len(state),
+            "issues": issues, "warnings": warnings}
 
 
-def _event(ledger: dict, kind: str, detail: dict, who: str) -> None:
-    """基线移动记录：时间取当下，不是账本日期；detail 用 acked_by / synced_by，不冒充批准。"""
-    events = ledger.setdefault("history", {}).setdefault("events", [])
-    last = events[-1] if events else {}
-    fp = last.get("fingerprint_after") or "0000000000000000"
-    now = _now()
-    events.append({
-        "seq": int(last.get("seq", 0)) + 1, "ts": now, "at": now, "type": kind,
-        "fingerprint_before": fp, "fingerprint_after": fp, "changes": detail,
-        "state_digest": json.loads(json.dumps(last.get("state_digest") or {})),
-        "trigger": who,
-        "note": "活文档基线移动：能力模型未变，指纹与末事件保持一致",
-    })
+def sync(root: Path) -> dict:
+    """已停用：基线不再放在账本里（推送的账本不能当信任来源）。保留命令只为兼容旧脚本。"""
+    return {"schema": SCHEMA, "command": "sync", "status": "disabled",
+            "reason": "活文档门禁改为比对 git 范围（base..HEAD）与提交信息里的 Doc-Ack trailer；"
+                      "不再有基线可落。账本里的旧事件原样保留，不再被读取。"}
 
 
-@contextmanager
-def _write_lock(root: Path):
-    """与网关同一把锁（.ledger-write.lock）；没有 fcntl 的平台降级为无锁。"""
-    try:
-        import fcntl
-    except ImportError:
-        yield
-        return
-    lock = root / LOCK_NAME
-    lock.touch(exist_ok=True)
-    with lock.open("r+") as handle:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-
-
-def _ledger_sha(root: Path) -> str:
-    return _file_sha(_registry_path(root))
-
-
-def _acked(ledger: dict) -> dict[tuple[str, str], str]:
-    """ack 过的 (文档, 文件) → 当时的内容摘要。"""
-    found = {}
-    for event in (ledger.get("history") or {}).get("events") or []:
-        if event.get("type") == "doc_impact_ack":
-            c = event.get("changes") or {}
-            for f, digest in (c.get("files") or {}).items():
-                found[(c.get("doc"), f)] = digest
-    return found
-
-
-def sync(root: Path, expect_sha: str = "") -> dict:
-    """落基线。参照点是 git 已提交的基线：反复 sync、改了又还原都洗不白。"""
-    with _write_lock(root):
-        if expect_sha and expect_sha != _ledger_sha(root):
-            return {"schema": SCHEMA, "command": "sync", "status": "error",
-                    "reason": "账本在读取后被改过（CAS 不一致）"}
-        ledger = _load_ledger(root)
-        committed = _committed_baselines(root)
-        state = _live_state(root, ledger)
-        baselines = ledger.setdefault("docs", {}).setdefault("sync", {})
-        acked = _acked(ledger)
-        blocked, moved = [], False
-        for rel, item in state.items():
-            working = baselines.get(rel) if (baselines.get(rel) or {}).get("v") == BASELINE_VERSION else None
-            ref = (committed or {}).get(rel) if committed is not None else working
-            if ref is not None and ref.get("v") != BASELINE_VERSION:
-                ref = None
-            now = item["now"]
-            if ref is None:
-                new, kind, why = {**now, "v": BASELINE_VERSION, "seen": []}, "doc_sync_init", "首次落基线"
-            else:
-                changed = [f for f in set(now["files"]) | set(ref["files"])
-                           if now["files"].get(f) != ref["files"].get(f)]
-                unacked = sorted(f for f in changed
-                                 if acked.get((rel, f)) != now["files"].get(f, "deleted"))
-                body_new = now["body"] != ref["body"] and now["body"] not in ref.get("seen", [])
-                if unacked and not body_new:
-                    blocked.append({"path": rel, "status": "code_changed", "files": unacked,
-                                    "reason": "监看的文件已改：同一提交改本文档正文（空白与还原不算），或运行 ack"})
-                    new, kind, why = ref, "doc_baseline_reset", "代码已改而正文没有实质更新，基线回到已提交值"
-                elif now["body"] == ref["body"] or not body_new:
-                    new, kind, why = {**ref, "files": now["files"]}, "", ""
-                else:
-                    seen = (list(ref.get("seen", [])) + [ref["body"]])[-20:]
-                    new = {"v": BASELINE_VERSION, "body": now["body"], "files": now["files"],
-                           "seen": seen}
-                    kind, why = "doc_baseline_move", "正文已更新，基线随之移动"
-            if new == working:
-                continue
-            baselines[rel] = new
-            moved = True
-            if kind:
-                _event(ledger, kind, {"doc": rel, "reason": why, "synced_by": "doc-lifecycle sync",
-                                      "baseline_digest": _baseline_digest(new),
-                                      "body": new["body"],
-                                      "files": {f: h for f, h in new["files"].items()
-                                                if (working or {}).get("files", {}).get(f) != h}},
-                       "doc-lifecycle")
-            else:  # 只差 ack 过的文件：基线跟随，摘要对应 ack 事件
-                last = _last_baseline_event(ledger, rel)
-                if last is None or last["changes"].get("baseline_digest") != _baseline_digest(new):
-                    _event(ledger, "doc_baseline_move",
-                           {"doc": rel, "reason": "跟随已 ack 的文件", "synced_by": "doc-lifecycle sync",
-                            "baseline_digest": _baseline_digest(new), "body": new["body"], "files": {}},
-                           "doc-lifecycle")
-        for rel in set(baselines) - set(state):
-            del baselines[rel]
-            moved = True
-        if moved:
-            write_ledger(root / "governance", ledger)
-    return {"schema": SCHEMA, "command": "sync", "status": "fail" if blocked else "ok",
-            "written": moved, "issues": blocked}
-
-
-def ack(root: Path, doc: str, agent: str, reason: str, expect_sha: str = "") -> dict:
-    """agent 记录「本次代码改动不影响该文档」；只推进该文档的代码基线。"""
+def ack(root: Path, doc: str, reason: str, base: str = "", worktree: bool = False) -> dict:
+    """只打印要贴进提交信息的 Doc-Ack trailer，不写账本。"""
     def error(why: str) -> dict:
         return {"schema": SCHEMA, "command": "ack", "status": "error", "reason": why}
 
-    if not agent.strip() or not reason.strip():
-        return error("ack 必须同时给出 --agent 与 --reason")
-    with _write_lock(root):
-        if expect_sha and expect_sha != _ledger_sha(root):
-            return error("账本在读取后被改过（CAS 不一致）")
-        ledger = _load_ledger(root)
-        item = _live_state(root, ledger).get(doc)
-        if item is None or item["base"] is None:
-            return error("只有已落基线的活文档（docs/NN-*.md）可以 ack")
-        if not item["changed"]:
-            return error("该文档没有待处理的代码改动")
-        names = [Path(f).name for f in item["changed"]] + item["changed"]
-        if len(reason.strip()) < 12 or not any(n in reason for n in names):
-            return error("理由至少 12 个字符，且要提到受影响的文件名：" + "、".join(
-                Path(f).name for f in item["changed"][:5]))
-        files = {f: item["now"]["files"].get(f, "deleted") for f in item["changed"]}
-        base = {**item["base"], "files": item["now"]["files"]}
-        ledger["docs"]["sync"][doc] = base
-        _event(ledger, "doc_impact_ack",
-               {"doc": doc, "files": files, "reason": reason, "acked_by": agent,
-                "baseline_digest": _baseline_digest(base)}, agent)
-        write_ledger(root / "governance", ledger)
-    return {"schema": SCHEMA, "command": "ack", "status": "acked", "path": doc,
-            "files": files, "acked_by": agent, "reason": reason}
+    if len(reason.strip()) < ACK_MIN_REASON:
+        return error(f"理由至少 {ACK_MIN_REASON} 个字符")
+    if not LIVE_RE.match(doc):
+        return error("只有活文档（docs/NN-*.md）可以 ack")
+    sha, source = resolve_base(root, base)
+    if sha is None:
+        return error(source)
+    item = _range(root, sha, worktree)["docs"].get(doc)
+    if item is None:
+        return error("该活文档不存在")
+    if not item["changed"]:
+        return error("该文档在范围内没有监看文件改动，不需要 ack")
+    names = [Path(f).name for f in item["changed"]]
+    files = names if len(set(names)) == len(names) else item["changed"]
+    trailer = f"Doc-Ack: {doc} | {', '.join(files)} | {reason.strip()}"
+    if worktree:  # 本机提交前自检用；CI 只认已提交的提交信息
+        with _pending_path(root).open("a", encoding="utf-8") as fh:
+            fh.write(trailer + "\n")
+    return {"schema": SCHEMA, "command": "ack", "status": "trailer", "path": doc,
+            "files": item["changed"], "trailer": trailer,
+            "note": "把 trailer 原样贴进提交信息的末尾；提交后不能再事后补"}
 
 
 def _scan(root: Path) -> list[dict]:
@@ -1384,8 +1385,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--doc", help="文档相对路径")
     ap.add_argument("--kind", help="骨架类型：plan/rationale/reference/record")
     ap.add_argument("--reason", default="", help="原因")
-    ap.add_argument("--agent", default="", help="ack 的执行 agent")
-    ap.add_argument("--expect-sha", default="", help="sync / ack 的 CAS：读取时账本文件的 sha256 前 16 位")
+    ap.add_argument("--base", default="", help="live / ack 的范围起点（提交）；缺省按 LDD_DOC_BASE、origin/main 的 merge-base")
+    ap.add_argument("--worktree", action="store_true", help="live / ack 把未提交的工作树也算进范围（本机提交前自检）")
     ap.add_argument("--signed-by", default="", help="清除 suspect / 批准 current 的签名人")
     ap.add_argument("--approved-by", default="", help="人工批准人")
     ap.add_argument("--status", default="", help="approve 的目标状态（仅 current）")
@@ -1403,9 +1404,9 @@ def main(argv: list[str] | None = None) -> int:
     fn = {
         "scaffold": lambda: scaffold(root, args.doc, args.kind or "plan"),
         "lint": lambda: lint(root),
-        "live": lambda: live(root, as_of=args.as_of or None),
-        "sync": lambda: sync(root, args.expect_sha),
-        "ack": lambda: ack(root, args.doc or "", args.agent, args.reason, args.expect_sha),
+        "live": lambda: live(root, as_of=args.as_of or None, base=args.base, worktree=args.worktree),
+        "sync": lambda: sync(root),
+        "ack": lambda: ack(root, args.doc or "", args.reason, args.base, args.worktree),
         "mark-stale": lambda: mark_stale(root, args.doc, args.reason),
         "clear-suspect": lambda: clear_suspect(root, args.doc, args.signed_by, args.reason),
         "check": lambda: check(root, as_of=args.as_of or None),
@@ -1422,7 +1423,15 @@ def main(argv: list[str] | None = None) -> int:
         "batch-rebind": lambda: batch_rebind(root, args.spec_file, args.signed_by,
                                              args.approved_by, args.reason, args.dry_run),
     }[args.command]
-    result = fn()
+    try:
+        result = fn()
+    except ValueError as exc:
+        print(f"doc-lifecycle: {exc}", file=sys.stderr)
+        return 2
+    if args.command == "ack" and result.get("status") == "trailer" and not args.json:
+        print(result["note"], file=sys.stderr)
+        print(result["trailer"])
+        return 0
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:

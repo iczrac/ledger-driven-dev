@@ -5,13 +5,13 @@
     "model": 14,
     "code": 142,
     "config": 8,
-    "tests": 138,
+    "tests": 139,
     "docs": 74,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 531,
+  "total": 532,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2070,6 +2070,11 @@
     },
     {
       "path": "tests/meta/test_check_gate.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_ci_committed_state.py",
       "owner": "tests",
       "rule": "test source"
     },

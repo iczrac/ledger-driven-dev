@@ -111,6 +111,7 @@
         "tests/meta/test_agent_gateway.py",
         "tests/meta/test_agent_notes.py",
         "tests/meta/test_check_gate.py",
+        "tests/meta/test_ci_committed_state.py",
         "tests/meta/test_ci_workflow.py",
         "tests/meta/test_doc_architecture.py",
         "tests/meta/test_doc_blocks.py",

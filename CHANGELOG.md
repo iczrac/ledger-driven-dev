@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+活文档门禁换信任来源（2026-12-18；item 121 第二次只读复核仍红灯后改换做法）：账本里的基线与事件由写账本的人同时伪造，防不住。现改为比对 git 范围 base..HEAD（CI push 用 `github.event.before`，PR 用 merge-base，本机用 origin/main 的 merge-base，`--base` 可覆写）：范围内监看文件有改动、正文没有实质变化（拿掉空白、HTML 注释、生成区块后比对）、且没有覆盖全部这些文件的提交信息 `Doc-Ack` trailer 才判红；`ack` 只印 trailer，`sync` 停用，账本里的 `docs.sync` 基线删除（旧事件不动）。监看文件补 `governance/*.py`、`./` 与 `$ROOT/` 前缀、glob 与目录展开，展不开的提及在输出里警告。CI 在 `rebuild_all --force` 前先唯读核对已提交的投影同代（`system_model.py projections`）。
+
 活文档门禁补洞（2026-12-18；item 121 只读复核红灯后）：① `sync` 参照 git 已提交的基线，只差空白、回到已提交内容、加空格再还原都不再算「文档已更新」，每次基线移动写历史事件，手改基线被判 baseline_tampered；② 监看清单改为 covers 的 impl ∪ 正文提到的 scripts/、templates/ 路径 ∪ 生成区块来源 ∪ 锚点测试文件，自动抽取、不需人签；③ 文档命令测试补齐 `$PY`／`python`／`python3.11`／行内反引号与续行注释，shell 入口只读源码不执行；④ 生成区块的网关过门顺序按 `evaluate()` 实际执行顺序核对，手写列标明「人写」；⑤ 锚点改为固定清单逐条验，补 L5 需 L4、复述门 `cap_anchored`、dry-run 不落审计的断言；⑥ ack 事件记 `acked_by` 与当下时间，理由须提到文件，持网关同一把锁并可 CAS。未升版、未打 tag。
 
 文档与实际一致改由机器保证（2026-12-18；owner item 121）：① `docs/01`–`06` 的 8 处程序事实清单改为 `<!-- gen:名称 -->` 区块，由 `scripts/gen_doc_blocks.py` 渲染，`finalize.sh` 重生；② 文档与 README 代码块里的脚本命令由测试对照 `--help`；③ 行为主张带 `<!-- claim: … -->` 锚点；④ 活文档门禁转阻断：covers 的实现代码改了，须改正文或 `doc_lifecycle.py ack`，归档与其他文档仍 shadow。未升版、未打 tag。

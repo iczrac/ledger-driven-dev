@@ -543,9 +543,12 @@ PY
 }
 
 stage_live_docs(){
-  note '活文档门禁（docs/NN-*.md，阻断）：生成区块同代 + covers 代码改动须改文档或 ack'
+  note '活文档门禁（docs/NN-*.md，阻断）：生成区块同代 + git 范围内监看文件改动须改正文或在提交信息带 Doc-Ack'
   python3 scripts/gen_doc_blocks.py --target . --check || return 1
-  python3 scripts/doc_lifecycle.py live --target . --json
+  # 本机连未提交的工作树一起看（提交前自检）；CI 只看已提交范围（CI 环境变量由 Actions 提供）。
+  local extra=""
+  [ -z "${CI:-}" ] && extra="--worktree"
+  python3 scripts/doc_lifecycle.py live --target . $extra --json
 }
 
 stage_cli_guide(){

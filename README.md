@@ -54,7 +54,7 @@ python3 governance/verify_ledger.py --root . --strict
 
 ## 文档门禁
 
-活文档（`docs/NN-*.md`）门禁阻断：covers 的代码改了要改文档或 ack，生成区块须与代码一致。归档与其他文档的告警默认 shadow。升硬门须连续 10 次 CI 中 orphan / uncovered / obligation_missing / stale_unknown / suspect / stale / 信任告警 / 派生漂移全为 0，任一指标不得为 n/a，并经人工书面批准（见 [证据与可信](docs/03-证据与可信.md)）。
+活文档（`docs/NN-*.md`）门禁阻断：git 范围内它监看的文件改了，要改正文，或在提交信息里加 `Doc-Ack` trailer；生成区块须与代码一致。归档与其他文档的告警默认 shadow。升硬门须连续 10 次 CI 中 orphan / uncovered / obligation_missing / stale_unknown / suspect / stale / 信任告警 / 派生漂移全为 0，任一指标不得为 n/a，并经人工书面批准（见 [证据与可信](docs/03-证据与可信.md)）。
 
 ## License
 

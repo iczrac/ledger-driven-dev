@@ -37,6 +37,22 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: 文档门禁范围（push 用 github.event.before，PR 用 merge-base）
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch -q origin "${{ github.base_ref }}"
+            base="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
+            source="pull_request merge-base(origin/${{ github.base_ref }}, HEAD)"
+          else
+            base="${{ github.event.before }}"
+            source="github.event.before"
+          fi
+          echo "LDD_DOC_BASE=$base" >> "$GITHUB_ENV"
+          echo "LDD_DOC_BASE_SOURCE=$source" >> "$GITHUB_ENV"
+
+      - name: 已提交的投影同代（先验提交的状态，再换报告）
+        run: python3 scripts/system_model.py --json projections
+
       - name: CI 环境重算权威报告（env 指纹与当前运行时同源）
         run: python3 scripts/rebuild_all.py --target . --approved-by ci --force
 
@@ -75,6 +91,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+
+      - name: 文档门禁范围（push 用 github.event.before，PR 用 merge-base）
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch -q origin "${{ github.base_ref }}"
+            base="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
+            source="pull_request merge-base(origin/${{ github.base_ref }}, HEAD)"
+          else
+            base="${{ github.event.before }}"
+            source="github.event.before"
+          fi
+          echo "LDD_DOC_BASE=$base" >> "$GITHUB_ENV"
+          echo "LDD_DOC_BASE_SOURCE=$source" >> "$GITHUB_ENV"
 
       - name: 统一门禁快检（跳过报告 env 指纹关，其余分层全跑）
         run: bash scripts/check.sh --fast

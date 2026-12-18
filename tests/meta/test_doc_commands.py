@@ -64,10 +64,17 @@ def unextracted(text: str) -> list[str]:
 @lru_cache(maxsize=None)
 def help_text(interpreter: str, script: str, *sub: str) -> str:
     if script.endswith(".sh"):
-        # shell 入口不带统一的 --help（finalize.sh 会把它当批准人真去收口），
-        # 只从脚本原文里取它识别的参数，绝不执行。
-        source = (ROOT / script).read_text(encoding="utf-8")
-        return "\n".join(f"  {flag}" for flag in sorted(set(re.findall(r"--[a-z][\w-]*", source))))
+        # shell 入口不带统一的 --help（finalize.sh 会把它当批准人真去收口），所以绝不执行；
+        # 只认它自己声明的参数：用法说明行、case 分支、与 $arg／$1 的比较。
+        flags: set[str] = set()
+        for line in (ROOT / script).read_text(encoding="utf-8").splitlines():
+            text = line.strip()
+            if re.search(r"用法|[Uu]sage|^\s*(echo|printf)\b.*\s{2,}--[a-z]", text):
+                flags |= set(re.findall(r"--[a-z][\w-]*", text))
+            if re.match(r"^(--[\w-]+\|?)+\)", text):
+                flags |= set(re.findall(r"--[a-z][\w-]*", text.split(")")[0]))
+            flags |= set(re.findall(r'\[\s+"?\$(?:arg|1|\{?[A-Za-z_]+\}?)"?\s+=+\s+"(--[a-z][\w-]*)"', text))
+        return "\n".join(f"  {flag}" for flag in sorted(flags))
     exe = sys.executable if interpreter == "python3" else interpreter
     proc = subprocess.run([exe, str(ROOT / script), *sub, "--help"], cwd=ROOT,
                           capture_output=True, text=True, timeout=60)
@@ -95,7 +102,7 @@ def problems(interpreter: str, script: str, args: list[str]) -> list[str]:
     if not (ROOT / script).is_file():
         return [f"脚本不存在：{script}"]
     top = help_text(interpreter, script)
-    if not top:
+    if not top and not script.endswith(".sh"):
         return [f"{script} --help 执行失败"]
     known, allowed, bad, sub, i = options(top), choices(top), [], None, 0
     while i < len(args):
@@ -168,6 +175,15 @@ class DocCommandsTest(unittest.TestCase):
         for path in doc_files():
             with self.subTest(doc=path.name):
                 self.assertEqual(unextracted(path.read_text(encoding="utf-8")), [])
+
+    def test_shell_flags_come_from_usage_or_argument_parsing_only(self):
+        self.assertEqual(problems("bash", "scripts/check.sh", ["--fast"]), [])
+        self.assertEqual(problems("bash", "scripts/check.sh", ["--strict"]), [])
+        self.assertEqual(problems("bash", "scripts/check.sh", ["--only-doc-lifecycle"]), [])
+        self.assertEqual(len(problems("bash", "scripts/check.sh", ["--bogus"])), 1)
+        # --target 只出现在 finalize.sh 调别的脚本的命令行里，不是它自己的参数
+        self.assertEqual(len(problems("bash", "scripts/finalize.sh", ["--target", "."])), 1)
+        self.assertEqual(problems("bash", "scripts/finalize.sh", ["Julia"]), [])
 
     def test_checker_rejects_wrong_script_subcommand_and_flag(self):
         sample = ("```bash\n"

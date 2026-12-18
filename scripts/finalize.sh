@@ -121,8 +121,8 @@ register_untracked
 # covers 的代碼改了而正文沒改、也沒 ack，這裡就中止。
 step '0a/14 文件生成區塊重生' \
   python3 scripts/gen_doc_blocks.py --target .
-step '0b/14 活文檔基線落帳（未改正文也未 ack 即中止）' \
-  python3 scripts/doc_lifecycle.py sync --target .
+step '0b/14 活文檔門禁（git 範圍含工作樹；監看檔改了而正文沒改也沒 ack 即中止）' \
+  python3 scripts/doc_lifecycle.py live --target . --worktree
 
 step '1/14 治理骨架自舉（S2 先落，派生才同代）' \
   python3 scripts/rebuild_all.py --target . --stages S2 --approved-by "$APPROVED_BY"
