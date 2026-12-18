@@ -69,6 +69,19 @@ SKILL_GROUPS = (
 )
 
 
+# 区块 → 来源文件（可含 glob）：活文档门禁据此自动监看，不靠 owner 批准的 covers。
+SOURCES = {
+    "invariants": (VERIFIER_REL,),
+    "skills": ("skills/*/SKILL.md",),
+    "gateway-gates": ("scripts/agent_gateway.py",),
+    "gateway-roles": ("scripts/agent_gateway.py",),
+    "goal-metrics": ("scripts/goal_ledger.py",),
+    "board-segments": ("scripts/board_contract.py", "templates/goal_window.py"),
+    "board-views": (TEMPLATE_REL,),
+    "migrations": ("scripts/upgrade.py",),
+}
+
+
 def table(head: tuple[str, ...], rows) -> str:
     lines = [head, ("---",) * len(head), *rows]
     return "".join("| " + " | ".join(r) + " |\n" for r in lines)
@@ -100,23 +113,40 @@ def invariants(root: Path) -> str:
     covered_exactly("不变量", [i for _, _, group in INVARIANT_GROUPS for i in group], set(ids))
     rows = [(name, str(len(group)), codes(group), guards)
             for name, guards, group in INVARIANT_GROUPS]
-    return (f"共 {len(ids)} 条，分 {len(INVARIANT_GROUPS)} 组：\n\n"
-            + table(("组", "条数", "不变量 id", "防什么"), rows))
+    return (f"共 {len(ids)} 条，分 {len(INVARIANT_GROUPS)} 组（条数与 id 来自代码；"
+            "分组与「防什么（人写）」列是人写的，由本脚本与实际清单双向对账）：\n\n"
+            + table(("组", "条数", "不变量 id", "防什么（人写）"), rows))
 
 
 def skills(root: Path) -> str:
     names = {p.parent.name for p in (root / "skills").glob("*/SKILL.md")}
     covered_exactly("技能", [s for _, group in SKILL_GROUPS for s in group], names)
-    return (f"共 {len(names)} 个技能：\n\n"
-            + table(("场景", "技能"), [(n, codes(g)) for n, g in SKILL_GROUPS]))
+    return (f"共 {len(names)} 个技能（技能名来自目录；「场景分组（人写）」由本脚本与目录双向对账）：\n\n"
+            + table(("分组（人写）", "技能"), [(n, codes(g)) for n, g in SKILL_GROUPS]))
 
 
 def gateway_roles(_root: Path) -> str:
     return table(("角色", "可做"), [(f"`{r}`", codes(a)) for r, a in ROLE_POLICIES.items()])
 
 
-def gateway_gates(_root: Path) -> str:
-    return f"共 {len(GATES)} 道门：\n\n" + "".join(
+def executed_order(root: Path) -> list[str]:
+    """evaluate() 里 add() 检查 id 按源码（即执行）先后的首次出现顺序。"""
+    tree = ast.parse((root / "scripts/agent_gateway.py").read_text(encoding="utf-8"))
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "evaluate")
+    calls = sorted((c for c in ast.walk(fn)
+                    if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "add"
+                    and c.args and isinstance(c.args[0], ast.Constant)),
+                   key=lambda c: (c.lineno, c.col_offset))
+    return list(dict.fromkeys(c.args[0].value for c in calls))
+
+
+def gateway_gates(root: Path) -> str:
+    listed = [cid for ids, _ in GATES for cid in ids]
+    actual = executed_order(root)
+    if listed != actual:
+        raise ValueError(f"GATES 的顺序与 evaluate() 的执行顺序不同：{listed} ≠ {actual}")
+    return (f"共 {len(GATES)} 道门，顺序与 `evaluate()` 的执行顺序一致"
+            "（检查 id 与顺序来自代码，括号前的说明文字是人写的）：\n\n") + "".join(
         f"{i}. {text}（{codes(ids)}）\n" for i, (ids, text) in enumerate(GATES, 1))
 
 

@@ -10,38 +10,64 @@ from pathlib import Path
 
 from _base import ROOT
 
-COMMAND = re.compile(r"\b(python3|bash)\s+((?:scripts|governance)/[\w./-]+\.(?:py|sh))(.*)")
+INTERPRETER = r'(?:python3?(?:\.\d+)?|"?\$\{?PY\}?"?|bash|sh)'
+COMMAND = re.compile(rf'(?:^|[\s"(`])({INTERPRETER})\s+((?:scripts|governance)/[\w./-]+\.(?:py|sh))\b(.*)')
+ANY_INVOCATION = re.compile(rf'(?:^|[\s"(`])({INTERPRETER})\s+(?:scripts|governance)/')
 
 
 def doc_files() -> list[Path]:
     return [ROOT / "README.md", *sorted((ROOT / "docs").glob("0*.md"))]
 
 
-def commands(text: str) -> list[tuple[str, str, list[str]]]:
-    """代码围栏内的命令：(解释器, 脚本, 参数)。处理续行、行尾注释与 [可选] 括号。"""
-    found, fenced, buffer = [], False, ""
-    for line in text.splitlines():
-        if line.lstrip().startswith("```"):
+def logical_lines(text: str) -> list[str]:
+    """围栏代码里的每条命令（先逐行去注释再接续行）与正文里的行内反引号片段。"""
+    lines, fenced, buffer = [], False, ""
+    for raw in text.splitlines():
+        if raw.lstrip().startswith("```"):
             fenced, buffer = not fenced, ""
             continue
         if not fenced:
+            lines += re.findall(r"`([^`\n]+)`", raw)
             continue
-        if line.endswith("\\"):
-            buffer += line[:-1] + " "
-            continue
-        buffer, full = "", buffer + line
-        for segment in re.split(r"&&|;", full):
+        body = re.sub(r"(^|\s)#.*$", "", raw).rstrip()
+        if not body.strip() and buffer:
+            continue  # 续行中间的注释行不打断命令
+        if body.endswith("\\"):
+            buffer += body[:-1] + " "
+        else:
+            lines.append(buffer + body)
+            buffer = ""
+    return lines
+
+
+def commands(text: str) -> list[tuple[str, str, list[str]]]:
+    """(解释器, 脚本, 参数)。处理续行、行尾注释、[可选] 括号与 <占位>。"""
+    found = []
+    for line in logical_lines(text):
+        for segment in re.split(r"&&|;|\|\|", line):
             match = COMMAND.search(segment)
             if match:
-                rest = re.sub(r"(^|\s)#.*$", "", match.group(3))
-                rest = re.split(r"[|)]|>\s", re.sub(r"\[([^\]]*)\]", r"\1", rest))[0]
+                rest = re.sub(r"\[([^\]]*)\]", r"\1", match.group(3))
+                rest = re.split(r"[|)]|>\s", rest)[0]
                 rest = re.sub(r"<[^>]*>", "X", rest)
-                found.append((match.group(1), match.group(2), shlex.split(rest)))
+                interpreter = "bash" if match.group(1) in ("bash", "sh") else "python3"
+                found.append((interpreter, match.group(2), shlex.split(rest)))
     return found
+
+
+def unextracted(text: str) -> list[str]:
+    """看起来是调用脚本、却没被抽出来的行：抽取器漏抓的哨兵。"""
+    return [line for line in logical_lines(text)
+            if ANY_INVOCATION.search(line) and not commands(f"```\n{line}\n```")]
 
 
 @lru_cache(maxsize=None)
 def help_text(interpreter: str, script: str, *sub: str) -> str:
+    if script.endswith(".sh"):
+        # shell 入口不带统一的 --help（finalize.sh 会把它当批准人真去收口），
+        # 只从脚本原文里取它识别的参数，绝不执行。
+        source = (ROOT / script).read_text(encoding="utf-8")
+        return "\n".join(f"  {flag}" for flag in sorted(set(re.findall(r"--[a-z][\w-]*", source))))
     exe = sys.executable if interpreter == "python3" else interpreter
     proc = subprocess.run([exe, str(ROOT / script), *sub, "--help"], cwd=ROOT,
                           capture_output=True, text=True, timeout=60)
@@ -100,6 +126,48 @@ class DocCommandsTest(unittest.TestCase):
                 with self.subTest(doc=path.name, command=" ".join([script, *args])):
                     self.assertEqual(problems(interpreter, script, args), [])
         self.assertGreaterEqual(total, 45, "抽取器漏抽：item 118 人工比对过 45 条以上")
+
+    def test_extractor_sees_every_invocation_form(self):
+        forms = {
+            "python3": "```bash\npython3 scripts/work_panel.py --target P check\n```",
+            "python": "```bash\npython scripts/work_panel.py --target P check\n```",
+            "versioned": "```bash\npython3.11 scripts/work_panel.py --target P check\n```",
+            "$PY": "```bash\n$PY scripts/work_panel.py --target P check\n```",
+            '"$PY"': '```bash\n"$PY" scripts/work_panel.py --target P check\n```',
+            "bash": "```bash\nbash scripts/check.sh --fast\n```",
+            "inline": "先跑 `python3.12 scripts/work_panel.py --target P check`。",
+            "inline bash": "收口 `bash scripts/finalize.sh <批准人>`。",
+            "after &&": "```bash\ncd P && python3 scripts/work_panel.py --target P check\n```",
+        }
+        for name, text in forms.items():
+            with self.subTest(form=name):
+                found = commands(text)
+                self.assertEqual(len(found), 1, found)
+                self.assertTrue(found[0][1].startswith("scripts/"))
+                self.assertEqual(unextracted(text), [])
+
+    def test_comment_line_inside_continuation_keeps_later_arguments(self):
+        text = ("```bash\npython3 scripts/agent_gateway.py --target P request \\\n"
+                "  # 先 dry-run\n  --agent ci-agent \\\n  --action claim --bogus 1\n```")
+        (_, script, args), = commands(text)
+        self.assertEqual(args, ["--target", "P", "request", "--agent", "ci-agent",
+                                "--action", "claim", "--bogus", "1"])
+        self.assertEqual(len(problems("python3", script, args)), 1, "--bogus 排在注释行之后也要被抓到")
+
+    def test_trailing_comment_is_not_an_argument(self):
+        (_, _, args), = commands("```bash\npython3 scripts/upgrade.py --target P plan --json   # 只读\n```")
+        self.assertEqual(args, ["--target", "P", "plan", "--json"])
+
+    def test_inline_commands_in_the_real_docs_are_checked(self):
+        seen = {(path.name, script) for path in doc_files()
+                for _, script, _ in commands(path.read_text(encoding="utf-8"))}
+        self.assertIn(("README.md", "scripts/check.sh"), seen)
+        self.assertIn(("03-证据与可信.md", "scripts/finalize.sh"), seen)
+
+    def test_nothing_that_looks_like_an_invocation_is_missed(self):
+        for path in doc_files():
+            with self.subTest(doc=path.name):
+                self.assertEqual(unextracted(path.read_text(encoding="utf-8")), [])
 
     def test_checker_rejects_wrong_script_subcommand_and_flag(self):
         sample = ("```bash\n"

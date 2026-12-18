@@ -2586,6 +2586,11 @@
     },
     {
       "from": "component:scripts/doc_lifecycle.py",
+      "to": "component:scripts/gen_doc_blocks.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/doc_lifecycle.py",
       "to": "component:scripts/ledger_io.py",
       "kind": "depends"
     },
@@ -3221,6 +3226,11 @@
     },
     {
       "from": "component:tests/meta/test_doc_claims.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_claims.py",
       "to": "component:scripts/upgrade.py",
       "kind": "depends"
     },
@@ -3252,6 +3262,11 @@
     {
       "from": "component:tests/meta/test_doc_gate_truthfulness.py",
       "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_live_gate.py",
+      "to": "component:scripts/doc_lifecycle.py",
       "kind": "depends"
     },
     {

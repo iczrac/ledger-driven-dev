@@ -93,6 +93,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 169 | doc_registry_cover_batch | approved_by=1, batch=1, modified=6, note=1, reason=1, role=1, scope=6, signed_by=1, writable_fields=1 |
-| 177 | change | evidence_changes=1 |
-| 178 | change | 无结构化变更 |
+| 182 | doc_sync_init | baseline_digest=1, body=1, doc=1, files=1, reason=1, synced_by=1 |
+| 183 | doc_sync_init | baseline_digest=1, body=1, doc=1, files=1, reason=1, synced_by=1 |
+| 184 | doc_sync_init | baseline_digest=1, body=1, doc=1, files=1, reason=1, synced_by=1 |

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+活文档门禁补洞（2026-12-18；item 121 只读复核红灯后）：① `sync` 参照 git 已提交的基线，只差空白、回到已提交内容、加空格再还原都不再算「文档已更新」，每次基线移动写历史事件，手改基线被判 baseline_tampered；② 监看清单改为 covers 的 impl ∪ 正文提到的 scripts/、templates/ 路径 ∪ 生成区块来源 ∪ 锚点测试文件，自动抽取、不需人签；③ 文档命令测试补齐 `$PY`／`python`／`python3.11`／行内反引号与续行注释，shell 入口只读源码不执行；④ 生成区块的网关过门顺序按 `evaluate()` 实际执行顺序核对，手写列标明「人写」；⑤ 锚点改为固定清单逐条验，补 L5 需 L4、复述门 `cap_anchored`、dry-run 不落审计的断言；⑥ ack 事件记 `acked_by` 与当下时间，理由须提到文件，持网关同一把锁并可 CAS。未升版、未打 tag。
+
 文档与实际一致改由机器保证（2026-12-18；owner item 121）：① `docs/01`–`06` 的 8 处程序事实清单改为 `<!-- gen:名称 -->` 区块，由 `scripts/gen_doc_blocks.py` 渲染，`finalize.sh` 重生；② 文档与 README 代码块里的脚本命令由测试对照 `--help`；③ 行为主张带 `<!-- claim: … -->` 锚点；④ 活文档门禁转阻断：covers 的实现代码改了，须改正文或 `doc_lifecycle.py ack`，归档与其他文档仍 shadow。未升版、未打 tag。
 
 测试并行的补强（16ef6c5 只读复核黄灯）：`LEDGER_TEST_JOBS` 只用于本仓测试——`check.sh` 的样本项目产证固定串行，`rebuild_all.py` 的目标不是入口所在仓时清掉该变量。`run_tests.py` 现在记录 `expectedFailure`（`skip`＋`expected_failure`，不算通过证据）与 `unexpectedSuccess`（`fail`，报告判红），并行 ID 对不上时列出缺少与多出的用例。一般提交，未升版、未打 tag。

@@ -2,13 +2,21 @@
 MODULE_ID = "meta"
 import ast
 import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from _base import ROOT
+# 单独执行本模块也要能找到 _base 与同目录的夹具模块，不指望别的测试先改过 sys.path。
+_HERE = Path(__file__).resolve().parent
+for _dir in (_HERE.parent, _HERE):
+    if str(_dir) not in sys.path:
+        sys.path.insert(0, str(_dir))
+
+from _base import ROOT  # noqa: E402
 
 ANCHOR = re.compile(r"<!--\s*claim:\s*(.*?)\s*-->")
 TARGET = re.compile(r"^(tests/[\w./-]+\.py)::(\w+)\.(test_\w+)$")
@@ -34,16 +42,76 @@ def resolves(target: str) -> bool:
 
 
 class DocClaimAnchorTest(unittest.TestCase):
+    def test_module_runs_alone_without_other_tests_priming_sys_path(self):
+        if os.environ.get("DOC_CLAIMS_INNER"):
+            self.skipTest("内层运行")
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        proc = subprocess.run(
+            [sys.executable, "-m", "unittest", "-q", Path(__file__).stem],
+            cwd=_HERE, env={**env, "DOC_CLAIMS_INNER": "1"},
+            capture_output=True, text=True, timeout=600)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-1500:])
+
     def test_every_anchor_resolves_to_a_test_method(self):
         for doc, target in anchors():
             with self.subTest(doc=doc, anchor=target):
                 self.assertTrue(resolves(target))
 
-    def test_known_fact_errors_are_anchored(self):
-        """item 118 抓到的五处事实错误，正确描述旁都要有锚点。"""
-        by_doc = {doc[:2] for doc, _ in anchors()}
-        self.assertTrue({"03", "04", "05", "06"} <= by_doc, by_doc)
-        self.assertGreaterEqual(len(anchors()), 5)
+    # 必须有锚点的主张：(文档, 紧跟在锚点之后的句子片段, 锚点)。新增行为描述也要加进来。
+    REQUIRED = (
+        ("03-证据与可信.md", "L1–L4 各看自己的证据，取达到的最高级",
+         "tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_level_is_highest_evidence_not_a_ladder"),
+        ("03-证据与可信.md", "L5 需要已达 L4",
+         "tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_l5_requires_l4"),
+        ("04-agent接入与网关.md", "能力码能在账本（能力模型",
+         "tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_restate_gate_does_not_read_registry_codes"),
+        ("04-agent接入与网关.md", "dry-run 不落审计",
+         "tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_dry_run_leaves_no_audit"),
+        ("04-agent接入与网关.md", "被拒请求也不落审计",
+         "tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_denied_apply_leaves_no_audit"),
+        ("05-视图与看板.md", "骨架摘要忽略上述数据段的内容",
+         "tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_skeleton_digest_ignores_exactly_the_data_segments"),
+        ("06-升级与安装.md", "`upgrade_complete` 只在没有 `block`",
+         "tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_upgrade_complete_allows_not_applicable"),
+        ("03-证据与可信.md", "在下列情况判红",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_code_change_makes_covering_doc_suspect"),
+        ("03-证据与可信.md", "orphan、uncovered、obligation_missing、stale",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_expired_review_blocks_live_doc_only"),
+        ("03-证据与可信.md", "同一提交改文档正文",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_regenerated_block_alone_does_not_satisfy"),
+        ("03-证据与可信.md", "ack 进历史链",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_ack_records_reason_without_touching_signed_fields"),
+        ("03-证据与可信.md", "监看的文件变了",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_watch_list_is_covers_plus_body_mentions_plus_sources"),
+        ("03-证据与可信.md", "没有 covers 的文档照样被监看",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_doc_without_covers_is_still_watched_by_its_mentions"),
+        ("03-证据与可信.md", "理由至少 12 个字符",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_ack_needs_substantive_reason_naming_the_file"),
+        ("03-证据与可信.md", "写入持网关同一把",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_ack_takes_the_write_lock_and_checks_fingerprint"),
+        ("03-证据与可信.md", "每次基线移动都写历史事件",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_every_baseline_move_writes_history"),
+        ("03-证据与可信.md", "只差空白不算正文更新",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_whitespace_only_doc_edit_is_not_an_update"),
+        ("03-证据与可信.md", "文档内容回到已提交基线也不算",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_real_edit_then_revert_cannot_launder_a_code_change"),
+        ("03-证据与可信.md", "加一个空格再还原洗不白",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_space_edit_then_restore_cannot_launder_a_code_change"),
+        ("03-证据与可信.md", "手改基线会因与历史记录不符",
+         "tests/meta/test_doc_live_gate.py::LiveDocGateTest.test_hand_edited_baseline_is_detected"),
+    )
+
+    def test_each_required_claim_is_anchored_right_before_its_sentence(self):
+        for doc, fragment, target in self.REQUIRED:
+            with self.subTest(doc=doc, claim=fragment):
+                text = (ROOT / "docs" / doc).read_text(encoding="utf-8")
+                self.assertIn(fragment, text)
+                self.assertRegex(text, re.escape(f"<!-- claim: {target} -->") + r"\s*" + re.escape(fragment))
+                self.assertTrue(resolves(target))
+
+    def test_every_anchor_in_the_docs_is_in_the_fixed_list(self):
+        listed = {target for _, _, target in self.REQUIRED}
+        self.assertEqual(sorted({t for _, t in anchors()} - listed), [], "新锚点要登记进 REQUIRED")
 
     def test_missing_method_does_not_resolve(self):
         self.assertFalse(resolves("tests/meta/test_doc_claims.py::DocClaimAnchorTest.test_nope"))
@@ -62,14 +130,47 @@ class DocumentedBehaviorTest(unittest.TestCase):
         self.assertEqual(ev["impl"], [])
         self.assertEqual(level, 3)
 
+    def test_l5_requires_l4(self):
+        from build_capability_model import judge_level
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "governance").mkdir()
+            cfg = {"governance_gate": True}
+            level, ev = judge_level(root, root, ".", cfg, [], [],
+                                    declared_tests=["t.py"], declared_records=[])
+            self.assertEqual((level, ev["governance"]), (3, []), "有治理门禁但没有 L4 记录，不能是 L5")
+            level, _ = judge_level(root, root, ".", cfg, [], [],
+                                   declared_tests=["t.py"], declared_records=["r.md"])
+            self.assertEqual(level, 5)
+            level, _ = judge_level(root, root, ".", {"governance_gate": False}, [], [],
+                                   declared_tests=["t.py"], declared_records=["r.md"])
+            self.assertEqual(level, 4)
+
     def test_denied_apply_leaves_no_audit(self):
         from test_agent_gateway import base_req, governed_copy, ns, tree_hash
         from agent_gateway import request
+        from ledger_io import load_ledger
         with governed_copy() as (_tmp, target):
-            before = tree_hash(target)
+            before, audit = tree_hash(target), load_ledger(target / "governance")["access"]["audit"]
             res = request(target, ns(**{**base_req(target), "apply": True}))
             self.assertEqual(res["decision"], "deny", res)
+            self.assertIn("agent_identity", res["denied_by"], "拒绝的原因是 agent 未登记，不是别的")
+            self.assertEqual(load_ledger(target / "governance")["access"]["audit"], audit)
             self.assertEqual(tree_hash(target), before)
+
+    def test_dry_run_leaves_no_audit(self):
+        from test_agent_gateway import base_req, governed_copy, ns
+        from agent_gateway import register, request
+        from ledger_io import load_ledger, write_ledger
+        with governed_copy() as (_tmp, target):
+            gov = target / "governance"
+            ledger = load_ledger(gov)
+            register(ledger, "ci-agent", "writer", "张三")
+            write_ledger(gov, ledger)
+            audit = load_ledger(gov)["access"]["audit"]
+            res = request(target, ns(**base_req(target)))
+            self.assertEqual((res["decision"], res["applied"]), ("allow", False))
+            self.assertEqual(load_ledger(gov)["access"]["audit"], audit)
 
     def test_restate_gate_does_not_read_registry_codes(self):
         from intent_restate import validate
@@ -80,7 +181,14 @@ class DocumentedBehaviorTest(unittest.TestCase):
                   "restatement": f"对 {code} 补测试记录。", "intents": ["code"],
                   "capabilities": [code], "write_scope": ["docs/test_records/**"],
                   "open_questions": []}
-        self.assertEqual(validate(intent, registry, ledger)["verdict"], "reject")
+        result = validate(intent, registry, ledger)
+        self.assertEqual(result["verdict"], "reject")
+        verdicts = {c["id"]: c["status"] for c in result["checks"]}
+        self.assertEqual(verdicts["cap_anchored"], "reject", "拒绝必须来自能力码锚定，不是别的检查")
+        self.assertEqual([k for k, v in verdicts.items() if v != "pass"], ["cap_anchored"])
+        ledger["capability_model"]["next_queue"] = [{"code": code}]
+        self.assertEqual(validate(intent, registry, ledger)["verdict"], "allow",
+                         "同一声明只要账本里有这个码就放行：读的是账本而不是 registry")
 
     def test_skeleton_digest_ignores_exactly_the_data_segments(self):
         from board_contract import skeleton_digest

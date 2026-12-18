@@ -447,8 +447,11 @@ class SystemModelTest(__import__("unittest").TestCase):
             self.assertTrue(obj["schema"].endswith("/1"), pid)
 
     def test_governance_edges_are_aligned_and_missing_products_visible(self):
-        # 产品视图投影读测试报告：CI 先 rebuild_all --force 换了报告，不先重生
-        # products 就会因抽样顺序而时红时绿，所以两个投影都由本用例自己落好。
+        # 根因（item 121 复核）：本用例直接读真仓。CI 先 rebuild_all --force 换了测试报告与
+        # 证据账本，governance/artifact_envelopes.json 的描述档摘要随之对不上（finalize 的
+        # 5/14 envelope sync 不在 CI 里跑），REVIEW_REPORT 的 F-ENV 由 pass 变 fail，已提交
+        # 的 products 投影就不同代。已提交状态本身同代（finalize 的 13b 门禁保证）。
+        # 本用例测的是治理边对齐，不是 CI 换报告后的投影新鲜度，所以先重生两个投影。
         for projection in ("products", "edges"):
             r = subprocess.run([sys.executable, str(SCRIPT), projection, "--apply",
                                 "--approved-by", "test"], capture_output=True, text=True)

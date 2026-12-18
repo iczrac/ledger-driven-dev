@@ -7,9 +7,9 @@
 `skills/*/SKILL.md` 是纯文本，可装进 WorkBuddy，也可作任意 agent 的 system prompt / tool spec。权威源是本仓库；目标项目经升级拿到只读副本（见 [06](06-升级与安装.md)）。技能清单以目录与 `asset_bundle.py --check` 为准，按场景分组：
 
 <!-- gen:skills -->
-共 25 个技能：
+共 25 个技能（技能名来自目录；「场景分组（人写）」由本脚本与目录双向对账）：
 
-| 场景 | 技能 |
+| 分组（人写） | 技能 |
 | --- | --- |
 | 控制与意图 | `ledger-control`、`intent-restate`、`goal-orchestrate`、`execution` |
 | 进场 | `project-discover`、`project-bootstrap` |
@@ -34,7 +34,7 @@
  "write_scope": ["docs/test_records/**"], "open_questions": []}
 ```
 
-校验：schema、复述非照抄、意图合法、能力码能在账本（能力模型、任务队列、工作项 `scope`）里找到、写入范围合法、只读意图不得写、无多业务意图竞争、`meta` 元指令一律要人确认（有没有开放问题都是如此）。<!-- claim: tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_restate_gate_does_not_read_registry_codes -->任一 reject → `reject`；否则有待澄清 → `need_clarification`；否则 `allow`（退出码 2 / 1 / 0）。
+校验：schema、复述非照抄、意图合法、<!-- claim: tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_restate_gate_does_not_read_registry_codes -->能力码能在账本（能力模型、任务队列、工作项 `scope`）里找到、写入范围合法、只读意图不得写、无多业务意图竞争、`meta` 元指令一律要人确认（有没有开放问题都是如此）。任一 reject → `reject`；否则有待澄清 → `need_clarification`；否则 `allow`（退出码 2 / 1 / 0）。
 
 ```bash
 python3 scripts/intent_restate.py --target . --intent-file intent.json --json
@@ -57,7 +57,7 @@ python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict
 `agent_gateway.py`（`agent-gate/1`）是给 agent 的唯一写入口，默认拒绝。一次请求依次过门，任一 `deny` 整体拒绝（括号内是返回结果里的检查 id）：
 
 <!-- gen:gateway-gates -->
-共 13 道门：
+共 13 道门，顺序与 `evaluate()` 的执行顺序一致（检查 id 与顺序来自代码，括号前的说明文字是人写的）：
 
 1. 账本有 `access` 登记（未升级即拒）（`access_registry`）
 2. 动作在白名单（`known_action`）
@@ -88,7 +88,7 @@ python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict
 
 ### 账本内 access
 
-`access/1`：`revision`、`agents[]`（id、role、enabled、scopes、批准人）、`leases[]`、`audit[]`（append-only；只记 `--apply` 成功的写入、许可与注册，dry-run 和被拒请求不落审计）<!-- claim: tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_denied_apply_leaves_no_audit -->。并发靠三层：`fcntl` 文件锁（锁内重读并重判）、指纹 CAS、租约 + revision。
+`access/1`：`revision`、`agents[]`（id、role、enabled、scopes、批准人）、`leases[]`、`audit[]`（append-only；只记 `--apply` 成功的写入、许可与注册；<!-- claim: tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_dry_run_leaves_no_audit -->dry-run 不落审计，<!-- claim: tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_denied_apply_leaves_no_audit -->被拒请求也不落审计）。并发靠三层：`fcntl` 文件锁（锁内重读并重判）、指纹 CAS、租约 + revision。
 
 ### 接入步骤
 

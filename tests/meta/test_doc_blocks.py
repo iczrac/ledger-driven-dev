@@ -62,15 +62,43 @@ class DocBlocksTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertIn("migrations", proc.stdout)
 
-    def test_gate_table_covers_every_check_in_evaluate(self):
+    @staticmethod
+    def executed_order(source: str) -> list[str]:
+        """evaluate() 里 add(\"id\") 按源码（即执行）先后的首次出现顺序。"""
+        tree = ast.parse(source)
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "evaluate")
+        calls = sorted((c for c in ast.walk(fn)
+                        if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "add"),
+                       key=lambda c: (c.lineno, c.col_offset))
+        return list(dict.fromkeys(c.args[0].value for c in calls))
+
+    def test_gate_table_has_the_execution_order_of_evaluate(self):
         from agent_gateway import GATES
-        tree = ast.parse((ROOT / "scripts" / "agent_gateway.py").read_text(encoding="utf-8"))
-        fn = next(n for n in tree.body
-                  if isinstance(n, ast.FunctionDef) and n.name == "evaluate")
-        used = {c.args[0].value for c in ast.walk(fn)
-                if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "add"}
-        listed = [cid for ids, _ in GATES for cid in ids]
-        self.assertEqual(sorted(listed), sorted(used))
+        source = (ROOT / "scripts" / "agent_gateway.py").read_text(encoding="utf-8")
+        self.assertEqual([cid for ids, _ in GATES for cid in ids], self.executed_order(source))
+
+    def test_reordering_gates_is_red(self):
+        root = self.edit("scripts/agent_gateway.py",
+                         '    (("known_action",), "动作在白名单"),\n    (("agent_identity",),',
+                         '    (("agent_identity",),')
+        path = root / "scripts/agent_gateway.py"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace(
+            '"agent 已登记且启用"),', '"agent 已登记且启用"),\n    (("known_action",), "动作在白名单"),', 1),
+            encoding="utf-8")
+        proc = gen(root, "--check")
+        self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("执行顺序", proc.stdout + proc.stderr)
+
+    def test_hand_written_columns_are_labelled_inside_the_block(self):
+        text = (ROOT / "docs/04-agent接入与网关.md").read_text(encoding="utf-8")
+        gates = text.split("<!-- gen:gateway-gates -->")[1].split("<!-- /gen -->")[0]
+        self.assertIn("人写", gates)
+        inv = (ROOT / "docs/03-证据与可信.md").read_text(encoding="utf-8")
+        inv = inv.split("<!-- gen:invariants -->")[1].split("<!-- /gen -->")[0]
+        self.assertIn("防什么（人写）", inv)
+        skills = text.split("<!-- gen:skills -->")[1].split("<!-- /gen -->")[0]
+        self.assertIn("分组（人写）", skills)
 
     def test_finalize_and_check_run_the_generator(self):
         self.assertIn("gen_doc_blocks.py", (ROOT / "scripts/finalize.sh").read_text(encoding="utf-8"))
