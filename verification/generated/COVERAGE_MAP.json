@@ -174,11 +174,6 @@
       "rule": "explicit derived artifact"
     },
     {
-      "path": "docs/00-项目目标.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
       "path": "docs/01-概念与快速上手.md",
       "owner": "docs",
       "rule": "methodology document"
@@ -205,6 +200,11 @@
     },
     {
       "path": "docs/06-升级与安装.md",
+      "owner": "docs",
+      "rule": "methodology document"
+    },
+    {
+      "path": "docs/GOALS.md",
       "owner": "docs",
       "rule": "methodology document"
     },
