@@ -3042,6 +3042,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/_skillrefs.py",
+      "to": "component:scripts/_skill_scope.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/adoption/test_bootstrap.py",
       "to": "component:tests/_base.py",
       "kind": "depends"

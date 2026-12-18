@@ -27,7 +27,7 @@ class AssetsTest(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertEqual(len(a["digest"]), 64)
         self.assertNotIn("experts", a["counts"])  # 专家组已剔除
-        self.assertGreaterEqual(a["counts"]["skills"], 2)  # 只下发核心技能（scope: downstream）
+        self.assertGreaterEqual(a["counts"]["skills"], 10)  # 只下发核心技能（scope: downstream）
         self.assertEqual(a["file_count"], len(a["files"]))
         self.assertEqual(check_definitions(), [])
         self.assertTrue(all(f["path"].startswith(".workbuddy/") for f in a["files"]))

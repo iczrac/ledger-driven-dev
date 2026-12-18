@@ -65,7 +65,7 @@ INSTALLABLE_GROUPS: tuple[str, ...] = ("skills", "templates", "standard")
 # 那在纯快照下几乎恒真，无法判定，且会把「改脚本注释」误判成契约变更。
 
 # 资产齐备性下限：少一个技能都应被 check 拦下，而不是静默算出新摘要。
-MIN_COUNTS = {"skills": 2, "skills_repo": 10, "scripts": 26,
+MIN_COUNTS = {"skills": 10, "skills_repo": 8, "scripts": 26,
               "templates": 5, "method_docs": 6, "standard": 1}
 EXCLUDED_PARTS = {"__pycache__", ".git"}
 

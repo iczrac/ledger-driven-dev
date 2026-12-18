@@ -21,13 +21,25 @@ def referenced_commands(text: str) -> list[str]:
         for line in span.splitlines():
             line = re.sub(r"(^|\s)#.*$", "", line)
             found |= set(TOKEN.findall(line))
-    return sorted(found)
+    # 示例里的测试文件路径不是指令
+    return sorted(t for t in found if "/test_" not in t and not t.startswith("test_")
+                  and not t.startswith("tests/"))
 
 
-def resolves(project: Path, token: str) -> bool:
-    """下游项目里能不能找到：按项目根相对路径，或裸文件名在 governance/ 下。"""
+def resolves(project: Path, token: str, method_repo: Path | None = None) -> bool:
+    """下游项目里能不能解析到：下游 governance/ 里的副本，或方法仓里「对下游也能跑」的脚本。
+
+    方法仓脚本按安装时记录的方法仓路径（method_repo）用绝对路径调用；不是任何 scripts/
+    文件都算——只有 _skill_scope.DOWNSTREAM_CALLABLE 里的才算（check.sh 之类只服务方法仓）。
+    """
+    from _skill_scope import DOWNSTREAM_CALLABLE
     if token == "./ledger":
         return (project / "ledger").is_file()
     rel = token.lstrip("./")
-    return (project / rel).is_file() or (
-        "/" not in token and (project / "governance" / token).is_file())
+    if (project / rel).is_file() or (
+            "/" not in token and (project / "governance" / token).is_file()):
+        return True
+    name = Path(token).name
+    if method_repo is not None and name.rsplit(".", 1)[0] in DOWNSTREAM_CALLABLE:
+        return (Path(method_repo) / "scripts" / name).is_file()
+    return False

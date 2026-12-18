@@ -39,8 +39,8 @@ class AssetsTest(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertEqual(len(a["digest"]), 64)
         self.assertNotIn("experts", a["counts"])  # 专家组已剔除
-        self.assertGreaterEqual(a["counts"]["skills"], 2)  # 只下发核心技能
-        self.assertGreaterEqual(a["counts"]["skills_repo"], 10)  # 其余留在方法仓
+        self.assertGreaterEqual(a["counts"]["skills"], 10)  # 只下发下游循环用得到的技能
+        self.assertGreaterEqual(a["counts"]["skills_repo"], 8)  # 其余留在方法仓
         self.assertGreaterEqual(a["counts"]["templates"], 3)
         self.assertEqual(a["file_count"], len(a["files"]))
         self.assertTrue(all(not Path(f["path"]).is_absolute() for f in a["files"]))

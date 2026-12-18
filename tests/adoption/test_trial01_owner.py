@@ -3,6 +3,7 @@ MODULE_ID = "adoption"
 import json
 import re
 import unittest
+from pathlib import Path
 
 import _downstream as dn
 from _base import ROOT
@@ -17,19 +18,39 @@ def install_skills(root, *extra):
 
 
 class DownstreamSkillsTest(unittest.TestCase):
-    def test_every_installed_skill_command_resolves_in_a_fresh_downstream_project(self):  # B2
+    def _installed(self):
         root = dn.planned_project()
         p = install_skills(root)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        manifest = json.loads((root / "governance" / "ASSET_MANIFEST.json").read_text("utf-8"))
+        return root, manifest
+
+    def test_installed_manifest_records_the_method_repo_path(self):
+        _root, manifest = self._installed()
+        self.assertEqual(manifest.get("method_repo"), str(ROOT))
+
+    def test_every_installed_skill_command_resolves_in_a_fresh_downstream_project(self):  # B2
+        root, manifest = self._installed()
+        method_repo = Path(manifest["method_repo"])
         skills = sorted((root / ".workbuddy" / "skills").glob("*/SKILL.md"))
         self.assertTrue(skills, "核心技能不能为零")
         bad = {}
         for sk in skills:
             miss = [t for t in referenced_commands(sk.read_text(encoding="utf-8"))
-                    if not resolves(root, t)]
+                    if not resolves(root, t, method_repo)]
             if miss:
                 bad[sk.parent.name] = miss
-        self.assertEqual(bad, {}, "下发的技能引用了下游项目里跑不起来的命令")
+        self.assertEqual(bad, {}, "下发的技能引用了下游项目里解析不到的命令")
+
+    def test_every_step_of_the_downstream_loop_is_covered_by_a_shipped_skill(self):
+        from _skill_scope import LOOP_STEPS
+        root, _ = self._installed()
+        texts = {sk.parent.name: sk.read_text(encoding="utf-8")
+                 for sk in (root / ".workbuddy" / "skills").glob("*/SKILL.md")}
+        for step, needle in LOOP_STEPS:
+            hit = [n for n, t in texts.items()
+                   if (n == needle if "." not in needle else needle in t)]
+            self.assertTrue(hit, f"下游循环的「{step}」没有任何已下发技能覆盖（找 {needle}）")
 
     def test_skill_scope_is_declared_and_only_downstream_ones_are_installable(self):  # B1
         import _skill_scope as sc
@@ -39,25 +60,21 @@ class DownstreamSkillsTest(unittest.TestCase):
         bundle = json.loads(dn.run(BUNDLE, "manifest", "--json").stdout)
         shipped = {r["name"] for r in bundle["files"]}
         self.assertEqual(shipped, {n for n, v in scopes.items() if v == "downstream"})
-        # 判准：声明为 downstream 的技能，命令在 init 出来的项目里必须全部解析得到
         root = dn.planned_project()
-        for name in shipped:
-            text = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-            self.assertEqual([t for t in referenced_commands(text) if not resolves(root, t)], [],
-                             name)
-        # 判准反面：留在方法仓的技能，至少有一条命令在下游解析不到
         for name, scope in scopes.items():
-            if scope == "method-repo":
-                text = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-                self.assertTrue([t for t in referenced_commands(text) if not resolves(root, t)],
-                                f"{name} 的命令下游都跑得起来，应改为 downstream")
+            text = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+            unresolved = [t for t in referenced_commands(text) if not resolves(root, t, ROOT)]
+            if scope == "downstream":
+                self.assertEqual(unresolved, [], name)
+            else:  # 只服务方法仓自己：至少有一条命令对下游没有意义
+                self.assertTrue(unresolved, f"{name} 的命令下游都能跑，应改为 downstream")
 
 
 class RetiredSkillsTest(unittest.TestCase):
     def _old_install(self, root):
-        legacy = root / ".workbuddy" / "skills" / "agent-gate"
+        legacy = root / ".workbuddy" / "skills" / "doc-lifecycle"
         legacy.mkdir(parents=True)
-        (legacy / "SKILL.md").write_bytes((ROOT / "skills" / "agent-gate" / "SKILL.md").read_bytes())
+        (legacy / "SKILL.md").write_bytes((ROOT / "skills" / "doc-lifecycle" / "SKILL.md").read_bytes())
         return legacy / "SKILL.md"
 
     def test_install_lists_retired_skills_and_does_not_delete_silently(self):  # B3
@@ -65,16 +82,16 @@ class RetiredSkillsTest(unittest.TestCase):
         legacy = self._old_install(root)
         plan = json.loads(dn.run(BUNDLE, "install", "--target", root, "--json").stdout)
         names = [r["name"] for r in plan.get("retired", [])]
-        self.assertIn("agent-gate", names)
+        self.assertIn("doc-lifecycle", names)
         p = install_skills(root)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertTrue(legacy.is_file(), "不得静默删除")
-        self.assertIn("agent-gate", p.stdout)
+        self.assertIn("doc-lifecycle", p.stdout)
 
     def test_prune_retired_flag_removes_unmodified_and_keeps_modified(self):
         root = dn.planned_project()
         legacy = self._old_install(root)
-        edited = root / ".workbuddy" / "skills" / "lifecycle"
+        edited = root / ".workbuddy" / "skills" / "board-layout"
         edited.mkdir(parents=True)
         (edited / "SKILL.md").write_text("我自己改过的", encoding="utf-8")
         p = install_skills(root, "--prune-retired")

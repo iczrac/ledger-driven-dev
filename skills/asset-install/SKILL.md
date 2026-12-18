@@ -6,7 +6,7 @@ description: |
   "SKILL.md 漂移", "SKILL.md 缺失", "upgrade M7"
 license: MIT
 metadata:
-  scope: method-repo
+  scope: downstream
   author: iczrac
   version: "2.0.0"
   risk_level: write_with_guard
@@ -17,13 +17,15 @@ metadata:
 
 ## 执行语境（先读）
 
-本文命令示例中的 `scripts/xxx.py` 是**方法论仓库**（`ledger-driven-dev/`）内的权威工具路径，只在该仓库根目录执行才成立。
+下游项目里没有 `scripts/`。本文里写 `scripts/xxx.py` 的方法仓脚本，一律用**方法仓的绝对路径**调用，
+并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
-在已安装本体系的目标项目根目录下：
+```bash
+python3 <方法仓>/scripts/xxx.py --root .
+```
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
-- 需要方法仓工具本体时，切到方法仓根目录执行。
-
+`<方法仓>` 就是安装技能时记录在 `governance/ASSET_MANIFEST.json` 的 `method_repo` 字段。
+写 `governance/xxx.py` 的是项目内的工具副本，直接在项目根调用。
 
 ## When to Use
 

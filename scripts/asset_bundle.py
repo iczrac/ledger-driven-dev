@@ -65,7 +65,7 @@ NAME_RE = re.compile(r"^name:\s*([A-Za-z0-9._-]+)\s*$", re.M)
 ASSET_GROUPS: dict[str, tuple[str, str]] = {
     "skills": ("skills/*/SKILL.md", "skills"),
 }
-MIN_COUNTS = {"skills": 2}
+MIN_COUNTS = {"skills": 10}
 
 
 def _sha256_file(p: Path) -> str:
@@ -263,6 +263,9 @@ def install(target: Path, *, approved_by: str = "", apply: bool = False,
         "file_count": b["file_count"],
         "counts": b["counts"],
         "install_root": INSTALL_ROOT,
+        # 方法仓路径：技能里的 <方法仓>/scripts/xxx.py 指向它。清单本身不入库（.gitignore），
+        # 路径只存在本机，不进提交的产物，也不参与整包摘要。
+        "method_repo": str(source_root.resolve()),
         "files": [{"path": r["path"], "sha256": r["sha256"]} for r in b["files"]],
         "note": "由 asset_bundle.py 生成的只读副本清单；手改副本会被 verify 判漂移",
     }

@@ -7,7 +7,7 @@ description: |
   "跑测试报告", "这条任务卡怎么做", "implement", "code", "fix", "write test"
 license: MIT
 metadata:
-  scope: method-repo
+  scope: downstream
   author: ledger-driven-dev
   version: "2.0.0"
   risk_level: write_with_guard
@@ -18,12 +18,15 @@ metadata:
 
 ## 执行语境（先读）
 
-本文命令示例中的 `scripts/xxx.py` 是**方法论仓库**（`ledger-driven-dev/`）内的权威工具路径，只在该仓库根目录执行才成立。
+下游项目里没有 `scripts/`。本文里写 `scripts/xxx.py` 的方法仓脚本，一律用**方法仓的绝对路径**调用，
+并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
-在已安装本体系的目标项目根目录下：
+```bash
+python3 <方法仓>/scripts/xxx.py --root .
+```
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/run_tests.py` 一类命令会 file not found，不要照抄。
-- 需要方法仓工具本体时，切到方法仓根目录执行。
+`<方法仓>` 就是安装技能时记录在 `governance/ASSET_MANIFEST.json` 的 `method_repo` 字段。
+写 `governance/xxx.py` 的是项目内的工具副本，直接在项目根调用。
 
 ## When to Use
 
@@ -62,10 +65,10 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent \
     --action code --code DEMO.API.QUERY.01 --expect-fingerprint "$FP" --json
 
 # 4) 按缺口补：契约 → 实现 → 单测 → 测试记录（测试记录是派生层，不手写）
-python3 scripts/run_tests.py --dir P/tests --top P --out P/governance/test_report.json --label project
+cd P && python3 governance/run_tests.py --dir tests --top . --out governance/test_report.json --label project
 
-# 5) 门禁与复验
-bash scripts/check.sh
+# 5) 收口与复验（跑测试、产证、测试记录、同步、重算、校验；批准人由人给）
+python3 scripts/ledger_finish.py --root P --approved-by <人>
 python3 governance/verify_ledger.py --root P --strict
 ```
 

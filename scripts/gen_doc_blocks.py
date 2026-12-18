@@ -59,8 +59,8 @@ INVARIANT_GROUPS = (
 SKILL_GROUPS = (
     ("控制与意图", ("ledger-control", "intent-restate", "goal-orchestrate", "execution")),
     ("进场", ("project-discover", "project-bootstrap")),
-    ("账本循环", ("ledger-scan", "ledger-verify", "ledger-decide", "ledger-lesson",
-              "ledger-guard")),
+    ("账本循环", ("ledger-scan", "ledger-verify", "ledger-decide", "ledger-finish",
+              "ledger-lesson", "ledger-guard")),
     ("写入前与状态", ("scenario-guard", "lifecycle", "agent-gate")),
     ("文档与追溯", ("doc-rebuild", "doc-lifecycle", "graph-compare", "layout-inspect")),
     ("升级与规模", ("ledger-upgrade", "method-assets", "asset-install", "board-layout",
