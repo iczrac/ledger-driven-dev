@@ -1152,6 +1152,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/adoption/test_trial01_round6.py",
+      "type": "component",
+      "label": "test_trial01_round6.py",
+      "path": "tests/adoption/test_trial01_round6.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/core/__init__.py",
       "type": "component",
       "label": "__init__.py",
@@ -3179,11 +3186,6 @@
     },
     {
       "from": "component:tests/adoption/test_trial01_round5.py",
-      "to": "component:scripts/upgrade.py",
-      "kind": "depends"
-    },
-    {
-      "from": "component:tests/adoption/test_trial01_round5.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -3194,6 +3196,26 @@
     },
     {
       "from": "component:tests/adoption/test_trial01_round5.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round6.py",
+      "to": "component:scripts/asset_bundle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round6.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round6.py",
+      "to": "component:tests/_cmdexamples.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round6.py",
       "to": "component:tests/_downstream.py",
       "kind": "depends"
     },
@@ -5025,6 +5047,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_trial01_round5.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_trial01_round6.py",
       "kind": "contains"
     },
     {

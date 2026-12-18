@@ -7,7 +7,7 @@ from pathlib import Path
 
 import _downstream as dn
 from _base import ROOT
-from _cmdexamples import extract, parse_problem
+from _cmdexamples import check_all, extract, json_strings, parse_problem
 
 BUNDLE = dn.script("asset_bundle.py")
 RUNTIME = dn.script("ledger_runtime.py")
@@ -33,21 +33,17 @@ def sources() -> dict[str, str]:
 
 class CommandExamplesTest(unittest.TestCase):
     def test_every_documented_method_repo_command_parses(self):
-        bad, total = [], 0
+        examples = []
         for name, text in sources().items():
-            for script, args in extract(text):
-                total += 1
-                err = parse_problem(script, args)
-                if err:
-                    bad.append(f"{name}: {script} {' '.join(args)[:90]} → {err[:100]}")
-        self.assertGreaterEqual(total, 15, "抽取器漏抽")
-        self.assertEqual(bad, [])
+            examples += extract(text, name)
+        self.assertGreaterEqual(len(examples), 15, "抽取器漏抽")
+        self.assertEqual(check_all(examples), [])
 
     def test_extractor_catches_the_original_mistake(self):
         ex = extract("```bash\npython3 <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> \\\n"
                      "    --run \"<命令>\" --approved-by <人>\n```")
         self.assertEqual(len(ex), 1)
-        self.assertIn("--reason", parse_problem(*ex[0]))
+        self.assertIn("--reason", parse_problem(ex[0].script, ex[0].args))
 
 
 class SmallFixesTest(unittest.TestCase):
@@ -57,10 +53,13 @@ class SmallFixesTest(unittest.TestCase):
         hint = json.loads(p.stdout)["hint"]
         self.assertIn(f"python3 {BUNDLE} install", hint)
         self.assertNotIn("python3 scripts/", hint)
-        sys.path.insert(0, str(ROOT / "scripts"))
-        import upgrade
-        text = (ROOT / "scripts" / "upgrade.py").read_text(encoding="utf-8")
-        self.assertNotIn('"python3 scripts/upgrade.py --target P apply --approved-by <人>")', text)
+        u = dn.run(dn.script("upgrade.py"), "--target", root, "verify", "--json")
+        fixes = [x for x in json_strings(json.loads(u.stdout))
+                 if x.startswith("python3 ") and "upgrade.py" in x and "apply" in x]
+        self.assertTrue(fixes, u.stdout[-300:])
+        for fix in fixes:
+            self.assertIn(f"python3 {dn.script('upgrade.py')}", fix)
+            self.assertNotIn("python3 scripts/", fix)
 
     def test_whitespace_signer_and_reason_are_rejected(self):
         root = dn.planned_project(sources=True)

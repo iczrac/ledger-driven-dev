@@ -40,6 +40,7 @@ import argparse
 import hashlib
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -306,8 +307,8 @@ def write_method_repo_pointer(target: Path, source_root: Path) -> None:
 
 
 def repair_command(target: Path, source_root: Path) -> str:
-    return (f"python3 {Path(source_root).resolve() / 'scripts' / 'asset_bundle.py'} install "
-            f"--target {Path(target).resolve()} --apply --approved-by <人>")
+    return (f"python3 {shlex.quote(str(Path(source_root).resolve() / 'scripts' / 'asset_bundle.py'))} install "
+            f"--target {shlex.quote(str(Path(target).resolve()))} --apply --approved-by <人>")
 
 
 def retired_note(retired: list[dict], pruned: bool) -> str:
