@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GOV = ROOT / "governance"
 sys.path.insert(0, str(GOV))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from verify_ledger import fingerprint_state, snapshot_state  # noqa: E402
+from verify_ledger import decision_audit_hash, fingerprint_state, snapshot_state  # noqa: E402
 from ledger_io import regenerate_projection, sync_board  # noqa: E402
 from board_path import resolve  # noqa: E402
 
@@ -117,6 +117,11 @@ def decide(ledger: dict, code: str, title: str, rationale: str,
     goal = str(target_level or task.get("target_level") or "").strip().upper() or None
     if goal is not None and parse_level(goal) is None:
         raise ValueError(f"--target-level 必须是 L0..L5，实际 {target_level!r}")
+    current = parse_level(task.get("level"))
+    if goal is not None and current is not None and parse_level(goal) <= current:
+        raise ValueError(
+            f"目标等级 {goal} 必须高于能力 {code} 当前的 {task.get('level')}；"
+            "否则立项即可结案，等于没有证据门槛")
 
     entries = ledger.setdefault("entries", [])
     if _repo_uses_three_part(entries):
@@ -245,6 +250,7 @@ def append_decision_event(ledger: dict, decision_id: str,
                      **(extra or {})},
         "note": "ledger_decide 最小 guard 寫入；不改寫既有歷史。",
     }
+    event["audit_hash"] = decision_audit_hash(event)
     events.append(event)
     return event
 
@@ -295,7 +301,26 @@ def check_closable(ledger: dict, decision_id: str,
         raise ValueError(
             f"{decision_id} 不是绑定能力点的决策（evidence[0]={code!r} 不是账本里的能力码），"
             "没有可核对的证据；发版类决策请用 --release 一次写成 done")
-    goal = level_override or entry.get("target_level")
+    # 目标等级以立项事件为准（事件有摘要保护）；条目上的 target_level 必须与之一致。
+    # --target-level 只在没有任何记录（旧决策）时当作目标，已有记录时只许调高、不许调低。
+    write_ev = next((ev for ev in (ledger.get("history") or {}).get("events") or []
+                     if ev.get("type") == "decision_write"
+                     and decision_id in ((ev.get("changes") or {}).get("decisions") or [])), None)
+    recorded = (write_ev or {}).get("changes", {}).get("target_level") if write_ev else None
+    on_entry = entry.get("target_level")
+    if recorded and on_entry and recorded != on_entry:
+        raise ValueError(
+            f"{decision_id} 条目上的目标等级 {on_entry} 与立项事件记录的 {recorded} 不一致"
+            "（条目被手动修改？）；不予结案，请核对账本")
+    goal = recorded or on_entry
+    if level_override:
+        if parse_level(level_override) is None:
+            raise ValueError(f"--target-level 必须是 L0..L5，实际 {level_override!r}")
+        if goal and parse_level(level_override) < parse_level(goal):
+            raise ValueError(
+                f"{decision_id} 立项时记录的目标是 {goal}，结案不能用 --target-level "
+                f"{level_override} 调低")
+        goal = level_override if not goal or parse_level(level_override) > parse_level(goal) else goal
     target = parse_level(goal)
     if target is None:
         raise ValueError(

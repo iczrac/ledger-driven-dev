@@ -36,7 +36,7 @@
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "51c137838d19bab1507debb13650891f594bfd2fb71f968e2e2ab2573234e259"
+      "sha256": "f2b22f3840e298e7a5b9e194e302a8c3ae6e980ed11cb521c4553448e73dc04e"
     },
     {
       "path": "templates/registry_codec.py",
@@ -819,5 +819,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "9bd79a37c1d693bbb08e7303fa0f0317d7ae1646d27266a5e1f6eb50e30fd62a"
+  "ontology_digest": "0e6af7f4489351920239267bbe319c8e8bb694a9a76e5463fb7035e8af46fd0e"
 }

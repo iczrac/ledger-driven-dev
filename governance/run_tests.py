@@ -182,12 +182,19 @@ class _Recorder(unittest.TextTestResult):
         self.cases.append(self._case(test, "pass"))
         super().addSuccess(test)
 
+    def _red(self, test, status: str, err) -> dict:
+        """失败/出错用例带上摘要信息（回溯尾部），CI 判红时才查得到是哪个用例、为什么。"""
+        row = self._case(test, status)
+        text = self._exc_info_to_string(err, test).strip()
+        row["message"] = text[-1500:] if len(text) > 1500 else text
+        return row
+
     def addFailure(self, test, err):
-        self.cases.append(self._case(test, "fail"))
+        self.cases.append(self._red(test, "fail", err))
         super().addFailure(test, err)
 
     def addError(self, test, err):
-        self.cases.append(self._case(test, "error"))
+        self.cases.append(self._red(test, "error", err))
         super().addError(test, err)
 
     def addSubTest(self, test, subtest, err):
@@ -195,7 +202,7 @@ class _Recorder(unittest.TextTestResult):
         # 报告就会漏掉失败、整份判绿。同一用例只记一条，error 盖过 fail。
         if err is not None:
             status = "fail" if issubclass(err[0], test.failureException) else "error"
-            row = self._case(test, status)
+            row = self._red(test, status, err)
             prev = next((c for c in self.cases if c["id"] == row["id"]), None)
             if prev is None:
                 self.cases.append(row)

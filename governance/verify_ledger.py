@@ -129,6 +129,30 @@ EVIDENCE_KEYS = ("impl", "contract", "unit_test", "test_record")
 
 
 # 以下两个函数是与生成器一致的独立实现：双实现交叉验证，能发现任一方的规范漂移。
+DECISION_STATUSES = frozenset({"proposed", "decided", "done", "superseded", "deferred"})
+
+
+def _lvl(raw) -> int:
+    m = re.match(r"^L([0-5])$", str(raw or "").strip().upper())
+    return int(m.group(1)) if m else -1
+
+
+def decision_audit_hash(event: dict) -> str:
+    """决策事件的内容摘要：id、seq、type 与 changes 全文。事件被改而摘要没重算 → 不符。"""
+    body = {"id": event.get("id"), "seq": event.get("seq"), "type": event.get("type"),
+            "changes": event.get("changes")}
+    return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True)
+                          .encode("utf-8")).hexdigest()[:16]
+
+
+def _ever_above_l0(ledger: dict, code: str) -> bool:
+    for ev in (ledger.get("history") or {}).get("events") or []:
+        row = (ev.get("state_digest") or {}).get(code) if isinstance(ev, dict) else None
+        if isinstance(row, dict) and int(row.get("l", 0) or 0) > 0:
+            return True
+    return False
+
+
 def _path_list(values) -> list[str]:
     out: list[str] = []
     for v in values or []:
@@ -713,28 +737,59 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
         for c in caps for d in c.get("doc_index", {}).get("decisions", [])
         if d.get("id") not in entry_ids
     ]
-    # 7b. 能力型决策（ledger_decide 写入、带 closure=required）要变成 done，必须有
-    #     decision_close 审计事件；手改 status 绕过证据检查，在这里被抓。
+    # 7b. 决策状态白名单与结案审计。
+    #     能力型决策（ledger_decide 写入）有立项事件 decision_write（带 closure=required、
+    #     target_level、audit_hash），结案要有 decision_close 事件。下面以事件为准对照条目：
+    #     目标等级不一致、事件被改（audit_hash 不符）、立项事件缺字段、done 却无结案事件、
+    #     结案等级低于目标、状态不在白名单，都判红。
+    #     边界：这是一致性检查，不是签名——同时伪造条目、立项事件与摘要的人防不住，
+    #     那要靠 git 审查；删事件会破坏 history_chain_consistent 的 seq 连续。
     unaudited: list[str] = []
+    for e in entries:
+        if e.get("status") not in DECISION_STATUSES:
+            unaudited.append(f"{e.get('id')}:状态 {e.get('status')!r} 不在 {sorted(DECISION_STATUSES)}")
     events = (ledger.get("history") or {}).get("events") or []
-    closed_ids: set[str] = set()
+    writes: dict[str, dict] = {}
+    closes: dict[str, dict] = {}
     for ev in events:
-        if isinstance(ev, dict) and ev.get("type") == "decision_close":
-            closed_ids.update((ev.get("changes") or {}).get("decisions") or [])
-    for ev in events:
-        if not isinstance(ev, dict) or ev.get("type") != "decision_write":
+        if not isinstance(ev, dict) or ev.get("type") not in ("decision_write", "decision_close"):
             continue
         ch = ev.get("changes") or {}
-        if ch.get("closure") != "required":
-            continue
+        if ch.get("closure") == "required" or "audit_hash" in ev:
+            if ev.get("audit_hash") != decision_audit_hash(ev):
+                unaudited.append(f"{ev.get('id')}:事件内容与 audit_hash 不符（被改？）")
+        target = writes if ev["type"] == "decision_write" else closes
         for did in ch.get("decisions") or []:
-            e = by_id_early.get(did)
-            if e is None:
-                unaudited.append(f"{did}:条目被删除")
-            elif e.get("status") == "done" and did not in closed_ids:
-                unaudited.append(f"{did}:status=done 但无 decision_close 审计事件（手改？）")
+            target.setdefault(did, ev)
+    for did, w in writes.items():
+        if (w.get("changes") or {}).get("closure") == "required" and did not in by_id_early:
+            unaudited.append(f"{did}:条目被删除")
+    for e in entries:
+        did = e.get("id")
+        w = writes.get(did)
+        wch = (w or {}).get("changes") or {}
+        capability_decision = e.get("target_level") is not None or (
+            w is not None and (wch.get("closure") == "required" or "audit_hash" in w))
+        if not capability_decision:
+            continue  # 旧决策 / 发版决策：没有结案审计契约
+        if w is None:
+            unaudited.append(f"{did}:有目标等级却无立项事件")
+            continue
+        if wch.get("closure") != "required" or "audit_hash" not in w:
+            unaudited.append(f"{did}:立项事件缺 closure/audit_hash（被改？）")
+        if e.get("target_level") != wch.get("target_level"):
+            unaudited.append(f"{did}:条目目标等级 {e.get('target_level')!r} "
+                             f"与立项事件 {wch.get('target_level')!r} 不一致")
+        if e.get("status") == "done":
+            c = closes.get(did)
+            cch = (c or {}).get("changes") or {}
+            if c is None:
+                unaudited.append(f"{did}:status=done 但无 decision_close 审计事件（手动修改？）")
+            elif _lvl(cch.get("level_reached")) < _lvl(wch.get("target_level")):
+                unaudited.append(f"{did}:结案等级 {cch.get('level_reached')} 低于目标 "
+                                 f"{wch.get('target_level')}")
     add("decision_refs_valid", not bad_refs and not unaudited,
-        f"悬空={bad_refs[:5]} 无审计结案={unaudited[:5]}")
+        f"悬空={bad_refs[:5]} 结案审计={unaudited[:5]}")
 
     # 8. 取代链双向一致
     by_id = {e.get("id"): e for e in entries}
@@ -770,11 +825,15 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
                 for g in globs
             )
             if globs and not hit:
-                mc = model_caps.get(cap["code"]) or {}
+                mc = model_caps.get(cap["code"])
+                if mc is None:
+                    empty_impl.append(f"{cap['code']}:模型里没有这个能力（先重跑生成器）")
+                    continue
                 ev = mc.get("evidence") or {}
                 has_any = any(_path_list(ev.get(k)) for k in
                               ("impl", "contract", "unit_test", "test_record"))
-                if mc.get("level", 0) == 0 and not has_any:
+                if (mc.get("level", 0) == 0 and not has_any
+                        and not _ever_above_l0(ledger, cap["code"])):
                     planned.append(cap["code"])
                 else:
                     empty_impl.append(f"{cap['code']}:{globs}")

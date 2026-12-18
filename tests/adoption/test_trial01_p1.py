@@ -57,9 +57,10 @@ class DecisionCloseTest(unittest.TestCase):
                          before, "拒绝结案时账本不得改动")
 
     def test_done_accepted_once_evidence_reaches_target(self):
-        root = dn.planned_project(sources=True)
+        root = dn.planned_project()  # 先立项（此时能力还是 L0），再写实现
         self.assertEqual(dn.generate(root).returncode, 0)
         self.assertEqual(decide(root).returncode, 0)
+        dn.write_sources(root)
         dn.git(root, "add", "-A")
         dn.git(root, "commit", "-qm", "impl")
         run_tests_and_generate(root)
@@ -75,7 +76,7 @@ class DecisionCloseTest(unittest.TestCase):
         self.assertEqual((code, fails), (0, []), out)
 
     def test_done_requires_approval(self):
-        root = dn.planned_project(sources=True)
+        root = dn.planned_project()
         dn.generate(root)
         decide(root)
         p = dn.run(DECIDE, "done", "--ledger",
@@ -162,9 +163,10 @@ class FinishTest(unittest.TestCase):
         return dn.run(FINISH, "--root", root, "--approved-by", "tester", *extra)
 
     def test_finish_runs_whole_chain_green(self):
-        root = dn.planned_project(sources=True)
+        root = dn.planned_project()
         dn.generate(root)
         decide(root)
+        dn.write_sources(root)
         dn.git(root, "add", "-A")
         dn.git(root, "commit", "-qm", "impl")
         p = self._finish(root, "--close-decisions")

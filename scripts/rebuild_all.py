@@ -1261,8 +1261,13 @@ class S3Evidence(Stage):
                                f"{summary.get('total')} passed，摘要 "
                                f"{after['evidence'].get('report_digest')}）")
         else:
+            red = describe_red_cases(ctx.report or {})
             after["reason"] = (f"产证红但已如实落盘（fail={summary.get('failed')} "
                                f"error={summary.get('errors')}）——红是现状，撒谎才是事故")
+            if red:
+                after["reason"] += "；红用例：" + "；".join(
+                    ln.split("\n")[0] for ln in red[:8])
+                print("[S3 红用例]\n" + "\n".join(red), file=sys.stderr, flush=True)
         return after
 
     @staticmethod
@@ -2587,6 +2592,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-downstream", action="store_true",
                         help="显式跳过跨仓体检（默认即跳过）")
     return parser
+
+
+def describe_red_cases(report: dict, limit: int = 20) -> list[str]:
+    """S3 判红时列出失败/出错用例的完整名称、文件与摘要信息（报告里 message 字段）。"""
+    lines: list[str] = []
+    for case in report.get("cases") or []:
+        if case.get("status") not in ("fail", "error"):
+            continue
+        head = f"{case.get('status').upper()} {case.get('id')}"
+        if case.get("file"):
+            head += f"（{case['file']}）"
+        msg = str(case.get("message") or "").strip()
+        tail = "\n".join("    " + ln for ln in msg.splitlines()[-12:])
+        lines.append(head + ("\n" + tail if tail else ""))
+        if len(lines) >= limit:
+            break
+    return lines
 
 
 def effective_plan_state(plan: dict) -> tuple[bool, bool]:

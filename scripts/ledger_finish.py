@@ -197,6 +197,17 @@ def open_decisions(root: Path) -> list[dict]:
             if e.get("status") in ("proposed", "decided") and e.get("target_level")]
 
 
+def legacy_open_decisions(root: Path) -> list[dict]:
+    """没有目标等级的未结决策（旧版本写入）：--close-decisions 不会自动结案，要点名。"""
+    try:
+        led = json.loads((root / LEDGER_REL).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return [e for e in led.get("entries") or []
+            if e.get("status") in ("proposed", "decided") and not e.get("target_level")
+            and (e.get("evidence") or [""])[0] not in ("", None)]
+
+
 def step_decisions(root: Path, approved_by: str, close: bool) -> list[str]:
     notes: list[str] = []
     for e in open_decisions(root):
@@ -211,6 +222,12 @@ def step_decisions(root: Path, approved_by: str, close: bool) -> list[str]:
         msg = (proc.stdout + proc.stderr).strip().splitlines()
         notes.append((f"{e['id']} 已结案" if proc.returncode == 0
                       else f"{e['id']} 未结案：{msg[-1] if msg else ''}"))
+    for e in legacy_open_decisions(root):
+        notes.append(
+            f"{e['id']} 没有目标等级（旧决策），--close-decisions 不会自动结案；"
+            f"确认后手动给等级结案：python3 {HERE / 'ledger_decide.py'} done --root {root} "
+            f"--id {e['id']} --target-level L3 --approved-by {approved_by} --reason '<依据>'"
+            "（等级按它实际要达到的填）")
     return notes
 
 
@@ -251,7 +268,7 @@ def finish(root: Path, approved_by: str, close_decisions: bool,
         ok("rebuild", step_build(root, "rebuild"))
         ok("verify", step_verify(root))
         notes = step_decisions(root, approved_by, close_decisions)
-        if close_decisions and notes:
+        if close_decisions and any("已结案" in n for n in notes):
             # 结案会重算投影，再校验一次，保证收口后仍然全绿。
             ok("verify", step_verify(root))
         for n in notes:
