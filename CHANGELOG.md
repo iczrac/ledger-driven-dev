@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+活文档门禁第三次复核的补丁（2026-12-18；黄灯）：① 文档按 `NN-` 编号与 base 里的旧版配对，改名不再洗白；② 设了 `CI` 时找不到 base、退回后范围为空或在默认分支上退回一律判红（release.yml 改用上一个版本 tag 作 base），本机只警告；③ ack 要在该文件最后一次改动的提交或其后，只写文件名时名称在该文档监看清单里须唯一；④ 本机待贴的 ack 绑定 HEAD 与文件内容，HEAD 变了即失效并在下次 ack 时清掉；⑤ CI 的先验步骤补 rebuild_all 的 S1/S4/S5/S6 与 `rebuild_docs --check`，COVERAGE_MAP.json、DATA_FLOW.html 在干净 clone 里无法同代重算，在 ci.yml 与 docs/03 写明不在范围；⑥ 区块语法收到 `doc_blocks_syntax.py` 一处定义，模块说明改为现行做法。
+
 活文档门禁换信任来源（2026-12-18；item 121 第二次只读复核仍红灯后改换做法）：账本里的基线与事件由写账本的人同时伪造，防不住。现改为比对 git 范围 base..HEAD（CI push 用 `github.event.before`，PR 用 merge-base，本机用 origin/main 的 merge-base，`--base` 可覆写）：范围内监看文件有改动、正文没有实质变化（拿掉空白、HTML 注释、生成区块后比对）、且没有覆盖全部这些文件的提交信息 `Doc-Ack` trailer 才判红；`ack` 只印 trailer，`sync` 停用，账本里的 `docs.sync` 基线删除（旧事件不动）。监看文件补 `governance/*.py`、`./` 与 `$ROOT/` 前缀、glob 与目录展开，展不开的提及在输出里警告。CI 在 `rebuild_all --force` 前先唯读核对已提交的投影同代（`system_model.py projections`）。
 
 活文档门禁补洞（2026-12-18；item 121 只读复核红灯后）：① `sync` 参照 git 已提交的基线，只差空白、回到已提交内容、加空格再还原都不再算「文档已更新」，每次基线移动写历史事件，手改基线被判 baseline_tampered；② 监看清单改为 covers 的 impl ∪ 正文提到的 scripts/、templates/ 路径 ∪ 生成区块来源 ∪ 锚点测试文件，自动抽取、不需人签；③ 文档命令测试补齐 `$PY`／`python`／`python3.11`／行内反引号与续行注释，shell 入口只读源码不执行；④ 生成区块的网关过门顺序按 `evaluate()` 实际执行顺序核对，手写列标明「人写」；⑤ 锚点改为固定清单逐条验，补 L5 需 L4、复述门 `cap_anchored`、dry-run 不落审计的断言；⑥ ack 事件记 `acked_by` 与当下时间，理由须提到文件，持网关同一把锁并可 CAS。未升版、未打 tag。

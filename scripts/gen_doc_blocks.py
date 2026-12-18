@@ -24,13 +24,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from doc_blocks_syntax import BLOCK  # noqa: E402,F401
 from agent_gateway import GATES, ROLE_POLICIES  # noqa: E402
 from board_contract import DATA_SEGMENTS, TEMPLATE_REL  # noqa: E402
 from goal_ledger import SUPPORTED_METRICS  # noqa: E402
 from upgrade import MIGRATIONS  # noqa: E402
 
 VERIFIER_REL = "templates/verify_ledger.py"
-BLOCK = re.compile(r"(<!-- gen:([\w-]+) -->\n)(.*?)(<!-- /gen -->)", re.S)
 
 INVARIANT_GROUPS = (
     ("编码与决策", "id 重复、编码格式与唯一性、决策引用与取代链",

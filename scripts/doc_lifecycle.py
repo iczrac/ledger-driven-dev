@@ -38,22 +38,29 @@
 退出码：0 全部通过；1 存在 suspect/stale/incomplete/unreadable；2 输入错误。
 活文档门禁（`docs/NN-*.md`）
 --------------------------
-`live` 只读、**阻断**：监看的文件或文档正文相对基线有变化即退出 1。监看清单自动从
-正文抽取（不靠 owner 批准的 covers）：covers 能力的 impl ∪ 正文提到的 scripts/、
-templates/ 路径（含裸文件名）∪ 生成区块来源 ∪ 锚点测试文件。orphan / uncovered /
-obligation_missing / stale / stale_unknown / incomplete / 信任告警同样阻断；正文
-source_hash 的人工签名复核仍只告警（只有人能清）。
+信任来源是 git 历史与 CI，不是账本：`live` 只读、**阻断**，比对 base..HEAD 的范围——
+范围内某篇活文档监看的文件有改动、而该文档正文没有实质变化（先拿掉空白、HTML 注释、
+生成区块再比）、且范围内的提交信息里没有覆盖这些文件的 `Doc-Ack` trailer，就判红。
+改了又还原的文件不算改动；没有监看文件改动时，文档怎么改都不挡。文档按 NN- 编号与
+base 里的旧版配对（改名不洗白），base 里没有同编号的才算新文档。
 
-`sync` 落基线（finalize 调用），参照 git 已提交的基线：监看文件变了而正文没有实质
-更新（只差空白、或回到已提交内容、或没有新内容）拒绝落账并把基线退回已提交值。
-每次基线移动都写历史事件；基线与最后一条事件的摘要不符即 baseline_tampered。
-`ack` 记录「本次改动不影响该文档」：理由至少 12 个字符且提到受影响文件名，事件记
-acked_by 与当下时间，不改 status / verified / owner / covers；写入持 .ledger-write.lock，
-`--expect-sha` 做 CAS。生成区块的内容不算正文改动。
+监看清单自动从正文抽取，不靠 owner 批准的 covers：covers 能力的 impl ∪ 正文提到的
+scripts/、templates/、governance/（仅 .py）路径（含 ./、$ROOT/ 前缀、glob、目录、
+裸文件名）∪ 生成区块来源 ∪ 锚点测试文件；展不开的提及在输出里警告，不会默默丢掉。
 
-    python3 scripts/doc_lifecycle.py live --target P [--json]
-    python3 scripts/doc_lifecycle.py sync --target P [--expect-sha S] [--json]
-    python3 scripts/doc_lifecycle.py ack --target P --doc D --agent <名> --reason <r> [--expect-sha S] [--json]
+base 的取法：`--base`；环境变量 LDD_DOC_BASE（CI 填 github.event.before 或 PR 的
+merge-base，LDD_DOC_BASE_SOURCE 写来源）；否则 origin/main 的 merge-base。设了 CI
+环境变量时，找不到 base、退回后范围为空、或在默认分支上退回，一律 exit 1；本机只警告。
+
+`Doc-Ack` trailer 写在提交信息里：`Doc-Ack: <文档> | <文件, …> | <理由>`，范围内每个
+改动的监看文件都要列，理由至少 12 个字符；只写文件名时该名称在这篇文档的监看清单里
+要唯一，否则写全路径；ack 必须在「该文件最后一次改动的提交」或其后的提交里。`ack`
+命令只打印该贴的 trailer；`--worktree` 才把未提交的改动与本机待贴的 trailer
+（.git/doc-ack-pending，绑定当下 HEAD 与文件内容，HEAD 变了或文件又改了即失效）算进范围。
+`sync` 已停用。
+
+    python3 scripts/doc_lifecycle.py live --target P [--base REV] [--worktree] [--json]
+    python3 scripts/doc_lifecycle.py ack --target P --doc D --reason <r> [--base REV] [--worktree]
 
 其余文档与归档仍是 shadow：`gate` 默认只告警（exit 0），`--strict` 才阻断；`seed` / `approve` / `batch-owner` / `batch-cover` / `batch-refresh` / `batch-rebind` 写入账本并进历史链。
 
@@ -92,6 +99,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from doc_blocks_syntax import BLOCK as GENERATED_BLOCK  # noqa: E402
 
 SCHEMA = "doc-lifecycle/1"
 BATCH_SPEC_SCHEMA = "doc-owner-batch/1"
@@ -814,7 +822,6 @@ def gate(root: Path, strict: bool = False, as_of: object = None,
 
 LIVE_GLOB = "docs/[0-9][0-9]-*.md"
 LIVE_RE = re.compile(r"^docs/\d\d-[^/]+\.md$")
-GENERATED_BLOCK = re.compile(r"<!-- gen:[\w-]+ -->.*?<!-- /gen -->", re.S)
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 BLOCK_NAME = re.compile(r"<!-- gen:([\w-]+) -->")
 ANCHOR_FILE = re.compile(r"<!--\s*claim:\s*(tests/[\w./-]+\.py)::")
@@ -985,27 +992,71 @@ def watched_for(texts: list[str], codes: list[str], registry_text: str | None,
     return {p for p in paths if not LIVE_RE.match(p)}, warns
 
 
-def _acks(root: Path, base: str, pending: Path | None) -> list[dict]:
-    """范围内提交信息里的 Doc-Ack trailer；pending 只在 --worktree 时读（本机待贴）。"""
-    texts = _git(root, "log", f"{base}..HEAD", "--format=%B%x00").stdout.split("\0")
-    if pending is not None and pending.is_file():
-        texts.append(pending.read_text(encoding="utf-8"))
-    found = []
-    for text in texts:
-        for m in ACK_TRAILER.finditer(text):
-            found.append({"doc": m["doc"].strip(), "why": m["why"].strip(),
-                          "files": [x.strip() for x in re.split(r"[,、，]", m["files"]) if x.strip()]})
-    return found
+def _commits(root: Path, base: str) -> list[str]:
+    return _git(root, "rev-list", "--reverse", f"{base}..HEAD").stdout.split()
 
 
-def _acked(file: str, acks: list[dict], doc: str) -> bool:
-    return any(a["doc"] == doc and len(a["why"]) >= ACK_MIN_REASON
-               and any(t == file or t == Path(file).name for t in a["files"]) for a in acks)
+def _file_sha(root: Path, rel: str) -> str:
+    path = root / rel
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16] if path.is_file() else "deleted"
 
 
 def _pending_path(root: Path) -> Path:
     git_dir = _git(root, "rev-parse", "--absolute-git-dir").stdout.strip()
     return Path(git_dir) / "doc-ack-pending"
+
+
+def _read_pending(root: Path) -> list[dict]:
+    """本机待贴的 ack：只认绑定当下 HEAD、且被 ack 的文件内容没再变过的条目。"""
+    path = _pending_path(root)
+    if not path.is_file():
+        return []
+    head = _git(root, "rev-parse", "HEAD").stdout.strip()
+    valid = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("head") == head and all(
+                _file_sha(root, f) == h for f, h in (entry.get("hashes") or {}).items()):
+            valid.append(entry)
+    return valid
+
+
+def _acks(root: Path, base: str, worktree: bool) -> list[dict]:
+    """范围内提交信息里的 Doc-Ack trailer，带上所在提交的序号（旧→新）。
+
+    --worktree 才加上本机待贴的 trailer，序号排在所有提交之后。
+    """
+    commits = _commits(root, base)
+    sources = [(i, _git(root, "show", "-s", "--format=%B", sha).stdout) for i, sha in enumerate(commits)]
+    if worktree:
+        sources += [(len(commits), e["trailer"]) for e in _read_pending(root)]
+    found = []
+    for index, text in sources:
+        for m in ACK_TRAILER.finditer(text):
+            found.append({"doc": m["doc"].strip(), "why": m["why"].strip(), "index": index,
+                          "files": [x.strip() for x in re.split(r"[,、，]", m["files"]) if x.strip()]})
+    return found
+
+
+def _last_change_index(root: Path, base: str, commits: list[str], file: str,
+                       dirty: set[str]) -> int:
+    """该文件在范围内最后一次被改动的提交序号；工作树里还有未提交改动则排在所有提交之后。"""
+    if file in dirty:
+        return len(commits)
+    last = _git(root, "log", "-1", "--format=%H", "--no-renames", f"{base}..HEAD", "--", file).stdout.strip()
+    return commits.index(last) if last in commits else 0
+
+
+def _acked(file: str, acks: list[dict], doc: str, watched: set[str], since: int) -> bool:
+    """ack 要写在「该文件最后一次改动的提交」或其后；只写文件名时，名称在这篇文档的
+    监看清单里要唯一，否则要写全路径。"""
+    unique = sum(1 for w in watched if Path(w).name == Path(file).name) == 1
+    return any(a["doc"] == doc and len(a["why"]) >= ACK_MIN_REASON and a["index"] >= since
+               and any(t == file or (unique and t == Path(file).name) for t in a["files"])
+               for a in acks)
 
 
 def _range(root: Path, base: str, worktree: bool) -> dict:
@@ -1015,18 +1066,26 @@ def _range(root: Path, base: str, worktree: bool) -> dict:
     ledger_text = head.text("governance/DECISION_LEDGER.json")
     registry = (json.loads(ledger_text).get("docs") or {}).get("registry") or {} if ledger_text else {}
     universe = head.files | old.files
-    acks = _acks(root, base, _pending_path(root) if worktree else None)
+    acks = _acks(root, base, worktree)
+    commits = _commits(root, base)
+    dirty: set[str] = set()
+    if worktree:
+        dirty = {f for f in _git(root, "diff", "--name-only", "-z", "--no-renames", "HEAD").stdout.split("\0") if f}
+        dirty |= {f for f in _git(root, "ls-files", "-z", "-o", "--exclude-standard").stdout.split("\0") if f}
+    old_by_number = {m.group(1): f for f in old.files if (m := re.match(r"^docs/(\d\d)-[^/]+\.md$", f))}
     docs = {}
     for rel in sorted(f for f in head.files if LIVE_RE.match(f)):
-        text_now, text_old = head.text(rel) or "", old.text(rel)
+        counterpart = rel if rel in old.files else old_by_number.get(rel.split("/")[1][:2])
+        text_now, text_old = head.text(rel) or "", (old.text(counterpart) if counterpart else None)
         codes = ((registry.get(rel) or {}).get("covers") or {}).get("codes") or []
         reg_text = head.text("governance/registry.json") or old.text("governance/registry.json")
         watched, warns = watched_for([t for t in (text_now, text_old) if t], codes, reg_text, universe)
         hit = sorted(watched & changed)
         body_changed = text_old is None or body_digest(text_now) != body_digest(text_old)
+        unacked = [f for f in hit if not _acked(
+            f, acks, rel, watched, _last_change_index(root, base, commits, f, dirty))]
         docs[rel] = {"watched": watched, "warnings": warns, "changed": hit,
-                     "body_changed": body_changed,
-                     "unacked": [f for f in hit if not _acked(f, acks, rel)]}
+                     "body_changed": body_changed, "unacked": unacked}
     return {"docs": docs, "acks": acks, "changed": changed}
 
 
@@ -1052,11 +1111,22 @@ def live(root: Path, as_of: object = None, base: str = "", worktree: bool = Fals
     registry = (ledger.get("docs") or {}).get("registry") or {}
     issues: list[dict] = []
     warnings: list[dict] = []
+    ci = bool(os.environ.get("CI", "").strip())
     if sha is None:
-        warnings.append({"path": "", "status": "no_base", "reason": source})
-        docs = sorted(p.relative_to(root).as_posix() for p in root.glob(LIVE_GLOB))
-        state = {rel: None for rel in docs}
+        (issues if ci else warnings).append({"path": "", "status": "no_base", "reason": source})
+        state = {rel: None for rel in sorted(p.relative_to(root).as_posix() for p in root.glob(LIVE_GLOB))}
     else:
+        head_sha = _git(root, "rev-parse", "HEAD").stdout.strip()
+        if "merge-base(" in source:
+            branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+            default_branch = branch in ("main", "master") or any(
+                _git(root, "rev-parse", "--verify", "-q", f"origin/{n}").stdout.strip() == head_sha
+                for n in ("main", "master"))
+            if sha == head_sha or (ci and default_branch):  # 本机只在范围为空时才算数
+                row = {"path": "", "status": "base_fallback" if ci else "empty_range",
+                       "reason": f"起点退回到 {source}，范围为空或位于默认分支，什么也没比对；"
+                                 "CI 里要由工作流给出 LDD_DOC_BASE（push 用 github.event.before）"}
+                (issues if ci else warnings).append(row)
         rng = _range(root, sha, worktree)
         state = rng["docs"]
         for rel, item in state.items():
@@ -1107,8 +1177,19 @@ def ack(root: Path, doc: str, reason: str, base: str = "", worktree: bool = Fals
     files = names if len(set(names)) == len(names) else item["changed"]
     trailer = f"Doc-Ack: {doc} | {', '.join(files)} | {reason.strip()}"
     if worktree:  # 本机提交前自检用；CI 只认已提交的提交信息
-        with _pending_path(root).open("a", encoding="utf-8") as fh:
-            fh.write(trailer + "\n")
+        head = _git(root, "rev-parse", "HEAD").stdout.strip()
+        path = _pending_path(root)
+        kept = []
+        for ln in (path.read_text(encoding="utf-8").splitlines() if path.is_file() else []):
+            try:  # 清掉 HEAD 已变的旧条目；旧格式或损坏的行一并丢弃
+                if json.loads(ln).get("head") == head:
+                    kept.append(ln)
+            except (ValueError, AttributeError):
+                continue
+        kept.append(json.dumps({"head": head, "trailer": trailer,
+                                "hashes": {f: _file_sha(root, f) for f in item["changed"]}},
+                               ensure_ascii=False))
+        path.write_text("\n".join(kept) + "\n", encoding="utf-8")
     return {"schema": SCHEMA, "command": "ack", "status": "trailer", "path": doc,
             "files": item["changed"], "trailer": trailer,
             "note": "把 trailer 原样贴进提交信息的末尾；提交后不能再事后补"}

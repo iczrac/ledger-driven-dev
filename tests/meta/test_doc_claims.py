@@ -103,6 +103,20 @@ class DocClaimAnchorTest(unittest.TestCase):
          "tests/meta/test_doc_live_gate.py::AckTrailer.test_reason_must_be_at_least_12_characters"),
         ("03-证据与可信.md", "只负责打印该贴的 trailer，不写账本",
          "tests/meta/test_doc_live_gate.py::AckTrailer.test_ack_command_only_prints_the_trailer_and_writes_no_ledger"),
+        ("03-证据与可信.md", "改名不洗白",
+         "tests/meta/test_doc_live_gate.py::RenameAndAckOrder.test_renaming_the_doc_cannot_launder_a_code_change"),
+        ("03-证据与可信.md", "找不到 base、退回后范围为空、或在默认分支上退回，一律判红",
+         "tests/meta/test_doc_live_gate.py::WorktreeAndBase.test_no_base_in_ci_is_red"),
+        ("03-证据与可信.md", "本机没有 CI 时只警告",
+         "tests/meta/test_doc_live_gate.py::WorktreeAndBase.test_no_base_locally_only_warns"),
+        ("03-证据与可信.md", "ack 要写在该文件最后一次改动的提交或其后的提交里，更早的 ack 不算",
+         "tests/meta/test_doc_live_gate.py::RenameAndAckOrder.test_ack_before_the_last_change_of_that_file_does_not_count"),
+        ("03-证据与可信.md", "只写文件名时，该名称在这篇文档的监看清单里要唯一，否则写全路径",
+         "tests/meta/test_doc_live_gate.py::RenameAndAckOrder.test_file_name_alone_must_be_unique_among_the_docs_watched_files"),
+        ("03-证据与可信.md", "本机待贴的 trailer 绑定当下 HEAD 与文件内容，HEAD 变了或文件又改了即失效",
+         "tests/meta/test_doc_live_gate.py::RenameAndAckOrder.test_pending_ack_dies_when_head_moves_or_the_file_changes_again"),
+        ("03-证据与可信.md", "检查范围：系统模型各投影（含 REVIEW_REPORT）、rebuild_all 的 S1/S4/S5/S6（本体、测试记录、账本与看板内嵌账本 `governance/ledger-driven-dev.html`、证据账本）、`rebuild_docs --check`（含 ARCHITECTURE_MAP.html）",
+         "tests/meta/test_ci_committed_state.py::CommittedProjectionsTest.test_each_listed_derived_file_is_caught_when_it_drifts"),
     )
 
     def test_each_required_claim_is_anchored_right_before_its_sentence(self):

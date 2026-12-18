@@ -66,7 +66,8 @@ class GitProject(unittest.TestCase):
     def run_cmd(self, *args: str, env: dict | None = None):
         proc = subprocess.run([sys.executable, str(SCRIPT), *args, "--target", str(self.root),
                                "--json"], capture_output=True, text=True,
-                              env={**os.environ, **(env or {})})
+                              env={**os.environ, "CI": "", "LDD_DOC_BASE": "",
+                                   "LDD_DOC_BASE_SOURCE": "", **(env or {})})
         try:
             return proc.returncode, json.loads(proc.stdout or "{}"), proc.stderr
         except json.JSONDecodeError:
@@ -299,10 +300,157 @@ class WorktreeAndBase(GitProject):
         self.assertEqual(data["base"], self.base)
         self.assertIn("merge-base(origin/main, HEAD)", err)
 
-    def test_no_base_at_all_is_a_warning_not_a_silent_pass(self):
-        code, data, _ = self.run_cmd("live", env={"LDD_DOC_BASE": ""})
+    def test_no_base_locally_only_warns(self):
+        code, data, _ = self.run_cmd("live")
         self.assertEqual(code, 0)
         self.assertTrue(any(w["status"] == "no_base" for w in data["warnings"]))
+
+    def test_no_base_in_ci_is_red(self):
+        code, data, _ = self.run_cmd("live", env={"CI": "true"})
+        self.assertEqual(code, 1)
+        self.assertEqual([i["status"] for i in data["issues"]], ["no_base"])
+
+    def test_zero_before_in_ci_falling_back_to_head_is_red(self):
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        code, data, _ = self.run_cmd("live", env={"CI": "true", "LDD_DOC_BASE": "0" * 40})
+        self.assertEqual(code, 1)
+        self.assertEqual([i["status"] for i in data["issues"]], ["base_fallback"])
+
+    def test_fallback_on_the_default_branch_in_ci_is_red_even_if_range_is_not_empty(self):
+        self.git("update-ref", "refs/remotes/origin/main", self.base)
+        self.write("src/a.py", "A = 2\n")
+        self.write(DOC, BODY.replace("说明。", "说明改了。"))
+        self.commit("work on main")
+        code, data, _ = self.run_cmd("live", env={"CI": "true"})
+        self.assertEqual((code, [i["status"] for i in data["issues"]]), (1, ["base_fallback"]))
+
+    def test_fallback_locally_with_empty_range_only_warns(self):
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        code, data, _ = self.run_cmd("live")
+        self.assertEqual(code, 0)
+        self.assertTrue(any(w["status"] == "empty_range" for w in data["warnings"]))
+
+    def test_valid_base_in_ci_is_fine(self):
+        self.write("src/a.py", "A = 2\n")
+        self.write(DOC, BODY.replace("说明。", "说明改了。"))
+        self.commit("code and doc")
+        code, _, _ = self.run_cmd("live", env={"CI": "true", "LDD_DOC_BASE": self.base})
+        self.assertEqual(code, 0)
+
+
+class RenameAndAckOrder(GitProject):
+    def ack_cmd(self) -> list[str]:
+        return [sys.executable, str(SCRIPT), "ack", "--target", str(self.root), "--base", self.base,
+                "--worktree", "--doc", DOC, "--reason", "常量调整，不影响本文的说明"]
+
+    def test_renaming_the_doc_cannot_launder_a_code_change(self):
+        self.write("src/a.py", "A = 2\n")
+        self.git("mv", DOC, "docs/01-topicx.md")
+        ledger = json.loads(self.ledger_bytes())
+        ledger["docs"]["registry"]["docs/01-topicx.md"] = ledger["docs"]["registry"].pop(DOC)
+        self.write("governance/DECISION_LEDGER.json", json.dumps(ledger))
+        self.commit("rename + code")
+        code, data, _ = self.live()
+        self.assertEqual((code, data["issues"][0]["path"]), (1, "docs/01-topicx.md"))
+
+    def test_a_doc_with_no_counterpart_number_in_base_is_new(self):
+        self.write("docs/02-new.md", "# 新\n\n说明。 见 `scripts/mentioned.py`。\n")
+        ledger = json.loads(self.ledger_bytes())
+        ledger["docs"]["registry"]["docs/02-new.md"] = {**self.meta}
+        self.write("governance/DECISION_LEDGER.json", json.dumps(ledger))
+        self.write("scripts/mentioned.py", "M = 2\n")
+        self.commit("new doc")
+        code, data, _ = self.live()
+        self.assertEqual(code, 0, "新文档的正文在范围内是新的")
+
+    def test_ack_before_the_last_change_of_that_file_does_not_count(self):
+        self.write("src/a.py", "A = 2\n")
+        self.commit(f"first\n\nDoc-Ack: {DOC} | a.py | 第一次只改了常量，不影响本文")
+        self.write("src/a.py", "A = 3\n")
+        self.commit("changed again, no new ack")
+        self.assertEqual(self.live()[1]["issues"][0]["files"], ["src/a.py"])
+
+    def test_ack_in_or_after_the_last_change_counts(self):
+        self.write("src/a.py", "A = 2\n")
+        self.commit("first")
+        self.write("src/a.py", "A = 3\n")
+        self.commit(f"second\n\nDoc-Ack: {DOC} | a.py | 两次都只改了常量，不影响本文")
+        self.assertEqual(self.live()[0], 0)
+        self.commit(f"later\n\nDoc-Ack: {DOC} | a.py | 之后补的 ack 同样覆盖这次改动")
+        self.assertEqual(self.live()[0], 0)
+
+    def test_file_name_alone_must_be_unique_among_the_docs_watched_files(self):
+        self.write("src/x/util.py", "U = 1\n")
+        self.write("src/y/util.py", "U = 1\n")
+        base = self.commit("two util.py")
+        self.write("src/x/util.py", "U = 2\n")
+        self.write("src/y/util.py", "U = 2\n")
+        self.commit(f"edit\n\nDoc-Ack: {DOC} | util.py | 同名文件都只改了常量，不影响本文")
+        code, data, _ = self.live(base=base)
+        self.assertEqual((code, data["issues"][0]["files"]), (1, ["src/x/util.py", "src/y/util.py"]))
+        self.commit(f"full\n\nDoc-Ack: {DOC} | src/x/util.py, src/y/util.py | 写全路径就覆盖这两个同名文件")
+        self.assertEqual(self.live(base=base)[0], 0)
+
+    def test_unique_file_name_alone_still_works(self):
+        self.write("src/a.py", "A = 2\n")
+        self.commit(f"edit\n\nDoc-Ack: {DOC} | a.py | 只改了常量，不影响本文的说明")
+        self.assertEqual(self.live()[0], 0)
+
+    def test_pending_ack_dies_when_head_moves_or_the_file_changes_again(self):
+        self.write("src/a.py", "A = 2\n")
+        subprocess.run(self.ack_cmd(), capture_output=True, text=True)
+        self.assertEqual(self.live("--worktree")[0], 0)
+        self.write("src/a.py", "A = 3\n")
+        self.assertEqual(self.live("--worktree")[0], 1, "文件又改了，待贴的 ack 失效")
+        subprocess.run(self.ack_cmd(), capture_output=True, text=True)
+        self.assertEqual(self.live("--worktree")[0], 0)
+        self.commit("code, trailer forgotten")
+        self.assertEqual(self.live("--worktree")[0], 1, "HEAD 变了，待贴的 ack 失效")
+
+    def test_legacy_or_garbled_pending_lines_are_dropped_not_fatal(self):
+        pending = Path(self.git("rev-parse", "--absolute-git-dir")) / "doc-ack-pending"
+        pending.write_text(f"Doc-Ack: {DOC} | a.py | 旧格式的纯文本行，不带 HEAD 绑定\n{{坏的\n", "utf-8")
+        self.write("src/a.py", "A = 2\n")
+        proc = subprocess.run(self.ack_cmd(), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.live("--worktree")[0], 0)
+        self.assertEqual(len(pending.read_text("utf-8").splitlines()), 1)
+
+    def test_stale_pending_entries_are_pruned_by_the_next_ack(self):
+        self.write("src/a.py", "A = 2\n")
+        subprocess.run(self.ack_cmd(), capture_output=True, text=True)
+        self.commit("code")
+        self.write("src/b.py", "B = 2\n")
+        subprocess.run(self.ack_cmd(), capture_output=True, text=True)
+        pending = Path(self.git("rev-parse", "--absolute-git-dir")) / "doc-ack-pending"
+        heads = {json.loads(x)["head"] for x in pending.read_text("utf-8").splitlines() if x.strip()}
+        self.assertEqual(heads, {self.git("rev-parse", "HEAD")})
+
+
+class ModuleHygiene(unittest.TestCase):
+    def test_docstring_describes_the_current_mechanism(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import doc_lifecycle
+        text = doc_lifecycle.__doc__
+        for stale in ("baseline_tampered", "--expect-sha", ".ledger-write.lock", "落基线", "acked_by"):
+            self.assertNotIn(stale, text, f"模块说明还在讲已停用的做法：{stale}")
+        for current in ("Doc-Ack", "base..HEAD", "LDD_DOC_BASE"):
+            self.assertIn(current, text)
+
+    def test_block_syntax_has_one_definition(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import doc_blocks_syntax
+        import doc_lifecycle
+        import gen_doc_blocks
+        self.assertIs(gen_doc_blocks.BLOCK, doc_blocks_syntax.BLOCK)
+        self.assertIs(doc_lifecycle.GENERATED_BLOCK, doc_blocks_syntax.BLOCK)
+
+    def test_inline_marker_text_is_not_swallowed_as_a_block(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import doc_lifecycle
+        one = "说明里提到 <!-- gen:x -->行内这句<!-- /gen --> 的写法。\n"
+        self.assertNotEqual(doc_lifecycle.body_digest(one),
+                            doc_lifecycle.body_digest(one.replace("行内这句", "行内那句")))
 
 
 class Mentions(GitProject):

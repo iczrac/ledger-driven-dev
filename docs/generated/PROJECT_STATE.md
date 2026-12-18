@@ -93,6 +93,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 182 | doc_sync_init | baseline_digest=1, body=1, doc=1, files=1, reason=1, synced_by=1 |
 | 183 | doc_sync_init | baseline_digest=1, body=1, doc=1, files=1, reason=1, synced_by=1 |
 | 184 | doc_sync_init | baseline_digest=1, body=1, doc=1, files=1, reason=1, synced_by=1 |
+| 185 | change | evidence_changes=1 |

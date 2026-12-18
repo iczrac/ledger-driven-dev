@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.ONTOLOGY.23
 - cap_name: 本體引擎：本體投影、詞表與同代守護
 - source_report: governance/test_report.json
-- source_digest: ac794db34f7830eb
-- source_sha256: 198d8401f84248295167f831915f30c941a59c431387cd71a3a0f10a0dded471
-- report_generated_at: 2026-12-18 10:37 HKT
-- generated_at: 2026-12-18T10:37:00+08:00
+- source_digest: cfee373bd3e55f2d
+- source_sha256: 8a5323fe99147b0a4b63942e8547bd4658b1105476556f1f8e2ab20728dd1211
+- report_generated_at: 2026-12-18 10:58 HKT
+- generated_at: 2026-12-18T10:58:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/meta/test_ontology.py", "tests/tooling/test_ontology_probe.py", "tests/core/test_ontology_sync_flag.py"]
 - 声明未覆盖: []

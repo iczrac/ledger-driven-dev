@@ -655,6 +655,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/doc_blocks_syntax.py",
+      "type": "component",
+      "label": "doc_blocks_syntax.py",
+      "path": "scripts/doc_blocks_syntax.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/doc_lifecycle.py",
       "type": "component",
       "label": "doc_lifecycle.py",
@@ -2098,6 +2105,11 @@
     },
     {
       "from": "capability:METHOD.GOV.DOCLIFE.17",
+      "to": "component:scripts/doc_blocks_syntax.py",
+      "kind": "contains"
+    },
+    {
+      "from": "capability:METHOD.GOV.DOCLIFE.17",
       "to": "component:scripts/doc_lifecycle.py",
       "kind": "contains"
     },
@@ -2593,6 +2605,11 @@
     },
     {
       "from": "component:scripts/doc_lifecycle.py",
+      "to": "component:scripts/doc_blocks_syntax.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/doc_lifecycle.py",
       "to": "component:scripts/gen_doc_blocks.py",
       "kind": "depends"
     },
@@ -2614,6 +2631,11 @@
     {
       "from": "component:scripts/gen_doc_blocks.py",
       "to": "component:scripts/board_contract.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/gen_doc_blocks.py",
+      "to": "component:scripts/doc_blocks_syntax.py",
       "kind": "depends"
     },
     {
@@ -3273,7 +3295,17 @@
     },
     {
       "from": "component:tests/meta/test_doc_live_gate.py",
+      "to": "component:scripts/doc_blocks_syntax.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_live_gate.py",
       "to": "component:scripts/doc_lifecycle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_live_gate.py",
+      "to": "component:scripts/gen_doc_blocks.py",
       "kind": "depends"
     },
     {
@@ -4334,6 +4366,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/discover_project.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/doc_blocks_syntax.py",
       "kind": "contains"
     },
     {

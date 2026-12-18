@@ -25,6 +25,12 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: 文档门禁范围（上一个版本 tag 到当前；没有就从根提交）
+        run: |
+          prev="$(git describe --tags --abbrev=0 "${GITHUB_SHA}^" 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -1)"
+          echo "LDD_DOC_BASE=$prev" >> "$GITHUB_ENV"
+          echo "LDD_DOC_BASE_SOURCE=previous tag $prev" >> "$GITHUB_ENV"
+
       - name: CI 环境重算权威报告（env 指纹与当前运行时同源）
         run: python3 scripts/rebuild_all.py --target . --approved-by ci --force
 

@@ -272,13 +272,15 @@
             "docs/03-证据与可信.md",
             "skills/doc-lifecycle/SKILL.md",
             "scripts/doc_lifecycle.py",
-            "scripts/gen_doc_blocks.py"
+            "scripts/gen_doc_blocks.py",
+            "scripts/doc_blocks_syntax.py"
           ],
           "tests": [
             "tests/routing/test_doc_lifecycle_core.py",
             "tests/routing/test_doc_lifecycle_skill.py",
             "tests/meta/test_doc_blocks.py",
-            "tests/meta/test_doc_live_gate.py"
+            "tests/meta/test_doc_live_gate.py",
+            "tests/meta/test_ci_committed_state.py"
           ],
           "test_records": ["docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md"],
           "serves": [
