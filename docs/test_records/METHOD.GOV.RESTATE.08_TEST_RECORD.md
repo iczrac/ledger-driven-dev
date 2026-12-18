@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.RESTATE.08
 - cap_name: 复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置
 - source_report: governance/test_report.json
-- source_digest: ca1ccdb58e7acd01
-- source_sha256: 5f328db031d6e053c8678214a4f590fd7f234ec99df8cd4bf80ceb49f364db83
-- report_generated_at: 2026-12-18 11:38 HKT
-- generated_at: 2026-12-18T11:38:00+08:00
+- source_digest: 4e6ec178e252c6a6
+- source_sha256: 2a57552b9083f656e1230ad5636e4a86ce60b02944b6b6a13530c158dd641afe
+- report_generated_at: 2026-12-18 11:49 HKT
+- generated_at: 2026-12-18T11:49:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/routing/test_intent_restate.py"]
 - 声明未覆盖: []

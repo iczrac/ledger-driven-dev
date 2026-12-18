@@ -968,15 +968,15 @@ class S2Upgrade(Stage):
         live_installable = live.get("installable_digest")
         live_digest = live.get("digest")
 
+        eff_noop, eff_risk_none = effective_plan_state(plan)
         checks = {
             # noop 不等于「什么都不用做」：plan.noop=true 时 apply 仍可能只碰
             # governance_meta.ontology_digest 一个字段（本体摘要重绑定）。
             # 只看 noop 就跳过 apply → 重绑定永远不发生 → S1 的 ledger_digest_match
             # 永久判红（2026-12-01 实测踩到）。
-            "noop": plan.get("noop") is True
-                    and not plan.get("ontology_rebind_needed"),
+            "noop": eff_noop and not plan.get("ontology_rebind_needed"),
             "no_blocks": not (plan.get("blocks") or []),
-            "risk_none": plan.get("risk") == "none",
+            "risk_none": eff_risk_none,
             "installable_digest_match": bool(live_installable)
                                        and ledger_installable == live_installable,
             "method_version_match": bool(to_version) and ledger_version == to_version,
@@ -2587,6 +2587,31 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-downstream", action="store_true",
                         help="显式跳过跨仓体检（默认即跳过）")
     return parser
+
+
+def effective_plan_state(plan: dict) -> tuple[bool, bool]:
+    """S2 的 (noop, risk_none) 判定，忽略「本机根本没装技能副本」这一项。
+
+    ``.workbuddy/`` 与 ``governance/ASSET_MANIFEST.json`` 是被 .gitignore 的本机运行时副本，
+    不属于提交状态：干净 clone 里 upgrade plan 必然多出一条 M7-asset-install（全部缺失）。
+    只有「唯一待办就是 M7、且一个副本都没装（无漂移、全缺失）」才视为已同代；
+    装了一半、被改过、或还有别的迁移，仍如实判不同代。
+    """
+    noop = plan.get("noop") is True
+    risk_none = plan.get("risk") == "none"
+    if noop and risk_none:
+        return True, True
+    migrations = [m.get("id") for m in plan.get("migrations") or []]
+    inst = plan.get("installed") or {}
+    nothing_installed = (
+        migrations == ["M7-asset-install"]
+        and not inst.get("drifted")
+        and bool(inst.get("file_count"))
+        and len(inst.get("missing") or []) == inst.get("file_count")
+        and not (plan.get("blocks") or []))
+    if nothing_installed:
+        return True, True
+    return noop, risk_none
 
 
 def main(argv: list[str] | None = None) -> int:

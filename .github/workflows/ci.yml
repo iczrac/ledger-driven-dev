@@ -52,18 +52,17 @@ jobs:
 
       # 检查范围（都是「重算后与已提交文件比对」，只读）：
       #   系统模型各投影（system_model projections，含 REVIEW_REPORT 等 products 投影）；
-      #   rebuild_all 的 S1/S4/S5/S6：本体、测试记录、账本与看板内嵌账本
-      #   （governance/ledger-driven-dev.html）、证据账本；
+      #   rebuild_all 的 S1/S2/S4/S5/S6/S8：本体、治理骨架、测试记录、账本与看板内嵌账本
+      #   （governance/ledger-driven-dev.html）、证据账本、图纸（含 DATA_FLOW.html 与 goal-snapshot）；
+      #   coverage_map.py --check：COVERAGE_MAP.json（只统计 git 跟踪与未忽略的文件）；
       #   rebuild_docs --check：docs/generated 派生文档（含 ARCHITECTURE_MAP.html）。
-      # 不在检查范围、原因是在干净 clone 里无法同代重算（已验证）：
-      #   COVERAGE_MAP.json   提交的版本含本机才有的 .workbuddy/ 安装副本；
-      #   DATA_FLOW.html 与 S8 其余图纸  goal-snapshot 在干净 clone 里重算结果不同；
-      #   rebuild_all 的 S2（升级计划）同样依赖 .workbuddy/。
-      # 这三项仍由 finalize.sh 在本机归零，CI 在重产证之后由 check.sh 的「全链一致性」复核。
+      # 这几项原先因依赖本机 .workbuddy/ 安装副本而无法在干净 clone 重算，现已改为与本机
+      # 安装状态无关（item 122 P3），所以和其余派生物一样在换报告之前先验提交的状态。
       - name: 已提交的派生物同代（先验提交的状态，再换报告）
         run: |
           python3 scripts/system_model.py --json projections
-          python3 scripts/rebuild_all.py --target . --check --stages S1,S4,S5,S6
+          python3 scripts/rebuild_all.py --target . --check --stages S1,S2,S4,S5,S6,S8
+          python3 scripts/coverage_map.py --check
           python3 scripts/rebuild_docs.py --target . --check
 
       - name: CI 环境重算权威报告（env 指纹与当前运行时同源）

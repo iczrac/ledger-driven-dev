@@ -1,17 +1,17 @@
 {
   "schema": "coverage-map/1",
-  "source": "working tree",
+  "source": "git 跟踪与未忽略的工作树文件",
   "counts": {
     "model": 14,
-    "code": 144,
+    "code": 143,
     "config": 8,
-    "tests": 142,
-    "docs": 74,
+    "tests": 143,
+    "docs": 49,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 537,
+  "total": 512,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -27,131 +27,6 @@
       "path": ".gitignore",
       "owner": "config",
       "rule": "repository-level config/license"
-    },
-    {
-      "path": ".workbuddy/skills/agent-gate/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/asset-install/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/board-layout/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/doc-lifecycle/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/doc-rebuild/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/execution/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/goal-orchestrate/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/graph-compare/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/intent-restate/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/layout-inspect/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/ledger-control/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/ledger-decide/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/ledger-guard/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/ledger-lesson/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/ledger-scan/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/ledger-upgrade/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/ledger-verify/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/lifecycle/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/method-assets/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/project-bootstrap/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/project-discover/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/scale-budget/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/scenario-guard/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/test-map/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
-    },
-    {
-      "path": ".workbuddy/skills/work-panel/SKILL.md",
-      "owner": "docs",
-      "rule": "methodology document"
     },
     {
       "path": "CHANGELOG.md",
@@ -1144,11 +1019,6 @@
       "rule": "feedback visual artifact"
     },
     {
-      "path": "governance/ASSET_MANIFEST.json",
-      "owner": "code",
-      "rule": "implementation source"
-    },
-    {
       "path": "governance/DECISION_LEDGER.json",
       "owner": "config",
       "rule": "authority/config artifact"
@@ -1855,6 +1725,11 @@
     },
     {
       "path": "tests/adoption/test_trial01_p2.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/test_trial01_p3.py",
       "owner": "tests",
       "rule": "test source"
     },

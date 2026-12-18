@@ -61,7 +61,8 @@
         "tests/adoption/test_bootstrap.py",
         "tests/adoption/test_discovery.py",
         "tests/adoption/test_trial01_p1.py",
-        "tests/adoption/test_trial01_p2.py"
+        "tests/adoption/test_trial01_p2.py",
+        "tests/adoption/test_trial01_p3.py"
       ]
     },
     {

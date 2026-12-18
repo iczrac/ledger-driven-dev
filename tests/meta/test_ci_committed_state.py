@@ -121,12 +121,14 @@ class CommittedProjectionsTest(unittest.TestCase):
                 path.write_bytes(original)
                 self.assertTrue(any(codes), f"{rel} 漂移后这一步仍全部通过")
 
-    def test_files_the_step_cannot_check_are_named_in_ci_yml_and_docs(self):
+    def test_formerly_uncheckable_files_are_now_in_the_step_and_documented(self):
+        """COVERAGE_MAP.json / DATA_FLOW.html（goal-snapshot）/ S2 原先依赖本机安装副本，现已纳入先验。"""
         text = CI.read_text(encoding="utf-8")
         docs = (ROOT / "docs/03-证据与可信.md").read_text(encoding="utf-8")
+        self.assertIn("--stages S1,S2,S4,S5,S6,S8", text)
+        self.assertIn("coverage_map.py --check", text)
         for name in ("COVERAGE_MAP.json", "DATA_FLOW.html"):
-            self.assertIn(name, text, f"ci.yml 要写明 {name} 不在检查范围及原因")
-            self.assertIn(name, docs, f"docs/03 要写明 {name} 不在检查范围")
+            self.assertIn(name, docs, f"docs/03 要写明 {name} 的检查口径")
 
     def test_ci_passes_the_push_base_to_the_doc_gate(self):
         text = CI.read_text(encoding="utf-8")

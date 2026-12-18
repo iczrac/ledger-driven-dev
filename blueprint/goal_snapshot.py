@@ -104,10 +104,26 @@ def _summary_of(ledger: dict) -> dict:
     }
 
 
+# 取决于本机运行时状态（被 .gitignore 的 .workbuddy/ 安装副本与 ASSET_MANIFEST.json）的检查：
+# 本机装了判 pass、干净 clone 没装判 na。提交的快照若把它算进去，干净 clone 永远重算不出同一份。
+# 所以只在「没坏」时一律记 na；真的判 fail（本机副本被改坏）仍如实计入。
+ENV_DEPENDENT_CHECKS = frozenset({"installed_assets_binding"})
+
+
+def _canonical_checks(checks: list[dict]) -> list[dict]:
+    out = []
+    for r in checks:
+        if r.get("id") in ENV_DEPENDENT_CHECKS and str(r.get("status")) != "fail":
+            r = {**r, "status": "na"}
+        out.append(r)
+    return out
+
+
 def _verify_facts(checks: list[dict] | None) -> dict:
     if not isinstance(checks, list):
         return {"available": False, "pass": 0, "fail": 0, "na": 0,
                 "fails": [], "note": "护栏结果未提供"}
+    checks = _canonical_checks(checks)
     passed = sum(1 for r in checks if str(r.get("status")) == "pass")
     failed = sum(1 for r in checks if str(r.get("status")) == "fail")
     na = sum(1 for r in checks if str(r.get("status")) == "na")

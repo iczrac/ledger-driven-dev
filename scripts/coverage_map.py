@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -66,12 +67,27 @@ def classify(rel: str) -> tuple[str, str]:
     return "unowned", "no rule matched"
 
 
+def candidate_paths(root: Path) -> list[str]:
+    """要归属的路径全集：git 已跟踪 + 未跟踪但未被忽略；非 git 环境退回遍历工作树。
+
+    被 .gitignore 的文件（本机才有的 .workbuddy/ 安装副本、ASSET_MANIFEST.json 等）
+    不属于提交状态，算进来会让干净 clone 重算出另一份地图。
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others",
+             "--exclude-standard"], capture_output=True, check=True)
+        names = [n for n in proc.stdout.decode("utf-8", "replace").split("\0") if n]
+        if names:
+            return sorted({n for n in names if (root / n).is_file()})
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+
 def scan(root: Path) -> dict:
     files = []
-    for p in sorted(root.rglob("*")):
-        if not p.is_file():
-            continue
-        rel = p.relative_to(root).as_posix()
+    for rel in candidate_paths(root):
         parts = set(Path(rel).parts)
         if rel in {JSON_OUT.as_posix(), HTML_OUT.as_posix()}:
             continue  # 映射不統計自己，避免 apply 後自我漂移
@@ -80,7 +96,7 @@ def scan(root: Path) -> dict:
         owner, rule = classify(rel)
         files.append({"path": rel, "owner": owner, "rule": rule})
     counts = {o: sum(1 for f in files if f["owner"] == o) for o in OWNERS}
-    return {"schema": SCHEMA, "source": "working tree", "counts": counts,
+    return {"schema": SCHEMA, "source": "git 跟踪与未忽略的工作树文件", "counts": counts,
             "total": len(files), "files": files,
             "unowned": [f["path"] for f in files if f["owner"] == "unowned"]}
 
