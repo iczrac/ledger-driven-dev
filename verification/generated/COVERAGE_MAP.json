@@ -9,9 +9,9 @@
     "docs": 49,
     "derived": 153,
     "ci": 2,
-    "unowned": 1
+    "unowned": 0
   },
-  "total": 525,
+  "total": 524,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -27,11 +27,6 @@
       "path": ".gitignore",
       "owner": "config",
       "rule": "repository-level config/license"
-    },
-    {
-      "path": ".ledger-method-repo",
-      "owner": "unowned",
-      "rule": "no rule matched"
     },
     {
       "path": "CHANGELOG.md",
@@ -2639,7 +2634,5 @@
       "rule": "method-repo self-evaluation artifacts"
     }
   ],
-  "unowned": [
-    ".ledger-method-repo"
-  ]
+  "unowned": []
 }
