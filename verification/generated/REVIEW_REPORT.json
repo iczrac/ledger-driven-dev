@@ -27,8 +27,8 @@
     },
     {
       "id": "F-COVERAGE",
-      "severity": "high",
-      "detail": 1
+      "severity": "info",
+      "detail": 0
     },
     {
       "id": "F-RULES",
