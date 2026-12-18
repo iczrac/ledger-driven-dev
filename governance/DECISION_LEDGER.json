@@ -2,7 +2,7 @@
   "ledger_version": "1.0",
   "title": "Ledger-Driven Dev 方法论仓库（自举） 决策与能力账本",
   "purpose": "单一事实源：决策、裁决、待办及能力索引的唯一写入点。",
-  "last_updated": "2026-12-18 19:38 HKT",
+  "last_updated": "2026-12-18 19:59 HKT",
   "owner": "待定",
   "provenance": {
     "mode": "greenfield",
@@ -84543,6 +84543,2042 @@
         },
         "trigger": "derive",
         "note": "证据 / 等级 / 文档索引变化，由生成器自动侦测。"
+      },
+      {
+        "seq": 188,
+        "ts": "2026-12-18 19:38 HKT",
+        "type": "doc_registry_approve",
+        "fingerprint_before": "0cadd9b32926001a",
+        "fingerprint_after": "0cadd9b32926001a",
+        "changes": {
+          "approved_by": "iczrac",
+          "role": "writer",
+          "doc": "docs/03-证据与可信.md",
+          "status": "current",
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」"
+        },
+        "state_digest": {
+          "METHOD.GOV.LAYOUT.04": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "tests/meta/test_layout.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "tests/meta/test_layout.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.ASSETS.05": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+              "scripts/method_assets.py",
+              "tests/meta/test_platform_contract.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+              "scripts/method_assets.py",
+              "tests/meta/test_platform_contract.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ONTOLOGY.23": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "scripts/ontology_probe.py",
+              "tests/core/test_ontology_sync_flag.py",
+              "tests/meta/test_ontology.py",
+              "tests/tooling/test_ontology_probe.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "scripts/ontology_probe.py",
+              "tests/core/test_ontology_sync_flag.py",
+              "tests/meta/test_ontology.py",
+              "tests/tooling/test_ontology_probe.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.VISUAL.12": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_visual_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_visual_views.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ANALYTICS.14": {
+            "l": 4,
+            "c": 0.8,
+            "t": "declared",
+            "e": [
+              "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_maturity_analytics.py",
+              "tests/views/test_board_analytics_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_maturity_analytics.py",
+              "tests/views/test_board_analytics_views.py"
+            ],
+            "dec": [
+              "D-008",
+              "D-009",
+              "D-013"
+            ]
+          },
+          "METHOD.GOV.D3.15": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "scripts/upgrade.py",
+              "templates/build_capability_model.py",
+              "templates/index.html.template",
+              "tests/core/test_maturity_analytics.py",
+              "tests/core/test_verify.py",
+              "tests/meta/test_upgrade.py",
+              "tests/views/test_board_d3_views.py"
+            ],
+            "d": [
+              "docs/archive/32-本地D3可视化.md",
+              "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "scripts/upgrade.py",
+              "templates/build_capability_model.py",
+              "templates/index.html.template",
+              "tests/core/test_maturity_analytics.py",
+              "tests/core/test_verify.py",
+              "tests/meta/test_upgrade.py",
+              "tests/views/test_board_d3_views.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.BLUEPRINT.19": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "blueprint/cli.py",
+              "blueprint/graph.py",
+              "blueprint/render.py",
+              "blueprint/template.py",
+              "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+              "tests/tooling/test_blueprint_graph.py"
+            ],
+            "d": [
+              "blueprint/cli.py",
+              "blueprint/graph.py",
+              "blueprint/render.py",
+              "blueprint/template.py",
+              "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+              "tests/tooling/test_blueprint_graph.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.TRACE.24": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "scripts/trace_common.py",
+              "scripts/trace_git.py",
+              "tests/routing/test_provenance_view.py",
+              "tests/traceability/test_trace_arch_git.py",
+              "tests/traceability/test_trace_docs.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "scripts/trace_common.py",
+              "scripts/trace_git.py",
+              "tests/routing/test_provenance_view.py",
+              "tests/traceability/test_trace_arch_git.py",
+              "tests/traceability/test_trace_docs.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.TESTMAP.06": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+              "scripts/test_modules.py",
+              "tests/views/test_test_modules.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+              "scripts/test_modules.py",
+              "tests/views/test_test_modules.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.BINDING.07": {
+            "l": 4,
+            "c": 0.8,
+            "t": "declared",
+            "e": [
+              "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+              "templates/binding_advisory.py",
+              "tests/core/test_binding_advisory.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+              "templates/binding_advisory.py",
+              "tests/core/test_binding_advisory.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.RUNTIME.16": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+              "scripts/runtime_signals.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_runtime_signals.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+              "scripts/runtime_signals.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_runtime_signals.py"
+            ],
+            "dec": [
+              "D-012",
+              "D-014"
+            ]
+          },
+          "METHOD.GOV.DOCLIFE.17": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/03-证据与可信.md",
+              "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+              "scripts/doc_blocks_syntax.py",
+              "scripts/doc_lifecycle.py",
+              "scripts/gen_doc_blocks.py",
+              "skills/doc-lifecycle/SKILL.md",
+              "tests/meta/test_ci_committed_state.py",
+              "tests/meta/test_doc_blocks.py",
+              "tests/meta/test_doc_live_gate.py",
+              "tests/routing/test_doc_lifecycle_core.py",
+              "tests/routing/test_doc_lifecycle_skill.py"
+            ],
+            "d": [
+              "docs/03-证据与可信.md",
+              "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+              "scripts/doc_blocks_syntax.py",
+              "scripts/doc_lifecycle.py",
+              "scripts/gen_doc_blocks.py",
+              "skills/doc-lifecycle/SKILL.md",
+              "tests/meta/test_ci_committed_state.py",
+              "tests/meta/test_doc_blocks.py",
+              "tests/meta/test_doc_live_gate.py",
+              "tests/routing/test_doc_lifecycle_core.py",
+              "tests/routing/test_doc_lifecycle_skill.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.EVIDENCE.20": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+              "evidence/cli.py",
+              "evidence/ledger.py",
+              "tests/tooling/test_evidence_ledger.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+              "evidence/cli.py",
+              "evidence/ledger.py",
+              "tests/tooling/test_evidence_ledger.py"
+            ],
+            "dec": [
+              "D-012",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.REBUILD.21": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+              "scripts/rebuild_all.py",
+              "tests/core/test_rebuild_all_binding.py",
+              "tests/core/test_rebuild_all_stages.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+              "scripts/rebuild_all.py",
+              "tests/core/test_rebuild_all_binding.py",
+              "tests/core/test_rebuild_all_stages.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.FEEDBACK.01": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+              "scripts/ledger_feedback.py",
+              "tests/meta/test_feedback.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+              "scripts/ledger_feedback.py",
+              "tests/meta/test_feedback.py"
+            ],
+            "dec": [
+              "D-002",
+              "D-003",
+              "D-004",
+              "D-005",
+              "D-006",
+              "D-007",
+              "D-008",
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.UPGRADE.02": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+              "scripts/upgrade.py",
+              "tests/meta/test_upgrade.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+              "scripts/upgrade.py",
+              "tests/meta/test_upgrade.py"
+            ],
+            "dec": [
+              "D-009",
+              "D-010",
+              "D-017"
+            ]
+          },
+          "METHOD.GOV.RESTATE.08": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+              "scripts/intent_restate.py",
+              "tests/routing/test_intent_restate.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+              "scripts/intent_restate.py",
+              "tests/routing/test_intent_restate.py"
+            ],
+            "dec": [
+              "D-002"
+            ]
+          },
+          "METHOD.GOV.PLAN.18": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+              "planner/cli.py",
+              "planner/match.py",
+              "planner/plan.py",
+              "tests/tooling/test_planner_plan.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+              "planner/cli.py",
+              "planner/match.py",
+              "planner/plan.py",
+              "tests/tooling/test_planner_plan.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.GATE.22": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "blueprint/cli.py",
+              "blueprint/gate.py",
+              "blueprint/render_intent.py",
+              "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+              "scripts/intent_confirm.py",
+              "tests/tooling/test_blueprint_gate.py"
+            ],
+            "d": [
+              "blueprint/cli.py",
+              "blueprint/gate.py",
+              "blueprint/render_intent.py",
+              "docs/footprints/footprint-20261129-gate-confirm.md",
+              "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+              "scripts/intent_confirm.py",
+              "tests/tooling/test_blueprint_gate.py"
+            ],
+            "dec": [
+              "D-010",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.PANEL.03": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+              "scripts/work_panel.py",
+              "tests/views/test_work_panel.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+              "scripts/work_panel.py",
+              "tests/views/test_work_panel.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ANNOT.10": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "tests/routing/test_provenance_view.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "tests/routing/test_provenance_view.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.BOARD.11": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_views.py"
+            ],
+            "dec": [
+              "D-005",
+              "D-006",
+              "D-007",
+              "D-008",
+              "D-009",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.WORKBENCH.13": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_workbench_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_workbench_views.py"
+            ],
+            "dec": []
+          }
+        },
+        "trigger": "iczrac",
+        "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致"
+      },
+      {
+        "seq": 189,
+        "ts": "2026-12-18 19:38 HKT",
+        "type": "doc_registry_approve",
+        "fingerprint_before": "0cadd9b32926001a",
+        "fingerprint_after": "0cadd9b32926001a",
+        "changes": {
+          "approved_by": "iczrac",
+          "role": "writer",
+          "doc": "docs/04-agent接入与网关.md",
+          "status": "current",
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」"
+        },
+        "state_digest": {
+          "METHOD.GOV.LAYOUT.04": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "tests/meta/test_layout.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "tests/meta/test_layout.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.ASSETS.05": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+              "scripts/method_assets.py",
+              "tests/meta/test_platform_contract.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+              "scripts/method_assets.py",
+              "tests/meta/test_platform_contract.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ONTOLOGY.23": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "scripts/ontology_probe.py",
+              "tests/core/test_ontology_sync_flag.py",
+              "tests/meta/test_ontology.py",
+              "tests/tooling/test_ontology_probe.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "scripts/ontology_probe.py",
+              "tests/core/test_ontology_sync_flag.py",
+              "tests/meta/test_ontology.py",
+              "tests/tooling/test_ontology_probe.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.VISUAL.12": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_visual_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_visual_views.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ANALYTICS.14": {
+            "l": 4,
+            "c": 0.8,
+            "t": "declared",
+            "e": [
+              "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_maturity_analytics.py",
+              "tests/views/test_board_analytics_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_maturity_analytics.py",
+              "tests/views/test_board_analytics_views.py"
+            ],
+            "dec": [
+              "D-008",
+              "D-009",
+              "D-013"
+            ]
+          },
+          "METHOD.GOV.D3.15": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "scripts/upgrade.py",
+              "templates/build_capability_model.py",
+              "templates/index.html.template",
+              "tests/core/test_maturity_analytics.py",
+              "tests/core/test_verify.py",
+              "tests/meta/test_upgrade.py",
+              "tests/views/test_board_d3_views.py"
+            ],
+            "d": [
+              "docs/archive/32-本地D3可视化.md",
+              "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "scripts/upgrade.py",
+              "templates/build_capability_model.py",
+              "templates/index.html.template",
+              "tests/core/test_maturity_analytics.py",
+              "tests/core/test_verify.py",
+              "tests/meta/test_upgrade.py",
+              "tests/views/test_board_d3_views.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.BLUEPRINT.19": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "blueprint/cli.py",
+              "blueprint/graph.py",
+              "blueprint/render.py",
+              "blueprint/template.py",
+              "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+              "tests/tooling/test_blueprint_graph.py"
+            ],
+            "d": [
+              "blueprint/cli.py",
+              "blueprint/graph.py",
+              "blueprint/render.py",
+              "blueprint/template.py",
+              "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+              "tests/tooling/test_blueprint_graph.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.TRACE.24": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "scripts/trace_common.py",
+              "scripts/trace_git.py",
+              "tests/routing/test_provenance_view.py",
+              "tests/traceability/test_trace_arch_git.py",
+              "tests/traceability/test_trace_docs.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "scripts/trace_common.py",
+              "scripts/trace_git.py",
+              "tests/routing/test_provenance_view.py",
+              "tests/traceability/test_trace_arch_git.py",
+              "tests/traceability/test_trace_docs.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.TESTMAP.06": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+              "scripts/test_modules.py",
+              "tests/views/test_test_modules.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+              "scripts/test_modules.py",
+              "tests/views/test_test_modules.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.BINDING.07": {
+            "l": 4,
+            "c": 0.8,
+            "t": "declared",
+            "e": [
+              "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+              "templates/binding_advisory.py",
+              "tests/core/test_binding_advisory.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+              "templates/binding_advisory.py",
+              "tests/core/test_binding_advisory.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.RUNTIME.16": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+              "scripts/runtime_signals.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_runtime_signals.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+              "scripts/runtime_signals.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_runtime_signals.py"
+            ],
+            "dec": [
+              "D-012",
+              "D-014"
+            ]
+          },
+          "METHOD.GOV.DOCLIFE.17": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/03-证据与可信.md",
+              "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+              "scripts/doc_blocks_syntax.py",
+              "scripts/doc_lifecycle.py",
+              "scripts/gen_doc_blocks.py",
+              "skills/doc-lifecycle/SKILL.md",
+              "tests/meta/test_ci_committed_state.py",
+              "tests/meta/test_doc_blocks.py",
+              "tests/meta/test_doc_live_gate.py",
+              "tests/routing/test_doc_lifecycle_core.py",
+              "tests/routing/test_doc_lifecycle_skill.py"
+            ],
+            "d": [
+              "docs/03-证据与可信.md",
+              "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+              "scripts/doc_blocks_syntax.py",
+              "scripts/doc_lifecycle.py",
+              "scripts/gen_doc_blocks.py",
+              "skills/doc-lifecycle/SKILL.md",
+              "tests/meta/test_ci_committed_state.py",
+              "tests/meta/test_doc_blocks.py",
+              "tests/meta/test_doc_live_gate.py",
+              "tests/routing/test_doc_lifecycle_core.py",
+              "tests/routing/test_doc_lifecycle_skill.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.EVIDENCE.20": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+              "evidence/cli.py",
+              "evidence/ledger.py",
+              "tests/tooling/test_evidence_ledger.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+              "evidence/cli.py",
+              "evidence/ledger.py",
+              "tests/tooling/test_evidence_ledger.py"
+            ],
+            "dec": [
+              "D-012",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.REBUILD.21": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+              "scripts/rebuild_all.py",
+              "tests/core/test_rebuild_all_binding.py",
+              "tests/core/test_rebuild_all_stages.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+              "scripts/rebuild_all.py",
+              "tests/core/test_rebuild_all_binding.py",
+              "tests/core/test_rebuild_all_stages.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.FEEDBACK.01": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+              "scripts/ledger_feedback.py",
+              "tests/meta/test_feedback.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+              "scripts/ledger_feedback.py",
+              "tests/meta/test_feedback.py"
+            ],
+            "dec": [
+              "D-002",
+              "D-003",
+              "D-004",
+              "D-005",
+              "D-006",
+              "D-007",
+              "D-008",
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.UPGRADE.02": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+              "scripts/upgrade.py",
+              "tests/meta/test_upgrade.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+              "scripts/upgrade.py",
+              "tests/meta/test_upgrade.py"
+            ],
+            "dec": [
+              "D-009",
+              "D-010",
+              "D-017"
+            ]
+          },
+          "METHOD.GOV.RESTATE.08": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+              "scripts/intent_restate.py",
+              "tests/routing/test_intent_restate.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+              "scripts/intent_restate.py",
+              "tests/routing/test_intent_restate.py"
+            ],
+            "dec": [
+              "D-002"
+            ]
+          },
+          "METHOD.GOV.PLAN.18": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+              "planner/cli.py",
+              "planner/match.py",
+              "planner/plan.py",
+              "tests/tooling/test_planner_plan.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+              "planner/cli.py",
+              "planner/match.py",
+              "planner/plan.py",
+              "tests/tooling/test_planner_plan.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.GATE.22": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "blueprint/cli.py",
+              "blueprint/gate.py",
+              "blueprint/render_intent.py",
+              "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+              "scripts/intent_confirm.py",
+              "tests/tooling/test_blueprint_gate.py"
+            ],
+            "d": [
+              "blueprint/cli.py",
+              "blueprint/gate.py",
+              "blueprint/render_intent.py",
+              "docs/footprints/footprint-20261129-gate-confirm.md",
+              "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+              "scripts/intent_confirm.py",
+              "tests/tooling/test_blueprint_gate.py"
+            ],
+            "dec": [
+              "D-010",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.PANEL.03": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+              "scripts/work_panel.py",
+              "tests/views/test_work_panel.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+              "scripts/work_panel.py",
+              "tests/views/test_work_panel.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ANNOT.10": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "tests/routing/test_provenance_view.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "tests/routing/test_provenance_view.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.BOARD.11": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_views.py"
+            ],
+            "dec": [
+              "D-005",
+              "D-006",
+              "D-007",
+              "D-008",
+              "D-009",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.WORKBENCH.13": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_workbench_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_workbench_views.py"
+            ],
+            "dec": []
+          }
+        },
+        "trigger": "iczrac",
+        "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致"
+      },
+      {
+        "seq": 190,
+        "ts": "2026-12-18 19:38 HKT",
+        "type": "doc_registry_approve",
+        "fingerprint_before": "0cadd9b32926001a",
+        "fingerprint_after": "0cadd9b32926001a",
+        "changes": {
+          "approved_by": "iczrac",
+          "role": "writer",
+          "doc": "docs/05-视图与看板.md",
+          "status": "current",
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」"
+        },
+        "state_digest": {
+          "METHOD.GOV.LAYOUT.04": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "tests/meta/test_layout.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "tests/meta/test_layout.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.ASSETS.05": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+              "scripts/method_assets.py",
+              "tests/meta/test_platform_contract.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+              "scripts/method_assets.py",
+              "tests/meta/test_platform_contract.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ONTOLOGY.23": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "scripts/ontology_probe.py",
+              "tests/core/test_ontology_sync_flag.py",
+              "tests/meta/test_ontology.py",
+              "tests/tooling/test_ontology_probe.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "scripts/ontology_probe.py",
+              "tests/core/test_ontology_sync_flag.py",
+              "tests/meta/test_ontology.py",
+              "tests/tooling/test_ontology_probe.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.VISUAL.12": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_visual_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_visual_views.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ANALYTICS.14": {
+            "l": 4,
+            "c": 0.8,
+            "t": "declared",
+            "e": [
+              "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_maturity_analytics.py",
+              "tests/views/test_board_analytics_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_maturity_analytics.py",
+              "tests/views/test_board_analytics_views.py"
+            ],
+            "dec": [
+              "D-008",
+              "D-009",
+              "D-013"
+            ]
+          },
+          "METHOD.GOV.D3.15": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "scripts/upgrade.py",
+              "templates/build_capability_model.py",
+              "templates/index.html.template",
+              "tests/core/test_maturity_analytics.py",
+              "tests/core/test_verify.py",
+              "tests/meta/test_upgrade.py",
+              "tests/views/test_board_d3_views.py"
+            ],
+            "d": [
+              "docs/archive/32-本地D3可视化.md",
+              "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "scripts/upgrade.py",
+              "templates/build_capability_model.py",
+              "templates/index.html.template",
+              "tests/core/test_maturity_analytics.py",
+              "tests/core/test_verify.py",
+              "tests/meta/test_upgrade.py",
+              "tests/views/test_board_d3_views.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.BLUEPRINT.19": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "blueprint/cli.py",
+              "blueprint/graph.py",
+              "blueprint/render.py",
+              "blueprint/template.py",
+              "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+              "tests/tooling/test_blueprint_graph.py"
+            ],
+            "d": [
+              "blueprint/cli.py",
+              "blueprint/graph.py",
+              "blueprint/render.py",
+              "blueprint/template.py",
+              "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+              "tests/tooling/test_blueprint_graph.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.TRACE.24": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "scripts/trace_common.py",
+              "scripts/trace_git.py",
+              "tests/routing/test_provenance_view.py",
+              "tests/traceability/test_trace_arch_git.py",
+              "tests/traceability/test_trace_docs.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "scripts/trace_common.py",
+              "scripts/trace_git.py",
+              "tests/routing/test_provenance_view.py",
+              "tests/traceability/test_trace_arch_git.py",
+              "tests/traceability/test_trace_docs.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.TESTMAP.06": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+              "scripts/test_modules.py",
+              "tests/views/test_test_modules.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+              "scripts/test_modules.py",
+              "tests/views/test_test_modules.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.BINDING.07": {
+            "l": 4,
+            "c": 0.8,
+            "t": "declared",
+            "e": [
+              "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+              "templates/binding_advisory.py",
+              "tests/core/test_binding_advisory.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+              "templates/binding_advisory.py",
+              "tests/core/test_binding_advisory.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.RUNTIME.16": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+              "scripts/runtime_signals.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_runtime_signals.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+              "scripts/runtime_signals.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_runtime_signals.py"
+            ],
+            "dec": [
+              "D-012",
+              "D-014"
+            ]
+          },
+          "METHOD.GOV.DOCLIFE.17": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/03-证据与可信.md",
+              "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+              "scripts/doc_blocks_syntax.py",
+              "scripts/doc_lifecycle.py",
+              "scripts/gen_doc_blocks.py",
+              "skills/doc-lifecycle/SKILL.md",
+              "tests/meta/test_ci_committed_state.py",
+              "tests/meta/test_doc_blocks.py",
+              "tests/meta/test_doc_live_gate.py",
+              "tests/routing/test_doc_lifecycle_core.py",
+              "tests/routing/test_doc_lifecycle_skill.py"
+            ],
+            "d": [
+              "docs/03-证据与可信.md",
+              "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+              "scripts/doc_blocks_syntax.py",
+              "scripts/doc_lifecycle.py",
+              "scripts/gen_doc_blocks.py",
+              "skills/doc-lifecycle/SKILL.md",
+              "tests/meta/test_ci_committed_state.py",
+              "tests/meta/test_doc_blocks.py",
+              "tests/meta/test_doc_live_gate.py",
+              "tests/routing/test_doc_lifecycle_core.py",
+              "tests/routing/test_doc_lifecycle_skill.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.EVIDENCE.20": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+              "evidence/cli.py",
+              "evidence/ledger.py",
+              "tests/tooling/test_evidence_ledger.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+              "evidence/cli.py",
+              "evidence/ledger.py",
+              "tests/tooling/test_evidence_ledger.py"
+            ],
+            "dec": [
+              "D-012",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.REBUILD.21": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+              "scripts/rebuild_all.py",
+              "tests/core/test_rebuild_all_binding.py",
+              "tests/core/test_rebuild_all_stages.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+              "scripts/rebuild_all.py",
+              "tests/core/test_rebuild_all_binding.py",
+              "tests/core/test_rebuild_all_stages.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.FEEDBACK.01": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+              "scripts/ledger_feedback.py",
+              "tests/meta/test_feedback.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+              "scripts/ledger_feedback.py",
+              "tests/meta/test_feedback.py"
+            ],
+            "dec": [
+              "D-002",
+              "D-003",
+              "D-004",
+              "D-005",
+              "D-006",
+              "D-007",
+              "D-008",
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.UPGRADE.02": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+              "scripts/upgrade.py",
+              "tests/meta/test_upgrade.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+              "scripts/upgrade.py",
+              "tests/meta/test_upgrade.py"
+            ],
+            "dec": [
+              "D-009",
+              "D-010",
+              "D-017"
+            ]
+          },
+          "METHOD.GOV.RESTATE.08": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+              "scripts/intent_restate.py",
+              "tests/routing/test_intent_restate.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+              "scripts/intent_restate.py",
+              "tests/routing/test_intent_restate.py"
+            ],
+            "dec": [
+              "D-002"
+            ]
+          },
+          "METHOD.GOV.PLAN.18": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+              "planner/cli.py",
+              "planner/match.py",
+              "planner/plan.py",
+              "tests/tooling/test_planner_plan.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+              "planner/cli.py",
+              "planner/match.py",
+              "planner/plan.py",
+              "tests/tooling/test_planner_plan.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.GATE.22": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "blueprint/cli.py",
+              "blueprint/gate.py",
+              "blueprint/render_intent.py",
+              "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+              "scripts/intent_confirm.py",
+              "tests/tooling/test_blueprint_gate.py"
+            ],
+            "d": [
+              "blueprint/cli.py",
+              "blueprint/gate.py",
+              "blueprint/render_intent.py",
+              "docs/footprints/footprint-20261129-gate-confirm.md",
+              "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+              "scripts/intent_confirm.py",
+              "tests/tooling/test_blueprint_gate.py"
+            ],
+            "dec": [
+              "D-010",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.PANEL.03": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+              "scripts/work_panel.py",
+              "tests/views/test_work_panel.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+              "scripts/work_panel.py",
+              "tests/views/test_work_panel.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ANNOT.10": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "tests/routing/test_provenance_view.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "tests/routing/test_provenance_view.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.BOARD.11": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_views.py"
+            ],
+            "dec": [
+              "D-005",
+              "D-006",
+              "D-007",
+              "D-008",
+              "D-009",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.WORKBENCH.13": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_workbench_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_workbench_views.py"
+            ],
+            "dec": []
+          }
+        },
+        "trigger": "iczrac",
+        "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致"
+      },
+      {
+        "seq": 191,
+        "ts": "2026-12-18 19:38 HKT",
+        "type": "doc_registry_approve",
+        "fingerprint_before": "0cadd9b32926001a",
+        "fingerprint_after": "0cadd9b32926001a",
+        "changes": {
+          "approved_by": "iczrac",
+          "role": "writer",
+          "doc": "docs/06-升级与安装.md",
+          "status": "current",
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」"
+        },
+        "state_digest": {
+          "METHOD.GOV.LAYOUT.04": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "tests/meta/test_layout.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "tests/meta/test_layout.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.ASSETS.05": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+              "scripts/method_assets.py",
+              "tests/meta/test_platform_contract.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md",
+              "scripts/method_assets.py",
+              "tests/meta/test_platform_contract.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ONTOLOGY.23": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "scripts/ontology_probe.py",
+              "tests/core/test_ontology_sync_flag.py",
+              "tests/meta/test_ontology.py",
+              "tests/tooling/test_ontology_probe.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "scripts/ontology_probe.py",
+              "tests/core/test_ontology_sync_flag.py",
+              "tests/meta/test_ontology.py",
+              "tests/tooling/test_ontology_probe.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.VISUAL.12": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_visual_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_visual_views.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ANALYTICS.14": {
+            "l": 4,
+            "c": 0.8,
+            "t": "declared",
+            "e": [
+              "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_maturity_analytics.py",
+              "tests/views/test_board_analytics_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md",
+              "scripts/ontology.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_maturity_analytics.py",
+              "tests/views/test_board_analytics_views.py"
+            ],
+            "dec": [
+              "D-008",
+              "D-009",
+              "D-013"
+            ]
+          },
+          "METHOD.GOV.D3.15": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "scripts/upgrade.py",
+              "templates/build_capability_model.py",
+              "templates/index.html.template",
+              "tests/core/test_maturity_analytics.py",
+              "tests/core/test_verify.py",
+              "tests/meta/test_upgrade.py",
+              "tests/views/test_board_d3_views.py"
+            ],
+            "d": [
+              "docs/archive/32-本地D3可视化.md",
+              "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md",
+              "scripts/file_layout.py",
+              "scripts/upgrade.py",
+              "templates/build_capability_model.py",
+              "templates/index.html.template",
+              "tests/core/test_maturity_analytics.py",
+              "tests/core/test_verify.py",
+              "tests/meta/test_upgrade.py",
+              "tests/views/test_board_d3_views.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.BLUEPRINT.19": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "blueprint/cli.py",
+              "blueprint/graph.py",
+              "blueprint/render.py",
+              "blueprint/template.py",
+              "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+              "tests/tooling/test_blueprint_graph.py"
+            ],
+            "d": [
+              "blueprint/cli.py",
+              "blueprint/graph.py",
+              "blueprint/render.py",
+              "blueprint/template.py",
+              "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md",
+              "tests/tooling/test_blueprint_graph.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.TRACE.24": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "scripts/trace_common.py",
+              "scripts/trace_git.py",
+              "tests/routing/test_provenance_view.py",
+              "tests/traceability/test_trace_arch_git.py",
+              "tests/traceability/test_trace_docs.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "scripts/trace_common.py",
+              "scripts/trace_git.py",
+              "tests/routing/test_provenance_view.py",
+              "tests/traceability/test_trace_arch_git.py",
+              "tests/traceability/test_trace_docs.py"
+            ],
+            "dec": [
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.TESTMAP.06": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+              "scripts/test_modules.py",
+              "tests/views/test_test_modules.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md",
+              "scripts/test_modules.py",
+              "tests/views/test_test_modules.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.BINDING.07": {
+            "l": 4,
+            "c": 0.8,
+            "t": "declared",
+            "e": [
+              "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+              "templates/binding_advisory.py",
+              "tests/core/test_binding_advisory.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md",
+              "templates/binding_advisory.py",
+              "tests/core/test_binding_advisory.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.RUNTIME.16": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+              "scripts/runtime_signals.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_runtime_signals.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md",
+              "scripts/runtime_signals.py",
+              "templates/build_capability_model.py",
+              "tests/core/test_runtime_signals.py"
+            ],
+            "dec": [
+              "D-012",
+              "D-014"
+            ]
+          },
+          "METHOD.GOV.DOCLIFE.17": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/03-证据与可信.md",
+              "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+              "scripts/doc_blocks_syntax.py",
+              "scripts/doc_lifecycle.py",
+              "scripts/gen_doc_blocks.py",
+              "skills/doc-lifecycle/SKILL.md",
+              "tests/meta/test_ci_committed_state.py",
+              "tests/meta/test_doc_blocks.py",
+              "tests/meta/test_doc_live_gate.py",
+              "tests/routing/test_doc_lifecycle_core.py",
+              "tests/routing/test_doc_lifecycle_skill.py"
+            ],
+            "d": [
+              "docs/03-证据与可信.md",
+              "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md",
+              "scripts/doc_blocks_syntax.py",
+              "scripts/doc_lifecycle.py",
+              "scripts/gen_doc_blocks.py",
+              "skills/doc-lifecycle/SKILL.md",
+              "tests/meta/test_ci_committed_state.py",
+              "tests/meta/test_doc_blocks.py",
+              "tests/meta/test_doc_live_gate.py",
+              "tests/routing/test_doc_lifecycle_core.py",
+              "tests/routing/test_doc_lifecycle_skill.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.EVIDENCE.20": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+              "evidence/cli.py",
+              "evidence/ledger.py",
+              "tests/tooling/test_evidence_ledger.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md",
+              "evidence/cli.py",
+              "evidence/ledger.py",
+              "tests/tooling/test_evidence_ledger.py"
+            ],
+            "dec": [
+              "D-012",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.REBUILD.21": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+              "scripts/rebuild_all.py",
+              "tests/core/test_rebuild_all_binding.py",
+              "tests/core/test_rebuild_all_stages.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md",
+              "scripts/rebuild_all.py",
+              "tests/core/test_rebuild_all_binding.py",
+              "tests/core/test_rebuild_all_stages.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.FEEDBACK.01": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+              "scripts/ledger_feedback.py",
+              "tests/meta/test_feedback.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md",
+              "scripts/ledger_feedback.py",
+              "tests/meta/test_feedback.py"
+            ],
+            "dec": [
+              "D-002",
+              "D-003",
+              "D-004",
+              "D-005",
+              "D-006",
+              "D-007",
+              "D-008",
+              "D-009"
+            ]
+          },
+          "METHOD.GOV.UPGRADE.02": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+              "scripts/upgrade.py",
+              "tests/meta/test_upgrade.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md",
+              "scripts/upgrade.py",
+              "tests/meta/test_upgrade.py"
+            ],
+            "dec": [
+              "D-009",
+              "D-010",
+              "D-017"
+            ]
+          },
+          "METHOD.GOV.RESTATE.08": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+              "scripts/intent_restate.py",
+              "tests/routing/test_intent_restate.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md",
+              "scripts/intent_restate.py",
+              "tests/routing/test_intent_restate.py"
+            ],
+            "dec": [
+              "D-002"
+            ]
+          },
+          "METHOD.GOV.PLAN.18": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+              "planner/cli.py",
+              "planner/match.py",
+              "planner/plan.py",
+              "tests/tooling/test_planner_plan.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md",
+              "planner/cli.py",
+              "planner/match.py",
+              "planner/plan.py",
+              "tests/tooling/test_planner_plan.py"
+            ],
+            "dec": [
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.GATE.22": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "blueprint/cli.py",
+              "blueprint/gate.py",
+              "blueprint/render_intent.py",
+              "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+              "scripts/intent_confirm.py",
+              "tests/tooling/test_blueprint_gate.py"
+            ],
+            "d": [
+              "blueprint/cli.py",
+              "blueprint/gate.py",
+              "blueprint/render_intent.py",
+              "docs/footprints/footprint-20261129-gate-confirm.md",
+              "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md",
+              "scripts/intent_confirm.py",
+              "tests/tooling/test_blueprint_gate.py"
+            ],
+            "dec": [
+              "D-010",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.PANEL.03": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+              "scripts/work_panel.py",
+              "tests/views/test_work_panel.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md",
+              "scripts/work_panel.py",
+              "tests/views/test_work_panel.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.ANNOT.10": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "tests/routing/test_provenance_view.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md",
+              "scripts/provenance_view.py",
+              "tests/routing/test_provenance_view.py"
+            ],
+            "dec": []
+          },
+          "METHOD.GOV.BOARD.11": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_views.py"
+            ],
+            "dec": [
+              "D-005",
+              "D-006",
+              "D-007",
+              "D-008",
+              "D-009",
+              "D-016"
+            ]
+          },
+          "METHOD.GOV.WORKBENCH.13": {
+            "l": 4,
+            "c": 0.8,
+            "t": "verified",
+            "e": [
+              "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_workbench_views.py"
+            ],
+            "d": [
+              "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md",
+              "scripts/board_contract.py",
+              "templates/index.html.template",
+              "tests/views/test_board_workbench_views.py"
+            ],
+            "dec": []
+          }
+        },
+        "trigger": "iczrac",
+        "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致"
       }
     ]
   },
@@ -85073,6 +87109,82 @@
           "signature": "downgrade:METHOD.GOV.WORKBENCH.13"
         },
         "next_action": "查清 METHOD.GOV.WORKBENCH.13 掉级的原因：对照 L5 所需的证据清单，逐项核对证据文件是否被删除、路径是否变更、判定规则是否改动；补回缺失证据后重跑生成器确认等级回升。若确认是有意降级，在 decisions 中记明理由并把能力点移出待办范围。"
+      },
+      {
+        "id": "LC-853B59",
+        "kind": "stagnation",
+        "reason": "停滞信号：23 个能力点在连续 3 个事件（#189、#190、#191）中完成度未变；当前等级 L4、完成度 80%（23/23）；缺失证据层级：L5 governance（治理门禁）。受影响能力点（23）：METHOD.GOV.ANALYTICS.14、METHOD.GOV.ANNOT.10、METHOD.GOV.ASSETS.05、METHOD.GOV.BINDING.07、METHOD.GOV.BLUEPRINT.19、METHOD.GOV.BOARD.11、METHOD.GOV.D3.15、METHOD.GOV.DOCLIFE.17、METHOD.GOV.EVIDENCE.20、METHOD.GOV.FEEDBACK.01、METHOD.GOV.GATE.22、METHOD.GOV.LAYOUT.04、METHOD.GOV.ONTOLOGY.23、METHOD.GOV.PANEL.03、METHOD.GOV.PLAN.18、METHOD.GOV.REBUILD.21、METHOD.GOV.RESTATE.08、METHOD.GOV.RUNTIME.16、METHOD.GOV.TESTMAP.06、METHOD.GOV.TRACE.24、METHOD.GOV.UPGRADE.02、METHOD.GOV.VISUAL.12、METHOD.GOV.WORKBENCH.13。",
+        "source_events": [
+          189,
+          190,
+          191
+        ],
+        "suggested_scope": {
+          "capabilities": [
+            "METHOD.GOV.ANALYTICS.14",
+            "METHOD.GOV.ANNOT.10",
+            "METHOD.GOV.ASSETS.05",
+            "METHOD.GOV.BINDING.07",
+            "METHOD.GOV.BLUEPRINT.19",
+            "METHOD.GOV.BOARD.11",
+            "METHOD.GOV.D3.15",
+            "METHOD.GOV.DOCLIFE.17",
+            "METHOD.GOV.EVIDENCE.20",
+            "METHOD.GOV.FEEDBACK.01",
+            "METHOD.GOV.GATE.22",
+            "METHOD.GOV.LAYOUT.04",
+            "METHOD.GOV.ONTOLOGY.23",
+            "METHOD.GOV.PANEL.03",
+            "METHOD.GOV.PLAN.18",
+            "METHOD.GOV.REBUILD.21",
+            "METHOD.GOV.RESTATE.08",
+            "METHOD.GOV.RUNTIME.16",
+            "METHOD.GOV.TESTMAP.06",
+            "METHOD.GOV.TRACE.24",
+            "METHOD.GOV.UPGRADE.02",
+            "METHOD.GOV.VISUAL.12",
+            "METHOD.GOV.WORKBENCH.13"
+          ]
+        },
+        "status": "open",
+        "origin": "derive",
+        "affected_capabilities": [
+          "METHOD.GOV.ANALYTICS.14",
+          "METHOD.GOV.ANNOT.10",
+          "METHOD.GOV.ASSETS.05",
+          "METHOD.GOV.BINDING.07",
+          "METHOD.GOV.BLUEPRINT.19",
+          "METHOD.GOV.BOARD.11",
+          "METHOD.GOV.D3.15",
+          "METHOD.GOV.DOCLIFE.17",
+          "METHOD.GOV.EVIDENCE.20",
+          "METHOD.GOV.FEEDBACK.01",
+          "METHOD.GOV.GATE.22",
+          "METHOD.GOV.LAYOUT.04",
+          "METHOD.GOV.ONTOLOGY.23",
+          "METHOD.GOV.PANEL.03",
+          "METHOD.GOV.PLAN.18",
+          "METHOD.GOV.REBUILD.21",
+          "METHOD.GOV.RESTATE.08",
+          "METHOD.GOV.RUNTIME.16",
+          "METHOD.GOV.TESTMAP.06",
+          "METHOD.GOV.TRACE.24",
+          "METHOD.GOV.UPGRADE.02",
+          "METHOD.GOV.VISUAL.12",
+          "METHOD.GOV.WORKBENCH.13"
+        ],
+        "next_action": "把这 23 个能力点从当前等级推到 L5（L5 governance（治理门禁）；判定规则：governance_gate 开启 + 与当前实现版本绑定的独立运行证据（ledger_runtime.py record））。① 确认 governance/ 目录存在，且 governance/registry.json 的 project.governance_gate=true（默认关闭）；② 在真实环境实际运行该能力并留下运行证据：`python3 <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> --run \"<运行命令，不能是测试>\" --approved-by <人> --reason \"<依据>\"`（证据与实现版本绑定，实现一变即过期）。③ 重算：`python3 governance/build_capability_model.py --root . --registry governance/registry.json --ledger governance/DECISION_LEDGER.json --test-report governance/test_report.json --strict-evidence`（无实测报告时去掉 --test-report，但 tier 只会是 declared）；④ 复验：`python3 governance/verify_ledger.py --root . --strict`（确认等级跃迁且无新增不变量失败）。",
+        "root_cause": {
+          "signature": "stagnation:governance:L5",
+          "missing_evidence": "governance",
+          "current_level": 4,
+          "target_level": 5,
+          "event_window": [
+            189,
+            190,
+            191
+          ]
+        }
       }
     ]
   },
@@ -85094,7 +87206,7 @@
   },
   "capability_model": {
     "version": "1.0",
-    "generated_at": "2026-12-18 19:38 HKT",
+    "generated_at": "2026-12-18 19:59 HKT",
     "generator": "templates/build_capability_model.py",
     "purpose": "统一能力编码 + 可复算完成度 + 嵌套组件树 + 文档索引，供规划与编码代理消费。",
     "coding_spec": {
@@ -108357,9 +110469,9 @@
         "removed": [],
         "completion_delta": [],
         "evidence_changes": [],
-        "event_seq": 187,
-        "ts": "2026-12-18 13:06 HKT",
-        "from_fingerprint": "5f772d72e78eb020",
+        "event_seq": 191,
+        "ts": "2026-12-18 19:38 HKT",
+        "from_fingerprint": "0cadd9b32926001a",
         "to_fingerprint": "0cadd9b32926001a"
       },
       "health": {
@@ -110229,6 +112341,42 @@
           "ts": "2026-12-18 13:06 HKT",
           "type": "change",
           "note": "证据 / 等级 / 文档索引变化，由生成器自动侦测。",
+          "fingerprint": "0cadd9b32926001a",
+          "change_count": 0,
+          "codes": []
+        },
+        {
+          "seq": 188,
+          "ts": "2026-12-18 19:38 HKT",
+          "type": "doc_registry_approve",
+          "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致",
+          "fingerprint": "0cadd9b32926001a",
+          "change_count": 0,
+          "codes": []
+        },
+        {
+          "seq": 189,
+          "ts": "2026-12-18 19:38 HKT",
+          "type": "doc_registry_approve",
+          "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致",
+          "fingerprint": "0cadd9b32926001a",
+          "change_count": 0,
+          "codes": []
+        },
+        {
+          "seq": 190,
+          "ts": "2026-12-18 19:38 HKT",
+          "type": "doc_registry_approve",
+          "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致",
+          "fingerprint": "0cadd9b32926001a",
+          "change_count": 0,
+          "codes": []
+        },
+        {
+          "seq": 191,
+          "ts": "2026-12-18 19:38 HKT",
+          "type": "doc_registry_approve",
+          "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致",
           "fingerprint": "0cadd9b32926001a",
           "change_count": 0,
           "codes": []
@@ -113718,19 +115866,19 @@
         ],
         "invariant": "events[i].fingerprint_before == events[i-1].fingerprint_after；seq 从 1 连续递增。"
       },
-      "event_count": 187,
+      "event_count": 191,
       "latest": {
-        "seq": 187,
-        "ts": "2026-12-18 13:06 HKT",
-        "type": "change",
-        "fingerprint_before": "5f772d72e78eb020",
+        "seq": 191,
+        "ts": "2026-12-18 19:38 HKT",
+        "type": "doc_registry_approve",
+        "fingerprint_before": "0cadd9b32926001a",
         "fingerprint_after": "0cadd9b32926001a",
         "changes": {
-          "level_transitions": [],
-          "added": [],
-          "removed": [],
-          "completion_delta": [],
-          "evidence_changes": []
+          "approved_by": "iczrac",
+          "role": "writer",
+          "doc": "docs/06-升级与安装.md",
+          "status": "current",
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」"
         },
         "state_digest": {
           "METHOD.GOV.LAYOUT.04": {
@@ -114225,8 +116373,8 @@
             "dec": []
           }
         },
-        "trigger": "derive",
-        "note": "证据 / 等级 / 文档索引变化，由生成器自动侦测。"
+        "trigger": "iczrac",
+        "note": "文档生命周期写入：能力模型未变，指纹与末事件保持一致"
       },
       "current_fingerprint": "0cadd9b32926001a"
     },
@@ -114757,6 +116905,82 @@
             "signature": "downgrade:METHOD.GOV.WORKBENCH.13"
           },
           "next_action": "查清 METHOD.GOV.WORKBENCH.13 掉级的原因：对照 L5 所需的证据清单，逐项核对证据文件是否被删除、路径是否变更、判定规则是否改动；补回缺失证据后重跑生成器确认等级回升。若确认是有意降级，在 decisions 中记明理由并把能力点移出待办范围。"
+        },
+        {
+          "id": "LC-853B59",
+          "kind": "stagnation",
+          "reason": "停滞信号：23 个能力点在连续 3 个事件（#189、#190、#191）中完成度未变；当前等级 L4、完成度 80%（23/23）；缺失证据层级：L5 governance（治理门禁）。受影响能力点（23）：METHOD.GOV.ANALYTICS.14、METHOD.GOV.ANNOT.10、METHOD.GOV.ASSETS.05、METHOD.GOV.BINDING.07、METHOD.GOV.BLUEPRINT.19、METHOD.GOV.BOARD.11、METHOD.GOV.D3.15、METHOD.GOV.DOCLIFE.17、METHOD.GOV.EVIDENCE.20、METHOD.GOV.FEEDBACK.01、METHOD.GOV.GATE.22、METHOD.GOV.LAYOUT.04、METHOD.GOV.ONTOLOGY.23、METHOD.GOV.PANEL.03、METHOD.GOV.PLAN.18、METHOD.GOV.REBUILD.21、METHOD.GOV.RESTATE.08、METHOD.GOV.RUNTIME.16、METHOD.GOV.TESTMAP.06、METHOD.GOV.TRACE.24、METHOD.GOV.UPGRADE.02、METHOD.GOV.VISUAL.12、METHOD.GOV.WORKBENCH.13。",
+          "source_events": [
+            189,
+            190,
+            191
+          ],
+          "suggested_scope": {
+            "capabilities": [
+              "METHOD.GOV.ANALYTICS.14",
+              "METHOD.GOV.ANNOT.10",
+              "METHOD.GOV.ASSETS.05",
+              "METHOD.GOV.BINDING.07",
+              "METHOD.GOV.BLUEPRINT.19",
+              "METHOD.GOV.BOARD.11",
+              "METHOD.GOV.D3.15",
+              "METHOD.GOV.DOCLIFE.17",
+              "METHOD.GOV.EVIDENCE.20",
+              "METHOD.GOV.FEEDBACK.01",
+              "METHOD.GOV.GATE.22",
+              "METHOD.GOV.LAYOUT.04",
+              "METHOD.GOV.ONTOLOGY.23",
+              "METHOD.GOV.PANEL.03",
+              "METHOD.GOV.PLAN.18",
+              "METHOD.GOV.REBUILD.21",
+              "METHOD.GOV.RESTATE.08",
+              "METHOD.GOV.RUNTIME.16",
+              "METHOD.GOV.TESTMAP.06",
+              "METHOD.GOV.TRACE.24",
+              "METHOD.GOV.UPGRADE.02",
+              "METHOD.GOV.VISUAL.12",
+              "METHOD.GOV.WORKBENCH.13"
+            ]
+          },
+          "status": "open",
+          "origin": "derive",
+          "affected_capabilities": [
+            "METHOD.GOV.ANALYTICS.14",
+            "METHOD.GOV.ANNOT.10",
+            "METHOD.GOV.ASSETS.05",
+            "METHOD.GOV.BINDING.07",
+            "METHOD.GOV.BLUEPRINT.19",
+            "METHOD.GOV.BOARD.11",
+            "METHOD.GOV.D3.15",
+            "METHOD.GOV.DOCLIFE.17",
+            "METHOD.GOV.EVIDENCE.20",
+            "METHOD.GOV.FEEDBACK.01",
+            "METHOD.GOV.GATE.22",
+            "METHOD.GOV.LAYOUT.04",
+            "METHOD.GOV.ONTOLOGY.23",
+            "METHOD.GOV.PANEL.03",
+            "METHOD.GOV.PLAN.18",
+            "METHOD.GOV.REBUILD.21",
+            "METHOD.GOV.RESTATE.08",
+            "METHOD.GOV.RUNTIME.16",
+            "METHOD.GOV.TESTMAP.06",
+            "METHOD.GOV.TRACE.24",
+            "METHOD.GOV.UPGRADE.02",
+            "METHOD.GOV.VISUAL.12",
+            "METHOD.GOV.WORKBENCH.13"
+          ],
+          "next_action": "把这 23 个能力点从当前等级推到 L5（L5 governance（治理门禁）；判定规则：governance_gate 开启 + 与当前实现版本绑定的独立运行证据（ledger_runtime.py record））。① 确认 governance/ 目录存在，且 governance/registry.json 的 project.governance_gate=true（默认关闭）；② 在真实环境实际运行该能力并留下运行证据：`python3 <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> --run \"<运行命令，不能是测试>\" --approved-by <人> --reason \"<依据>\"`（证据与实现版本绑定，实现一变即过期）。③ 重算：`python3 governance/build_capability_model.py --root . --registry governance/registry.json --ledger governance/DECISION_LEDGER.json --test-report governance/test_report.json --strict-evidence`（无实测报告时去掉 --test-report，但 tier 只会是 declared）；④ 复验：`python3 governance/verify_ledger.py --root . --strict`（确认等级跃迁且无新增不变量失败）。",
+          "root_cause": {
+            "signature": "stagnation:governance:L5",
+            "missing_evidence": "governance",
+            "current_level": 4,
+            "target_level": 5,
+            "event_window": [
+              189,
+              190,
+              191
+            ]
+          }
         }
       ]
     }
@@ -130672,13 +132896,13 @@
       "docs/03-证据与可信.md": {
         "kind": "rationale",
         "status": "current",
-        "source_hash": "9f7a6b5fb3ec0f41",
+        "source_hash": "a5ecfdef540eae5d",
         "generated_from": "人工复核正文（签名背书）",
         "verified": {
           "signed_by": "iczrac",
-          "reason": "owner 於 Orca item 118 e1105 逐篇批准",
-          "at": "2026-12-18T01:28:49Z",
-          "source_hash": "9f7a6b5fb3ec0f41"
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」",
+          "at": "2026-12-18T11:59:39Z",
+          "source_hash": "a5ecfdef540eae5d"
         },
         "covers": {
           "codes": [
@@ -130707,13 +132931,13 @@
       "docs/04-agent接入与网关.md": {
         "kind": "rationale",
         "status": "current",
-        "source_hash": "afcbf50276f2a3b4",
+        "source_hash": "2b925e1834d5dd1a",
         "generated_from": "人工复核正文（签名背书）",
         "verified": {
           "signed_by": "iczrac",
-          "reason": "owner 於 Orca item 118 e1105 逐篇批准",
-          "at": "2026-12-18T01:28:49Z",
-          "source_hash": "afcbf50276f2a3b4"
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」",
+          "at": "2026-12-18T11:59:40Z",
+          "source_hash": "2b925e1834d5dd1a"
         },
         "covers": {
           "codes": [
@@ -130733,13 +132957,13 @@
       "docs/05-视图与看板.md": {
         "kind": "rationale",
         "status": "current",
-        "source_hash": "b6f5c1e7fb808e8f",
+        "source_hash": "5ceebdadbd4fdfcb",
         "generated_from": "人工复核正文（签名背书）",
         "verified": {
           "signed_by": "iczrac",
-          "reason": "owner 於 Orca item 118 e1105 逐篇批准",
-          "at": "2026-12-18T01:28:49Z",
-          "source_hash": "b6f5c1e7fb808e8f"
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」",
+          "at": "2026-12-18T11:59:40Z",
+          "source_hash": "5ceebdadbd4fdfcb"
         },
         "covers": {
           "codes": [
@@ -130767,13 +132991,13 @@
       "docs/06-升级与安装.md": {
         "kind": "rationale",
         "status": "current",
-        "source_hash": "c0df6cb0a2686c2e",
+        "source_hash": "7030d2b00cf9227b",
         "generated_from": "人工复核正文（签名背书）",
         "verified": {
           "signed_by": "iczrac",
-          "reason": "owner 於 Orca item 118 e1105 逐篇批准",
-          "at": "2026-12-18T01:28:49Z",
-          "source_hash": "c0df6cb0a2686c2e"
+          "reason": "owner 在 item 123 看过 ecc2ffa→e576099 完整差异后答「四篇都簽」",
+          "at": "2026-12-18T11:59:40Z",
+          "source_hash": "7030d2b00cf9227b"
         },
         "covers": {
           "codes": [
