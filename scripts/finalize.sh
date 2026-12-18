@@ -117,6 +117,13 @@ register_untracked() {
 }
 register_untracked
 
+# 文件區塊先重生（後續派生與摘要都要看到最終正文）；活文檔基線隨後落帳：
+# covers 的代碼改了而正文沒改、也沒 ack，這裡就中止。
+step '0a/14 文件生成區塊重生' \
+  python3 scripts/gen_doc_blocks.py --target .
+step '0b/14 活文檔基線落帳（未改正文也未 ack 即中止）' \
+  python3 scripts/doc_lifecycle.py sync --target .
+
 step '1/14 治理骨架自舉（S2 先落，派生才同代）' \
   python3 scripts/rebuild_all.py --target . --stages S2 --approved-by "$APPROVED_BY"
 step '2/14 rebuild_docs 預刷新（讓 S3 看到同代派生）' \

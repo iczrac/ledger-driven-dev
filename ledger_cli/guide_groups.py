@@ -18,7 +18,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("生成重建", (
         "governance_build_capability_model", "rebuild_docs", "rebuild_all",
         "architect_from_docs", "gen_cli_manifest", "gen_cli_guide", "gen_test_records",
-        "doc_lifecycle", "method_assets",
+        "doc_lifecycle", "gen_doc_blocks", "method_assets",
     )),
     ("校验门禁", (
         "governance_verify_ledger", "spec_check", "acceptance", "contract_files",

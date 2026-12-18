@@ -6,7 +6,7 @@
   "sources": "governance/system-model/ontology_sources.json",
   "sources_digest": "sha256:df5504394fe988d007e7a56087f54a765392a87e99f2d9fc87974e8322d33912",
   "sources_note": "本體投影的本地來源登錄檔（型別本身只登記在 ONTOLOGY.json）：逐項說明 Event／StateMachine／Rule／Contract 四個型別各自由哪個 repo 內檔案的哪個欄位投影而來。build_ontology_projection 只讀這裡的登錄並逐項機械核實（檔案存在＋欄位解析成功＋元素欄位齊備），核實不過就退回 fallback 狀態並記 verify_error，不硬湊、不把 foreign 內容貼進本體。",
-  "ontology_digest": "3b79dc9680804bc183dd6a8264015332af45299da5e75641bd3f4d1ec3d0d54b",
+  "ontology_digest": "eb2682271acaa0d088fcb000e2d1de3a6991fe691aa77b568f86ea0fa3f4d7c5",
   "source_checks": [
     {
       "id": "Event",

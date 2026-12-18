@@ -56,6 +56,12 @@ ONTO_PLACEHOLDER = "const ONTO_TERMS = /*ONTO*/;\nlet ONTO_DATA = ONTO_TERMS;"
 ONTOLOGY_REL = "verification/generated/ONTOLOGY.json"
 # v2.32.0：目标对齐窗口数据段（第三数据段），与 EMBED/ONTO_TERMS 同范式。
 # 原始意图、设计基线、目标编排、决策链与版本轨迹由 goal_window 纯函数投影。
+# 看板的数据段：(变量名, 识别式, 占位符, 内容)。骨架摘要归一化它们，文档由此列出。
+DATA_SEGMENTS: tuple[tuple[str, re.Pattern, str, str], ...] = (
+    ("EMBED", EMBED_RE, PLACEHOLDER, "账本"),
+    ("ONTO_TERMS", ONTO_TERMS_RE, ONTO_PLACEHOLDER, "本体词表"),
+    ("GOAL_WINDOW", GOAL_WINDOW_RE, GOAL_PLACEHOLDER, "目标对齐时间线"),
+)
 STYLE_RE = re.compile(r"<style>(.*?)</style>", re.S)
 REQUIRED_IDS = ("stats", "legend", "list", "foot", "q")
 # v2.9.0 / v2.10.0 视图专属标记词表：把「哪些模板标记属于哪个视图契约」
@@ -103,12 +109,10 @@ def skeleton_digest(html: str) -> str:
     """忽略 EMBED / ONTO_TERMS / GOAL_WINDOW 数据内容，对骨架字节取摘要。"""
     if not EMBED_RE.search(html):
         raise ValueError("找不到 const EMBED / let DATA 标记，无法计算骨架摘要")
-    normalized = EMBED_RE.sub(lambda _m: PLACEHOLDER, html, count=1)
-    # 后两个数据段存在才归一化：兼容升级前的老看板（无该段）。
-    if ONTO_TERMS_RE.search(normalized):
-        normalized = ONTO_TERMS_RE.sub(lambda _m: ONTO_PLACEHOLDER, normalized, count=1)
-    if GOAL_WINDOW_RE.search(normalized):
-        normalized = GOAL_WINDOW_RE.sub(lambda _m: GOAL_PLACEHOLDER, normalized, count=1)
+    normalized = html
+    # EMBED 之外的数据段存在才归一化：兼容升级前的老看板（无该段）。
+    for _name, pattern, placeholder, _what in DATA_SEGMENTS:
+        normalized = pattern.sub(lambda _m, text=placeholder: text, normalized, count=1)
     return sha256_bytes(normalized.encode("utf-8"))
 
 

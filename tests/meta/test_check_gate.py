@@ -676,7 +676,7 @@ class StageTestsBodyTest(unittest.TestCase):
                          "shadow 阶段不得计入门禁失败")
         rows = _parse_table(self.text)
         self.assertIn("stage_evidence_strength", {r[1] for r in rows})
-        self.assertEqual(rows[-1][1], "stage_evidence_strength",
+        self.assertEqual([r[1] for r in rows[-2:]], ["stage_evidence_strength", "stage_live_docs"],
                          "新增阶段只能追加在阶段表末尾，避免打乱既有汇总顺序")
 
 

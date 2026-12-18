@@ -85,6 +85,7 @@ STAGE_TABLE=(
   "CLI 清单一致性|stage_cli_manifest|1|CLI 清单一致性"
   "CLI 上手指南|stage_cli_guide|1|CLI 上手指南"
   "证据强度（shadow）|stage_evidence_strength|1|证据强度（shadow）"
+  "活文档门禁|stage_live_docs|1|活文档门禁"
 )
 
 # 本次要跑的阶段，由阶段表按 FAST 过滤而来；驱动、计数、汇总共用同一份。
@@ -539,6 +540,12 @@ PY
     return 1
   fi
   return 0
+}
+
+stage_live_docs(){
+  note '活文档门禁（docs/NN-*.md，阻断）：生成区块同代 + covers 代码改动须改文档或 ack'
+  python3 scripts/gen_doc_blocks.py --target . --check || return 1
+  python3 scripts/doc_lifecycle.py live --target . --json
 }
 
 stage_cli_guide(){

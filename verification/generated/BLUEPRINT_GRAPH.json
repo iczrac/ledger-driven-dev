@@ -697,6 +697,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/gen_doc_blocks.py",
+      "type": "component",
+      "label": "gen_doc_blocks.py",
+      "path": "scripts/gen_doc_blocks.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/gen_test_records.py",
       "type": "component",
       "label": "gen_test_records.py",
@@ -1278,6 +1285,27 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_doc_blocks.py",
+      "type": "component",
+      "label": "test_doc_blocks.py",
+      "path": "tests/meta/test_doc_blocks.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_doc_claims.py",
+      "type": "component",
+      "label": "test_doc_claims.py",
+      "path": "tests/meta/test_doc_claims.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_doc_commands.py",
+      "type": "component",
+      "label": "test_doc_commands.py",
+      "path": "tests/meta/test_doc_commands.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_doc_execution_chain.py",
       "type": "component",
       "label": "test_doc_execution_chain.py",
@@ -1289,6 +1317,13 @@
       "type": "component",
       "label": "test_doc_gate_truthfulness.py",
       "path": "tests/meta/test_doc_gate_truthfulness.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_doc_live_gate.py",
+      "type": "component",
+      "label": "test_doc_live_gate.py",
+      "path": "tests/meta/test_doc_live_gate.py",
       "meta": {}
     },
     {
@@ -2060,6 +2095,11 @@
       "kind": "contains"
     },
     {
+      "from": "capability:METHOD.GOV.DOCLIFE.17",
+      "to": "component:scripts/gen_doc_blocks.py",
+      "kind": "contains"
+    },
+    {
       "from": "capability:METHOD.GOV.EVIDENCE.20",
       "to": "component:evidence/cli.py",
       "kind": "contains"
@@ -2545,6 +2585,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/doc_lifecycle.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/file_layout.py",
       "to": "component:scripts/board_path.py",
       "kind": "depends"
@@ -2552,6 +2597,26 @@
     {
       "from": "component:scripts/gen_cli_guide.py",
       "to": "component:ledger_cli/guide_groups.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/gen_doc_blocks.py",
+      "to": "component:scripts/agent_gateway.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/gen_doc_blocks.py",
+      "to": "component:scripts/board_contract.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/gen_doc_blocks.py",
+      "to": "component:scripts/goal_ledger.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/gen_doc_blocks.py",
+      "to": "component:scripts/upgrade.py",
       "kind": "depends"
     },
     {
@@ -3130,12 +3195,67 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_doc_blocks.py",
+      "to": "component:scripts/agent_gateway.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_blocks.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_claims.py",
+      "to": "component:scripts/agent_gateway.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_claims.py",
+      "to": "component:scripts/board_contract.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_claims.py",
+      "to": "component:scripts/intent_restate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_claims.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_claims.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_claims.py",
+      "to": "component:tests/meta/test_agent_gateway.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_claims.py",
+      "to": "component:tests/meta/test_upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_commands.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_doc_execution_chain.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
     {
       "from": "component:tests/meta/test_doc_gate_truthfulness.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_doc_live_gate.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -4226,6 +4346,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/gen_doc_blocks.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/gen_test_records.py",
       "kind": "contains"
     },
@@ -4681,12 +4806,32 @@
     },
     {
       "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_blocks.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_claims.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_commands.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
       "to": "component:tests/meta/test_doc_execution_chain.py",
       "kind": "contains"
     },
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_doc_gate_truthfulness.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_doc_live_gate.py",
       "kind": "contains"
     },
     {

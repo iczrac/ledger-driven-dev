@@ -93,6 +93,6 @@
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 167 | doc_registry_archive_hash_restore | approved_by=1, reason=1, role=1, scope=35, writable_fields=1 |
-| 168 | doc_registry_owner_batch | approved_by=1, batch=1, modified=7, note=1, reason=1, role=1, scope=7, signed_by=1, writable_fields=3 |
 | 169 | doc_registry_cover_batch | approved_by=1, batch=1, modified=6, note=1, reason=1, role=1, scope=6, signed_by=1, writable_fields=1 |
+| 177 | change | evidence_changes=1 |
+| 178 | change | 无结构化变更 |

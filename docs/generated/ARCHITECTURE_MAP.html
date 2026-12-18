@@ -31,7 +31,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <body>
 <header class="hero">
 <h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
-<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 223 个组件 / 23 个能力 / 265 个节点 · 点击模块卡片展开组件</p>
+<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 228 个组件 / 23 个能力 / 270 个节点 · 点击模块卡片展开组件</p>
 </header>
 <div class="bar">
 <div class="legend">
@@ -131,7 +131,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-7">
 <div class="card-head" onclick="toggle(7)" title="点击展开 / 收起组件"><span class="caret" id="caret-7">+</span>scripts</div>
-<div class="meta">54 个组件 · 19 个能力</div>
+<div class="meta">55 个组件 · 19 个能力</div>
 <div class="components" id="cmp-7" style="display:none">
 <div class="comp" title="component:scripts/acceptance.py">acceptance.py</div>
 <div class="comp" title="component:scripts/agent_gateway.py">agent_gateway.py</div>
@@ -153,6 +153,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/file_layout.py">file_layout.py<span class="cap">文件布局契约</span><span class="cap">本地 D3 离线交互层（v2.12.0）：追溯树 + D3 热力图 + 趋势图 + What-if 联动</span></div>
 <div class="comp" title="component:scripts/gen_cli_guide.py">gen_cli_guide.py</div>
 <div class="comp" title="component:scripts/gen_cli_manifest.py">gen_cli_manifest.py</div>
+<div class="comp" title="component:scripts/gen_doc_blocks.py">gen_doc_blocks.py<span class="cap">文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门）</span></div>
 <div class="comp" title="component:scripts/gen_test_records.py">gen_test_records.py</div>
 <div class="comp" title="component:scripts/goal_ledger.py">goal_ledger.py</div>
 <div class="comp" title="component:scripts/goal_loop.py">goal_loop.py</div>
@@ -256,7 +257,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-12">
 <div class="card-head" onclick="toggle(12)" title="点击展开 / 收起组件"><span class="caret" id="caret-12">+</span>meta</div>
-<div class="meta">34 个组件 · 0 个能力</div>
+<div class="meta">38 个组件 · 0 个能力</div>
 <div class="components" id="cmp-12" style="display:none">
 <div class="comp" title="component:tests/meta/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/meta/test_acceptance.py">test_acceptance.py</div>
@@ -266,8 +267,12 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:tests/meta/test_check_gate.py">test_check_gate.py</div>
 <div class="comp" title="component:tests/meta/test_ci_workflow.py">test_ci_workflow.py</div>
 <div class="comp" title="component:tests/meta/test_doc_architecture.py">test_doc_architecture.py</div>
+<div class="comp" title="component:tests/meta/test_doc_blocks.py">test_doc_blocks.py</div>
+<div class="comp" title="component:tests/meta/test_doc_claims.py">test_doc_claims.py</div>
+<div class="comp" title="component:tests/meta/test_doc_commands.py">test_doc_commands.py</div>
 <div class="comp" title="component:tests/meta/test_doc_execution_chain.py">test_doc_execution_chain.py</div>
 <div class="comp" title="component:tests/meta/test_doc_gate_truthfulness.py">test_doc_gate_truthfulness.py</div>
+<div class="comp" title="component:tests/meta/test_doc_live_gate.py">test_doc_live_gate.py</div>
 <div class="comp" title="component:tests/meta/test_doc_owner_batch.py">test_doc_owner_batch.py</div>
 <div class="comp" title="component:tests/meta/test_doc_topics.py">test_doc_topics.py</div>
 <div class="comp" title="component:tests/meta/test_dogfood.py">test_dogfood.py</div>

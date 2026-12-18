@@ -4,10 +4,13 @@
 
 ## 一、技能与控制入口
 
-`skills/*/SKILL.md` 是纯文本，可装进 WorkBuddy，也可作任意 agent 的 system prompt / tool spec。权威源是本仓库；目标项目经升级拿到只读副本（见 [06](06-升级与安装.md)）。技能清单以目录与 `asset_bundle.py --check` 为准，主要分组：
+`skills/*/SKILL.md` 是纯文本，可装进 WorkBuddy，也可作任意 agent 的 system prompt / tool spec。权威源是本仓库；目标项目经升级拿到只读副本（见 [06](06-升级与安装.md)）。技能清单以目录与 `asset_bundle.py --check` 为准，按场景分组：
+
+<!-- gen:skills -->
+共 25 个技能：
 
 | 场景 | 技能 |
-|---|---|
+| --- | --- |
 | 控制与意图 | `ledger-control`、`intent-restate`、`goal-orchestrate`、`execution` |
 | 进场 | `project-discover`、`project-bootstrap` |
 | 账本循环 | `ledger-scan`、`ledger-verify`、`ledger-decide`、`ledger-lesson`、`ledger-guard` |
@@ -15,6 +18,7 @@
 | 文档与追溯 | `doc-rebuild`、`doc-lifecycle`、`graph-compare`、`layout-inspect` |
 | 升级与规模 | `ledger-upgrade`、`method-assets`、`asset-install`、`board-layout`、`scale-budget` |
 | 工作台 | `work-panel`、`test-map` |
+<!-- /gen -->
 
 `ledger_control.py plan --intent "…"` 只读投影「下一步用哪个技能、要不要人批、写到哪」；未知意图不猜。
 
@@ -30,7 +34,7 @@
  "write_scope": ["docs/test_records/**"], "open_questions": []}
 ```
 
-校验：schema、复述非照抄、意图合法、能力码能在账本（能力模型、任务队列、工作项 `scope`）里找到、写入范围合法、只读意图不得写、无多业务意图竞争、`meta` 元指令一律要人确认（有没有开放问题都是如此）。任一 reject → `reject`；否则有待澄清 → `need_clarification`；否则 `allow`（退出码 2 / 1 / 0）。
+校验：schema、复述非照抄、意图合法、能力码能在账本（能力模型、任务队列、工作项 `scope`）里找到、写入范围合法、只读意图不得写、无多业务意图竞争、`meta` 元指令一律要人确认（有没有开放问题都是如此）。<!-- claim: tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_restate_gate_does_not_read_registry_codes -->任一 reject → `reject`；否则有待澄清 → `need_clarification`；否则 `allow`（退出码 2 / 1 / 0）。
 
 ```bash
 python3 scripts/intent_restate.py --target . --intent-file intent.json --json
@@ -50,31 +54,41 @@ python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict
 
 ## 四、网关
 
-`agent_gateway.py`（`agent-gate/1`）是给 agent 的唯一写入口，默认拒绝。一次请求依次过门，任一 `deny` 整体拒绝：
+`agent_gateway.py`（`agent-gate/1`）是给 agent 的唯一写入口，默认拒绝。一次请求依次过门，任一 `deny` 整体拒绝（括号内是返回结果里的检查 id）：
 
-1. 账本有 `access` 登记（未升级即拒）
-2. 动作在白名单
-3. agent 已登记且启用
-4. 角色有权
-5. 能力码在 `scopes` 内（设了 `scopes` 且动作带能力码时）
-6. 指纹 CAS
-7. 依赖手写清单的动作带 `registry_sha256`
-8. 需批准的动作有人批准且非自批
-9. 生命周期、账本版本、租约、revision、场景预检
+<!-- gen:gateway-gates -->
+共 13 道门：
+
+1. 账本有 `access` 登记（未升级即拒）（`access_registry`）
+2. 动作在白名单（`known_action`）
+3. agent 已登记且启用（`agent_identity`）
+4. 角色有权（`role_policy`）
+5. 能力码在 `scopes` 内（设了 `scopes` 且动作带能力码时）（`scope_policy`）
+6. 指纹 CAS（`cas_fingerprint`）
+7. 依赖手写清单的动作带 `registry_sha256`（`registry_cas`）
+8. 需批准的动作有人批准且非自批（`human_approval`）
+9. 生命周期允许写入（`lifecycle_state`）
+10. 账本版本受支持（`ledger_version`）
+11. 该能力码无他人租约（`lease_free`）
+12. `revision` 一致（`revision`）
+13. 场景预检未阻止（`preflight`）
+<!-- /gen -->
 
 ### 角色
 
+<!-- gen:gateway-roles -->
 | 角色 | 可做 |
-|---|---|
+| --- | --- |
 | `reader` | `status`、`verify` |
-| `writer` | 决策、经验、能力领用与退役、`generate`／`code` 许可、初始化与盘点、目标动作、笔记动作、`status`、`verify` |
+| `writer` | `decide`、`lesson-confirm`、`lesson-dismiss`、`claim`、`release`、`retire`、`restore`、`generate`、`code`、`bootstrap`、`discover`、`goal-create`、`goal-approve`、`goal-reject`、`goal-advance`、`goal-achieve`、`goal-deactivate`、`goal-pause`、`goal-resume`、`goal-propose`、`note-add`、`note-confirm`、`note-archive`、`status`、`verify` |
 | `releaser` | `decide-release`、`freeze`、`unfreeze`、`archive`、`upgrade-plan`、`status`、`verify` |
+<!-- /gen -->
 
 权威定义是 `ROLE_POLICIES` 与 `ACTIONS`；`agent_gateway.py check` 校验写入动作都在白名单。`ledger-write` 动作由网关调用既有纯函数落盘；`permit-only` 动作只签带指纹的许可，由底层工具自带 `--expect-fingerprint` 执行。
 
 ### 账本内 access
 
-`access/1`：`revision`、`agents[]`（id、role、enabled、scopes、批准人）、`leases[]`、`audit[]`（append-only；只记 `--apply` 成功的写入、许可与注册，dry-run 和被拒请求不落审计）。并发靠三层：`fcntl` 文件锁（锁内重读并重判）、指纹 CAS、租约 + revision。
+`access/1`：`revision`、`agents[]`（id、role、enabled、scopes、批准人）、`leases[]`、`audit[]`（append-only；只记 `--apply` 成功的写入、许可与注册，dry-run 和被拒请求不落审计）<!-- claim: tests/meta/test_doc_claims.py::DocumentedBehaviorTest.test_denied_apply_leaves_no_audit -->。并发靠三层：`fcntl` 文件锁（锁内重读并重判）、指纹 CAS、租约 + revision。
 
 ### 接入步骤
 
@@ -109,7 +123,9 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent \
 
 - **方向锁**：执行侧擅改描述或判据会被不变量 `goal_loop_valid` 抓到；调整只能 `goal-propose`，人 `goal-approve` 后重算。
 - **预算**：`goal-advance` 超过 `max_loops` 会被拒；`goal_loop.py` 在预算用尽仍未达成时给出 `goal-deactivate`，连续 `stall_limit`（默认 2）轮无进展时给出 `goal-pause`。
+<!-- gen:goal-metrics -->
 - 判据 `metric`：`cap_level`、`queue_empty`、`invariant_all`、`method_version`、`level_progress`；未知值判 false。
+<!-- /gen -->
 - `goal_loop.py` 只读预演，只输出轨迹与**待批准的网关命令**，自己不落盘。
 
 ```bash

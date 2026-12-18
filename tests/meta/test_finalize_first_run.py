@@ -189,6 +189,9 @@ class UntrackedTestFileTest(unittest.TestCase):
                 shutil.copy2(ROOT / "scripts" / name, repo / "scripts" / name)
             (repo / "scripts" / "acceptance.py").write_text(
                 "def constants():\n    return {'version': '0'}\n", encoding="utf-8")
+            # 产证前的文档步骤在桩仓里放行，让流程走到 rebuild_all。
+            for name in ("gen_doc_blocks.py", "doc_lifecycle.py"):
+                (repo / "scripts" / name).write_text("", encoding="utf-8")
             (repo / "scripts" / "rebuild_all.py").write_text(
                 "import subprocess, sys\n"
                 f"open({str(seen)!r}, 'w').write(subprocess.run(['git', 'status', '--porcelain', "

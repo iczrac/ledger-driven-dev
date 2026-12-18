@@ -214,6 +214,25 @@ def _lease_owner(acc: dict, code: str, agent: str, now: datetime) -> str | None:
     return None
 
 
+# evaluate() 的过门清单（顺序同判定顺序）。文档的过门列表由此渲染，
+# 新增检查 id 而不登记会被测试抓到。
+GATES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("access_registry",), "账本有 `access` 登记（未升级即拒）"),
+    (("known_action",), "动作在白名单"),
+    (("agent_identity",), "agent 已登记且启用"),
+    (("role_policy",), "角色有权"),
+    (("scope_policy",), "能力码在 `scopes` 内（设了 `scopes` 且动作带能力码时）"),
+    (("cas_fingerprint",), "指纹 CAS"),
+    (("registry_cas",), "依赖手写清单的动作带 `registry_sha256`"),
+    (("human_approval",), "需批准的动作有人批准且非自批"),
+    (("lifecycle_state",), "生命周期允许写入"),
+    (("ledger_version",), "账本版本受支持"),
+    (("lease_free",), "该能力码无他人租约"),
+    (("revision",), "`revision` 一致"),
+    (("preflight",), "场景预检未阻止"),
+)
+
+
 def evaluate(ledger: dict, req: dict, guard_result: dict | None,
              registry_digest: str | None, now: datetime | None = None) -> dict:
     """纯函数：账本 + 请求 + 预检事实 → allow/deny。测试可直接构造输入。"""

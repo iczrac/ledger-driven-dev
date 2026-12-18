@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.EVIDENCE.20
 - cap_name: 证据账本（原始依据层 / 过期检测）
 - source_report: governance/test_report.json
-- source_digest: 4c0ac3aa98267f45
-- source_sha256: 0c343d875f8cad75db98fa5b7a9145164d352f1b64c55b79880e75c403c258ec
-- report_generated_at: 2026-12-18 09:30 HKT
-- generated_at: 2026-12-18T09:30:00+08:00
+- source_digest: 1669abfefe604d51
+- source_sha256: d8ac13668794d066c51b34c2e863b142518f1879d62253b4ff16e80b8120ef96
+- report_generated_at: 2026-12-18 09:51 HKT
+- generated_at: 2026-12-18T09:51:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/tooling/test_evidence_ledger.py"]
 - 声明未覆盖: []

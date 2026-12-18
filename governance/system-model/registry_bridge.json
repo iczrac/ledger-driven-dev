@@ -1,7 +1,7 @@
 {
   "schema": "registry-bridge/1",
   "model_digest": "sha256:db40c38af26c496f15a3e93922e9d952073cccb5e842cb26600613e0b2abea5e",
-  "registry_digest": "sha256:d6dd6a074012e1d84d04fc7909af6cdf7a508d8b97a88549b8743991cd2e4ce0",
+  "registry_digest": "sha256:826c4b61468ce7bd9deacfabc8400f2a3915d80eb5222f91f70740379407d199",
   "source": "governance/registry.json",
   "read_only": true,
   "modules": [
@@ -303,11 +303,14 @@
       "impl": [
         "docs/03-证据与可信.md",
         "skills/doc-lifecycle/SKILL.md",
-        "scripts/doc_lifecycle.py"
+        "scripts/doc_lifecycle.py",
+        "scripts/gen_doc_blocks.py"
       ],
       "tests": [
         "tests/routing/test_doc_lifecycle_core.py",
-        "tests/routing/test_doc_lifecycle_skill.py"
+        "tests/routing/test_doc_lifecycle_skill.py",
+        "tests/meta/test_doc_blocks.py",
+        "tests/meta/test_doc_live_gate.py"
       ],
       "test_records": [
         "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md"

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+文档与实际一致改由机器保证（2026-12-18；owner item 121）：① `docs/01`–`06` 的 8 处程序事实清单改为 `<!-- gen:名称 -->` 区块，由 `scripts/gen_doc_blocks.py` 渲染，`finalize.sh` 重生；② 文档与 README 代码块里的脚本命令由测试对照 `--help`；③ 行为主张带 `<!-- claim: … -->` 锚点；④ 活文档门禁转阻断：covers 的实现代码改了，须改正文或 `doc_lifecycle.py ack`，归档与其他文档仍 shadow。未升版、未打 tag。
+
 测试并行的补强（16ef6c5 只读复核黄灯）：`LEDGER_TEST_JOBS` 只用于本仓测试——`check.sh` 的样本项目产证固定串行，`rebuild_all.py` 的目标不是入口所在仓时清掉该变量。`run_tests.py` 现在记录 `expectedFailure`（`skip`＋`expected_failure`，不算通过证据）与 `unexpectedSuccess`（`fail`，报告判红），并行 ID 对不上时列出缺少与多出的用例。一般提交，未升版、未打 tag。
 
 复核 fb10fad 后的修正（2026-12-18；另一上下文只读复核黄灯）：① 验收章现记蓋章当时的 `accepted_model_digest` 与该任务证据摘要 `accepted_evidence_digest`；两者未变才保留原章，变了（含没记摘要的旧章）按本次批准人与日期重盖，原章完整移入该任务的 `previous_acceptances`。② 从未验收的施工链起跑不再第一次必红：finalize 在人审回填后重算容量与产品；固化的 `DIAG_SNAPSHOT.json` 不再存 `first_to_saturate`（它随验收改变，而快照是被验收的证据），`CAPACITY_SIMULATION.json` 与即时 `diagnose` 输出保留该栏。③ intent-to-add 只登记 `tests`／`scripts`／`templates`／`skills`，不吞 stderr，finalize 失败时撤销。④ 直译器转发脚本改用 POSIX 单引号。一般提交，未升版、未打 tag。

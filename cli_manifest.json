@@ -18,7 +18,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/agent_gateway.py",
       "source": "scripts",
-      "source_digest": "88f23fa210b7d97e",
+      "source_digest": "d8f1bf2522486971",
       "summary": "多 Agent 接入网关：身份 → 授权 → 前置条件 → 写入 → 审计的唯一执行点。",
       "supports_json": true,
       "tier": "primary",
@@ -66,7 +66,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/board_contract.py",
       "source": "scripts",
-      "source_digest": "5ff72040750bbdcb",
+      "source_digest": "1316b2208e394078",
       "summary": "看板骨架契约：让「同一套样式与结构」成为可校验事实，而不是靠人记得别改。",
       "supports_json": true,
       "tier": "primary",
@@ -162,7 +162,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/doc_lifecycle.py",
       "source": "scripts",
-      "source_digest": "3dc9f31bad6e0dce",
+      "source_digest": "0ee40180b1091fd2",
       "summary": "文档生命周期工具：scaffold / lint / mark-stale / clear-suspect / check。",
       "supports_json": true,
       "tier": "primary",
@@ -225,6 +225,18 @@
       "source_digest": "e1ddd3e368781056",
       "summary": "统一 CLI 的机读能力清单生成器（派生层；dispatcher 只读本清单）。",
       "supports_json": true,
+      "tier": "primary",
+      "writes": true
+    },
+    {
+      "anchor_fields": [],
+      "command": "gen_doc_blocks",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
+      "script": "scripts/gen_doc_blocks.py",
+      "source": "scripts",
+      "source_digest": "1f7438c696ac0c75",
+      "summary": "主题文档里列举程序事实的段落：从代码与 JSON 契约渲染，禁止手写。",
+      "supports_json": false,
       "tier": "primary",
       "writes": true
     },
@@ -630,9 +642,9 @@
   ],
   "schema": "cli-manifest/1",
   "summary": {
-    "commands": 51,
+    "commands": 52,
     "excluded": 0,
     "with_json": 45,
-    "writes": 38
+    "writes": 39
   }
 }
