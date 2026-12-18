@@ -66,8 +66,19 @@ from __future__ import annotations
 
 import sys as _sys  # ldd-pycheck：入口版本检查（tests/adoption 逐脚本核对）
 if _sys.version_info < (3, 10):
-    import shutil as _shutil
-    _alts = [_p for _p in (_shutil.which("python3.%d" % _m) for _m in (13, 12, 11, 10)) if _p]
+    import os as _os
+    _found = {}
+    for _d in _os.environ.get("PATH", "").split(_os.pathsep):
+        try:
+            _names = _os.listdir(_d)
+        except OSError:
+            continue
+        for _f in _names:
+            _v = _f[8:]
+            if (_f.startswith("python3.") and _v.isdigit() and int(_v) >= 10
+                    and _os.access(_os.path.join(_d, _f), _os.X_OK)):
+                _found.setdefault(int(_v), _os.path.join(_d, _f))
+    _alts = [_found[_k] for _k in sorted(_found, reverse=True)]
     _sys.stderr.write(
         "[python] FAIL: 需要 Python ≥ 3.10，当前 %d.%d（%s）。%s用环境变量指定解释器："
         "PYTHON=<解释器路径>，并用它运行本脚本（例如 $PYTHON %s ...）。\n"

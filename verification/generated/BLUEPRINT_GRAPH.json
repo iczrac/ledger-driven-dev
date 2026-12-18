@@ -1138,6 +1138,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/adoption/test_trial01_round10.py",
+      "type": "component",
+      "label": "test_trial01_round10.py",
+      "path": "tests/adoption/test_trial01_round10.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/adoption/test_trial01_round2.py",
       "type": "component",
       "label": "test_trial01_round2.py",
@@ -3216,6 +3223,26 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/adoption/test_trial01_round10.py",
+      "to": "component:scripts/_cmdline.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round10.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round10.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round10.py",
+      "to": "component:tests/_skillrefs.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/adoption/test_trial01_round2.py",
       "to": "component:scripts/agent_gateway.py",
       "kind": "depends"
@@ -5138,6 +5165,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_trial01_review.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_trial01_round10.py",
       "kind": "contains"
     },
     {

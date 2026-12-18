@@ -34,13 +34,13 @@ metadata:
 
 ```bash
 # 1. 先 dry-run：确认等级与将追加的事件符合预期，不落盘
-python3 governance/build_capability_model.py --root . --dry-run
+$PYTHON governance/build_capability_model.py --root . --dry-run
 
 # 2. 正式生成
-python3 governance/build_capability_model.py --root .
+$PYTHON governance/build_capability_model.py --root .
 
 # 3. 必须紧接着验证（本技能的一半）
-python3 governance/verify_ledger.py --root . --strict
+$PYTHON governance/verify_ledger.py --root . --strict
 ```
 
 ## 解读输出

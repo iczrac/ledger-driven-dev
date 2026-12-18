@@ -24,7 +24,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-python3 <方法仓>/scripts/xxx.py --root .
+$PYTHON <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -34,7 +34,7 @@ python3 <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -60,15 +60,15 @@ python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 
 ```bash
 # 1) 意图投影（只读）
-python3 scripts/ledger_control.py plan --target P --intent "校验账本" --json
-python3 scripts/ledger_control.py plan --target P --intent "初始化项目" --json
-python3 scripts/ledger_control.py plan --target P --intent "冻结项目" --json
+$PYTHON scripts/ledger_control.py plan --target P --intent "校验账本" --json
+$PYTHON scripts/ledger_control.py plan --target P --intent "初始化项目" --json
+$PYTHON scripts/ledger_control.py plan --target P --intent "冻结项目" --json
 
 # 2) 状态投影（只读）
-python3 scripts/ledger_control.py status --target P --json
+$PYTHON scripts/ledger_control.py status --target P --json
 
 # 3) 真正要动手时：按投影结果切到对应技能，写入一律经唯一写入口
-python3 scripts/agent_gateway.py --target P status --json
+$PYTHON scripts/agent_gateway.py --target P status --json
 ```
 
 ## 输入 / 输出契约

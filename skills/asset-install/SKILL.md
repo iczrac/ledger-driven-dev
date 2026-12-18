@@ -21,7 +21,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-python3 <方法仓>/scripts/xxx.py --root .
+$PYTHON <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -31,7 +31,7 @@ python3 <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -58,16 +58,16 @@ v1.2.0 用 **只读部署副本** 解决：权威源仍是方法论仓库 tag，
 ## 步骤
 
 ```bash
-python3 scripts/asset_bundle.py --check
+$PYTHON scripts/asset_bundle.py --check
 # 只读预演
-python3 scripts/asset_bundle.py install --target P --json
+$PYTHON scripts/asset_bundle.py install --target P --json
 # 人批准才写盘
-python3 scripts/asset_bundle.py install --target P --apply \
+$PYTHON scripts/asset_bundle.py install --target P --apply \
     --approved-by "审批人姓名" --json
 # 副本/清单/账本三方一致
-python3 scripts/asset_bundle.py verify --target P --json
+$PYTHON scripts/asset_bundle.py verify --target P --json
 # installed_assets 项必须 pass
-python3 scripts/upgrade.py --target P verify --json
+$PYTHON scripts/upgrade.py --target P verify --json
 ```
 
 日常升级不需要单独跑 install：`upgrade.py` 的 `apply` 的 M7 会统一备份、安装、绑定。

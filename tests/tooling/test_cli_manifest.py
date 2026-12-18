@@ -216,7 +216,7 @@ class CliManifestTest(unittest.TestCase):
         self.assertIn("ledger --list", r.stderr)
 
     def test_12_dispatcher_imports_only_stdlib_or_itself(self):
-        allowed = {"__future__", "argparse", "json", "subprocess", "sys", "pathlib"}
+        allowed = {"__future__", "argparse", "json", "os", "shutil", "subprocess", "sys", "pathlib"}  # os／shutil：选解释器（PYTHON 或 PATH 上的 python3.X）
         sources = sorted((ROOT / "ledger_cli").rglob("*.py")) + [ROOT / "ledger"]
         for src in sources:
             tree = ast.parse(src.read_text(encoding="utf-8"), filename=str(src))

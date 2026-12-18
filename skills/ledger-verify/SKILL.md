@@ -34,11 +34,11 @@ metadata:
 
 ```bash
 # 人读
-python3 governance/verify_ledger.py --root .
+$PYTHON governance/verify_ledger.py --root .
 # 机器读 / AI 解析
-python3 governance/verify_ledger.py --root . --json
+$PYTHON governance/verify_ledger.py --root . --json
 # CI 门禁
-python3 governance/verify_ledger.py --root . --strict
+$PYTHON governance/verify_ledger.py --root . --strict
 ```
 
 ## 失败 → 修复动作

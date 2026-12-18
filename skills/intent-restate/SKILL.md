@@ -22,7 +22,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-python3 <方法仓>/scripts/xxx.py --root .
+$PYTHON <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -32,7 +32,7 @@ python3 <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## 第一性原理
@@ -87,7 +87,7 @@ checks: [{id, status, reason, fix}, ...]
 
 ```bash
 # 独立校验
-python3 scripts/intent_restate.py --target . --intent-file intent.json --json
+$PYTHON scripts/intent_restate.py --target . --intent-file intent.json --json
 ```
 
 ## 工作流

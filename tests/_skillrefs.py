@@ -6,16 +6,41 @@
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 TOKEN = re.compile(r"[\w./$\-{}]*[\w\-]+\.(?:py|sh)\b|\./ledger\b")
 
 
+# registry 示例里这些键的值是被治理项目自己的文件路径，不是命令
+REGISTRY_PATH_KEYS = ("impl", "tests", "src", "test_records", "hints")
+_JSON_FENCE = re.compile(r"```json[ \t]*\n(.*?)```", re.S | re.I)
+
+
+def _strip_registry_paths(obj):
+    if isinstance(obj, dict):
+        return {k: ("" if k in REGISTRY_PATH_KEYS else _strip_registry_paths(v)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_strip_registry_paths(v) for v in obj]
+    return obj
+
+
+def _json_fence_body(m: "re.Match[str]") -> str:
+    """json 围栏：只排除 registry 的项目文件路径键；其余内容（含 governance/ 工具、.sh）照常检查。"""
+    body = m.group(1)
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return body  # 不是合法 JSON：不豁免任何东西
+    return "\n".join(re.findall(r'"([^"\n]*)"', json.dumps(_strip_registry_paths(data), ensure_ascii=False)))
+
+
 def referenced_commands(text: str) -> list[str]:
     text = re.sub(r"## 执行语境.*?(?=\n## )", "", text, flags=re.S)
-    text = re.sub(r"```json\n.*?```", "", text, flags=re.S)  # JSON 示例里的 notes/store.py 是被治理项目的文件，不是命令
-    spans = re.findall(r"```[\w-]*\n(.*?)```", text, re.S)
+    jspans = [_json_fence_body(m) for m in _JSON_FENCE.finditer(text)]
+    text = _JSON_FENCE.sub("", text)
+    spans = jspans + re.findall(r"```[\w-]*\n(.*?)```", text, re.S)
     spans += re.findall(r"`([^`\n]+)`", re.sub(r"```[\w-]*\n.*?```", "", text, flags=re.S))
     found: set[str] = set()
     for span in spans:

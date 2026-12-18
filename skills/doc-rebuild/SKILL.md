@@ -46,10 +46,10 @@ metadata:
 
 ```bash
 # 只读比对，不写盘
-python3 scripts/rebuild_docs.py --target /path/to/project --check
-python3 scripts/rebuild_docs.py --target /path/to/project --dry-run
-python3 scripts/rebuild_docs.py --target /path/to/project
-python3 scripts/code_index.py --target /path/to/project \
+$PYTHON scripts/rebuild_docs.py --target /path/to/project --check
+$PYTHON scripts/rebuild_docs.py --target /path/to/project --dry-run
+$PYTHON scripts/rebuild_docs.py --target /path/to/project
+$PYTHON scripts/code_index.py --target /path/to/project \
   --git-trace /path/to/project/governance/GIT_TRACE.json
 ```
 

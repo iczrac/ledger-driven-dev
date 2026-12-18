@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """统一 CLI 可执行入口：等价于 python -m ledger_cli。
 
-只负责找包并转交 argv；命令清单、参数透传与退出码语义都在 ledger_cli/cli.py。
+只负责找包并转交 argv；命令清单、参数透传与退出码语义都在 ledger_cli/cli.py。子命令的解释器：先认 PYTHON 环境变量，没设时才自己找 python3.10 以上。
 """
 from __future__ import annotations
 

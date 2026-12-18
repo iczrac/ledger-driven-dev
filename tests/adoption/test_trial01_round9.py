@@ -158,19 +158,23 @@ class ReadmeAndInitAgreeTest(unittest.TestCase):
 
 
 class RegistryRegistrationDocsTest(unittest.TestCase):
-    def _example(self, skill: str) -> dict:
+    def _examples(self, skill: str) -> list[dict]:
         text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("唯一允许手改的输入", text)
         self.assertIn("test_records", text)
-        block = text.split("```json\n", 1)[1].split("```", 1)[0]
-        return json.loads(block)
+        blocks = [b.split("```", 1)[0] for b in text.split("```json\n")[1:]]
+        self.assertEqual(len(blocks), 2, "应有两个示例：新增 cap、新增 module")
+        return [json.loads(b) for b in blocks]
 
     def test_examples_in_both_skills_are_complete_and_the_generator_accepts_them(self):
         for skill in ("project-bootstrap", "ledger-decide"):
-            module = self._example(skill)
+            cap, module = self._examples(skill)
+            self.assertNotIn("caps", cap)  # 示例一是 cap，不是 module
+            self.assertIn("caps", module)  # 示例二是 module
             root = dn.planned_project(sources=True)
             reg = json.loads((root / "governance" / "registry.json").read_text(encoding="utf-8"))
             reg["modules"] = [module]
+            reg["modules"][0]["caps"].append(cap)  # 示例一：追加到既有 module 的 caps
             reg["project"]["unit_test_dir"] = "tests"
             (root / "governance" / "registry.json").write_text(
                 json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -178,7 +182,7 @@ class RegistryRegistrationDocsTest(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             codes = [c["code"] for pr in dn.ledger(root)["capability_model"]["projects"]
                      for m in pr["modules"] for c in m["caps"]]
-            self.assertIn(CODE1, codes)
+            self.assertEqual(len(codes), 2, codes)
 
 
 class ApproverWordingTest(unittest.TestCase):

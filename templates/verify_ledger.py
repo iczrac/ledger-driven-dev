@@ -86,8 +86,19 @@ from __future__ import annotations
 
 import sys as _sys  # ldd-pycheck：入口版本检查（tests/adoption 逐脚本核对）
 if _sys.version_info < (3, 10):
-    import shutil as _shutil
-    _alts = [_p for _p in (_shutil.which("python3.%d" % _m) for _m in (13, 12, 11, 10)) if _p]
+    import os as _os
+    _found = {}
+    for _d in _os.environ.get("PATH", "").split(_os.pathsep):
+        try:
+            _names = _os.listdir(_d)
+        except OSError:
+            continue
+        for _f in _names:
+            _v = _f[8:]
+            if (_f.startswith("python3.") and _v.isdigit() and int(_v) >= 10
+                    and _os.access(_os.path.join(_d, _f), _os.X_OK)):
+                _found.setdefault(int(_v), _os.path.join(_d, _f))
+    _alts = [_found[_k] for _k in sorted(_found, reverse=True)]
     _sys.stderr.write(
         "[python] FAIL: 需要 Python ≥ 3.10，当前 %d.%d（%s）。%s用环境变量指定解释器："
         "PYTHON=<解释器路径>，并用它运行本脚本（例如 $PYTHON %s ...）。\n"
@@ -1191,13 +1202,13 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
              f"{sum(1 for s in status_by_code.values() if s in _BINDING_TYPES)} 个"
              if not b_errors else f"错误={b_errors[:5]}"))
     else:
-        add("binding_issues_derived", True, "未启用绑定门禁（旧账本）", status="na")
+        add("binding_issues_derived", True, "账本里没有 binding_status 字段，绑定门禁无对象可查", status="na")
 
     # 28. 分析层（v2.11.0）：热力图/趋势/健康度/推荐行动都从这里取数。
     #     若允许手填分数，看板就会变成第二套判定——必须逐字段自证。
     analytics = cm.get("analytics")
     if not isinstance(analytics, dict):
-        add("analytics_maturity_valid", True, "未启用分析层（旧账本）", status="na")
+        add("analytics_maturity_valid", True, "账本里还没有 analytics 区（尚未生成分析层），无对象可查", status="na")
     else:
         from build_capability_model import (  # 局部导入：保持旧脚本可单独运行
             ANALYTICS_SCHEMA, HEALTH_DIMENSION_WEIGHTS,
@@ -1331,7 +1342,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
     #     新字段缺失视为旧账本 na；一旦启用，逐节点与当前账本对照。
     if not isinstance(analytics, dict) or not isinstance(analytics.get("lineage"), dict):
         add("analytics_d3_projection_valid", True,
-            "未启用 D3 追溯投影（旧账本）", status="na")
+            "账本的 analytics 里还没有 lineage 区，无追溯投影可查", status="na")
     else:
         from build_capability_model import LINEAGE_SCHEMA  # 局部导入，兼容旧脚本
 
@@ -1406,7 +1417,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
     #     agent 私自改 description/criteria 会因方向锁不匹配被抓到。
     goals = ledger.get("goals")
     if not isinstance(goals, dict) or not goals.get("items"):
-        add("goal_loop_valid", True, "未启用目标编排（旧账本）", status="na")
+        add("goal_loop_valid", True, "账本里还没有 goals（没有登记过目标），无对象可查", status="na")
     else:
         import hashlib as _hl
         import json as _json
@@ -1507,7 +1518,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
             "已宣告 opt-out：测试证据未投影", status="na")
     elif not isinstance(tr_projection, dict) or not isinstance(analytics, dict):
         add("analytics_test_results_detail_valid", True,
-            "未启用测试证据或分析层（旧账本）", status="na")
+            "账本里还没有 test_results 投影或 analytics 区，无对象可查", status="na")
     else:
         from build_capability_model import round_half_up  # 局部导入：共用口径
 
@@ -1572,7 +1583,7 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
 
     # 35. agent_notes：只校验附注自身的结构与确认纪律，任何派生计算不读它。
     if "agent_notes" not in ledger:
-        add("agent_notes_valid", True, "未启用 agent_notes（旧账本）", status="na")
+        add("agent_notes_valid", True, "账本里还没有 agent_notes 区（没人写过附注），无对象可查", status="na")
     else:
         n_errors = note_errors(ledger, registry)
         add("agent_notes_valid", not n_errors, f"错误={n_errors[:5]}")

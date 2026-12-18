@@ -50,34 +50,34 @@ metadata:
 
 ```bash
 # 0) 先问「此刻允许什么动作」（只读预检，不写任何东西）
-python3 scripts/scenario_guard.py --target P --json
+$PYTHON scripts/scenario_guard.py --target P --json
 
 # 1) 读当前状态、批准人、领用与退役清单（只读）
-python3 scripts/lifecycle.py --target P --json status
+$PYTHON scripts/lifecycle.py --target P --json status
 
 # 2) 状态转换：需要人批准的动作先向人要到批准人姓名，不代填
-python3 scripts/lifecycle.py --target P freeze --reason "发布窗口" --actor "release-bot"
-python3 scripts/lifecycle.py --target P unfreeze --approved-by "张三"
-python3 scripts/lifecycle.py --target P archive --approved-by "张三" --reason "交付完成"
-python3 scripts/lifecycle.py --target P retire --code DEMO.CORE.ORDER.01 \
+$PYTHON scripts/lifecycle.py --target P freeze --reason "发布窗口" --actor "release-bot"
+$PYTHON scripts/lifecycle.py --target P unfreeze --approved-by "张三"
+$PYTHON scripts/lifecycle.py --target P archive --approved-by "张三" --reason "交付完成"
+$PYTHON scripts/lifecycle.py --target P retire --code DEMO.CORE.ORDER.01 \
     --reason "被统一订单服务取代" --superseded-by DEMO.CORE.ORDER.02
-python3 scripts/lifecycle.py --target P restore --code DEMO.CORE.ORDER.01 --reason "撤销退役登记"
-python3 scripts/lifecycle.py --target P claim --code DEMO.API.QUERY.01 --actor "agent-1"
-python3 scripts/lifecycle.py --target P release --code DEMO.API.QUERY.01 --actor "agent-1"
+$PYTHON scripts/lifecycle.py --target P restore --code DEMO.CORE.ORDER.01 --reason "撤销退役登记"
+$PYTHON scripts/lifecycle.py --target P claim --code DEMO.API.QUERY.01 --actor "agent-1"
+$PYTHON scripts/lifecycle.py --target P release --code DEMO.API.QUERY.01 --actor "agent-1"
 
 # 3) 多 Agent 场景：状态变更必须走唯一写入口，先 dry-run 再 apply
-python3 scripts/agent_gateway.py --target P status --json
-python3 scripts/agent_gateway.py --target P request --agent ci-agent \
+$PYTHON scripts/agent_gateway.py --target P status --json
+$PYTHON scripts/agent_gateway.py --target P request --agent ci-agent \
     --action freeze --expect-fingerprint "$FP" --json
-python3 scripts/agent_gateway.py --target P request --agent ci-agent \
+$PYTHON scripts/agent_gateway.py --target P request --agent ci-agent \
     --action unfreeze --approved-by "张三" --expect-fingerprint "$FP" --apply --json
 
 # 4) 发布门（只读）：文档状态有 stale / 未复核 plan / suspect 未清 → 不放行
-python3 scripts/doc_lifecycle.py check --target P --json
-python3 scripts/doc_lifecycle.py gate --target P --json
+$PYTHON scripts/doc_lifecycle.py check --target P --json
+$PYTHON scripts/doc_lifecycle.py gate --target P --json
 
 # 5) 状态变更后必须复验，不留红灯到下一轮
-python3 governance/verify_ledger.py --root P --strict
+$PYTHON governance/verify_ledger.py --root P --strict
 bash scripts/check.sh
 ```
 

@@ -47,14 +47,14 @@ metadata:
 
 ```bash
 # 1) 清单自检（与代码交叉验证）
-python3 scripts/file_layout.py --check
+$PYTHON scripts/file_layout.py --check
 
 # 2) 只读对比目标项目
-python3 scripts/file_layout.py --diff --target /path/to/project
-python3 scripts/file_layout.py --diff --target /path/to/project --strict --json
+$PYTHON scripts/file_layout.py --diff --target /path/to/project
+$PYTHON scripts/file_layout.py --diff --target /path/to/project --strict --json
 
 # 3) 需要完整目录全量表时渲染（生成物，勿手改）
-python3 scripts/file_layout.py --emit-md verification/generated/FILE_LAYOUT.md
+$PYTHON scripts/file_layout.py --emit-md verification/generated/FILE_LAYOUT.md
 ```
 
 判断顺序：

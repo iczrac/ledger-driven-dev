@@ -45,14 +45,14 @@ class SmallFixesTest(unittest.TestCase):
         root = dn.planned_project()
         p = dn.run(BUNDLE, "verify", "--target", root, "--json")
         hint = json.loads(p.stdout)["hint"]
-        self.assertIn(f"python3 {BUNDLE} install", hint)
+        self.assertIn(f"$PYTHON {BUNDLE} install", hint)
         self.assertNotIn("python3 scripts/", hint)
         u = dn.run(dn.script("upgrade.py"), "--target", root, "verify", "--json")
         fixes = [x for x in json_strings(json.loads(u.stdout))
-                 if x.startswith("python3 ") and "upgrade.py" in x and "apply" in x]
+                 if x.startswith("$PYTHON ") and "upgrade.py" in x and "apply" in x]
         self.assertTrue(fixes, u.stdout[-300:])
         for fix in fixes:
-            self.assertIn(f"python3 {dn.script('upgrade.py')}", fix)
+            self.assertIn(f"$PYTHON {dn.script('upgrade.py')}", fix)
             self.assertNotIn("python3 scripts/", fix)
 
     def test_whitespace_signer_and_reason_are_rejected(self):

@@ -22,7 +22,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-python3 <方法仓>/scripts/xxx.py --root .
+$PYTHON <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -32,7 +32,7 @@ python3 <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -52,28 +52,36 @@ python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 
 ```bash
 # 新建：空目录
-python3 scripts/init_project.py --target /path/to/new --code NEW --name "新项目" --intent "新建项目"
+$PYTHON scripts/init_project.py --target /path/to/new --code NEW --name "新项目" --intent "新建项目"
 
 # 接入：已确认草稿
-python3 scripts/init_project.py --target /path/to/legacy --mode adopt \
+$PYTHON scripts/init_project.py --target /path/to/legacy --mode adopt \
   --from-draft /path/to/legacy/governance/registry.draft.json --code LEG --intent "接手历史项目"
 
 # 两种模式都必须做：
-cd /path/to/project && python3 governance/build_capability_model.py --root . --dry-run
-python3 governance/verify_ledger.py --root . --strict
+cd /path/to/project && $PYTHON governance/build_capability_model.py --root . --dry-run
+$PYTHON governance/verify_ledger.py --root . --strict
 ```
 
 ## 登记能力点：registry.json 是唯一允许手改的输入
 
-`governance/registry.json` 是唯一允许手改的输入文件（没有专门的登记指令：登记能力点就是编辑它）。生成器每次重算会**重排它的版面并补写 `test_records` 声明**，所以每次改之前先重新读一遍文件，别凭记忆里的文本去替换。往 `modules[].caps` 里新增一个条目的完整示例：
+`governance/registry.json` 是唯一允许手改的输入文件（没有专门的登记指令：登记能力点就是编辑它）。生成器每次重算会**重排它的版面并补写 `test_records` 声明**，所以每次改之前先重新读一遍文件，别凭记忆里的文本去替换。
+
+**示例一：在既有 module 下新增一个 cap**——把下面这个对象追加到该 module 的 `caps` 数组里：
+
+```json
+{"name": "导出", "domain": "EXPORT", "impl": ["notes/export.py"], "tests": ["tests/unit/test_export.py"]}
+```
+
+**示例二：新增一个 module**——把下面这个对象追加到顶层 `modules` 数组里（module 的 `code` 是能力码第二段，`caps` 里的 `domain` 是第三段）：
 
 ```json
 {
-  "code": "CORE",
-  "name": "核心",
+  "code": "CLI",
+  "name": "命令行",
   "src": ["notes/"],
   "caps": [
-    {"name": "存储", "domain": "STORE", "impl": ["notes/store.py"], "tests": ["tests/unit/test_store.py"]}
+    {"name": "命令", "domain": "CMD", "impl": ["notes/cli.py"], "tests": ["tests/unit/test_cli.py"]}
   ]
 }
 ```

@@ -18,8 +18,10 @@ def quote(value) -> str:
 
 
 def method_cmd(script: str, *args, method_repo: Path | str | None = None,
-               interpreter: str = "python3") -> str:
-    """``python3 <方法仓>/scripts/<script>.py <args…>``，路径与每个参数都 shlex.quote。"""
+               interpreter: str = "$PYTHON") -> str:
+    """``$PYTHON <方法仓>/scripts/<script>.py <args…>``，路径与每个参数都 shlex.quote。
+
+    解释器写 ``$PYTHON``，和 README、init 印出的步骤一致：先 ``export PYTHON=<≥3.10 的解释器>``。"""
     base = Path(method_repo).resolve() if method_repo else METHOD_ROOT
     path = base / "scripts" / f"{script.removesuffix('.py')}.py"
     return " ".join([interpreter, quote(path), *(quote(a) for a in args)])
@@ -35,4 +37,5 @@ def absolutize(command: str, method_repo: Path | str | None = None) -> str:
     才过这里，所以印出来的命令都能在任何目录照抄。
     """
     base = Path(method_repo).resolve() if method_repo else METHOD_ROOT
-    return _REL_SCRIPT.sub(lambda m: quote(base / "scripts" / f"{m.group(1)}.py"), command)
+    out = _REL_SCRIPT.sub(lambda m: quote(base / "scripts" / f"{m.group(1)}.py"), command)
+    return re.sub(r"(?<![\w$./-])python3(?=\s)", "$PYTHON", out)

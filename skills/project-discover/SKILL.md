@@ -22,7 +22,7 @@ metadata:
 并把参数指向本项目（`--root`／`--target`／`--ledger`）：
 
 ```bash
-python3 <方法仓>/scripts/xxx.py --root .
+$PYTHON <方法仓>/scripts/xxx.py --root .
 ```
 
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
@@ -32,7 +32,7 @@ python3 <方法仓>/scripts/xxx.py --root .
 在新机器上的方法仓里重跑下面这条命令即可重新记录：
 
 ```bash
-python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+$PYTHON <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
 ```
 
 ## When to Use
@@ -51,19 +51,19 @@ python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路
 
 ```bash
 # 1. 先看报告，不落盘
-python3 scripts/discover_project.py --target /path/to/legacy --dry-run
+$PYTHON scripts/discover_project.py --target /path/to/legacy --dry-run
 
 # 2. 人确认候选模块/警告后写草稿
-python3 scripts/discover_project.py --target /path/to/legacy
+$PYTHON scripts/discover_project.py --target /path/to/legacy
 
 # 3. 人工精简草稿：删掉非能力文件、合并重复域、按技术栈校准 hints
 
 # 4. 由 bootstrap 技能消费草稿（不直接复制成 registry.json）
-python3 scripts/init_project.py --target /path/to/legacy --mode adopt \
+$PYTHON scripts/init_project.py --target /path/to/legacy --mode adopt \
   --from-draft /path/to/legacy/governance/registry.draft.json --code LEG
 
 # 5. 对照真实等级
-cd /path/to/legacy && python3 governance/build_capability_model.py --root . --dry-run
+cd /path/to/legacy && $PYTHON governance/build_capability_model.py --root . --dry-run
 ```
 
 ## 解读输出

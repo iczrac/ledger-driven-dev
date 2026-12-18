@@ -1,6 +1,6 @@
 # scripts/select_python.sh — 入口脚本的统一直译器选择（由各入口 source，不单独执行）
 #
-# 优先环境变量 PYTHON（指定了就只认它）；否则依序找 python3.13/3.12/3.11/3.10。
+# 优先环境变量 PYTHON（指定了就只认它）；否则从高到低找 PATH 上所有 python3.X（X ≥ 10，含 3.14、3.15 等）。
 # 找不到或版本低于 3.10 立即退出，不让流程跑到一半才坏。
 # 选中后在 PATH 前面放一个 python3 转发脚本，入口内与子进程里的 ``python3``
 # 都落到同一个直译器。入口若自设 EXIT trap，须一并调用 ldd_python_cleanup。
@@ -28,7 +28,8 @@ ldd_select_python() {
       || ldd_python_refuse "PYTHON=$PYTHON 不存在或版本低于 3.10"
     found="$path"
   else
-    for name in python3.13 python3.12 python3.11 python3.10; do
+    for v in 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do
+      name="python3.$v"
       path="$(command -v "$name" || true)"
       if [ -n "$path" ] && ldd_python_ok "$path"; then
         found="$path"
@@ -36,7 +37,7 @@ ldd_select_python() {
       fi
     done
     [ -n "$found" ] \
-      || ldd_python_refuse "PATH 上找不到可用的 python3.13/3.12/3.11/3.10（不存在或版本低于 3.10）"
+      || ldd_python_refuse "PATH 上找不到可用的 python3.X（X ≥ 10；不存在或版本低于 3.10）"
   fi
   LDD_PYTHON_SHIM="$(mktemp -d)"
   # 轉發腳本由 /bin/sh 執行：用 POSIX 單引號（內含的 ' 改寫成 '\''），不用 bash 的 %q。

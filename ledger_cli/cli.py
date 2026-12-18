@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -104,6 +106,53 @@ def _print_human(data: dict) -> None:
     print("用法：ledger <command> [args...]；ledger <command> --help 看子命令用法。")
 
 
+def _is_new_enough(path: str) -> bool:
+    try:
+        out = subprocess.run([path, "-c", "import sys;print(sys.version_info >= (3, 10))"],
+                             capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.returncode == 0 and out.stdout.strip() == "True"
+
+
+def newer_pythons(path_env: str) -> list[str]:
+    """PATH 上所有 python3.X（X ≥ 10）的绝对路径，版本从高到低。"""
+    found: dict[int, str] = {}
+    for d in path_env.split(os.pathsep):
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for name in names:
+            minor = name[8:]
+            full = os.path.join(d, name)
+            if (name.startswith("python3.") and minor.isdigit() and int(minor) >= 10
+                    and os.access(full, os.X_OK)):
+                found.setdefault(int(minor), full)
+    return [found[k] for k in sorted(found, reverse=True)]
+
+
+def pick_interpreter(environ, version_info, current: str, path_env: str):
+    """子命令用哪个解释器：返回 (解释器路径, 错误文案)。
+
+    顺序：设了 PYTHON 就只认它（找不到或版本不够是错误）；没设时，当前解释器够新就用当前的，
+    不够新才在 PATH 上找最高的 python3.X（X ≥ 10）。
+    """
+    want = (environ.get("PYTHON") or "").strip()
+    if want:
+        path = shutil.which(want) or (want if os.path.isfile(want) else "")
+        if path and _is_new_enough(path):
+            return path, ""
+        return "", f"PYTHON={want} 不存在或版本低于 3.10"
+    if tuple(version_info[:2]) >= (3, 10):
+        return current, ""
+    for cand in newer_pythons(path_env):
+        if _is_new_enough(cand):
+            return cand, ""
+    return "", (f"需要 Python ≥ 3.10，当前 {version_info[0]}.{version_info[1]}，PATH 上也找不到 "
+                "python3.X（X ≥ 10）；请安装或用 PYTHON=<解释器路径> 指定")
+
+
 def _fail(message: str) -> int:
     print(f"ledger: {message}", file=sys.stderr)
     return 2
@@ -159,8 +208,12 @@ def main(argv: list[str] | None = None) -> int:
     if not script.is_file():
         return _fail(f"清单登记脚本不存在：{row['script']}")
 
+    interpreter, error = pick_interpreter(os.environ, sys.version_info, sys.executable,
+                                          os.environ.get("PATH", ""))
+    if error:
+        return _fail(error)
     try:
-        completed = subprocess.run([sys.executable, str(script), *child_args], cwd=str(ROOT))
+        completed = subprocess.run([interpreter, str(script), *child_args], cwd=str(ROOT))
     except OSError as exc:
         return _fail(f"启动 {row['script']} 失败：{exc}")
     return completed.returncode
