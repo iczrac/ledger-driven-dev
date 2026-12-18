@@ -313,7 +313,7 @@ def check_closable(ledger: dict, decision_id: str,
             f"{decision_id} 的目标是让 {code} 达到 L{target}，账本里它现在是 L{level}"
             f"（{tier}），不能结案。缺：{'、'.join(missing) or '更高等级的证据'}"
             + (f"；下一步：{hint}" if hint else "")
-            + "。补齐后重跑收口（ledger_control.py finish --root <项目>）再结案")
+            + "。补齐后重跑收口（ledger_finish.py --root <项目> --approved-by <人>）再结案")
     if target >= 3 and tier != "verified":
         raise ValueError(
             f"{decision_id} 的目标 L{target} 需要 verified 证据（通过的测试报告且与源码绑定），"

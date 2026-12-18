@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.REBUILD.21
 - cap_name: 全链重算入口（改动 → 一致产物）
 - source_report: governance/test_report.json
-- source_digest: 4e6ec178e252c6a6
-- source_sha256: 2a57552b9083f656e1230ad5636e4a86ce60b02944b6b6a13530c158dd641afe
-- report_generated_at: 2026-12-18 11:49 HKT
-- generated_at: 2026-12-18T11:49:00+08:00
+- source_digest: 9ab28be30dd6040c
+- source_sha256: bbc98a7534beaf5dd26af2e70f610125b72a2e3a063533adf6fa550b10d59cc0
+- report_generated_at: 2026-12-18 12:04 HKT
+- generated_at: 2026-12-18T12:04:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/core/test_rebuild_all_binding.py", "tests/core/test_rebuild_all_stages.py"]
 - 声明未覆盖: []

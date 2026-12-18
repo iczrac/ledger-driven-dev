@@ -51,6 +51,8 @@ class DecisionCloseTest(unittest.TestCase):
         self.assertIn("NOTES.CORE.STORE.01", out)
         self.assertIn("L3", out)
         self.assertIn("缺", out)
+        self.assertIn("ledger_finish.py", out, "下一步要指向真实存在的收口命令")
+        self.assertNotIn("ledger_control.py finish", out)
         self.assertEqual((root / "governance" / "DECISION_LEDGER.json").read_bytes(),
                          before, "拒绝结案时账本不得改动")
 
