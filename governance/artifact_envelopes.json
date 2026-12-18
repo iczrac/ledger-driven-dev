@@ -31,7 +31,7 @@
       "generated_by": "missing",
       "inputs": "missing",
       "source_digest": "missing",
-      "content_digest": "sha256:84a8be1f83d4f6f6315c125f8ee4b5c91ffc004c5dd9d117a7a25a7b5c1697d9",
+      "content_digest": "sha256:eff0c169027f0ef31281f5eae0d339895340dc10efcc517d1269c1227291e2b1",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     },
@@ -41,7 +41,7 @@
       "generated_by": "missing",
       "inputs": "missing",
       "source_digest": "missing",
-      "content_digest": "sha256:3a860ef40753b5c549133f2ac68aa2215ae9a4f90ae695b94ade6186251b5e4b",
+      "content_digest": "sha256:606a627c8225933bb50171b208b487622d84cf84c3a585cb84de4ad7db38d5bd",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     }

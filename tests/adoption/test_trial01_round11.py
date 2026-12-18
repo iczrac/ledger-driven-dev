@@ -26,13 +26,26 @@ def _fake_python(path: Path) -> Path:
     return path
 
 
+def _tools_dir(base: Path) -> Path:
+    """select_python.sh 需要的外部指令，用 symlink 放进测试自建的目录；绝不放任何 python*。"""
+    import shutil
+    d = base / "tools"
+    d.mkdir(exist_ok=True)
+    for name in ("sh", "bash", "mktemp", "sed", "chmod", "rm", "printf", "basename", "dirname", "cat"):
+        real = shutil.which(name)
+        if real and not (d / name).exists():
+            (d / name).symlink_to(real)
+    return d
+
+
 def _selected(bin_dir: Path, python: str = "") -> str:
-    """只用 bin_dir 里的假 python3.X + 系统工具，source select_python.sh 后看选中了谁。"""
-    env = {k: v for k, v in os.environ.items() if k != "PYTHON"}
-    env["PATH"] = f"{bin_dir}:/usr/bin:/bin"
+    """PATH 只含 shim 目录 + 自建 tools 目录（不含 /usr/bin、/bin），source select_python.sh 后看选中了谁。"""
+    tools = _tools_dir(bin_dir.parent)
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHON", "PATH")}
+    env["PATH"] = f"{bin_dir}:{tools}"
     if python:
         env["PYTHON"] = python
-    p = subprocess.run(["bash", "-c", f'source "{ROOT}/scripts/select_python.sh"; basename "$PYTHON"'],
+    p = subprocess.run([str(tools / "bash"), "-c", f'source "{ROOT}/scripts/select_python.sh"; basename "$PYTHON"'],
                        capture_output=True, text=True, env=env)
     return p.stdout.strip() if p.returncode == 0 else f"rc={p.returncode} {p.stderr}"
 
@@ -77,6 +90,17 @@ class SelectionOrderTest(unittest.TestCase):  # 回归 1
                 self.assertTrue(got.startswith("rc="), (minors, got))
             else:
                 self.assertEqual(got, f"python3.{want}", minors)
+
+    def test_tools_dir_has_no_python_and_system_dirs_are_not_on_path(self):
+        d = dn.tmpdir() / "iso" / "bin"
+        d.mkdir(parents=True)
+        _fake_python(d / "python3.9")
+        _selected(d)
+        tools = d.parent / "tools"
+        self.assertTrue((tools / "bash").exists())
+        self.assertEqual([p.name for p in tools.iterdir() if p.name.lower().startswith("python")], [])
+        # 只有 3.9 时必须拒绝：即使本机或 runner 的 /usr/bin 里有 3.14 也不能被看到
+        self.assertTrue(_selected(d).startswith("rc="))
 
     def test_python_env_is_respected_over_the_default_order(self):
         d = dn.tmpdir() / "envbin"
