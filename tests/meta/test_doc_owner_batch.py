@@ -202,6 +202,17 @@ class DocOwnerBatchTest(unittest.TestCase):
         self.assertEqual(meta["owner"], "iczrac")
         self.assertEqual(meta["covers"], chosen)
 
+    def test_new_doc_is_registered_with_empty_covers(self):
+        """covers 只由 batch-cover 写：新登记的文档即使正文带编码，covers 也为空。"""
+        root = tiny()
+        p = root / "docs" / "plans" / "T_PLAN.md"
+        p.write_text(p.read_text(encoding="utf-8") + "METHOD.GOV.PANEL.03 D-002\n",
+                     encoding="utf-8")
+        proc = approve(root, spec(root, [dict(self.ENTRY)]))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        meta = ledger(root)["docs"]["registry"][self.ENTRY["path"]]
+        self.assertEqual(meta["covers"], {"codes": [], "decisions": []})
+
     def test_history_event_carries_scope_and_signature(self):
         root = tiny()
         proc = approve(root, spec(root, [dict(self.ENTRY)]))

@@ -10,14 +10,6 @@ from _base import ROOT
 sys.path.insert(0, str(ROOT / "scripts"))
 from doc_lifecycle import CODE_RE, DECISION_RE  # noqa: E402
 
-# 账本里尚未重批的旧 covers（demo-shop 时代的范例编码）。covers 只能经 owner 批准的
-# batch-cover 改写；重批落账后删掉本表。只许减、不许增。
-PENDING_STALE_COVERS = {
-    "docs/02-账本与本体格式.md": {"DEMO.CORE.ORDER.01"},
-    "docs/04-agent接入与网关.md": {"DEMO.API.QUERY.01"},
-}
-
-
 def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
@@ -62,8 +54,7 @@ class DocArchitectureTest(unittest.TestCase):
                 self.assertEqual(set(CODE_RE.findall(text)) - codes, set())
                 self.assertEqual(set(DECISION_RE.findall(text)) - decisions, set())
             with self.subTest(doc=rel, source="docs.registry"):
-                self.assertEqual(set(covers.get("codes") or []) - codes
-                                 - PENDING_STALE_COVERS.get(rel, set()), set())
+                self.assertEqual(set(covers.get("codes") or []) - codes, set())
                 self.assertEqual(set(covers.get("decisions") or []) - decisions, set())
 
     # 退役编号不复用（与能力编码同一规矩）：2026-12-17 专家组剔除，12-专家路由与

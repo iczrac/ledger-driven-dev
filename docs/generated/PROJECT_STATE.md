@@ -34,12 +34,6 @@
 
 | 文档 | 原因 |
 |---|---|
-| docs/01-概念与快速上手.md | status=draft 待人工复核 |
-| docs/02-账本与本体格式.md | status=draft 待人工复核 |
-| docs/03-证据与可信.md | status=draft 待人工复核 |
-| docs/04-agent接入与网关.md | status=draft 待人工复核 |
-| docs/05-视图与看板.md | status=draft 待人工复核 |
-| docs/06-升级与安装.md | status=draft 待人工复核 |
 | docs/STANDARD.md | status=draft 待人工复核 |
 | docs/archive/01-问题与原则.md | status=draft 待人工复核 |
 | docs/archive/02-决策账本.md | status=draft 待人工复核 |
@@ -76,7 +70,6 @@
 | docs/archive/35-投影新鲜度不变量.md | status=draft 待人工复核 |
 | docs/archive/36-风险下降判据.md | status=draft 待人工复核 |
 | docs/archive/37-派生物同代与图系判据.md | status=draft 待人工复核 |
-| docs/archive/README.md | status=draft 待人工复核 |
 | docs/footprints/footprint-20261129-gate-confirm.md | status=draft 待人工复核 |
 
 ## next_queue（前 5 条）
@@ -91,15 +84,15 @@
 
 | 指标 | 判据 | 已判 | 计数 |
 |---|---|---|---|
-| 覆盖完整 | covers.codes / covers.decisions 非空 | 74 | 13（真实覆盖 61/74） |
-| 义务已声明 | owner / role / stale_after 已填写 | 74 | 37 |
-| 过期 | _stale_after_expired(value, as_of=2026-12-18) | 37 | 0 |
-| 无法判过期 | _stale_after_expired(...) == unknown | 74 | 37 |
+| 覆盖完整 | covers.codes / covers.decisions 非空 | 74 | 9（真实覆盖 65/74） |
+| 义务已声明 | owner / role / stale_after 已填写 | 74 | 30 |
+| 过期 | _stale_after_expired(value, as_of=2026-12-18) | 44 | 0 |
+| 无法判过期 | _stale_after_expired(...) == unknown | 74 | 30 |
 
 ## 最近变更
 
 | seq | 类型 | 摘要 |
 |---|---|---|
-| 165 | change | evidence_changes=1 |
-| 166 | change | 无结构化变更 |
 | 167 | doc_registry_archive_hash_restore | approved_by=1, reason=1, role=1, scope=35, writable_fields=1 |
+| 168 | doc_registry_owner_batch | approved_by=1, batch=1, modified=7, note=1, reason=1, role=1, scope=7, signed_by=1, writable_fields=3 |
+| 169 | doc_registry_cover_batch | approved_by=1, batch=1, modified=6, note=1, reason=1, role=1, scope=6, signed_by=1, writable_fields=1 |

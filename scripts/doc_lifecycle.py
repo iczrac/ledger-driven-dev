@@ -402,12 +402,10 @@ def batch_owner(root: Path, spec_path: str, signed_by: str, approved_by: str,
             if kind not in VALID_KINDS:
                 return {**cmd, "status": "error",
                         "reason": f"非法 kind：{path} -> {kind}"}
-            text = (root / path).read_text(encoding="utf-8")
             new_entry = {
                 "kind": kind, "status": "draft", "source_hash": entry["source_hash"],
                 "generated_from": None, "verified": [],
-                "covers": {"codes": sorted(set(CODE_RE.findall(text))),
-                           "decisions": sorted(set(DECISION_RE.findall(text)))},
+                "covers": {"codes": [], "decisions": []},
                 "owner": entry["owner"], "role": entry["role"],
                 "stale_after": entry["stale_after"], "approved_by": approved_by,
             }

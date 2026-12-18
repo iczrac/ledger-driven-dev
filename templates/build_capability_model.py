@@ -624,7 +624,7 @@ def judge_level(
     declared_tests: list[str] | None = None,
     declared_records: list[str] | None = None,
 ) -> tuple[int, dict]:
-    """按证据判定 L0-L5，返回 (level, 证据明细)。逐级判定，缺证据即停。
+    """按证据判定 L0-L5，返回 (level, 证据明细)。各级各看各的证据、取最高；L5 需要 ≥L4。
 
     v2.1.0：``declared_tests`` / ``declared_records`` 非 None 时即权威名单
     （已在调用方校验过「存在且已入库」），不再做关键词扫描。这一条把证据
