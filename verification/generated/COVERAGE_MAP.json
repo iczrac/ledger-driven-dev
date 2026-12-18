@@ -6,12 +6,12 @@
     "code": 150,
     "config": 8,
     "tests": 156,
-    "docs": 49,
+    "docs": 50,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 532,
+  "total": 533,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -172,6 +172,11 @@
       "path": "cli_manifest.json",
       "owner": "derived",
       "rule": "explicit derived artifact"
+    },
+    {
+      "path": "docs/00-项目目标.md",
+      "owner": "docs",
+      "rule": "methodology document"
     },
     {
       "path": "docs/01-概念与快速上手.md",
