@@ -447,9 +447,12 @@ class SystemModelTest(__import__("unittest").TestCase):
             self.assertTrue(obj["schema"].endswith("/1"), pid)
 
     def test_governance_edges_are_aligned_and_missing_products_visible(self):
-        r = subprocess.run([sys.executable, str(SCRIPT), "edges", "--apply",
-                            "--approved-by", "test"], capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        # 产品视图投影读测试报告：CI 先 rebuild_all --force 换了报告，不先重生
+        # products 就会因抽样顺序而时红时绿，所以两个投影都由本用例自己落好。
+        for projection in ("products", "edges"):
+            r = subprocess.run([sys.executable, str(SCRIPT), projection, "--apply",
+                                "--approved-by", "test"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         report = M.check()
         self.assertTrue(report["ok"], report["errors"])
         ge = report["governance_edges"]
