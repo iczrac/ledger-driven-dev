@@ -1307,7 +1307,7 @@ def stagnation_next_action(rung: str, target: int, count: int, gov_dirs: list[st
             f"确认 {gov}/ 目录存在，且 {registry} 的 project.governance_gate=true（默认关闭）；",
             "在真实环境实际运行该能力并留下运行证据："
             "`python3 <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> "
-            "--run \"<运行命令，不能是测试>\" --approved-by <人>`（证据与实现版本绑定，实现一变即过期）。",
+            "--run \"<运行命令，不能是测试>\" --approved-by <人> --reason \"<依据>\"`（证据与实现版本绑定，实现一变即过期）。",
         ],
     }
     body_steps = steps.get(rung)

@@ -771,7 +771,7 @@ def verify(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
         if got_ontology is None:
             add("ontology_binding", "na",
                 "目标项目尚未绑定 ontology_digest（升级后由 M5 写入）",
-                "python3 scripts/upgrade.py --target P apply --approved-by <人>")
+                f"python3 {Path(__file__).resolve()} --target {target} apply --approved-by <人>")
         elif got_ontology == want_ontology:
             add("ontology_binding", "pass", "本体投影摘要与权威源一致")
         else:

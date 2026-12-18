@@ -381,8 +381,7 @@ def verify(target: Path, source_root: Path = ROOT) -> dict:
             "counts": b["counts"], "bound_digest": bound_digest,
             "errors": errors,
             "hint": "" if not errors else
-                    "python3 scripts/asset_bundle.py install --target P "
-                    "--apply --approved-by <人>"}
+                    repair_command(target, source_root)}
 
 
 def check_claims(source_root: Path = ROOT) -> dict:

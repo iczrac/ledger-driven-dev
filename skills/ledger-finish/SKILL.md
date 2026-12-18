@@ -47,7 +47,7 @@ python3 <方法仓>/scripts/ledger_decide.py done --root . --id D-002 --approved
 
 # 3. L5 运行证据（registry 里 governance_gate=true 才需要）：真的运行能力，不能是测试运行
 python3 <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> \
-    --run "<运行该能力的命令>" --approved-by <人>
+    --run "<运行该能力的命令>" --approved-by <人> --reason "<确认命令确实执行了该能力的依据>"
 python3 <方法仓>/scripts/ledger_runtime.py status --root .
 
 # 4. 账本只追加检查（收口会自动跑；单独查）

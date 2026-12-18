@@ -452,7 +452,8 @@ def validate_runtime_record(record, code: str, test_paths: list[str] | None = No
             problems.append(f"{tag} 必须是对象")
             continue
         for field in RUNTIME_RUN_FIELDS:
-            if field not in run or run[field] in (None, ""):
+            if field not in run or run[field] in (None, "") or (
+                    field in ("approved_by", "reason") and not str(run[field]).strip()):
                 if field == "output_summary" and run.get(field) == "":
                     continue  # 没有输出是合法的
                 problems.append(f"{tag} 缺 {field}")

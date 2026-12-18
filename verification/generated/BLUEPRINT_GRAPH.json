@@ -1040,6 +1040,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/_cmdexamples.py",
+      "type": "component",
+      "label": "_cmdexamples.py",
+      "path": "tests/_cmdexamples.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/_downstream.py",
       "type": "component",
       "label": "_downstream.py",
@@ -1135,6 +1142,13 @@
       "type": "component",
       "label": "test_trial01_round4.py",
       "path": "tests/adoption/test_trial01_round4.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/adoption/test_trial01_round5.py",
+      "type": "component",
+      "label": "test_trial01_round5.py",
+      "path": "tests/adoption/test_trial01_round5.py",
       "meta": {}
     },
     {
@@ -3164,6 +3178,26 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/adoption/test_trial01_round5.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round5.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round5.py",
+      "to": "component:tests/_cmdexamples.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round5.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/core/test_binding_advisory.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
@@ -4875,6 +4909,11 @@
     },
     {
       "from": "module:tests",
+      "to": "component:tests/_cmdexamples.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
       "to": "component:tests/_downstream.py",
       "kind": "contains"
     },
@@ -4981,6 +5020,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_trial01_round4.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_trial01_round5.py",
       "kind": "contains"
     },
     {

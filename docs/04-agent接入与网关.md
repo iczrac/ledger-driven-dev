@@ -22,7 +22,7 @@
 
 `ledger_control.py plan --intent "…"` 只读投影「下一步用哪个技能、要不要人批、写到哪」；未知意图不猜。`ledger_control.py status` 另给能力数、等级分布、verified 覆盖与健康度（取自账本，缺则标 missing）。写入类的收尾由 `ledger_finish.py`（一键收口）与 `ledger_decide.py done`（决策结案）承担，不放在只读的 `ledger_control` 里。`init_project.py` 会自动建目录、`git init`、写 `.gitignore`，结尾列出安装技能等后续命令。
 
-最小消费路径：读 `capability_model.next_queue`（任务卡已带经验与笔记）、按 `missing_evidence` 补证据、重跑生成器与校验，发现可复用规律走经验确认。任何 `verify` 失败（`fail`）立即停；`na` 不是失败：规划阶段尚无任何证据的 L0 能力点，`registry_impls_exist` 判 `na`（实现待写），一旦它有了别的证据却缺实现就转为 `fail`。决策结案走 `ledger_decide.py done`（对应能力达到决策目标等级才放行）；结案只看生成器算出的真实等级，账本里自填的字段不采信；`verify` 对决策做账本内一致性与真实等级检查，防手动修改靠 `ledger_append_only.py` 默认沿 git 历史逐对比对（既有事件不得改写、转 `done` 必须追加结案事件、旧决策冻结名单不得再变）。**威胁模型**：工具要防的是 agent 走捷径（用受支持的指令或参数取巧）和粗心的手动修改；蓄意手写账本 JSON（伪造事件、快照、转移纪录）不在工具防范范围内，交给 git 审查加 CI 的已提交状态检查；伪造证据本身（例如 CI 也会跑的假测试）、改写 git 历史（靠分支保护）同样不在范围内。`verify` 与只追加检查都不能防蓄意伪造，文档与技能都不得暗示它们能。实现写完用 `ledger_finish.py` 一键收口。
+最小消费路径：读 `capability_model.next_queue`（任务卡已带经验与笔记）、按 `missing_evidence` 补证据、重跑生成器与校验，发现可复用规律走经验确认。任何 `verify` 失败（`fail`）立即停；`na` 不是失败：规划阶段尚无任何证据的 L0 能力点，`registry_impls_exist` 判 `na`（实现待写），一旦它有了别的证据却缺实现就转为 `fail`。决策结案走 `ledger_decide.py done`（对应能力达到决策目标等级才放行）；结案只看生成器算出的真实等级，账本里自填的字段不采信；`verify` 对决策做账本内一致性与真实等级检查，防手动修改靠 `ledger_append_only.py` 默认沿 git 历史逐对比对（既有事件不得改写、转 `done` 必须追加结案事件、旧决策冻结名单不得再变）。**威胁模型**：工具要防的是 agent 走捷径（用受支持的指令或参数取巧）和粗心的手动修改；蓄意手写账本 JSON（伪造事件、快照、转移纪录）不在工具防范范围内，交给 git 审查加 CI 的已提交状态检查；伪造证据本身（例如 CI 也会跑的假测试）、改写 git 历史（靠分支保护）同样不在范围内。`verify` 与只追加检查都不能防蓄意伪造，文档与技能都不得暗示它们能。实现写完用 `ledger_finish.py` 一键收口。技能与文档里调用方法仓脚本的命令示例，由测试逐条交给脚本自己的 argparse 解析（子指令、必填参数、未知参数），示例与参数对不上会判红。
 
 ## 二、复述门
 
