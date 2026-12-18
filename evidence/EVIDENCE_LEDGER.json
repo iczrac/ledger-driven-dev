@@ -4,7 +4,7 @@
   "built_from": {
     "ledger": "governance/DECISION_LEDGER.json",
     "report": "governance/test_report.json",
-    "source_digest": "47bf57a95f2ea6fc"
+    "source_digest": "ca1ccdb58e7acd01"
   },
   "sources": {
     "scripts/file_layout.py": {
@@ -22,21 +22,21 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.LAYOUT.04_TEST_RECORD.md": {
-      "sha256": "5f078d1622749572c37c1337ea116c9e2abb1007afea8b50ddc8cad633b4833d",
+      "sha256": "8824764c9bb6b7a433e2b62515fe8c40490316c9a52de9f97b75cf8e4e34af3e",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "governance/DECISION_LEDGER.json": {
-      "sha256": "87fd19d3170feb124e5c5061a5776c214e862da5335c23976f87d0cffbdcb94b",
+      "sha256": "918c9fe80bcb32620bf6d6129964bd58bc38282f26695f3ead660e4f377165a4",
       "exists": true,
       "tracked": true,
       "report_bound": false,
       "record_source_digest": null
     },
     "governance/ledger-driven-dev.html": {
-      "sha256": "ad2cb23a1314dfbd0b495f746a05ca32d6b6f723c637d865276b102b20ae4999",
+      "sha256": "3baad98a7afb9983a71508830001e92e17402731e3fe2a6ac12ab470315270ac",
       "exists": true,
       "tracked": true,
       "report_bound": false,
@@ -57,11 +57,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.ASSETS.05_TEST_RECORD.md": {
-      "sha256": "8e2d89e7d30800922379028ad0d5a9be6f052a6856256c7ae9833d42c806e21e",
+      "sha256": "2070a3a1589674578ffc65c5821adb174e87d701bd19b8d12e86a57a5e0d91fa",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/ontology.py": {
       "sha256": "04283b07643b1d7f65364aeb6dba23459adadabd95cebd76f36daec4c398b657",
@@ -99,11 +99,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.ONTOLOGY.23_TEST_RECORD.md": {
-      "sha256": "ce4abc075a442b26ded247d84b2b53aa91c78fd9c070846d118d51f82df18b49",
+      "sha256": "cbbaceff3380e98c8394c6e8babb3b4bdd4087fe8df9b3f765948b4a99126762",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/board_contract.py": {
       "sha256": "1316b2208e394078cb1d5a82b705679824e3f6b7f12a421152b61d051c604b41",
@@ -127,11 +127,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.VISUAL.12_TEST_RECORD.md": {
-      "sha256": "e49c02571b85fc81a18bcfb4f5995a3c46768e404ab07b472a565fc49e379b72",
+      "sha256": "2deff097c11f334f9c15d2acfb1b6b4c33ae787f95055cae7182d45b39957788",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "templates/build_capability_model.py": {
       "sha256": "ed96d28fa53286e336defcf6add40c88635328dc88c58631b5ba5a4a25d40e22",
@@ -155,11 +155,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.ANALYTICS.14_TEST_RECORD.md": {
-      "sha256": "af0a6d1882e0b821efed310a81ec682ef57d89b38c18287f07283348ef5079c5",
+      "sha256": "0b673a2ef36f797b8fa3df942f42cf33daf08661546dbde59de0ccf9cf8edc06",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/upgrade.py": {
       "sha256": "a66fbb95753b35657026df0f818ac2b3d1a464d16e76f4bb1e42ed4e8cab19b7",
@@ -190,11 +190,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.D3.15_TEST_RECORD.md": {
-      "sha256": "9b8ef8a11f5bfae6ee5066b804e4725670b53e73f96df0450e40d80c7d1aab66",
+      "sha256": "755491a9469649b152f73ca1215655bcd26e8b87486b96d08c311f0338f2c5c8",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "blueprint/cli.py": {
       "sha256": "8a0cf21db9417c3b16977a1ccb5f029ddc5893450ba0827a03e7674d02315438",
@@ -232,11 +232,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.BLUEPRINT.19_TEST_RECORD.md": {
-      "sha256": "4287a3df1880574459ebd319f0c68aa2603326e86228739cbdd0961744dbf776",
+      "sha256": "66251289922b6f23960b38df61eb138094fcbbfd9ad7181dbc0255229d0d7e10",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/provenance_view.py": {
       "sha256": "347458195670deada0b6c9ccb098ca093e950e0d248bdb1bb2849ad547a9799f",
@@ -281,11 +281,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.TRACE.24_TEST_RECORD.md": {
-      "sha256": "1ffa1caaf6de07832b26842106ddf9d5fc2829b024370fc7e08f434b67fbb1b9",
+      "sha256": "b4ee4c04022877003ee9ff00c66c10516d8adaaba3aaa096a6a69757c60b708f",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/test_modules.py": {
       "sha256": "1a2895f2d9e645abaf5bab073921ffebd115051d31370ec07112c7b9dd6eaf85",
@@ -302,11 +302,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.TESTMAP.06_TEST_RECORD.md": {
-      "sha256": "9313ce023f249de9452622accca7af28d299637d0fdde98b0fc5bb79296dd9f2",
+      "sha256": "987c435f5f6905b2be93305399c14bdc3e371631757272ce3904e28eca9948f0",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "templates/binding_advisory.py": {
       "sha256": "9f5a6105cd7f88bf716fc15935b5a7d5293fdde9d1974a8a319606ee22620202",
@@ -323,11 +323,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.BINDING.07_TEST_RECORD.md": {
-      "sha256": "2422269ad8ae341071436d666e54f159cbd5566080177e109d113989b1a213c6",
+      "sha256": "50bf5ca5bf9a4fb7b41f8086a6a09760772bb94b729c5aed07477a4d9a6ceb23",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/runtime_signals.py": {
       "sha256": "285fbfe2476cb0f31b737fee2cdd1a09a32f5e05256a771aa375d6e3d162a1ee",
@@ -344,14 +344,14 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.RUNTIME.16_TEST_RECORD.md": {
-      "sha256": "5cd4591c97ab6a62ae8ab461417e637c5e2f03a51ae04ace9702bc3e4bcb0962",
+      "sha256": "58b1bb65160851ac03d44f43dea2937a8aabd463b5ed1b3193d7c68215f6e26c",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "docs/03-证据与可信.md": {
-      "sha256": "e7597cda9be9e0a3a7929fa2641bd799106623a62ffef45b7d4791f06787ea0c",
+      "sha256": "4bb8057043721b9c6ebc45d0f39bc46f57b904995f32fe165dc30fe2a96ccb07",
       "exists": true,
       "tracked": true,
       "report_bound": false,
@@ -421,11 +421,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.DOCLIFE.17_TEST_RECORD.md": {
-      "sha256": "d9eb5fa1cf905147febc306fa64e44c0e244fa225bd9a99513256140132a064b",
+      "sha256": "58bd63dc954b3e520af953cf91a589db6ec92fea6eeb5e4d8805704ede76a893",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "evidence/cli.py": {
       "sha256": "042c86d05cb76a14ae012f5749d33335feba1251c1ac67baafac0a86fa02c827",
@@ -449,14 +449,14 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.EVIDENCE.20_TEST_RECORD.md": {
-      "sha256": "e1d8fb6d7f31aa7dc1063400bd529b772684de7ba123fffca0a6069694bfb166",
+      "sha256": "eb0f5629c84b3bbaa727fdef8dac433e9c534151d48878e38921d8b3646b7244",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/rebuild_all.py": {
-      "sha256": "c013cbe23df36a5a8c1306d234992d0fb14b3d5de7c788be6383b27a2d37d695",
+      "sha256": "dca4b8763786855029c89d18fe2da5483ad5d594f848e5c4f10901a619746e08",
       "exists": true,
       "tracked": true,
       "report_bound": false,
@@ -477,11 +477,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.REBUILD.21_TEST_RECORD.md": {
-      "sha256": "770181bc72b32bcba4bde0280a8d82dffe9846af9206982562a1e3258e4d16d9",
+      "sha256": "b86d4d6e822c5705c6f29766d631926568dff2bafd49b2c983e22ea3b383ca43",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/ledger_feedback.py": {
       "sha256": "d900f93e871fc992d7778b223e0c92a5b2fcd472ecad16471f377930944f4b2c",
@@ -498,18 +498,18 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.FEEDBACK.01_TEST_RECORD.md": {
-      "sha256": "2954aab064fba6915ef65f30d8853844054fa2936d205f7bdc68c63e8d0f1459",
+      "sha256": "38e8055e255c4b81999f9eff4c98d3d0405b6b5791ed93af81be760b106956f7",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "docs/test_records/METHOD.GOV.UPGRADE.02_TEST_RECORD.md": {
-      "sha256": "bd24133a8cf1b8c93720c1ebf4070a4c45e8f8819b883cc10c4c98c6c8f577f4",
+      "sha256": "1212e1beffa415773b3d4fc60c9b93b3becece2b61dfa3699a481ea6744d7d1f",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/intent_restate.py": {
       "sha256": "cbdfd8e837fdf80bef2e28e16f67223ff67841144d034c8644f88cedcae2b422",
@@ -526,11 +526,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.RESTATE.08_TEST_RECORD.md": {
-      "sha256": "c61756d6d6491c161175ba1f68e26070b1eee705cabb63b33e4539548d7bedf5",
+      "sha256": "bb6c5134d595b1fcb94122de79890ae0f47bb8b21d351ad55462bfff0e80089b",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "planner/cli.py": {
       "sha256": "8ab29671dc00b7a31ce952c28ed1a4861b1bd68a5d0160d0e9977d1f8ecf42c2",
@@ -561,11 +561,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.PLAN.18_TEST_RECORD.md": {
-      "sha256": "ada9ffb3a21e3a18ee58504a0f38e588ba9c291af328554f5843017921befd09",
+      "sha256": "58df6220c868dc6cd4d6c3538ee04da8da12506a6e81679bbc0a9c22ac6b3327",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "blueprint/gate.py": {
       "sha256": "8b15691a9407a0eb420a341010beb5d53ab0a72ecb571fd8fefcc3fef6916b2f",
@@ -596,14 +596,14 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.GATE.22_TEST_RECORD.md": {
-      "sha256": "d48032731a1e454946e7e81797d96b813417cdc66d45899c3e4bf956a692c900",
+      "sha256": "3adbaaacbc616c4dfcaa2d338028a26c6bec29ff5611c3d2b6155e7ff5855707",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "scripts/work_panel.py": {
-      "sha256": "86dc70cd96d19b961b33a185dfda577a5b4c8eb998e75c821426eed812f9dcfc",
+      "sha256": "7dd270a596176d1d4583f2b3fa159b38d009cc661dda9edc497cfac4671857af",
       "exists": true,
       "tracked": true,
       "report_bound": false,
@@ -617,18 +617,18 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.PANEL.03_TEST_RECORD.md": {
-      "sha256": "102cf8e23fd171cb78b0ba68ddaecddf9aef4545f8c2e36fc1e42ece85902ade",
+      "sha256": "a3c2f5cefec342c2595a1ad9504d7f1e4462bdcdb2b6d1eb80504ec3adccad4f",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "docs/test_records/METHOD.GOV.ANNOT.10_TEST_RECORD.md": {
-      "sha256": "a95160563f81fc6a2dae2ae9b8a8b166926bfba97e80818342676338a3b053f1",
+      "sha256": "9f4c23447656a6712dbd0bec0ab34e2ea03f81c769fd843bdb42f05786033990",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "tests/views/test_board_views.py": {
       "sha256": "f69ba1bebc9b9c7432ce3f3c0098b305bb4ba4a5367f7884c8c82d3d256ab504",
@@ -638,11 +638,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.BOARD.11_TEST_RECORD.md": {
-      "sha256": "64660611dea2c3bbec1e04b727487cd1c159a085fa91df737dc929c9c49d4c2c",
+      "sha256": "9378a16f9afd81e8655f9abf2bfeb7bd89be182677535d869bbd8eb023729f96",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     },
     "tests/views/test_board_workbench_views.py": {
       "sha256": "eee352ad15b6a86c001cb436f65049634b748961a07afd1940880a6ff2ac7811",
@@ -652,11 +652,11 @@
       "record_source_digest": null
     },
     "docs/test_records/METHOD.GOV.WORKBENCH.13_TEST_RECORD.md": {
-      "sha256": "412cf89bdc55c00c722acc6a51444468253aeb8e080b6d95f0359af5cf2c79ef",
+      "sha256": "f255882a3b4d35a3415489d0deb49f96fd954fea24e0a9c99c00d615e53b2a1f",
       "exists": true,
       "tracked": true,
       "report_bound": false,
-      "record_source_digest": "47bf57a95f2ea6fc"
+      "record_source_digest": "ca1ccdb58e7acd01"
     }
   },
   "capabilities": {

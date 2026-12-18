@@ -465,6 +465,52 @@ def run(test_dir: Path | list[Path], pattern: str = "test_*.py",
     }
 
 
+_DISCOVER_PROBE = (
+    "import sys, unittest\n"
+    "try:\n"
+    "    suite = unittest.TestLoader().discover(sys.argv[1], pattern=sys.argv[2],"
+    " top_level_dir=sys.argv[3])\n"
+    "except ImportError as exc:\n"
+    "    print('IMPORT_ERROR ' + str(exc)); raise SystemExit(0)\n"
+    "def walk(s):\n"
+    "    for t in s:\n"
+    "        if isinstance(t, unittest.TestSuite):\n"
+    "            yield from walk(t)\n"
+    "        else:\n"
+    "            yield t\n"
+    "items = list(walk(suite))\n"
+    "bad = [t for t in items if type(t).__name__ == '_FailedTest']\n"
+    "print('COUNT %d %d' % (len(items), len(bad)))\n")
+
+
+def discover_crosscheck(test_dir: Path, pattern: str, total: int) -> str | None:
+    """与标准 ``unittest discover -s <dir> -t .`` 的用例数交叉核对；不一致返回告警文本。
+
+    run_tests 自带加载器更宽容（子目录缺 __init__.py 也能跑），别的工具与 CI 用标准口径，
+    两边数字不同意味着有人会看到「ledger 说全过、标准命令却跑不起来」。
+    """
+    cwd = Path.cwd().resolve()
+    try:
+        rel = test_dir.resolve().relative_to(cwd).as_posix()
+    except ValueError:
+        return None
+    cmd = f"python3 -m unittest discover -s {rel} -t ."
+    proc = subprocess.run([sys.executable, "-c", _DISCOVER_PROBE, rel, pattern, "."],
+                          capture_output=True, text=True, cwd=str(cwd))
+    out = proc.stdout.strip().splitlines()[-1:] or [""]
+    hint = ("常见原因：测试目录及其子目录缺 __init__.py；补上后两种口径的用例数应一致")
+    if out[0].startswith("IMPORT_ERROR"):
+        return (f"标准 `{cmd}` 无法加载（{out[0][13:]}），而 run_tests 报 {total} 个用例。{hint}")
+    parts = out[0].split()
+    if len(parts) != 3 or parts[0] != "COUNT":
+        return None
+    count, failed = int(parts[1]), int(parts[2])
+    if count != total or failed:
+        return (f"标准 `{cmd}` 发现 {count} 个用例（其中加载失败 {failed}），"
+                f"run_tests 报 {total} 个。{hint}")
+    return None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -475,6 +521,8 @@ def main() -> int:
                     help="逗号分隔的源码绑定目录（如 src,tests）；缺省只绑定测试文件")
     ap.add_argument("--out", required=True, help="报告输出 JSON 路径")
     ap.add_argument("--label", default="unit", help="报告标签（如 unit/integration）")
+    ap.add_argument("--no-discover-check", action="store_true",
+                    help="不与标准 unittest discover 交叉核对用例数（方法仓自身另有双口径门禁，自动跳过）")
     ap.add_argument("--jobs", default=None,
                     help=f"并行进程数或 auto；缺省取环境变量 {JOBS_ENV}，再缺省 1（串行）")
     args = ap.parse_args()
@@ -518,6 +566,11 @@ def main() -> int:
 
     print(f"[{report['overall'].upper()}] {s['passed']}/{s['total']} passed "
           f"(fail={s['failed']} error={s['errors']} skip={s['skipped']})")
+    if not args.no_discover_check and len(test_dirs) == 1 \
+            and not (test_dirs[0] / "MODULES.json").is_file():
+        warn = discover_crosscheck(test_dirs[0], args.pattern, s["total"])
+        if warn:
+            print(f"[WARN] {warn}")
     print(f"报告：{out} · 源码摘要 {report['evidence_binding']['source_digest']}")
     return 0
 

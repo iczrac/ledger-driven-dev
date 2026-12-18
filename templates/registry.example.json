@@ -1,5 +1,5 @@
 {
-  "_comment": "能力注册表 —— 每个项目唯一需要手工维护的清单。生成器据此扫描真实文件系统证据，自动判定完成度并生成组件树/文档索引。复制本文件到 <项目根>/governance/registry.json 后按实际情况修改。",
+  "_comment": "能力注册表 —— 每个项目唯一需要手工维护的清单。生成器据此扫描真实文件系统证据，自动判定完成度并生成组件树/文档索引。modules 默认为空：照 _example 的写法往 modules 里加你自己的模块与能力点（_example 以下划线开头，生成器忽略它，可保留或删除）。",
   "project": {
     "code": "DEMO",
     "name": "示例项目",
@@ -28,71 +28,30 @@
     "modules[].caps[].tests": "精确测试文件路径列表（相对项目根）。声明后即为 L3 证据的权威来源，缺失即降级，不再按 hints 猜测。",
     "modules[].caps[].test_records": "精确测试记录路径列表。L4 证据的权威来源，缺失即降级。"
   },
-  "modules": [
-    {
-      "code": "DATA",
-      "name": "数据准备",
+  "modules": [],
+  "_example": {
+    "_note": "示例：把下面这个对象复制进 modules 数组再改。impl 是实现文件（可写 glob），tests 是精确的单测路径；实现与单测还没写时照样可以先登记，规划阶段 verify 不会失败。",
+    "modules[]": {
+      "code": "CORE",
+      "name": "核心",
       "src": [
-        "src/domain/"
+        "src/"
       ],
       "caps": [
         {
-          "name": "数据就绪契约",
-          "domain": "READY",
+          "name": "存储",
+          "domain": "STORE",
           "impl": [
-            "src/contracts/data_ready.py"
+            "src/store.py"
           ],
           "hints": [
-            "data_ready",
-            "ready"
+            "store"
           ],
           "tests": [
-            "tests/unit/test_data_ready.py"
-          ],
-          "test_records": [
-            "docs/test_records/DATA_READY_TEST_RECORD.md"
-          ]
-        }
-      ]
-    },
-    {
-      "code": "CORE",
-      "name": "核心领域",
-      "src": [
-        "src/domain/"
-      ],
-      "caps": [
-        {
-          "name": "订单领域模型",
-          "domain": "ORDER",
-          "impl": [
-            "src/domain/order.py"
-          ],
-          "hints": [
-            "order"
-          ]
-        }
-      ]
-    },
-    {
-      "code": "API",
-      "name": "接口层",
-      "src": [
-        "src/api/"
-      ],
-      "caps": [
-        {
-          "name": "订单查询接口",
-          "domain": "QUERY",
-          "impl": [
-            "src/api/order_api.py"
-          ],
-          "hints": [
-            "order_api",
-            "query"
+            "tests/unit/test_store.py"
           ]
         }
       ]
     }
-  ]
+  }
 }

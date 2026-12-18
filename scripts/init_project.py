@@ -18,6 +18,10 @@
     run_tests.py                  测试报告生成器副本（来自 scripts/）
     board_path.py                 看板路径解析层副本（来自 templates/）
 
+目标目录不存在会自动创建；目标还不是 git 仓库时自动 git init（--no-git 跳过），
+并往 .gitignore 追加 .ledger-write.lock（只追加，不改既有内容）。结尾按顺序列出接下来
+要跑的命令（登记能力点、安装技能、立项、收口）。
+
 后七个是工具副本，可用 --no-generator 一并跳过；不在目标项目里手改它们，
 升级方法论时从 templates/ / scripts/ 重新同步。
 不会覆盖已存在文件（除非 --force）；草稿、源码与既有账本永不自动改写。
@@ -29,6 +33,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -41,6 +46,27 @@ TEMPLATES = HERE.parent / "templates"
 sys.path.insert(0, str(TEMPLATES))
 from registry_codec import cap_code as codec_cap_code  # noqa: E402
 from discover_project import sanitize_code  # noqa: E402
+
+
+GITIGNORE_LINES = (".ledger-write.lock",)
+
+
+def ensure_git_and_ignore(target: Path, *, git: bool = True) -> list[str]:
+    """git init（尚不是仓库时）并把写入锁等运行时文件写进 .gitignore；只追加，不改既有内容。"""
+    notes: list[str] = []
+    if git and not (target / ".git").exists():
+        proc = subprocess.run(["git", "-C", str(target), "init", "-q"],
+                              capture_output=True, text=True)
+        notes.append("git init" if proc.returncode == 0 else
+                     "git init 失败（请手动 git init；账本的路径全集取自 git index）")
+    ignore = target / ".gitignore"
+    have = ignore.read_text(encoding="utf-8").splitlines() if ignore.is_file() else []
+    missing = [ln for ln in GITIGNORE_LINES if ln not in have]
+    if missing:
+        text = ("\n".join(have) + "\n" if have else "") + "\n".join(missing) + "\n"
+        ignore.write_text(text, encoding="utf-8")
+        notes.append(".gitignore 追加 " + "、".join(missing))
+    return notes
 
 
 def _source_label(path: Path, target: Path) -> str:
@@ -204,12 +230,17 @@ def main() -> int:
     ap.add_argument("--intent", default="", help="本轮意图，写入账本 provenance 便于追溯")
     ap.add_argument("--force", action="store_true", help="覆盖已存在文件")
     ap.add_argument("--no-generator", action="store_true", help="不复制生成器")
+    ap.add_argument("--no-git", action="store_true",
+                    help="不 git init（默认：目标还不是 git 仓库就 init，并写 .gitignore）")
     args = ap.parse_args()
 
     target = Path(args.target).expanduser().resolve()
-    if not target.is_dir():
-        print(f"目标目录不存在：{args.target}", file=sys.stderr)
+    if target.exists() and not target.is_dir():
+        print(f"目标不是目录：{args.target}", file=sys.stderr)
         return 2
+    if not target.is_dir():
+        target.mkdir(parents=True)
+        print(f"已创建目录: {target}")
     gov = target / "governance"
     gov.mkdir(parents=True, exist_ok=True)
     name = args.name or args.code
@@ -269,15 +300,25 @@ def main() -> int:
             shutil.copy(HERE / "run_tests.py", runner)
             print(f"写入: {runner}")
 
-    print(f"\n完成（模式 {args.mode}）。下一步：")
-    print(f"  1. 核对 {gov / 'registry.json'} 的 modules 清单"
-          + ("（来自只读草稿，请人工精简）" if args.mode == "adopt" else ""))
-    print(f"  2. cd {target} && python3 governance/build_capability_model.py --root . --dry-run")
-    print(f"  3. 确认无误后去掉 --dry-run 正式生成")
-    print(f"  4. python3 governance/verify_ledger.py --root . --strict  # 校验账本自洽")
-    print(f"  5.（可选）升级证据为 verified —— 从本项目根运行：")
-    print(f"     python3 governance/run_tests.py --dir tests --out governance/test_report.json")
-    print(f"     python3 governance/build_capability_model.py --root . --test-report governance/test_report.json")
+    for note in ensure_git_and_ignore(target, git=not args.no_git):
+        print(f"  {note}")
+
+    reg_path = gov / "registry.json"
+    method = HERE.parent
+    print(f"\n完成（模式 {args.mode}）。接下来按顺序跑（在 {target} 下）：")
+    print(f"  1. 编辑 {reg_path}：往 modules 里登记模块与能力点"
+          + ("（来自只读草稿，请人工精简）" if args.mode == "adopt" else "（照 _example 的写法）"))
+    print(f"  2. 安装技能（只读副本，需人批准）：")
+    print(f"     python3 {method / 'scripts/asset_bundle.py'} install --target {target} "
+          "--apply --approved-by <人>")
+    print(f"  3. python3 governance/build_capability_model.py --root .   # 生成；规划阶段 verify 不会失败")
+    print(f"     python3 governance/verify_ledger.py --root . --strict")
+    print(f"  4. 为能力点立项（标题三段式「项目短名 · 类型 · 简述」）：")
+    print(f"     python3 {method / 'scripts/ledger_decide.py'} --ledger governance/DECISION_LEDGER.json "
+          f"--code <能力码> --title \"{code} · 能力建设 · <简述>\" --rationale <依据> "
+          "--target-level L3 --approved-by <人> --reason <理由>")
+    print(f"  5. 写实现与单测，然后一键收口（测试→产证→测试记录→同步→重算→校验→决策结案）：")
+    print(f"     python3 {method / 'scripts/ledger_finish.py'} --root . --approved-by <人> --close-decisions")
     print(f"  6. 浏览器打开 {gov / filename_for(gov)} 查看看板（徽章显示声明/实测）")
     return 0
 

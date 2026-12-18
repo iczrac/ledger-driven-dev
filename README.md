@@ -23,8 +23,7 @@
 
 # 接入自己的项目：先只读判定
 python3 scripts/ledger_control.py plan --target /path/to/project --intent "接手现有项目" --json
-# 新项目（目录需先存在）
-mkdir -p /path/to/new && git -C /path/to/new init -q
+# 新项目（目录不存在会自动创建，并 git init、写 .gitignore；结尾列出接下来要跑的命令）
 python3 scripts/init_project.py --target /path/to/new --code MYPROJ --name "我的项目" --intent "新建项目"
 # 规划：登记能力点（编辑 governance/registry.json）→ 生成与校验 → 立项
 cd /path/to/new

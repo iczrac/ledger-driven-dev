@@ -68,7 +68,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # 投影宣告与升级器 / 校验器 / 生成器共用唯一判据。
 sys.path.insert(0, str(ROOT / "templates"))
 
-from ledger_io import load_ledger, write_ledger  # noqa: E402
+from ledger_io import load_ledger, regenerate_projection, write_ledger  # noqa: E402
 from registry_codec import projection_opted_out  # noqa: E402
 SCHEMA_CHECK = "work-panel-check/1"
 SCHEMA_NODES = "node-work-summary/1"
@@ -699,10 +699,16 @@ def sync_tests(target: Path, *, approved_by: str = "", apply: bool = False) -> d
     if isinstance(ledger.get("governance_meta"), dict):
         ledger["governance_meta"]["activation"] = activation
     write_ledger(gov, ledger)
+    # 下游项目：写完立即用项目内生成器重算投影，不再要求手动重跑（trial-01 #8）。
+    ok, note = regenerate_projection(target)
+    projection = ("已重算投影" if ok else
+                  "方法仓自身请跑 rebuild_all" if note == "skipped" else
+                  f"重算失败：{note}；请手动跑 governance/build_capability_model.py --root .")
     return {"schema": SCHEMA_ACTION, "action": "sync-tests", "mode": "apply",
             "noop": False, "approved_by": approved_by, "cases": len(tr["cases"]),
             "source_sha256": tr["source_sha256"], "activation": activation["state"],
-            "message": "测试结果投影与激活态已写回账本并同步看板"}
+            "projection": projection,
+            "message": f"测试结果投影与激活态已写回账本并同步看板；{projection}"}
 
 
 def add_item(target: Path, *, kind: str, scope: str, title: str, detail: str = "",

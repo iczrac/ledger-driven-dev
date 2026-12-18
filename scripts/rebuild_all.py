@@ -2601,6 +2601,16 @@ def main(argv: list[str] | None = None) -> int:
     if not (target / ".git").exists():
         print(f"[FAIL] 目标不是 git 仓：{target}", file=sys.stderr)
         return EXIT_USAGE
+    # 全链重算依赖方法仓自己的脚本与测试体系；下游项目没有这些，逐阶段跑只会刷一屏 N/A。
+    if (target / "governance" / "build_capability_model.py").is_file() \
+            and not (target / "scripts" / "run_tests.py").is_file() \
+            and not (target / "scripts" / "rebuild_all.py").is_file():
+        here = Path(__file__).resolve().parent
+        print(f"[FAIL] rebuild_all 只适用方法仓（目标 {target} 没有方法仓的 scripts/）。\n"
+              "       下游项目请用一键收口：\n"
+              f"         python3 {here / 'ledger_finish.py'} --root {target} --approved-by <人>",
+              file=sys.stderr)
+        return EXIT_USAGE
     args.target = str(target.resolve())
     # 并行开关只属于本入口所在的仓；别的目标的测试集未声明可并行。
     if target.resolve() != Path(__file__).resolve().parents[1]:

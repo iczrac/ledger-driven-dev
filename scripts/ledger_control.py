@@ -298,6 +298,7 @@ def status(target: Path) -> dict:
         queue = {"status": "missing", "source": "capability_model.next_queue",
                  "count": None}
 
+    capabilities = _capabilities(ledger)
     meta = ledger.get("governance_meta") if isinstance(ledger, dict) else None
     assets = meta.get("installed_assets") if isinstance(meta, dict) else None
     if isinstance(assets, dict) and assets.get("digest"):
@@ -338,12 +339,38 @@ def status(target: Path) -> dict:
                    "access": access_info},
         "registry": {"source_ref": REGISTRY_REL, "status": registry_status},
         "next_queue": queue,
+        "capabilities": capabilities,
         "installed_assets": installed,
         "evidence_refs": evidence,
         "stop_conditions": stops,
         "readonly": True,
         "note": NOTE,
     }
+
+
+def _capabilities(ledger: dict | None) -> dict:
+    """能力数、等级分布、verified 覆盖与健康度：全部取自账本现有字段，缺则标 missing，不猜。"""
+    model = ledger.get("capability_model") if isinstance(ledger, dict) else None
+    projects = model.get("projects") if isinstance(model, dict) else None
+    if not isinstance(projects, list):
+        return {"status": "missing", "count": None, "level_distribution": {},
+                "verified": None, "health": None}
+    caps = [c for p in projects for m in (p.get("modules") or [])
+            for c in (m.get("caps") or []) if isinstance(c, dict)]
+    dist: dict[str, int] = {}
+    for c in caps:
+        key = f"L{c.get('level', 0)}"
+        dist[key] = dist.get(key, 0) + 1
+    verified = sum(1 for c in caps if c.get("evidence_tier") == "verified")
+    analytics = model.get("analytics") if isinstance(model.get("analytics"), dict) else {}
+    health = (analytics.get("health_overall")
+              if analytics.get("health_overall") is not None
+              else (model.get("summary") or {}).get("health_overall"))
+    return {"status": "present", "count": len(caps),
+            "level_distribution": dict(sorted(dist.items())),
+            "verified": {"count": verified,
+                         "ratio": round(verified / len(caps), 2) if caps else None},
+            "health": health}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -366,7 +393,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     target = Path(args.target).expanduser().resolve()
     if not target.is_dir():
-        print(f"目标不是目录：{target}", file=sys.stderr)
+        print(f"目标不是目录：{target}；新项目先初始化（会自动建目录、git init）：\n"
+              f"  python3 {ROOT / 'scripts/init_project.py'} --target {target} "
+              "--code <项目码> --name <名称>", file=sys.stderr)
         return 2
     if args.command == "plan":
         if not args.intent.strip():
@@ -385,7 +414,13 @@ def main(argv: list[str] | None = None) -> int:
 def _human(out: dict) -> str:
     if out["command"] == "status":
         ledger = out["ledger"]
-        return (f"ledger-control · status · {out['target']}\n"
+        caps = out["capabilities"]
+        cap_line = ("  能力 缺失（账本里没有 capability_model）\n" if caps["status"] != "present" else
+                    f"  能力 {caps['count']} 个 · 等级 "
+                    + " ".join(f"{k}×{v}" for k, v in caps["level_distribution"].items())
+                    + f" · verified {caps['verified']['count']}/{caps['count']}"
+                    + f" · 健康度 {caps['health']}\n")
+        return (f"ledger-control · status · {out['target']}\n" + cap_line +
                 f"  账本 {ledger['status']} · state {ledger['state']['status']}"
                 f" · lifecycle {ledger['lifecycle']['status']}"
                 f" · next_queue {out['next_queue']['status']}"

@@ -229,7 +229,7 @@ def build_sample(base: Path) -> Path:
     project = base / REL
     project.mkdir(parents=True)
     _run(ROOT / "scripts" / "init_project.py", "--target", project,
-         "--code", "DEMO", "--name", "样本项目")
+         "--code", "DEMO", "--name", "样本项目", "--no-git")
     gov = project / "governance"
     # 看板按项目目录名解析。
     for rel, text in _FILES.items():

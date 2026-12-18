@@ -133,6 +133,9 @@ def step_run_tests(root: Path, reg: dict, test_dir: str, source_dirs: str) -> st
         raise Stop("run_tests", "测试没有全部通过（或没发现用例）：\n" + _tail(proc),
                    f"先修红用例：cd {root} && python3 -m unittest discover -s {test_dir} -t . ；"
                    "确认 tests/ 下各层目录都有 __init__.py；修好后重跑本命令")
+    for ln in out.splitlines():
+        if ln.startswith("[WARN]"):
+            print(f"[警告] run_tests：{ln[6:].strip()}")
     return (out.strip().splitlines() or [""])[0]
 
 
