@@ -39,7 +39,7 @@
 | 改角色 / 动作 / 技能 / 复述门 / 目标编排 | `04-agent接入与网关`、`agent_gateway.py`、`README` 文档地图 |
 | 改看板视图 / 模板 / CSS / DOM / `PAGE_SIZE` / 规模阈值 | `05-视图与看板`、归一化本仓看板、`board_contract.py` 骨架摘要、`scale_budget.py` |
 | 改工具副本、迁移、版本契约、产物路径 | `06-升级与安装`、`upgrade.py`、`file_layout.py`（重新 `--emit-md`）、`CHANGELOG` |
-| 改技能 / 主题文档 | `method_assets.py --check` 与 `asset_bundle.py --check`（摘要必变）；技能或 STANDARD 变化时目标项目需重新批准升级（M5 + M7） |
+| 改技能 / 主题文档 | `method_assets.py` 的 `--check` 与 `asset_bundle.py` 的 `--check`（摘要必变）；技能或 STANDARD 变化时目标项目需重新批准升级（M5 + M7） |
 | 改测试模块归属 | `tests/MODULES.json`、`MODULE_ID`、重跑 `--emit-md` 提交 `TEST_MODULES.md` |
 | 改场景定义 | 重新 `--emit-md` 渲染 `SCENARIO_MATRIX.md`，同步探针 |
 | 文档生命周期升硬门 | `skills/ledger-verify`、`skills/doc-lifecycle`、`03-证据与可信`、`RELEASE_CHECKLIST`；唯一条件：连续 10 次 CI 中 orphan / uncovered / obligation_missing / stale_unknown / suspect / stale / 信任告警 / 派生漂移 全为 0，任一指标不得为 n/a，且人工书面批准 |
@@ -80,8 +80,12 @@
 `level / 5`）、`evidence_tier`（证据层级）、`severity`（风险严重度）、
 `confidence`（断言置信度，必须可回溯到 `evidence_binding`）。
 
-新增状态词的正确流程：先改实现里的枚举 → 同步改本表 → 跑
-`python3 scripts/ontology.py build --apply --approved-by <人>` → `check`。
+新增状态词的正确流程：先改实现里的枚举 → 同步改本表 → 跑下面的命令 → 再跑 `check` 子命令。
+
+```bash
+python3 scripts/ontology.py build --apply --approved-by <人>
+```
+
 只改代码不改本表会被判 `undeclared_value`；只改本表不改代码会被判
 `undeclared_entity`。
 
@@ -103,7 +107,7 @@
 
 两类都**不是人工文档**：不要长期手改，改事实源后重跑；需要保留人工补充时用不同文件名。
 生成文档必须无机器绝对路径、可逐字节复现，并默认跳过既有文件（`--force` 才覆盖）。
-权威的全量目录清单在 [`generated/FILE_LAYOUT.md`](../verification/generated/FILE_LAYOUT.md)，由 `scripts/file_layout.py --emit-md` 渲染，
+权威的全量目录清单在 [`generated/FILE_LAYOUT.md`](../verification/generated/FILE_LAYOUT.md)，由 `scripts/file_layout.py` 的 `--emit-md` 渲染，
 不要在本节手抄第二份清单。
 
 ## 七、反模式

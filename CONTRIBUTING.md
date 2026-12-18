@@ -48,16 +48,16 @@ bash scripts/check.sh
 |---|---|
 | `templates/build_capability_model.py` | 复制到本仓 `governance/`，重跑生成器，跑门禁 |
 | `templates/verify_ledger.py` | 同步 `governance/` 副本；若新增检查项，补负向测试 |
-| `templates/index.html.template` | 用 `board_contract.py --target . normalize --apply --approved-by <人> --no-backup` 同步本仓看板骨架；`sync_board` 保证 EMBED 一致；跑 `node --check` 与 `board_contract.py check`（骨架摘要必变，会触发所有项目 M6） |
-| `templates/system_index.html.template` / `scripts/build_system_board.py` | 重生成 `CapabilityForge/governance/system.html`（`--apply --approved-by <人>`）；跑 `build_system_board.py check` 与 `tests/meta/test_system_board.py`；系统看板是生成物，禁止在项目里手改 HTML |
+| `templates/index.html.template` | 用 `board_contract.py` 的 `--target . normalize --apply --approved-by <人> --no-backup` 同步本仓看板骨架；`sync_board` 保证 EMBED 一致；跑 `node --check` 与 `board_contract.py` 的 `check`（骨架摘要必变，会触发所有项目 M6） |
+| `templates/system_index.html.template` / `scripts/build_system_board.py` | 重生成 `CapabilityForge/governance/system.html`（`--apply --approved-by <人>`）；跑 `build_system_board.py` 的 `check` 与 `tests/meta/test_system_board.py`；系统看板是生成物，禁止在项目里手改 HTML |
 | `scripts/scale_budget.py` 的 `BUDGETS` / 模板 `PAGE_SIZE` | 同步 `18-规模化与版面契约` 的阈值表与基准，重跑 `scale_probe.py` 取证 |
 | `templates/registry.example.json` | 确认 `init_project.py` 产出的骨架仍可被生成器消费 |
 | `scripts/` 下脚本 | 补 `tests/` 用例；技能脚本的纪律必须被测试证明 |
-| 新增 / 移动 `tests/test_*.py` | 同步 `tests/MODULES.json` 的模块清单与每个文件的 `MODULE_ID`；跑 `test_modules.py --check` 与双发现口径 |
-| 改 `skills/` 正文 | 重跑 `method_assets.py --check` 与 `asset_bundle.py --check`；两个摘要都必变，目标项目需重新批准升级（M5 + M7） |
+| 新增 / 移动 `tests/test_*.py` | 同步 `tests/MODULES.json` 的模块清单与每个文件的 `MODULE_ID`；跑 `test_modules.py` 的 `--check` 与双发现口径 |
+| 改 `skills/` 正文 | 重跑 `method_assets.py` 的 `--check` 与 `asset_bundle.py` 的 `--check`；两个摘要都必变，目标项目需重新批准升级（M5 + M7） |
 | 改 `work_items` / `test_results` 契约 | 同步 `work_panel.py`、`verify_ledger.py` 三条不变量、`templates/index.html.template` 的 `nodeWork()` / `workStripHtml()` 与 [视图与看板](docs/05-视图与看板.md) |
 | `docs/NN-*.md` | 主题文档只描述现况（遵守 [文档规范](docs/STANDARD.md)）；版本叙事写进 CHANGELOG；更新 `README.md` 文档地图 |
-| `skills/` / `docs/NN-*.md` | 更新 [agent接入与网关](docs/04-agent接入与网关.md) 的能力清单；`method_assets.py --check` 会通过但摘要必变，须在 CHANGELOG 说明「目标项目需要重新批准升级（M5）」 |
+| `skills/` / `docs/NN-*.md` | 更新 [agent接入与网关](docs/04-agent接入与网关.md) 的能力清单；`method_assets.py` 的 `--check` 会通过但摘要必变，须在 CHANGELOG 说明「目标项目需要重新批准升级（M5）」 |
 | 新增 / 改名产物路径 | 更新 [升级与安装](docs/06-升级与安装.md) 与 `scripts/file_layout.py`，重跑 `--emit-md` 提交生成物 |
 | `scripts/upgrade.py` 的 TOOLING / MIGRATIONS / METHOD_VERSION / POST_UPGRADE | 更新 [升级与安装](docs/06-升级与安装.md)、`skills/ledger-upgrade` 与 CHANGELOG；确认 `post_upgrade` 引用的脚本存在 |
 | `scripts/agent_gateway.py` 的 ACTIONS / ROLE_POLICIES | 更新 [agent接入与网关](docs/04-agent接入与网关.md) 与 `skills/agent-gate`；`check` 会校验白名单 |

@@ -59,7 +59,8 @@
         "scripts/ledger_append_only.py",
         "scripts/_decision_record.py",
         "scripts/ledger_runtime.py",
-        "scripts/_skill_scope.py"
+        "scripts/_skill_scope.py",
+        "scripts/_cmdline.py"
       ],
       "files": [
         "tests/adoption/test_bootstrap.py",
@@ -73,7 +74,7 @@
         "tests/adoption/test_trial01_closure.py",
         "tests/adoption/test_trial01_round4.py",
         "tests/adoption/test_trial01_round5.py",
-        "tests/adoption/test_trial01_round6.py"
+        "tests/adoption/test_trial01_round7.py"
       ]
     },
     {

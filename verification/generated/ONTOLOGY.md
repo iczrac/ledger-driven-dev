@@ -1,6 +1,6 @@
 # 本体投影（generated，只读）
 
-schema `ledger-ontology/1` · digest `1500bebdb640d2272102d7333425dd553f70226b27d988b1f306c8f8143c8f32`
+schema `ledger-ontology/1` · digest `2972e57652ccfe700090a6af14ae631aa7451fdef8bd077dc123f0e8ba460ffd`
 
 由 `python3 scripts/ontology.py build --apply --approved-by <人>` 从事实源渲染。
 **不是人工文档，也不是第二事实源**：删掉本文件后 build 可逐字节复原。
@@ -112,7 +112,7 @@ schema `ledger-ontology/1` · digest `1500bebdb640d2272102d7333425dd553f70226b27
 
 | 文件 | 角色 | sha256 |
 |---|---|---|
-| `docs/STANDARD.md` | ubiquitous_language | `62f458dff73ffbe7…` |
+| `docs/STANDARD.md` | ubiquitous_language | `9eea8b7e1e515bf9…` |
 | `scripts/work_panel.py` | value_domains | `7dd270a596176d1d…` |
 | `scripts/scenario_matrix.py` | value_domains | `4761fbeb19c059ce…` |
 | `scripts/ledger_feedback.py` | value_domains | `d900f93e871fc992…` |

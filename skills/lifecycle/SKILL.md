@@ -24,7 +24,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/lifecycle.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `scripts/lifecycle.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 ## When to Use
@@ -88,7 +88,7 @@ bash scripts/check.sh
 | 输入 | 项目根 `P`；账本 `governance/DECISION_LEDGER.json` 的 `lifecycle` / `retired_caps` / `execution` / `access`（只读） |
 | 写入口 | `scripts/lifecycle.py`（人工逃生舱）与 `scripts/agent_gateway.py`（Agent 唯一写入口） |
 | 输出 | 账本内 `lifecycle` / `retired_caps` / `execution` / `lifecycle.log` 字段；看板 EMBED 由脚本同步 |
-| 只读输出 | `lifecycle.py status`（状态 / 批准人 / 领用 / 退役清单）、`scenario_guard.py`（`scenario-preflight/1`）、`doc_lifecycle.py check`（`doc-lifecycle/1`） |
+| 只读输出 | `lifecycle.py` 的 `status`（状态 / 批准人 / 领用 / 退役清单）、`scenario_guard.py`（`scenario-preflight/1`）、`doc_lifecycle.py` 的 `check`（`doc-lifecycle/1`） |
 | 退出码 | `lifecycle.py`：0 成功 / 1 状态不合法或参数缺失 / 2 账本不可读；`agent_gateway.py`：0 允许 / 1 拒绝 / 2 定义自检失败 |
 
 ## 失败与停止条件

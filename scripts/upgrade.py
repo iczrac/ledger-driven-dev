@@ -91,6 +91,7 @@ from board_contract import check as board_check  # noqa: E402
 from board_contract import normalize_board, template_digest  # noqa: E402
 from method_assets import check as assets_check  # noqa: E402
 from method_assets import manifest as assets_manifest  # noqa: E402
+from _cmdline import method_cmd  # noqa: E402
 from asset_bundle import (bundle as installed_bundle,  # noqa: E402
                           check_definitions as installed_check,
                           install as install_assets,
@@ -772,8 +773,8 @@ def verify(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
         if got_ontology is None:
             add("ontology_binding", "na",
                 "目标项目尚未绑定 ontology_digest（升级后由 M5 写入）",
-                f"python3 {shlex.quote(str(Path(__file__).resolve()))} --target "
-                f"{shlex.quote(str(Path(target).resolve()))} apply --approved-by <人>")
+                method_cmd("upgrade", "--target", Path(target).resolve(), "apply",
+                           "--approved-by", "<人>"))
         elif got_ontology == want_ontology:
             add("ontology_binding", "pass", "本体投影摘要与权威源一致")
         else:

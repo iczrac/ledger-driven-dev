@@ -37,6 +37,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
 from registry_codec import confirmed_notes, note_scopes  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _cmdline import method_cmd  # noqa: E402
 
 SCHEMA = "ledger-control/1"
 ROOT = Path(__file__).resolve().parents[1]
@@ -394,8 +396,8 @@ def main(argv: list[str] | None = None) -> int:
     target = Path(args.target).expanduser().resolve()
     if not target.is_dir():
         print(f"目标不是目录：{target}；新项目先初始化（会自动建目录、git init）：\n"
-              f"  python3 {ROOT / 'scripts/init_project.py'} --target {target} "
-              "--code <项目码> --name <名称>", file=sys.stderr)
+              "  " + method_cmd("init_project", "--target", target, "--code", "<项目码>",
+                             "--name", "<名称>"), file=sys.stderr)
         return 2
     if args.command == "plan":
         if not args.intent.strip():

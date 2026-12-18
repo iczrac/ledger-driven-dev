@@ -2652,10 +2652,10 @@ def main(argv: list[str] | None = None) -> int:
     if (target / "governance" / "build_capability_model.py").is_file() \
             and not (target / "scripts" / "run_tests.py").is_file() \
             and not (target / "scripts" / "rebuild_all.py").is_file():
-        here = Path(__file__).resolve().parent
+        from _cmdline import method_cmd  # 惰性导入：入口脚本被单独拷走时不依赖它
         print(f"[FAIL] rebuild_all 只适用方法仓（目标 {target} 没有方法仓的 scripts/）。\n"
               "       下游项目请用一键收口：\n"
-              f"         python3 {here / 'ledger_finish.py'} --root {target} --approved-by <人>",
+              "         " + method_cmd("ledger_finish", "--root", target, "--approved-by", "<人>"),
               file=sys.stderr)
         return EXIT_USAGE
     args.target = str(target.resolve())

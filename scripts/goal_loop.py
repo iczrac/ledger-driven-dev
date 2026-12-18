@@ -38,12 +38,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from _cmdline import method_cmd  # noqa: E402
 import goal_ledger  # noqa: E402
 import ledger_control  # noqa: E402
 
@@ -149,12 +151,12 @@ def _verify_step(gov: Path, repo_root: Path, ledger: dict) -> dict:
 def gateway_command(action: str, goal_id: str, *, agent: str,
                     approved_by: str = "", reason: str = "", extra: str = "") -> str:
     """生成一条人可复制执行的网关命令（本脚本不执行它）。"""
-    parts = ["python3 scripts/agent_gateway.py request",
-             f"--agent {agent}", f"--action {action}", f"--goal-id {goal_id}"]
+    parts = [method_cmd("agent_gateway", "request", "--agent", agent, "--action", action,
+                        "--goal-id", goal_id)]
     if approved_by:
-        parts.append(f"--approved-by {approved_by}")
+        parts.append(f"--approved-by {shlex.quote(approved_by)}")
     if reason:
-        parts.append(f"--reason \"{reason}\"")
+        parts.append(f"--reason {shlex.quote(reason)}")
     if extra:
         parts.append(extra)
     parts.append("--apply")

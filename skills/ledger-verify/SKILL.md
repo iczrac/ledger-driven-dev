@@ -33,9 +33,12 @@ metadata:
 ## 步骤
 
 ```bash
-python3 governance/verify_ledger.py --root .                 # 人读
-python3 governance/verify_ledger.py --root . --json          # 机器读 / AI 解析
-python3 governance/verify_ledger.py --root . --strict        # CI 门禁
+# 人读
+python3 governance/verify_ledger.py --root .
+# 机器读 / AI 解析
+python3 governance/verify_ledger.py --root . --json
+# CI 门禁
+python3 governance/verify_ledger.py --root . --strict
 ```
 
 ## 失败 → 修复动作

@@ -3,7 +3,7 @@
   "source": "git 跟踪与未忽略的工作树文件",
   "counts": {
     "model": 14,
-    "code": 149,
+    "code": 150,
     "config": 8,
     "tests": 152,
     "docs": 49,
@@ -11,7 +11,7 @@
     "ci": 2,
     "unowned": 0
   },
-  "total": 527,
+  "total": 528,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1204,6 +1204,11 @@
       "rule": "implementation source"
     },
     {
+      "path": "scripts/_cmdline.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
       "path": "scripts/_decision_record.py",
       "owner": "code",
       "rule": "implementation source"
@@ -1804,7 +1809,7 @@
       "rule": "test source"
     },
     {
-      "path": "tests/adoption/test_trial01_round6.py",
+      "path": "tests/adoption/test_trial01_round7.py",
       "owner": "tests",
       "rule": "test source"
     },

@@ -35,6 +35,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from _cmdline import method_cmd, quote  # noqa: E402
 LEDGER_REL = "governance/DECISION_LEDGER.json"
 REGISTRY_REL = "governance/registry.json"
 REPORT_REL = "governance/test_report.json"
@@ -101,8 +103,8 @@ def step_precheck(root: Path) -> dict:
     missing = [n for n in need if not (root / n).is_file()]
     if missing:
         raise Stop("precheck", "缺文件：" + "、".join(missing),
-                   f"先初始化：python3 scripts/init_project.py --target {root} "
-                   "--code <项目码> --name <名称>")
+                   "先初始化：" + method_cmd("init_project", "--target", root, "--code", "<项目码>",
+                                         "--name", "<名称>"))
     if _git(root, "rev-parse", "--is-inside-work-tree").returncode != 0:
         raise Stop("precheck", "项目不在 git 仓库里（账本的路径全集取自 git index）",
                    f"git -C {root} init && git -C {root} add -A")
@@ -134,7 +136,7 @@ def step_run_tests(root: Path, reg: dict, test_dir: str, source_dirs: str) -> st
     out = proc.stdout + proc.stderr
     if proc.returncode != 0 or "[FAIL]" in out:
         raise Stop("run_tests", "测试没有全部通过（或没发现用例）：\n" + _tail(proc),
-                   f"先修红用例：cd {root} && python3 -m unittest discover -s {test_dir} -t . ；"
+                   f"先修红用例：cd {quote(root)} && python3 -m unittest discover -s {quote(test_dir)} -t . ；"
                    "确认 tests/ 下各层目录都有 __init__.py；修好后重跑本命令")
     for ln in out.splitlines():
         if ln.startswith("[WARN]"):
@@ -165,7 +167,7 @@ def step_records(root: Path) -> str:
     proc = _run([sys.executable, gen, "--root", root, "--check"], root)
     if proc.returncode != 0:
         raise Stop("test-records", "记录与声明核对不一致：\n" + _tail(proc),
-                   f"python3 {gen} --root {root} 查看详情")
+                   method_cmd("gen_test_records", "--root", root) + " 查看详情")
     _git(root, "add", "--", "governance", "docs")
     return "测试记录已生成，registry 声明已同步"
 
@@ -189,7 +191,7 @@ def step_append_only(root: Path, base: str) -> str:
         raise Stop("append-only", "账本不是只追加：\n" + _tail(proc, 12),
                    "事件只能追加、不得改写；条目转 done 必须经 ledger_decide.py done，结案只看生成器"
                    "算出的真实等级。旧账本还没冻结旧决策名单的，先 "
-                   f"python3 {HERE / 'ledger_append_only.py'} freeze --root {root} 并提交。"
+                   + method_cmd("ledger_append_only", "freeze", "--root", root) + " 并提交。"
                    f"用 git -C {root} log -p -- governance/DECISION_LEDGER.json 看哪一版改了什么，"
                    "还原后重跑本命令")
     out = (proc.stdout.strip().splitlines() or [""])[0]
@@ -232,9 +234,9 @@ def step_decisions(root: Path, approved_by: str, close: bool) -> list[str]:
     notes: list[str] = []
     for e in open_decisions(root):
         if not close:
-            notes.append(f"{e['id']} 待结案：python3 {HERE / 'ledger_decide.py'} done "
-                         f"--root {root} --id {e['id']} --approved-by {approved_by} "
-                         "--reason '<依据>'")
+            notes.append(f"{e['id']} 待结案："
+                         + method_cmd("ledger_decide", "done", "--root", root, "--id", e["id"],
+                                      "--approved-by", approved_by, "--reason", "<依据>"))
             continue
         proc = _run([sys.executable, HERE / "ledger_decide.py", "done", "--root", root,
                      "--id", e["id"], "--approved-by", approved_by,
@@ -245,9 +247,10 @@ def step_decisions(root: Path, approved_by: str, close: bool) -> list[str]:
     for e in legacy_open_decisions(root):
         notes.append(
             f"{e['id']} 没有目标等级（旧决策），--close-decisions 不会自动结案；"
-            f"确认后手动给等级结案：python3 {HERE / 'ledger_decide.py'} done --root {root} "
-            f"--id {e['id']} --target-level L3 --approved-by {approved_by} --reason '<依据>'"
-            "（等级按它实际要达到的填）")
+            "确认后手动给等级结案："
+            + method_cmd("ledger_decide", "done", "--root", root, "--id", e["id"],
+                         "--target-level", "L3", "--approved-by", approved_by, "--reason", "<依据>")
+            + "（等级按它实际要达到的填）")
     return notes
 
 

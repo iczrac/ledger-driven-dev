@@ -28,9 +28,12 @@ python3 <方法仓>/scripts/xxx.py --root .
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
 写 `governance/xxx.py` 的是项目内的工具副本，直接在项目根调用。
 
-**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py verify` 会报 `method_repo`。
-在新机器上的方法仓里重跑 `python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>`
-即可重新记录。
+**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py` 的 `verify` 会报 `method_repo`。
+在新机器上的方法仓里重跑下面这条命令即可重新记录：
+
+```bash
+python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+```
 
 ## When to Use
 
@@ -69,7 +72,8 @@ python3 governance/verify_ledger.py --root . --strict
 # 4. 实现完成后结案（只认证据：能力没达到决策目标等级就拒绝并说明缺什么）
 python3 scripts/ledger_decide.py done --ledger governance/DECISION_LEDGER.json \
     --id D-002 --approved-by <人> --reason "单测通过，证据达标"
-#    或在下游项目一键收口：python3 scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
+# 或者在下游项目一键收口（不要和上一条同时跑）
+python3 <方法仓>/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
 ```
 
 ## 硬纪律
@@ -77,7 +81,7 @@ python3 scripts/ledger_decide.py done --ledger governance/DECISION_LEDGER.json \
 1. **一能力一决策**：已有未完结 `proposed` 时拒绝重复立项；
 2. **证据必须真实**：`evidence` 引用真实路径或能力 code，不写"稍后补"；
 3. **不做价值裁决**：优先级由人定，你只提供任务卡和选项；
-4. **写入只能 proposed**：`done` 只能经 `ledger_decide.py done`（或 `ledger_finish.py --close-decisions`）流转，且对应能力已达决策目标等级；结案只看生成器算出的真实等级（账本里自填的字段不采信），防手改靠 `ledger_append_only.py` 沿 git 历史逐对比对；立项的 `--target-level` 必须高于能力当前等级；
+4. **写入只能 proposed**：`done` 只能经 `ledger_decide.py` 的 `done`（或 `ledger_finish.py` 的 `--close-decisions`）流转，且对应能力已达决策目标等级；结案只看生成器算出的真实等级（账本里自填的字段不采信），防手改靠 `ledger_append_only.py` 沿 git 历史逐对比对；立项的 `--target-level` 必须高于能力当前等级；
 5. **取代而非改写**：推翻旧决策用 `supersedes`，不删旧条目。
 
 ## 威胁模型

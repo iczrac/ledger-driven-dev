@@ -21,9 +21,9 @@ metadata:
 
 | 命令 | 输入 | 输出 | 副作用 |
 |---|---|---|---|
-| `method_assets.py --check` | 方法论仓库根（默认脚本所在仓库） | `method-assets-check/1`：齐备性、确定性、摘要 | **无** |
-| `method_assets.py --json` | 同上 | `method-assets/1`：分组计数、逐文件相对路径与 sha256、聚合摘要 | **无** |
-| `upgrade.py ... plan --json` | `--target P` | 计划里的 `assets.digest` 与 `assets.recorded_digest` | **无** |
+| `method_assets.py` 的 `--check` | 方法论仓库根（默认脚本所在仓库） | `method-assets-check/1`：齐备性、确定性、摘要 | **无** |
+| `method_assets.py` 的 `--json` | 同上 | `method-assets/1`：分组计数、逐文件相对路径与 sha256、聚合摘要 | **无** |
+| `upgrade.py` 的 `... plan --json` | `--target P` | 计划里的 `assets.digest` 与 `assets.recorded_digest` | **无** |
 
 退出码：资产组缺文件 / 摘要不确定 → 2；其余 0。
 
@@ -45,7 +45,7 @@ metadata:
 
 也就是说：整包摘要证明「用哪批规则」，逐文件摘要证明「副本有没有被改」，
 **权威源始终只有一份**。用旧版技能指挥新骨架会被判资产漂移；
-项目里手改 `SKILL.md` 会被 `asset_bundle.py verify` 判 drift，
+项目里手改 `SKILL.md` 会被 `asset_bundle.py` 的 `verify` 判 drift，
 唯一修复是重新人批准安装。详见 [升级与安装](../../docs/06-升级与安装.md)
 与 `asset-install` 技能。
 
@@ -64,11 +64,11 @@ metadata:
 
 ## 步骤
 
-1. `method_assets.py --check`：改动技能/模板/文档后先确认清单齐备、摘要稳定。
+1. `method_assets.py` 的 `--check`：改动技能/模板/文档后先确认清单齐备、摘要稳定。
 2. 发版：提交方法论仓库并打 tag；`METHOD_VERSION` 与资产摘要一起变。
-3. 对每个目标项目：`upgrade.py --target P plan --json`，看 `assets` / `installed` 与迁移 M5 / M7。
-4. 人批准 `apply --approved-by <人>`；再跑 `asset_bundle.py verify --target P --json`；
-   `upgrade.py verify --json` 中
+3. 对每个目标项目：`upgrade.py` 的 `--target P plan --json`，看 `assets` / `installed` 与迁移 M5 / M7。
+4. 人批准 `apply --approved-by <人>`；再跑 `asset_bundle.py` 的 `verify --target P --json`；
+   `upgrade.py` 的 `verify --json` 中
    `method_assets` / `installed_assets` 都必须 pass。
 5. 把新摘要、安装摘要与 `upgrade_log` 末条写进交接卡，交回发起升级的人。
 

@@ -21,7 +21,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -54,7 +54,8 @@ python3 scripts/test_modules.py --check
 python3 scripts/test_modules.py --emit-md verification/generated/TEST_MODULES.md
 python3 -m unittest discover -s tests -v
 python3 scripts/run_tests.py --dir tests --top . --out /tmp/repo-tests.json --label repo
-python3 scripts/test_modules.py --target P --json      # 被治理项目的模块单测缺口
+# 被治理项目的模块单测缺口
+python3 scripts/test_modules.py --target P --json
 ```
 
 `--target` 输出 `test-module-coverage/1`：每个能力模块的

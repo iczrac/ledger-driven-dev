@@ -4,7 +4,7 @@
 
 ## 一、技能与控制入口
 
-`skills/*/SKILL.md` 是纯文本，可装进 WorkBuddy，也可作任意 agent 的 system prompt / tool spec。权威源是本仓库；目标项目经升级拿到只读副本（见 [06](06-升级与安装.md)）。技能清单以目录与 `asset_bundle.py --check` 为准；只有声明 `scope: downstream` 的技能（下游循环用得到、且引用的指令在下游都解析得到，方法仓脚本按绝对路径调用）会装进下游项目，只服务方法仓自己的留在方法仓，按场景分组：
+`skills/*/SKILL.md` 是纯文本，可装进 WorkBuddy，也可作任意 agent 的 system prompt / tool spec。权威源是本仓库；目标项目经升级拿到只读副本（见 [06](06-升级与安装.md)）。技能清单以目录与 `asset_bundle.py` 的 `--check` 为准；只有声明 `scope: downstream` 的技能（下游循环用得到、且引用的指令在下游都解析得到，方法仓脚本按绝对路径调用）会装进下游项目，只服务方法仓自己的留在方法仓，按场景分组：
 
 <!-- gen:skills -->
 共 26 个技能（技能名来自目录；「场景分组（人写）」由本脚本与目录双向对账）。其中 13 个核心技能（`agent-gate`、`asset-install`、`execution`、`intent-restate`、`ledger-control`、`ledger-decide`、`ledger-finish`、`ledger-lesson`、`ledger-scan`、`ledger-verify`、`project-bootstrap`、`project-discover`、`work-panel`）声明 `scope: downstream`，会装进下游项目；其余 13 个依赖方法仓脚本，留在方法仓、不进可安装清单：
@@ -20,9 +20,9 @@
 | 工作台 | `work-panel`、`test-map` |
 <!-- /gen -->
 
-`ledger_control.py plan --intent "…"` 只读投影「下一步用哪个技能、要不要人批、写到哪」；未知意图不猜。`ledger_control.py status` 另给能力数、等级分布、verified 覆盖与健康度（取自账本，缺则标 missing）。写入类的收尾由 `ledger_finish.py`（一键收口）与 `ledger_decide.py done`（决策结案）承担，不放在只读的 `ledger_control` 里。`init_project.py` 会自动建目录、`git init`、写 `.gitignore`，结尾列出安装技能等后续命令。
+`ledger_control.py` 的 `plan --intent "…"` 只读投影「下一步用哪个技能、要不要人批、写到哪」；未知意图不猜。`ledger_control.py` 的 `status` 另给能力数、等级分布、verified 覆盖与健康度（取自账本，缺则标 missing）。写入类的收尾由 `ledger_finish.py`（一键收口）与 `ledger_decide.py` 的 `done`（决策结案）承担，不放在只读的 `ledger_control` 里。`init_project.py` 会自动建目录、`git init`、写 `.gitignore`，结尾列出安装技能等后续命令。
 
-最小消费路径：读 `capability_model.next_queue`（任务卡已带经验与笔记）、按 `missing_evidence` 补证据、重跑生成器与校验，发现可复用规律走经验确认。任何 `verify` 失败（`fail`）立即停；`na` 不是失败：规划阶段尚无任何证据的 L0 能力点，`registry_impls_exist` 判 `na`（实现待写），一旦它有了别的证据却缺实现就转为 `fail`。决策结案走 `ledger_decide.py done`（对应能力达到决策目标等级才放行）；结案只看生成器算出的真实等级，账本里自填的字段不采信；`verify` 对决策做账本内一致性与真实等级检查，防手动修改靠 `ledger_append_only.py` 默认沿 git 历史逐对比对（既有事件不得改写、转 `done` 必须追加结案事件、旧决策冻结名单不得再变）。**威胁模型**：工具要防的是 agent 走捷径（用受支持的指令或参数取巧）和粗心的手动修改；蓄意手写账本 JSON（伪造事件、快照、转移纪录）不在工具防范范围内，交给 git 审查加 CI 的已提交状态检查；伪造证据本身（例如 CI 也会跑的假测试）、改写 git 历史（靠分支保护）同样不在范围内。`verify` 与只追加检查都不能防蓄意伪造，文档与技能都不得暗示它们能。实现写完用 `ledger_finish.py` 一键收口。README、docs、技能里调用方法仓脚本的命令示例（范围是 `scripts/` 下所有带 argparse 的脚本，含 `python3.11`、`$PY`、`~~~` 围栏、缩进代码块、`cd scripts && python3 X.py` 等写法），以及脚本运行时印出的 hint／fix／下一步命令，由测试逐条交给脚本自己的 argparse 解析（子指令、必填参数、未知参数），示例与参数对不上、或示例无法解析，都会判红；只有「不要照抄」这类只写脚本名、不带参数的说明句被排除。注意 `agent_gateway.py` 的 `--target` 是顶层参数，写在 `request` 之前。
+最小消费路径：读 `capability_model.next_queue`（任务卡已带经验与笔记）、按 `missing_evidence` 补证据、重跑生成器与校验，发现可复用规律走经验确认。任何 `verify` 失败（`fail`）立即停；`na` 不是失败：规划阶段尚无任何证据的 L0 能力点，`registry_impls_exist` 判 `na`（实现待写），一旦它有了别的证据却缺实现就转为 `fail`。决策结案走 `ledger_decide.py` 的 `done`（对应能力达到决策目标等级才放行）；结案只看生成器算出的真实等级，账本里自填的字段不采信；`verify` 对决策做账本内一致性与真实等级检查，防手动修改靠 `ledger_append_only.py` 默认沿 git 历史逐对比对（既有事件不得改写、转 `done` 必须追加结案事件、旧决策冻结名单不得再变）。**威胁模型**：工具要防的是 agent 走捷径（用受支持的指令或参数取巧）和粗心的手动修改；蓄意手写账本 JSON（伪造事件、快照、转移纪录）不在工具防范范围内，交给 git 审查加 CI 的已提交状态检查；伪造证据本身（例如 CI 也会跑的假测试）、改写 git 历史（靠分支保护）同样不在范围内。`verify` 与只追加检查都不能防蓄意伪造，文档与技能都不得暗示它们能。实现写完用 `ledger_finish.py` 一键收口。README、docs、技能里调用方法仓脚本的命令示例（范围是 `scripts/` 下所有带 argparse 的脚本，含 `python3.11`、`$PY`、`~~~` 围栏、缩进代码块、`cd scripts && python3 X.py` 等写法），以及脚本运行时印出的 hint／fix／下一步命令，由测试逐条交给脚本自己的 argparse 解析（子指令、必填参数、未知参数），示例与参数对不上、或示例无法解析，都会判红；只有「不要照抄」这类只写脚本名、不带参数的说明句被排除。注意 `agent_gateway.py` 的 `--target` 是顶层参数，写在 `request` 之前。
 
 ## 二、复述门
 
@@ -84,7 +84,7 @@ python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict
 | `releaser` | `decide-release`、`freeze`、`unfreeze`、`archive`、`upgrade-plan`、`status`、`verify` |
 <!-- /gen -->
 
-权威定义是 `ROLE_POLICIES` 与 `ACTIONS`；`agent_gateway.py check` 校验写入动作都在白名单。`ledger-write` 动作由网关调用既有纯函数落盘；`permit-only` 动作只签带指纹的许可，由底层工具自带 `--expect-fingerprint` 执行。
+权威定义是 `ROLE_POLICIES` 与 `ACTIONS`；`agent_gateway.py` 的 `check` 校验写入动作都在白名单。`ledger-write` 动作由网关调用既有纯函数落盘；`permit-only` 动作只签带指纹的许可，由底层工具自带 `--expect-fingerprint` 执行。
 
 ### 账本内 access
 
@@ -104,7 +104,7 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent \
   --action claim --code METHOD.GOV.RESTATE.08 --expect-fingerprint "$FP" --json
 ```
 
-编码动作用 `--action code`（另带 `--expect-registry-sha`）取得许可，改完后重跑测试与生成器。接入平台时应只把 `agent_gateway.py status/request` 注册为写工具；`ledger_decide.py`、`ledger_lesson.py`、`lifecycle.py` 是人工逃生舱。`deny` 后不得换 id 或换动作重试。
+编码动作用 `--action code`（另带 `--expect-registry-sha`）取得许可，改完后重跑测试与生成器。接入平台时应只把 `agent_gateway.py` 的 `status/request` 注册为写工具；`ledger_decide.py`、`ledger_lesson.py`、`lifecycle.py` 是人工逃生舱。`deny` 后不得换 id 或换动作重试。
 
 ### agent_notes 动作
 

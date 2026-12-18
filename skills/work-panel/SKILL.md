@@ -27,9 +27,12 @@ python3 <方法仓>/scripts/xxx.py --root .
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
 写 `governance/xxx.py` 的是项目内的工具副本，直接在项目根调用。
 
-**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py verify` 会报 `method_repo`。
-在新机器上的方法仓里重跑 `python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>`
-即可重新记录。
+**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py` 的 `verify` 会报 `method_repo`。
+在新机器上的方法仓里重跑下面这条命令即可重新记录：
+
+```bash
+python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+```
 
 ## When to Use
 
@@ -41,10 +44,10 @@ python3 <方法仓>/scripts/xxx.py --root .
 
 | 字段 | 内容 | 写入者 |
 |---|---|---|
-| `work_items` | `id / kind(todo\|issue) / scope / status / severity / owner / detail / refs` | `work_panel.py add / close` |
-| `test_results` | `test_report.json` 的只读投影：`source_sha256 / summary / cases[]` | `work_panel.py sync-tests` |
+| `work_items` | `id / kind(todo\|issue) / scope / status / severity / owner / detail / refs` | `work_panel.py` 的 `add / close` |
+| `test_results` | `test_report.json` 的只读投影：`source_sha256 / summary / cases[]` | `work_panel.py` 的 `sync-tests` |
 
-派生聚合**不落盘**：`work_panel.py nodes` 与看板 JS 用同一规则按 scope 复算，
+派生聚合**不落盘**：`work_panel.py` 的 `nodes` 与看板 JS 用同一规则按 scope 复算，
 所以不会有第三份需要同步的事实。scope 可指向 `PROJECT`、`DEMO`、`DEMO.CORE`
 或四段式能力编码 `DEMO.CORE.ORDER.01`，上级作用域向下覆盖。
 
@@ -53,17 +56,21 @@ python3 <方法仓>/scripts/xxx.py --root .
 ## 步骤
 
 ```bash
-python3 scripts/work_panel.py --target P check --json          # 只读取证
-python3 scripts/work_panel.py --target P nodes --json          # 给 Agent 的节点摘要
+# 只读取证
+python3 scripts/work_panel.py --target P check --json
+# 给 Agent 的节点摘要
+python3 scripts/work_panel.py --target P nodes --json
+# 投影测试报告
 python3 scripts/work_panel.py --target P sync-tests --apply \
-    --approved-by "审批人姓名" --json                          # 投影测试报告
+    --approved-by "审批人姓名" --json
 python3 scripts/work_panel.py --target P add --kind todo \
     --scope DEMO.CORE.ORDER.01 --title "补边界用例" --severity high \
     --refs D-001,path:tests/unit/test_order.py \
     --apply --approved-by "审批人姓名" --json
 python3 scripts/work_panel.py --target P close --id W-TODO-001 \
     --apply --approved-by "审批人姓名" --json
-cd P && python3 governance/verify_ledger.py --root . --strict   # 35 条不变量
+# 35 条不变量
+cd P && python3 governance/verify_ledger.py --root . --strict
 ```
 
 所有写动作默认 dry-run；`--apply` 必须 `--approved-by`。写盘走
@@ -92,14 +99,14 @@ cd P && python3 governance/verify_ledger.py --root . --strict   # 35 条不变�
 | `scope 无法解析` | 用 `nodes --json` 查有效作用域，或先跑生成器 |
 | `source_sha256 与当前报告不一致` | 重跑 `run_tests.py` 后 `sync-tests --apply` |
 | `summary.total 与 cases 数量不一致` | 不要手改投影，重新同步 |
-| 工作台空白 | 项目尚未 M8 初始化：跑 `upgrade.py apply --approved-by <人>` |
+| 工作台空白 | 项目尚未 M8 初始化：跑 `upgrade.py` 的 `apply --approved-by <人>` |
 | 项目不是标准库测试栈 | 用 `import-report` 把 CI 报告规范化，再 `sync-tests --apply` |
 
 ## v1.3.0：导入外部 CI 报告
 
 `test_report.json` 是开放契约，不限定测试框架。非 unittest 栈用：
 
-```
+```bash
 python3 scripts/work_panel.py --target P import-report --from ci/junit.xml \
     --adapter auto --source-dir src,tests --apply --approved-by <人>
 ```

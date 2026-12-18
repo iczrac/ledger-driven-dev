@@ -39,6 +39,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "templates"))
+sys.path.insert(0, str(HERE))
+from _cmdline import method_cmd  # noqa: E402
 from registry_codec import (LEGACY_FREEZE_REL, LEGACY_FREEZE_SCHEMA,  # noqa: E402
                             decision_problems, legacy_freeze_ids)
 
@@ -350,8 +352,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {p}")
         if any("冻结名单" in p or "没有来历" in p or "不在旧决策冻结名单" in p
                for p in result["problems"]):
-            print(f"  提示：旧账本先冻结名单再提交——python3 {Path(__file__).resolve()} "
-                  "freeze --root <项目>")
+            print("  提示：旧账本先冻结名单再提交——"
+                  + method_cmd("ledger_append_only", "freeze", "--root", root))
     return 1 if result["status"] in ("fail", "error") else 0
 
 

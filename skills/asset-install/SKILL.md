@@ -27,9 +27,12 @@ python3 <方法仓>/scripts/xxx.py --root .
 `<方法仓>` 就是项目根 `.ledger-method-repo` 文件里记录的路径（安装技能时写入，已被 `.gitignore`，不入库）。
 写 `governance/xxx.py` 的是项目内的工具副本，直接在项目根调用。
 
-**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py verify` 会报 `method_repo`。
-在新机器上的方法仓里重跑 `python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>`
-即可重新记录。
+**换机器、换用户后**：`.ledger-method-repo` 不存在或路径失效，`asset_bundle.py` 的 `verify` 会报 `method_repo`。
+在新机器上的方法仓里重跑下面这条命令即可重新记录：
+
+```bash
+python3 <方法仓>/scripts/asset_bundle.py install --target <本项目绝对路径> --apply --approved-by <人>
+```
 
 ## When to Use
 
@@ -45,7 +48,7 @@ v1.2.0 用 **只读部署副本** 解决：权威源仍是方法论仓库 tag，
 | 层 | 内容 | 谁写 |
 |---|---|---|
 | 权威源 | `skills/*/SKILL.md` | 方法论仓库 + git tag |
-| 部署副本 | `<P>/.workbuddy/skills/<name>/SKILL.md` | `asset_bundle.py install --apply` |
+| 部署副本 | `<P>/.workbuddy/skills/<name>/SKILL.md` | `asset_bundle.py` 的 `install --apply` |
 | 副本清单 | `<P>/governance/ASSET_MANIFEST.json` | 同上（逐文件 sha256 + 整包 digest） |
 | 账本绑定 | `governance_meta.installed_assets.digest` | `upgrade.py` M7 |
 
@@ -56,14 +59,18 @@ v1.2.0 用 **只读部署副本** 解决：权威源仍是方法论仓库 tag，
 
 ```bash
 python3 scripts/asset_bundle.py --check
-python3 scripts/asset_bundle.py install --target P --json             # 只读预演
+# 只读预演
+python3 scripts/asset_bundle.py install --target P --json
+# 人批准才写盘
 python3 scripts/asset_bundle.py install --target P --apply \
-    --approved-by "审批人姓名" --json                                  # 人批准才写盘
-python3 scripts/asset_bundle.py verify --target P --json              # 副本/清单/账本三方一致
-python3 scripts/upgrade.py --target P verify --json                   # installed_assets 项必须 pass
+    --approved-by "审批人姓名" --json
+# 副本/清单/账本三方一致
+python3 scripts/asset_bundle.py verify --target P --json
+# installed_assets 项必须 pass
+python3 scripts/upgrade.py --target P verify --json
 ```
 
-日常升级不需要单独跑 install：`upgrade.py apply` 的 M7 会统一备份、安装、绑定。
+日常升级不需要单独跑 install：`upgrade.py` 的 `apply` 的 M7 会统一备份、安装、绑定。
 `rollback` 会恢复旧副本，并移除升级前不存在的安装产物（仅按 `.workbuddy/` 白名单）。
 
 ## 输出契约
@@ -76,7 +83,7 @@ python3 scripts/upgrade.py --target P verify --json                   # installe
 | `missing` | 副本缺失 | 重新批准安装 |
 | `drift` | 副本内容与权威源不一致 | 重新批准安装（不要手改追平） |
 | `manifest_*` | 清单缺失 / 摘要不符 / 文件集合不符 | 重新批准安装 |
-| `ledger_binding` | 账本没绑当前摘要 | 跑 `upgrade.py apply` 的 M7 |
+| `ledger_binding` | 账本没绑当前摘要 | 跑 `upgrade.py` 的 `apply` 的 M7 |
 
 ## 禁止
 

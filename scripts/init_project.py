@@ -39,6 +39,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from _cmdline import method_cmd
 from board_path import filename_for
 
 HERE = Path(__file__).resolve().parent
@@ -317,16 +318,18 @@ def main() -> int:
     print(f"  1. 编辑 {reg_path}：往 modules 里登记模块与能力点"
           + ("（来自只读草稿，请人工精简）" if args.mode == "adopt" else "（照 _example 的写法）"))
     print(f"  2. 安装技能（只读副本，需人批准）：")
-    print(f"     python3 {method / 'scripts/asset_bundle.py'} install --target {target} "
-          "--apply --approved-by <人>")
+    print("     " + method_cmd("asset_bundle", "install", "--target", target, "--apply",
+                              "--approved-by", "<人>"))
     print(f"  3. python3 governance/build_capability_model.py --root .   # 生成；规划阶段 verify 不会失败")
     print(f"     python3 governance/verify_ledger.py --root . --strict")
     print(f"  4. 为能力点立项（标题三段式「项目短名 · 类型 · 简述」）：")
-    print(f"     python3 {method / 'scripts/ledger_decide.py'} --ledger governance/DECISION_LEDGER.json "
-          f"--code <能力码> --title \"{code} · 能力建设 · <简述>\" --rationale <依据> "
-          "--target-level L3 --approved-by <人> --reason <理由>")
+    print("     " + method_cmd("ledger_decide", "--ledger", "governance/DECISION_LEDGER.json",
+                              "--code", "<能力码>", "--title", f"{code} · 能力建设 · <简述>",
+                              "--rationale", "<依据>", "--target-level", "L3",
+                              "--approved-by", "<人>", "--reason", "<理由>"))
     print(f"  5. 写实现与单测，然后一键收口（测试→产证→测试记录→同步→重算→校验→决策结案）：")
-    print(f"     python3 {method / 'scripts/ledger_finish.py'} --root . --approved-by <人> --close-decisions")
+    print("     " + method_cmd("ledger_finish", "--root", ".", "--approved-by", "<人>",
+                              "--close-decisions"))
     print(f"  6. 浏览器打开 {gov / filename_for(gov)} 查看看板（徽章显示声明/实测）")
     return 0
 

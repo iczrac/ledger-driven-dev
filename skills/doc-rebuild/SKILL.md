@@ -22,7 +22,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -45,7 +45,8 @@ metadata:
 ## 步骤
 
 ```bash
-python3 scripts/rebuild_docs.py --target /path/to/project --check      # 只读比对，不写盘
+# 只读比对，不写盘
+python3 scripts/rebuild_docs.py --target /path/to/project --check
 python3 scripts/rebuild_docs.py --target /path/to/project --dry-run
 python3 scripts/rebuild_docs.py --target /path/to/project
 python3 scripts/code_index.py --target /path/to/project \

@@ -46,21 +46,21 @@ M8 另外初始化两个账本内字段：`work_items` / `test_results`（见 `w
 
 ## 步骤（六阶段，顺序不可换）
 
-1. **PLAN**：`upgrade.py --target P plan --json`。看 `blocks`、`risk`、3 个 `tools[].state`、
+1. **PLAN**：`upgrade.py` 的 `--target P plan --json`。看 `blocks`、`risk`、3 个 `tools[].state`、
    `assets`、`board` 与 `installed`（missing / drifted / stale_protected）。
    有 block 就停，按 `fix` 处理；不要 `--force`（不存在这个开关）。
 2. **ASK**：把计划摘要、`risk` 与 `--approved-by` 交给人。**AI 不得代填批准人**。
-3. **APPLY**：`upgrade.py --target P apply --approved-by <人>`。
+3. **APPLY**：`upgrade.py` 的 `--target P apply --approved-by <人>`。
    先在 `P/.ledger-upgrade/backups/<id>/` 写清单备份，再按 M1→M8 加字段、同步工具、
    用模板归一骨架（M6 的 index.html 也在备份里）、装只读资产副本（M7）、
    初始化工作台字段（M8）。M7 的安装产物也纳入备份清单，回滚只移除升级前不存在的副本。
-4. **VERIFY**：`upgrade.py --target P verify --json`。12 项检查中任一 `warn` 都不得宣布成功。
+4. **VERIFY**：`upgrade.py` 的 `--target P verify --json`。12 项检查中任一 `warn` 都不得宣布成功。
 5. **RE-BASELINE**：逐条执行 `post_upgrade` 的 17 步。核心是**先重跑测试报告，
    再用 `--strict-evidence` 重新生成账本**；随后补 `board_contract` / `scale_budget` /
    `method_assets` / `asset_bundle verify` / `work_panel check` / `test_modules --check`
    六项契约核对。顺序反了会把过期报告当 `verified`。
 6. **AUDIT**：核对 `governance_meta.upgrade_log` 末条、`access` 登记、
-   `agent_gateway.py status` 与 `bash scripts/check.sh`；交回人决定下一步。
+   `agent_gateway.py` 的 `status` 与 `bash scripts/check.sh`；交回人决定下一步。
 
 ## 失败处理
 
@@ -72,9 +72,9 @@ M8 另外初始化两个账本内字段：`work_items` / `test_results`（见 `w
 | `tool_hashes` warn | 副本漂移 | 重新 `apply` 同步模板 |
 | `evidence_rebaseline` warn | 工具源码变了，`evidence_binding` 失配 | 重跑 `run_tests.py` → 生成器 `--strict-evidence` |
 | `method_assets` warn | 技能/模板/文档发了新版，项目仍记旧摘要 | 重新 `plan` → 人批准 `apply`（M5） |
-| `board_skeleton` warn | 项目改过 CSS/DOM 或用旧模板 | `board_contract.py check` → `apply`（M6）归一，禁止手改 |
-| `installed_assets` warn | 副本被手改 / 删除 / 仍是旧版本 | `asset_bundle.py verify --target P --json` 定位 → 重新人批准安装（M7）；禁止在项目里直接编辑 |
-| `work_panel` warn | `work_items` 非法或测试投影脱离报告 | `work_panel.py --target P check --json` → `sync-tests --apply --approved-by <人>` |
+| `board_skeleton` warn | 项目改过 CSS/DOM 或用旧模板 | `board_contract.py` 的 `check` → `apply`（M6）归一，禁止手改 |
+| `installed_assets` warn | 副本被手改 / 删除 / 仍是旧版本 | `asset_bundle.py` 的 `verify --target P --json` 定位 → 重新人批准安装（M7）；禁止在项目里直接编辑 |
+| `work_panel` warn | `work_items` 非法或测试投影脱离报告 | `work_panel.py` 的 `--target P check --json` → `sync-tests --apply --approved-by <人>` |
 | 升级后发现改错了 | — | `rollback --backup-id <id> --approved-by <人>`，再跑 VERIFY 与 RE-BASELINE；回滚会把骨架一并恢复，需重新升级 |
 
 ## 纪律

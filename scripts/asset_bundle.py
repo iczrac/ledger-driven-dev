@@ -47,6 +47,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _skill_scope import DOWNSTREAM, skill_scope  # noqa: E402
+from _cmdline import method_cmd  # noqa: E402
 from ledger_io import load_ledger, write_ledger  # noqa: E402
 from spec_check import check_executable_claims  # noqa: E402
 
@@ -307,8 +308,8 @@ def write_method_repo_pointer(target: Path, source_root: Path) -> None:
 
 
 def repair_command(target: Path, source_root: Path) -> str:
-    return (f"python3 {shlex.quote(str(Path(source_root).resolve() / 'scripts' / 'asset_bundle.py'))} install "
-            f"--target {shlex.quote(str(Path(target).resolve()))} --apply --approved-by <人>")
+    return method_cmd("asset_bundle", "install", "--target", Path(target).resolve(), "--apply",
+                      "--approved-by", "<人>", method_repo=source_root)
 
 
 def retired_note(retired: list[dict], pruned: bool) -> str:

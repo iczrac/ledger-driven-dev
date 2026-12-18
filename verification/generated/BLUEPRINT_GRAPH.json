@@ -557,6 +557,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/_cmdline.py",
+      "type": "component",
+      "label": "_cmdline.py",
+      "path": "scripts/_cmdline.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/_decision_record.py",
       "type": "component",
       "label": "_decision_record.py",
@@ -1152,10 +1159,10 @@
       "meta": {}
     },
     {
-      "id": "component:tests/adoption/test_trial01_round6.py",
+      "id": "component:tests/adoption/test_trial01_round7.py",
       "type": "component",
-      "label": "test_trial01_round6.py",
-      "path": "tests/adoption/test_trial01_round6.py",
+      "label": "test_trial01_round7.py",
+      "path": "tests/adoption/test_trial01_round7.py",
       "meta": {}
     },
     {
@@ -2681,6 +2688,11 @@
     },
     {
       "from": "component:scripts/asset_bundle.py",
+      "to": "component:scripts/_cmdline.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/asset_bundle.py",
       "to": "component:scripts/_skill_scope.py",
       "kind": "depends"
     },
@@ -2791,12 +2803,22 @@
     },
     {
       "from": "component:scripts/goal_loop.py",
+      "to": "component:scripts/_cmdline.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/goal_loop.py",
       "to": "component:scripts/goal_ledger.py",
       "kind": "depends"
     },
     {
       "from": "component:scripts/goal_loop.py",
       "to": "component:scripts/ledger_control.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/init_project.py",
+      "to": "component:scripts/_cmdline.py",
       "kind": "depends"
     },
     {
@@ -2820,6 +2842,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/ledger_append_only.py",
+      "to": "component:scripts/_cmdline.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_control.py",
+      "to": "component:scripts/_cmdline.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/ledger_decide.py",
       "to": "component:scripts/_decision_record.py",
       "kind": "depends"
@@ -2837,6 +2869,11 @@
     {
       "from": "component:scripts/ledger_feedback.py",
       "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_finish.py",
+      "to": "component:scripts/_cmdline.py",
       "kind": "depends"
     },
     {
@@ -2877,6 +2914,11 @@
     {
       "from": "component:scripts/ontology.py",
       "to": "component:scripts/ledger_feedback.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/rebuild_all.py",
+      "to": "component:scripts/_cmdline.py",
       "kind": "depends"
     },
     {
@@ -2937,6 +2979,11 @@
     {
       "from": "component:scripts/trace_git.py",
       "to": "component:scripts/trace_common.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/_cmdline.py",
       "kind": "depends"
     },
     {
@@ -3200,22 +3247,22 @@
       "kind": "depends"
     },
     {
-      "from": "component:tests/adoption/test_trial01_round6.py",
-      "to": "component:scripts/asset_bundle.py",
+      "from": "component:tests/adoption/test_trial01_round7.py",
+      "to": "component:scripts/_cmdline.py",
       "kind": "depends"
     },
     {
-      "from": "component:tests/adoption/test_trial01_round6.py",
+      "from": "component:tests/adoption/test_trial01_round7.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
     {
-      "from": "component:tests/adoption/test_trial01_round6.py",
+      "from": "component:tests/adoption/test_trial01_round7.py",
       "to": "component:tests/_cmdexamples.py",
       "kind": "depends"
     },
     {
-      "from": "component:tests/adoption/test_trial01_round6.py",
+      "from": "component:tests/adoption/test_trial01_round7.py",
       "to": "component:tests/_downstream.py",
       "kind": "depends"
     },
@@ -4586,6 +4633,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/_cmdline.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/_decision_record.py",
       "kind": "contains"
     },
@@ -5051,7 +5103,7 @@
     },
     {
       "from": "module:tests/adoption",
-      "to": "component:tests/adoption/test_trial01_round6.py",
+      "to": "component:tests/adoption/test_trial01_round7.py",
       "kind": "contains"
     },
     {

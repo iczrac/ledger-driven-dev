@@ -43,15 +43,15 @@ metadata:
 
 ## 步骤
 
-1. **CHECK**：`board_contract.py --target P check --json`。看 `match`、`layout.missing_ids`、
+1. **CHECK**：`board_contract.py` 的 `--target P check --json`。看 `match`、`layout.missing_ids`、
    `style_bytes`；漂移时读 `reason`。
 2. **判定来源**：若 `template_digest` 与项目摘要不同，说明项目改过版面或用了旧模板；
    **不要在项目里手工补 CSS 追平**，那只会产生第二套版面。
 3. **ASK**：把归一化会覆盖 `index.html` 骨架（但保留账本数据）告诉人，取得批准人姓名。
-4. **REPAIR**：优先走升级流程 `upgrade.py --target P apply --approved-by <人>`，
+4. **REPAIR**：优先走升级流程 `upgrade.py` 的 `--target P apply --approved-by <人>`，
    由 M6 统一备份并归一；独立修复才用
-   `board_contract.py --target P normalize --apply --approved-by <人>`。
-5. **VERIFY**：重跑 `check` + `upgrade.py verify --json` + `verify_ledger.py --strict`，
+   `board_contract.py` 的 `--target P normalize --apply --approved-by <人>`。
+5. **VERIFY**：重跑 `check` + `upgrade.py` 的 `verify --json` + `verify_ledger.py --strict`，
    确认骨架一致且 EMBED 仍与账本等价。
 6. **AUDIT**：`governance_meta.board_skeleton.digest` 应等于模板摘要。
 

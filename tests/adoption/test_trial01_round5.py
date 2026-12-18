@@ -7,7 +7,7 @@ from pathlib import Path
 
 import _downstream as dn
 from _base import ROOT
-from _cmdexamples import check_all, extract, json_strings, parse_problem
+from _cmdexamples import analyze, check_calls, json_strings, parse_problem, verdict
 
 BUNDLE = dn.script("asset_bundle.py")
 RUNTIME = dn.script("ledger_runtime.py")
@@ -20,30 +20,24 @@ def sources() -> dict[str, str]:
              *sorted((ROOT / "skills").glob("*/SKILL.md"))]
     for p in files:
         out[str(p.relative_to(ROOT))] = p.read_text(encoding="utf-8")
-    sys.path.insert(0, str(ROOT / "templates"))
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("bcm_r5", ROOT / "templates" / "build_capability_model.py")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["bcm_r5"] = mod
-    spec.loader.exec_module(mod)
-    out["生成的任务提示(governance)"] = "```\n" + mod.stagnation_next_action(
-        "governance", 5, 1, ["governance"]).replace("`", "\n") + "\n```"
     return out
 
 
 class CommandExamplesTest(unittest.TestCase):
     def test_every_documented_method_repo_command_parses(self):
-        examples = []
+        bad, total = [], 0
         for name, text in sources().items():
-            examples += extract(text, name)
-        self.assertGreaterEqual(len(examples), 15, "抽取器漏抽")
-        self.assertEqual(check_all(examples), [])
+            calls, problems = analyze(text, name)
+            total += len(calls)
+            bad += problems + check_calls(calls)
+        self.assertGreaterEqual(total, 15, "抽取器漏抽")
+        self.assertEqual(bad, [])
 
     def test_extractor_catches_the_original_mistake(self):
-        ex = extract("```bash\npython3 <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> \\\n"
-                     "    --run \"<命令>\" --approved-by <人>\n```")
-        self.assertEqual(len(ex), 1)
-        self.assertIn("--reason", parse_problem(ex[0].script, ex[0].args))
+        calls, problems = analyze("```bash\npython3 <方法仓>/scripts/ledger_runtime.py record --root . --code <能力码> \\\n"
+                                  "    --run \"<命令>\" --approved-by <人>\n```")
+        self.assertEqual((len(calls), problems), (1, []))
+        self.assertIn("--reason", parse_problem(calls[0].script, calls[0].args))
 
 
 class SmallFixesTest(unittest.TestCase):

@@ -22,7 +22,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -63,9 +63,9 @@ metadata:
 ## 步骤
 
 1. 读账本 `capability_model.history.current_fingerprint` 作为 CAS 基准。
-2. `python3 scripts/scenario_guard.py --target P --expect-fingerprint "$FP" --strict`。
+2. `scripts/scenario_guard.py` 的 `--target P --expect-fingerprint "$FP" --strict`。
 3. 任一 `block` → 按 `fix` 修复，回到第 1 步；**不要跳过**。
-4. 全绿后用 `ledger_control.py plan` 确认该用的技能与批准要求，再执行 `allowed_actions` 里的动作。
+4. 全绿后用 `ledger_control.py` 的 `plan` 确认该用的技能与批准要求，再执行 `allowed_actions` 里的动作。
 5. 写入类命令带上同一份指纹：
    `build_capability_model.py --root . --expect-fingerprint "$FP" --strict-evidence`。
 
@@ -84,6 +84,6 @@ metadata:
 - guard 永远只读；任何「顺手修一下」的请求都转给有权角色经网关执行。
 - 不把 `warn` 当 `pass`：warn 表示能力降级，必须在交接卡里写明残差。
 - 不提供 `--force` 之类的绕过开关；fail-closed 没有例外通道。
-- 场景定义改动后跑 `python3 scripts/scenario_matrix.py --check` 并重生成矩阵文档。
+- 场景定义改动后跑 `scripts/scenario_matrix.py` 的 `--check` 并重生成矩阵文档。
 
 详见 [agent接入与网关](../../docs/04-agent接入与网关.md) 与 [证据与可信](../../docs/03-证据与可信.md)。

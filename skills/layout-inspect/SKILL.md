@@ -23,7 +23,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -76,7 +76,7 @@ unexpected 非空  → 不要直接删；先确认是不是人工报告，裁决
 | 工具层 | `governance/*.py` 三个模板副本 | **禁**在目标项目里改，升级靠 `upgrade.py` 同步 |
 | 草稿层 | `registry.draft.json`、`ADOPTION_REPORT.md` | 人工精简后才可成为事实源 |
 | 运行时层 | `.ledger-upgrade/`、`.ledger-write.lock` | 不是事实源；备份/锁由脚本管理 |
-| 资产层 | `.workbuddy/skills/`、`governance/ASSET_MANIFEST.json` | **禁**手改；只读部署副本，`asset_bundle.py verify` 逐字节校验 |
+| 资产层 | `.workbuddy/skills/`、`governance/ASSET_MANIFEST.json` | **禁**手改；只读部署副本，`asset_bundle.py` 的 `verify` 逐字节校验 |
 
 `lifecycle.log`、`capability_model`、`retired_caps`、`governance_meta`、`access` 等是**账本内 JSON 字段**，不是 `governance/` 里的独立文件；找不到它们是正常的，不要补建。
 

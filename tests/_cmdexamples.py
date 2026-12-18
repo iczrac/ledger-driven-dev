@@ -5,8 +5,12 @@
 ``ArgumentParser.parse_args`` 换成「解析成功就打标记并以 0 退出」的版本，解析失败走 argparse
 自己的 exit 2。
 
-抽取不丢弃任何东西：无法解析（引号不成对等）的示例记为失败，不会被悄悄跳过。唯一的排除规则很窄：
-行内反引号里「只有脚本名、没有参数」且所在行含「照抄」的说明句（例如「不要照抄 python3 scripts/X.py」）。
+格式约定（docs/03「文档命令格式约定」）——不从散文里猜命令，不符合约定就判失败，不跳过：
+  · 可照抄执行的方法仓脚本命令只放在 ```bash／```sh 围栏里，一行一条，续行只用行尾 \\，
+    围栏内只放命令和整行 # 注释（注释里不得夹命令示例）；
+  · 围栏外（散文、行内反引号、<code>、缩进块、~~~ 围栏、其它语言围栏）出现「解释器＋脚本」或「脚本＋参数」
+    一律失败；唯一例外：行内反引号里只有脚本名、没有任何参数（用来提到脚本名称）；
+  · 围栏内按 shell 解析：# 只在词首才是注释，重定向与 |、&&、;、|| 之后的部分剥掉；解析不了就失败。
 """
 from __future__ import annotations
 
@@ -41,20 +45,176 @@ RUNNER = (
     "sys.path.insert(0, %r)\n"
     "runpy.run_path(path, run_name='__main__')\n" % (MARK, str(ROOT / "scripts")))
 
-PY_TOKEN = re.compile(r"^(?:python[\d.]*|\$\{?PY(?:THON)?\}?|\"\$PY(?:THON)?\")$")
-SEPARATORS = {";", "&&", "||", "|", "&", ")"}
+
+def parse_problem(script: str, args: list[str]) -> str:
+    """空串表示解析通过；否则返回 argparse 的错误信息。"""
+    proc = subprocess.run(
+        [sys.executable, "-c", RUNNER, str(ROOT / "scripts" / f"{script}.py"), *args],
+        capture_output=True, text=True, cwd=ROOT, timeout=60)
+    if proc.returncode == 0:
+        if MARK in proc.stderr or any(a in ("-h", "--help") for a in args):
+            return ""
+        return "没有走到参数解析（脚本在解析前就退出了）"
+    return (proc.stderr.strip().splitlines() or ["退出码 %d" % proc.returncode])[-1]
+
 
 
 @dataclass
-class Example:
+class Call:
     src: str
     script: str
     args: list[str]
-    error: str = ""      # 抽取阶段就无法解析：记为失败，不丢弃
-    bare_note: bool = False  # 仅脚本名的说明句（窄规则排除）
+    line: int = 0
 
     def label(self) -> str:
-        return f"{self.src}: {self.script} {' '.join(self.args)[:90]}"
+        return f"{self.src}:{self.line}: {self.script} {' '.join(self.args)[:90]}"
+
+
+# ------------------------------------------------------------------ shell 词法
+class ShellError(ValueError):
+    pass
+
+
+def lex(line: str) -> tuple[list[tuple[str, str]], bool]:
+    """像 shell 一样切词。返回 ([(kind, text)], 是否出现了词首注释)。
+
+    kind：w 普通词（引号已脱）；op 分隔符（; && || | & ( )）。重定向（2>/dev/null、2>&1、&>、<、>>）
+    连同目标词一起剥掉，不会混进参数。# 只在词首、引号外才算注释。引号不成对抛 ShellError。
+    """
+    out: list[tuple[str, str]] = []
+    cur: list[str] = []
+    started = False
+    quoted = False
+    skip_next_word = False
+    comment = False
+    i, n = 0, len(line)
+
+    def flush():
+        nonlocal cur, started, quoted, skip_next_word
+        if started:
+            if skip_next_word:
+                skip_next_word = False
+            else:
+                out.append(("w", "".join(cur)))
+        cur, started, quoted = [], False, False
+
+    while i < n:
+        c = line[i]
+        if c in " \t":
+            flush(); i += 1
+        elif c == "\\":
+            if i + 1 >= n:
+                raise ShellError("行尾孤立的反斜杠")
+            cur.append(line[i + 1]); started = quoted = True; i += 2
+        elif c == "'":
+            j = line.find("'", i + 1)
+            if j < 0:
+                raise ShellError("单引号不成对")
+            cur.append(line[i + 1:j]); started = quoted = True; i = j + 1
+        elif c == '"':
+            j = i + 1
+            buf: list[str] = []
+            while j < n and line[j] != '"':
+                if line[j] == "\\" and j + 1 < n and line[j + 1] in '"\\$`':
+                    buf.append(line[j + 1]); j += 2
+                else:
+                    buf.append(line[j]); j += 1
+            if j >= n:
+                raise ShellError("双引号不成对")
+            cur.append("".join(buf)); started = quoted = True; i = j + 1
+        elif c == "#" and not started:
+            comment = True
+            break
+        elif c in ";|&<>()":
+            if c in "<>" and started and not quoted and "".join(cur).isdigit():
+                cur, started = [], False  # 2>/dev/null 里的 fd 数字
+            else:
+                flush()
+            if c == "&" and line[i:i + 2] == "&&":
+                out.append(("op", "&&")); i += 2
+            elif c == "&" and line[i:i + 2] == "&>":
+                i += 2
+                while i < n and line[i] == ">":
+                    i += 1
+                skip_next_word = True
+            elif c == "&":
+                out.append(("op", "&")); i += 1
+            elif c == "|":
+                i += 2 if line[i:i + 2] in ("||", "|&") else 1
+                out.append(("op", "||" if line[i - 2:i] == "||" else "|"))
+            elif c == ";":
+                out.append(("op", ";")); i += 1
+            elif c in "()":
+                out.append(("op", c)); i += 1
+            else:  # 重定向 < > >> >& <<
+                j = i
+                while j < n and line[j] in "<>&|":
+                    j += 1
+                i = j
+                skip_next_word = True
+        else:
+            cur.append(c); started = True; i += 1
+    flush()
+    return out, comment
+
+
+def segments(tokens: list[tuple[str, str]]) -> list[list[str]]:
+    segs: list[list[str]] = [[]]
+    for kind, text in tokens:
+        if kind == "op":
+            segs.append([])
+        else:
+            segs[-1].append(text)
+    return [s for s in segs if s]
+
+
+VALUE_OPTS = {"-X", "-W", "-Q"}
+ENV_ASSIGN = re.compile(r"^[A-Za-z_]\w*=")
+INTERP = re.compile(r"^(?:.*/)?python[\d.]*$")
+ENV_INTERP = re.compile(r"^\$\{?PY(?:THON)?\}?$")
+
+
+def call_of(seg: list[str], cd_scripts: bool) -> tuple[str, list[str]] | None:
+    words = list(seg)
+    while words and ENV_ASSIGN.match(words[0]):
+        words.pop(0)
+    if not words:
+        return None
+    names = set(SCRIPTS)
+    first = words[0]
+    if INTERP.match(first) or ENV_INTERP.match(first):
+        j = 1
+        while j < len(words) and words[j].startswith("-") and len(words[j]) > 1:
+            if words[j] in ("-m", "-c"):
+                return None
+            j += 2 if words[j] in VALUE_OPTS else 1
+        if j >= len(words):
+            return None
+        path, rest = words[j], words[j + 1:]
+    else:
+        path, rest = first, words[1:]
+        if not re.search(r"(?:^|/)[\w-]+\.py$", path):
+            return None
+    m = re.search(r"(?:^|/)scripts/(\w+)\.py$", path) or (
+        re.fullmatch(r"(?:\./)?(\w+)\.py", path) if cd_scripts else None)
+    if m and m.group(1) in names:
+        return m.group(1), rest
+    return None
+
+
+def calls_in_line(line: str) -> tuple[list[tuple[str, list[str]]], bool]:
+    """一行（已合并续行）里所有方法仓脚本调用；第二个返回值＝行内是否带词首注释。"""
+    tokens, comment = lex(_fill(line))
+    cd_scripts = False
+    found: list[tuple[str, list[str]]] = []
+    for seg in segments(tokens):
+        if seg[0] == "cd" and len(seg) > 1 and seg[1].rstrip("/").endswith("scripts"):
+            cd_scripts = True
+            continue
+        hit = call_of(seg, cd_scripts)
+        if hit:
+            found.append(hit)
+    return found, comment
 
 
 def _fill(text: str) -> str:
@@ -62,55 +222,121 @@ def _fill(text: str) -> str:
     return re.sub(r"<[^<>\n]*>", "x", text)
 
 
-def _tokens(line: str) -> list[str]:
-    lex = shlex.shlex(line, posix=True, punctuation_chars=True)
-    lex.whitespace_split = True
-    lex.commenters = "#"
-    return list(lex)
+# ------------------------------------------------------------------ 文档分析
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([\w+-]*)\s*$")
+# 只认方法仓的 scripts/NAME.py（或紧跟解释器的裸 NAME.py）；governance/ 下的项目内副本不在此列。
+INTERP_CALL = re.compile(
+    r"(?:\bpython[\d.]*|\$\{?PY\w*\}?|[^\s`\"']*/python[\d.]*)\s+(?:-\S+\s+(?:(?<=-X )\S+\s+|(?<=-W )\S+\s+)?)*"
+    r"(?:[^\s`\"']*/scripts/|scripts/|(?![^\s`\"']*/))(\w+)\.py\b")
+FLAG_AFTER = re.compile(
+    r"(?:^|[\s`(（\"'])(?:(?:[^\s`\"']*/)?scripts/)?(\w+)\.py[`\"']?\s+-{1,2}[A-Za-z]")
+SPAN = re.compile(r"`([^`\n]+)`|<code>(.*?)</code>")
+HINT = "改成放进 ```bash 围栏（一行一条，续行用行尾 \\）；只提到脚本名时写 `scripts/X.py`，不带参数"
 
 
-def logical_lines(text: str) -> list[tuple[str, bool, str]]:
-    """(行, 是否行内片段, 所在原文行)。围栏（``` 或 ~~~）与 4 空格缩进代码块里接续行合并，围栏末行以 \\ 结尾也会冲出去。"""
-    out: list[tuple[str, bool, str]] = []
-    fence = ""
-    buf = ""
-    prev_blank = True
-    for raw in text.splitlines():
-        stripped = raw.lstrip()
-        m = re.match(r"(```|~~~)", stripped)
-        if m:
-            if buf:
-                out.append((buf, False, buf))
-                buf = ""
-            fence = "" if fence == m.group(1) else (fence or m.group(1))
-            prev_blank = False
+def analyze(text: str, src: str = "") -> tuple[list[Call], list[str]]:
+    """按格式约定分析一份文档：返回 (围栏内抽到的调用, 违反约定的问题)。"""
+    names = set(SCRIPTS)
+    calls: list[Call] = []
+    problems: list[str] = []
+    in_bash = False
+    other_fence = ""
+    buf, buf_start = "", 0
+    outside: list[tuple[int, str]] = []
+    for no, raw in enumerate(text.splitlines(), 1):
+        m = FENCE.match(raw)
+        if m and not other_fence:
+            mark, lang = m.group(1), m.group(2).lower()
+            if in_bash:
+                if buf:
+                    problems.append(f"{src}:{buf_start}: 围栏末行以反斜杠结尾，续行没有收尾")
+                    buf = ""
+                in_bash = False
+            elif mark.startswith("`") and lang in ("bash", "sh"):
+                in_bash = True
+            else:
+                other_fence = mark[0]
+                outside.append((no, raw))
             continue
-        indented = bool(re.match(r"^( {4}|\t)\S", raw)) and not fence and prev_blank is not None
-        code = bool(fence) or (indented and (prev_blank or buf))
-        if not code:
-            if buf:
-                out.append((buf, False, buf))
-                buf = ""
-            out += [(s, True, raw) for s in re.findall(r"`([^`\n]+)`", raw)]
-            prev_blank = not raw.strip()
+        if other_fence and m and m.group(1)[0] == other_fence and not m.group(2):
+            other_fence = ""
+            outside.append((no, raw))
+            continue
+        if not in_bash:
+            outside.append((no, raw))
             continue
         body = raw.rstrip()
+        if not body.strip():
+            continue
+        if not buf:
+            buf_start = no
         if body.endswith("\\"):
             buf += body[:-1] + " "
-        else:
-            out.append((buf + body, False, buf + body))
-            buf = ""
-        prev_blank = False
+            continue
+        logical, buf = buf + body, ""
+        if logical.lstrip().startswith("#"):
+            if re.search(r"(?:python[\d.]*|\$\{?PY\w*\}?)\s[^\n]*scripts/(\w+)\.py|\b(\w+)\.py\s+-{1,2}[A-Za-z]",
+                         logical):
+                found = INTERP_CALL.search(logical) or FLAG_AFTER.search(logical)
+                if found and found.group(1) in names:
+                    problems.append(f"{src}:{buf_start}: 围栏内注释里夹了命令示例，注释只写说明；{HINT}")
+            continue
+        try:
+            found, comment = calls_in_line(logical)
+        except ShellError as exc:
+            if re.search(r"\.py\b", logical):
+                problems.append(f"{src}:{buf_start}: 无法按 shell 解析（{exc}）：{logical.strip()[:70]}")
+            continue
+        if found and comment:
+            problems.append(f"{src}:{buf_start}: 命令行尾带了注释；注释请单独成行：{logical.strip()[:70]}")
+        for script, args in found:
+            calls.append(Call(src, script, args, buf_start))
     if buf:
-        out.append((buf, False, buf))
+        problems.append(f"{src}:{buf_start}: 围栏末行以反斜杠结尾，续行没有收尾")
+    for no, raw in outside:
+        probs = _outside_problems(raw, names)
+        problems += [f"{src}:{no}: {p}；{HINT}" for p in probs]
+    return calls, problems
+
+
+def _outside_problems(line: str, names: set[str]) -> list[str]:
+    out = []
+    hit = INTERP_CALL.search(line)
+    if hit and hit.group(1) in names:
+        out.append(f"围栏外出现「解释器＋脚本」：{hit.group(0)[:60]}")
+    for m in FLAG_AFTER.finditer(line):
+        if m.group(1) in names:
+            out.append(f"围栏外出现「脚本＋参数」：{m.group(0).strip()[:60]}")
+    for sp in SPAN.finditer(line):
+        inner = (sp.group(1) or sp.group(2) or "").strip()
+        m = re.match(r"^(?:(?:[^\s]*/)?scripts/)?(\w+)\.py(\s+\S.*)$", inner)
+        if m and m.group(1) in names:
+            out.append(f"行内代码里的脚本带了参数：`{inner[:60]}`")
     return out
+
+
+def analyze_output(text: str, src: str = "") -> list[Call]:
+    """脚本运行时印出的提示：逐行抽取，命令前的「修复：」之类前缀与命令后的说明都去掉。"""
+    calls: list[Call] = []
+    for no, ln in enumerate(text.splitlines(), 1):
+        m = re.search(r"((?:python[\d.]*)\s.*)", ln)
+        if not m:
+            continue
+        try:
+            found, _ = calls_in_line(cut_prose(_fill(m.group(1))).rstrip("` "))
+        except ShellError:
+            if re.search(r"scripts/(\w+)\.py", ln) and re.search(r"scripts/(\w+)\.py", ln).group(1) in SCRIPTS:
+                calls.append(Call(src, "?", [f"无法解析：{ln.strip()[:70]}"], no))
+            continue
+        calls += [Call(src, s, a, no) for s, a in found]
+    return calls
 
 
 _CJK = re.compile(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
 
 
 def cut_prose(line: str) -> str:
-    """脚本运行时印出的提示：命令后面常跟中文说明。从第一个**引号外**的中日文字符或全角标点处截断。"""
+    """从第一个**引号外**的中日文字符或全角标点处截断（运行时提示命令后面常跟中文说明）。"""
     quote = ""
     for i, ch in enumerate(line):
         if quote:
@@ -121,15 +347,6 @@ def cut_prose(line: str) -> str:
         elif _CJK.match(ch):
             return line[:i]
     return line
-
-
-def extract_output(text: str, src: str = "") -> list[Example]:
-    """脚本运行时印出的提示命令（hint／fix／下一步）：逐行抽取，命令前的「修复：」之类前缀与命令后的说明都去掉。"""
-    lines = []
-    for ln in text.splitlines():
-        m = re.search(r"((?:python[\d.]*)\s.*)", ln)
-        lines.append(cut_prose(m.group(1)) if m else "")
-    return extract("```\n" + "\n".join(lines) + "\n```", src)
 
 
 def json_strings(obj) -> list[str]:
@@ -145,82 +362,47 @@ def json_strings(obj) -> list[str]:
     return out
 
 
-def extract(text: str, src: str = "") -> list[Example]:
-    found: list[Example] = []
+def crude_counts(text: str) -> dict[str, int]:
+    """独立于抽取器的粗扫：每个脚本以「解释器＋脚本」或「脚本＋参数」形式被调用的行数（围栏内外都数）。"""
     names = set(SCRIPTS)
-    for line, inline, context in logical_lines(text):
-        if not re.search(r"\.py\b", line):
-            continue
-        if line.lstrip().startswith("#"):  # 注释行里夹的示例（「# 或在下游：python3 …」）也要查
-            m = re.search(r"((?:python[\d.]*|\$\{?PY\w*\}?)\s.*)", line)
-            if not m:
-                continue
-            line = m.group(1)
-        filled = _fill(line)
-        try:
-            toks = _tokens(filled)
-        except ValueError as exc:
-            hit = re.search(r"(?:scripts/|\bcd\b[^\n]*scripts[^\n]*&&\s*python[\d.]*\s+)(\w+)\.py", line)
-            if hit and hit.group(1) in names:
-                found.append(Example(src, hit.group(1), [], error=f"无法解析（{exc}）：{line.strip()[:80]}"))
-            continue
-        # 文档里用 [--flag] 标「可选」：去掉这层方括号再解析（不碰引号里的 JSON 数组）
-        toks = [t[1:-1] if re.fullmatch(r"\[--[\w-]+\]", t) else t for t in toks]
-        cd_scripts = False
-        i = 0
-        while i < len(toks):
-            tok = toks[i]
-            if tok == "cd" and i + 1 < len(toks) and toks[i + 1].rstrip("/").endswith("scripts"):
-                cd_scripts = True
-            if PY_TOKEN.match(tok) or tok.strip('"').lstrip("$") in ("PY", "PYTHON"):
-                j = i + 1
-                while j < len(toks) and toks[j].startswith("-") and toks[j] not in SEPARATORS:
-                    j += 1
-                if j < len(toks):
-                    path = toks[j].strip('"')
-                    m = re.search(r"(?:^|/)scripts/(\w+)\.py$", path) or (
-                        re.fullmatch(r"(\w+)\.py", path) if cd_scripts else None)
-                    if m and m.group(1) in names:
-                        k = j + 1
-                        while k < len(toks) and toks[k] not in SEPARATORS and not re.match(r"^\d?>", toks[k]):
-                            k += 1
-                        args = toks[j + 1:k]
-                        bare = inline and not args and "照抄" in context
-                        found.append(Example(src, m.group(1), args, bare_note=bare))
-                        i = k
-                        continue
-            i += 1
-    return found
+    counts: dict[str, int] = {}
+    for line in text.splitlines():
+        per: dict[str, int] = {}
+        for rx in (INTERP_CALL, FLAG_AFTER):
+            here: dict[str, int] = {}
+            for m in rx.finditer(line):
+                if m.group(1) in names:
+                    here[m.group(1)] = here.get(m.group(1), 0) + 1
+            for k, v in here.items():
+                per[k] = max(per.get(k, 0), v)
+        for k, v in per.items():
+            counts[k] = counts.get(k, 0) + v
+    return counts
 
 
-def parse_problem(script: str, args: list[str]) -> str:
-    """空串表示解析通过；否则返回 argparse 的错误信息。"""
-    proc = subprocess.run(
-        [sys.executable, "-c", RUNNER, str(ROOT / "scripts" / f"{script}.py"), *args],
-        capture_output=True, text=True, cwd=ROOT, timeout=60)
-    if proc.returncode == 0:
-        if MARK in proc.stderr or any(a in ("-h", "--help") for a in args):
-            return ""
-        return "没有走到参数解析（脚本在解析前就退出了）"
-    return (proc.stderr.strip().splitlines() or ["退出码 %d" % proc.returncode])[-1]
-
-
-def check_all(examples: list[Example]) -> list[str]:
-    """逐条校验，返回问题清单（抽取失败、解析失败都算）。"""
-    todo = [e for e in examples if not e.error and not e.bare_note]
+def check_calls(calls: list[Call]) -> list[str]:
+    todo = [c for c in calls if c.script != "?"]
+    keys = sorted({(c.script, tuple(c.args)) for c in todo})
     seen: dict[tuple, str] = {}
-    keys = sorted({(e.script, tuple(e.args)) for e in todo})
     with ThreadPoolExecutor(max_workers=8) as pool:
         for key, err in zip(keys, pool.map(lambda k: parse_problem(k[0], list(k[1])), keys)):
             seen[key] = err
-    problems = [f"{e.label()} → {e.error}" for e in examples if e.error]
-    problems += [f"{e.label()} → {seen[(e.script, tuple(e.args))][:110]}"
-                 for e in todo if seen[(e.script, tuple(e.args))]]
+    problems = [f"{c.label()}" for c in calls if c.script == "?"]
+    problems += [f"{c.label()} → {seen[(c.script, tuple(c.args))][:110]}"
+                 for c in todo if seen[(c.script, tuple(c.args))]]
     return problems
 
 
-def crude_mentions(text: str) -> set[str]:
-    """独立于抽取器的粗扫：哪些脚本在文本里以「python… NAME.py」形式被调用过。"""
-    names = set(SCRIPTS)
-    return {m.group(1) for m in re.finditer(
-        r"(?:python[\d.]*|\$\{?PY\w*\}?)\s[^\n]*?scripts/(\w+)\.py\b", text) if m.group(1) in names}
+def coverage_gaps(text: str, calls: list[Call], src: str = "") -> list[str]:
+    """按「文件×脚本」比条数：独立粗扫抓到的条数不得多于围栏内抽取到的条数。"""
+    got: dict[str, int] = {}
+    for c in calls:
+        got[c.script] = got.get(c.script, 0) + 1
+    return [f"{src}: {name} 粗扫 {n} 条，抽取 {got.get(name, 0)} 条"
+            for name, n in sorted(crude_counts(text).items()) if n > got.get(name, 0)]
+
+
+def verdict(text: str, src: str = "t") -> list[str]:
+    """一份文本的全部问题：违反格式约定的、覆盖条数对不上的、围栏内命令被 argparse 拒绝的。"""
+    calls, problems = analyze(text, src)
+    return problems + coverage_gaps(text, calls, src) + check_calls(calls)

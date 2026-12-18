@@ -23,7 +23,7 @@ metadata:
 
 在已安装本体系的目标项目根目录下：
 
-- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `python3 scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
+- 目标项目的 `scripts/` 下没有方法仓工具副本；照抄 `scripts/agent_gateway.py` 一类命令会 file not found，不要照抄。
 - 需要方法仓工具本体时，切到方法仓根目录执行。
 
 
@@ -67,10 +67,10 @@ metadata:
 
 ## 步骤
 
-1. **BUDGET**：`scale_budget.py --target P --json --check`。看 `status` 与
+1. **BUDGET**：`scale_budget.py` 的 `--target P --json --check`。看 `status` 与
    `budgets[].advice`；`warn` 不阻断 CI，`exceed` 必须停下来由人决定。
-2. **BOARD**：`board_contract.py --target P check --json`，确认版面仍是统一模板（含分批渲染）。
-3. **PROBE**（可选）：`scale_probe.py --mods 50 --caps 20 --files 1500 --events 80 --json`，
+2. **BOARD**：`board_contract.py` 的 `--target P check --json`，确认版面仍是统一模板（含分批渲染）。
+3. **PROBE**（可选）：`scale_probe.py` 的 `--mods 50 --caps 20 --files 1500 --events 80 --json`，
    在临时目录复现该规模下的真实耗时与体积，不碰真实项目。
 4. **DECIDE**：超阈值时按项目拆分 / 冻结归档后复制新项目，或降低门禁频率；
    都不奏效才考虑给生成器加缓存与分片，且必须保持同一份账本可复算。
