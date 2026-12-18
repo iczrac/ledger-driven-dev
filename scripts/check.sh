@@ -86,6 +86,7 @@ STAGE_TABLE=(
   "CLI 上手指南|stage_cli_guide|1|CLI 上手指南"
   "证据强度（shadow）|stage_evidence_strength|1|证据强度（shadow）"
   "活文档门禁|stage_live_docs|1|活文档门禁"
+  "账本只追加|stage_append_only|1|账本只追加（对照 git 历史）"
 )
 
 # 本次要跑的阶段，由阶段表按 FAST 过滤而来；驱动、计数、汇总共用同一份。
@@ -549,6 +550,11 @@ stage_live_docs(){
   local extra=""
   [ -z "${CI:-}" ] && extra="--worktree"
   python3 scripts/doc_lifecycle.py live --target . $extra --json
+}
+
+stage_append_only(){
+  note '账本只追加：既有事件不得改写，转 done 必须追加 decision_close（对照 git 起点，同活文档门禁的起点规则）'
+  python3 scripts/ledger_append_only.py --root . || return 1
 }
 
 stage_cli_guide(){

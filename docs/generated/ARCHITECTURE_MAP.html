@@ -31,7 +31,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <body>
 <header class="hero">
 <h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
-<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 236 个组件 / 23 个能力 / 278 个节点 · 点击模块卡片展开组件</p>
+<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 239 个组件 / 23 个能力 / 281 个节点 · 点击模块卡片展开组件</p>
 </header>
 <div class="bar">
 <div class="legend">
@@ -131,8 +131,9 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-7">
 <div class="card-head" onclick="toggle(7)" title="点击展开 / 收起组件"><span class="caret" id="caret-7">+</span>scripts</div>
-<div class="meta">57 个组件 · 19 个能力</div>
+<div class="meta">59 个组件 · 19 个能力</div>
 <div class="components" id="cmp-7" style="display:none">
+<div class="comp" title="component:scripts/_decision_record.py">_decision_record.py</div>
 <div class="comp" title="component:scripts/acceptance.py">acceptance.py</div>
 <div class="comp" title="component:scripts/agent_gateway.py">agent_gateway.py</div>
 <div class="comp" title="component:scripts/architect_from_docs.py">architect_from_docs.py</div>
@@ -162,6 +163,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/init_project.py">init_project.py</div>
 <div class="comp" title="component:scripts/intent_confirm.py">intent_confirm.py<span class="cap">确认门（画图纸前人必须点头）</span></div>
 <div class="comp" title="component:scripts/intent_restate.py">intent_restate.py<span class="cap">复述门（v2.4.0 补录）：结构化意图声明 + 机器锚定，路由前置</span></div>
+<div class="comp" title="component:scripts/ledger_append_only.py">ledger_append_only.py</div>
 <div class="comp" title="component:scripts/ledger_control.py">ledger_control.py</div>
 <div class="comp" title="component:scripts/ledger_decide.py">ledger_decide.py</div>
 <div class="comp" title="component:scripts/ledger_feedback.py">ledger_feedback.py<span class="cap">反向回流观察通道</span></div>
@@ -216,7 +218,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-10">
 <div class="card-head" onclick="toggle(10)" title="点击展开 / 收起组件"><span class="caret" id="caret-10">+</span>adoption</div>
-<div class="meta">7 个组件 · 0 个能力</div>
+<div class="meta">8 个组件 · 0 个能力</div>
 <div class="components" id="cmp-10" style="display:none">
 <div class="comp" title="component:tests/adoption/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/adoption/test_bootstrap.py">test_bootstrap.py</div>
@@ -225,6 +227,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:tests/adoption/test_trial01_p2.py">test_trial01_p2.py</div>
 <div class="comp" title="component:tests/adoption/test_trial01_p3.py">test_trial01_p3.py</div>
 <div class="comp" title="component:tests/adoption/test_trial01_review.py">test_trial01_review.py</div>
+<div class="comp" title="component:tests/adoption/test_trial01_round2.py">test_trial01_round2.py</div>
 </div>
 </div>
 <div class="card" id="mod-11">

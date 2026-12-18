@@ -58,6 +58,11 @@ jobs:
       #   rebuild_docs --check：docs/generated 派生文档（含 ARCHITECTURE_MAP.html）。
       # 这几项原先因依赖本机 .workbuddy/ 安装副本而无法在干净 clone 重算，现已改为与本机
       # 安装状态无关（item 122 P3），所以和其余派生物一样在换报告之前先验提交的状态。
+      # 账本只追加：防手改的依据在 git 历史里（既有事件不得改写、转 done 必须追加结案事件），
+      # 起点与文档门禁相同（push 用 github.event.before，PR 用 merge-base）。CI 里没有起点判红。
+      - name: 账本只追加（对照 git 起点）
+        run: python3 scripts/ledger_append_only.py --root .
+
       - name: 已提交的派生物同代（先验提交的状态，再换报告）
         run: |
           python3 scripts/system_model.py --json projections

@@ -557,6 +557,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/_decision_record.py",
+      "type": "component",
+      "label": "_decision_record.py",
+      "path": "scripts/_decision_record.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/acceptance.py",
       "type": "component",
       "label": "acceptance.py",
@@ -757,6 +764,13 @@
       "type": "component",
       "label": "intent_restate.py",
       "path": "scripts/intent_restate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/ledger_append_only.py",
+      "type": "component",
+      "label": "ledger_append_only.py",
+      "path": "scripts/ledger_append_only.py",
       "meta": {}
     },
     {
@@ -1072,6 +1086,13 @@
       "type": "component",
       "label": "test_trial01_review.py",
       "path": "tests/adoption/test_trial01_review.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/adoption/test_trial01_round2.py",
+      "type": "component",
+      "label": "test_trial01_round2.py",
+      "path": "tests/adoption/test_trial01_round2.py",
       "meta": {}
     },
     {
@@ -2726,6 +2747,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/ledger_append_only.py",
+      "to": "component:scripts/doc_lifecycle.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_decide.py",
+      "to": "component:scripts/_decision_record.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/ledger_decide.py",
       "to": "component:scripts/board_path.py",
       "kind": "depends"
@@ -3002,6 +3033,21 @@
     },
     {
       "from": "component:tests/adoption/test_trial01_review.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round2.py",
+      "to": "component:scripts/agent_gateway.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round2.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_round2.py",
       "to": "component:tests/_downstream.py",
       "kind": "depends"
     },
@@ -4372,6 +4418,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/_decision_record.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/acceptance.py",
       "kind": "contains"
     },
@@ -4513,6 +4564,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/intent_restate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/ledger_append_only.py",
       "kind": "contains"
     },
     {
@@ -4778,6 +4834,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_trial01_review.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_trial01_round2.py",
       "kind": "contains"
     },
     {

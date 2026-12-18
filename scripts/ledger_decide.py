@@ -13,7 +13,7 @@
 
     # 结案（proposed → done）。只认证据：对应能力达到决策目标等级才放行，
     # 否则拒绝并说明缺什么；放行时追加一条 decision_close 审计事件。
-    # 手改账本把状态改成 done，会被 verify_ledger 的 decision_refs_valid 抓到。
+    # 手改状态：verify 只查账本内一致性；是否悄悄改写，由 ledger_append_only.py 对照 git 历史抓。
     python3 scripts/ledger_decide.py done --ledger L --id D-002 \\
         --approved-by 人 --reason 理由
 
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GOV = ROOT / "governance"
 sys.path.insert(0, str(GOV))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from verify_ledger import decision_audit_hash, fingerprint_state, snapshot_state  # noqa: E402
+import _decision_record as rec  # noqa: E402
 from ledger_io import regenerate_projection, sync_board  # noqa: E402
 from board_path import resolve  # noqa: E402
 
@@ -103,7 +103,8 @@ def _check_title(title: str) -> None:
 
 def decide(ledger: dict, code: str, title: str, rationale: str,
            category: str = "能力建设", scope: str | None = None,
-           confidence: str = "medium", target_level: str | None = None) -> dict:
+           confidence: str = "medium", target_level: str | None = None,
+           who: str = "", why: str = "", ref: str | None = None) -> dict:
     """写入一条 proposed 决策；失败抛 ValueError，账本不变。
 
     target_level 是结案的证据门槛（如 "L3"）；缺省取任务卡的 target_level。
@@ -153,13 +154,16 @@ def decide(ledger: dict, code: str, title: str, rationale: str,
     if goal:
         entry["target_level"] = goal
     entries.append(entry)
+    rec.append_event(ledger, entry["id"], who, why, ref,
+                     extra=rec.capability_extra(code, entry.get("target_level")))
     return entry
 
 
 def decide_release(ledger: dict, title: str, rationale: str,
                    evidence: list[str], *, category: str = "发版",
                    scope: str = "METHOD", confidence: str = "high",
-                   supersedes: str | None = None) -> dict:
+                   supersedes: str | None = None,
+                   who: str = "", why: str = "", ref: str | None = None) -> dict:
     """写入一条**发版型**决策（scope=METHOD，落地即 done）。
 
     为什么要有这条路径
@@ -215,6 +219,7 @@ def decide_release(ledger: dict, title: str, rationale: str,
         for prev in entries:
             if prev.get("id") == supersedes:
                 prev["superseded_by"] = entry["id"]
+    rec.append_event(ledger, entry["id"], who, why, ref, extra=rec.release_extra())
     return entry
 
 
@@ -226,33 +231,12 @@ def approval_fields(args) -> tuple[str, str, str | None]:
     return who, why, ref
 
 
-def append_decision_event(ledger: dict, decision_id: str,
-                          who: str, why: str, ref: str | None, *,
-                          event_type: str = "decision_write",
+def append_decision_event(ledger: dict, decision_id: str, who: str, why: str,
+                          ref: str | None, *, event_type: str = rec.WRITE,
                           extra: dict | None = None) -> dict:
-    """追加一筆決策寫入／結案事件；seq 與指紋鏈由工具算，不手填。"""
-    snap = snapshot_state(ledger.get("capability_model", {}))
-    after = fingerprint_state(snap)
-    history = ledger.setdefault("history", {})
-    events = history.setdefault("events", [])
-    last = events[-1] if events else {}
-    seq = int(last.get("seq", 0)) + 1
-    event = {
-        "id": f"EV-DEC-{seq:03d}",
-        "seq": seq,
-        "ts": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
-        "type": event_type,
-        "fingerprint_before": last.get("fingerprint_after") or after,
-        "fingerprint_after": after,
-        "state_digest": snap,
-        "changes": {"decisions": [decision_id],
-                     "approved_by": who, "reason": why, "approval_ref": ref,
-                     **(extra or {})},
-        "note": "ledger_decide 最小 guard 寫入；不改寫既有歷史。",
-    }
-    event["audit_hash"] = decision_audit_hash(event)
-    events.append(event)
-    return event
+    """兼容旧名；事件格式的唯一定义在 _decision_record。"""
+    return rec.append_event(ledger, decision_id, who, why, ref,
+                            event_type=event_type, extra=extra)
 
 
 def atomic_write(path: Path, text: str, backup: bytes | None = None) -> None:
@@ -494,19 +478,17 @@ def main() -> int:
                 entry = decide_release(
                     ledger, args.title, args.rationale, args.evidence,
                     category=args.category, scope=args.scope or "METHOD",
-                    confidence=args.confidence, supersedes=args.supersedes)
-                extra = None
+                    confidence=args.confidence, supersedes=args.supersedes,
+                    who=who, why=why, ref=ref)
             else:
                 if not args.code:
                     raise SystemExit("拒絕寫入：能力型決策需要 --code")
                 entry = decide(ledger, args.code, args.title, args.rationale,
                                args.category, args.scope, args.confidence,
-                               args.target_level)
-                extra = {"code": args.code, "target_level": entry.get("target_level"),
-                         "closure": "required"}
+                               args.target_level, who=who, why=why, ref=ref)
         except ValueError as exc:
             raise SystemExit(f"拒絕寫入：{exc}")
-        event = append_decision_event(ledger, entry["id"], who, why, ref, extra=extra)
+        event = ledger["history"]["events"][-1]
         atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
         board = resolve(gov)
         if board.is_file() and not sync_board(gov, ledger):

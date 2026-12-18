@@ -79,10 +79,14 @@ class DecisionCloseTest(unittest.TestCase):
         root = dn.planned_project()
         dn.generate(root)
         decide(root)
+        before = (root / "governance" / "DECISION_LEDGER.json").read_bytes()
         p = dn.run(DECIDE, "done", "--ledger",
                    root / "governance" / "DECISION_LEDGER.json", "--id", "D-002")
-        self.assertNotEqual(p.returncode, 0)
-        self.assertNotIn("Traceback", p.stdout + p.stderr)
+        out = p.stdout + p.stderr
+        self.assertEqual(p.returncode, 2, out)  # 缺批准是用法错误（2），不是证据不足（5）
+        self.assertIn("批准人", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual((root / "governance" / "DECISION_LEDGER.json").read_bytes(), before)
 
     def test_hand_edited_done_is_caught_by_verify(self):
         root = dn.planned_project()

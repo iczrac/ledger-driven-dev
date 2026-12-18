@@ -10,13 +10,15 @@
 
 步骤（顺序固定）：
   1 precheck      项目骨架与 git 检查
+  1b append-only  账本只追加：已提交的账本（或 --base）对工作树，既有事件不得改写、
+                  转 done 必须追加结案事件（防手改的依据在 git，不在账本里）
   2 stage         暂存（不提交）声明的实现/单测与治理文件；账本只认 git index 里的路径
   3 run_tests     跑单测并产出带源码摘要的测试报告
   4 build         用测试报告重算能力模型（产证）
   5 test-records  生成 L4 测试记录并同步 registry 声明
   6 sync-tests    把测试结果投影写回账本（需批准人）
   7 rebuild       再次重算，让等级与投影同代
-  8 verify        verify_ledger --strict
+  8 verify        verify_ledger --strict（账本内一致性）
   9 decisions     （--close-decisions）证据达标的决策逐条结案；未达标的只提示、不阻断
 
 不提交、不推送；批准人由你给（--approved-by），不代签。退出码：0 全部通过；
@@ -176,6 +178,19 @@ def step_sync(root: Path, approved_by: str) -> str:
     return "测试结果投影已同步"
 
 
+def step_append_only(root: Path, base: str) -> str:
+    """账本只追加：已提交的账本（或 --base）对工作树；防手改的依据在 git 里，不在账本里。"""
+    proc = _run([sys.executable, HERE / "ledger_append_only.py", "--root", root,
+                 "--base", base or "HEAD"], root)
+    if proc.returncode != 0:
+        raise Stop("append-only", "账本不是只追加：\n" + _tail(proc, 12),
+                   "事件只能追加、不得改写；条目转 done 必须经 ledger_decide.py done。"
+                   f"用 git -C {root} diff governance/DECISION_LEDGER.json 看改了什么，"
+                   "还原手改后重跑本命令")
+    out = (proc.stdout.strip().splitlines() or [""])[0]
+    return out.replace("[PASS] ", "").replace("[SKIP] ", "跳过：")
+
+
 def step_verify(root: Path) -> str:
     proc = _run([sys.executable, root / "governance" / "verify_ledger.py",
                  "--root", ".", "--strict"], root)
@@ -248,7 +263,7 @@ def level_summary(root: Path) -> str:
 
 
 def finish(root: Path, approved_by: str, close_decisions: bool,
-           test_dir: str | None, source_dirs: str | None) -> tuple[int, list[dict]]:
+           test_dir: str | None, source_dirs: str | None, base: str = "") -> tuple[int, list[dict]]:
     steps: list[dict] = []
 
     def ok(name: str, detail: str) -> None:
@@ -258,6 +273,7 @@ def finish(root: Path, approved_by: str, close_decisions: bool,
     try:
         reg = step_precheck(root)
         ok("precheck", "骨架与 git 就绪")
+        ok("append-only", step_append_only(root, base))  # 先于任何写入：手改在重算前就拦下
         derived_test, derived_src = derive_dirs(reg)
         test_dir, source_dirs = test_dir or derived_test, source_dirs or derived_src
         ok("stage", step_stage(root, reg))
@@ -294,6 +310,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="校验通过后，把证据达标的决策逐条结案（未达标的只提示）")
     ap.add_argument("--test-dir", help="测试目录（缺省取 registry 的 unit_test_dir 首段）")
     ap.add_argument("--source-dir", help="逗号分隔的源码绑定目录（缺省取 registry 的 impl/tests 首段）")
+    ap.add_argument("--base", default="", help="账本只追加的比对起点（缺省 HEAD：已提交的账本对工作树）")
     ap.add_argument("--json", action="store_true", help="结尾输出 JSON 摘要")
     args = ap.parse_args(argv)
     root = Path(args.root).expanduser().resolve()
@@ -305,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         return 2
     code, steps = finish(root, args.approved_by.strip(), args.close_decisions,
-                         args.test_dir, args.source_dir)
+                         args.test_dir, args.source_dir, args.base)
     if args.json:
         print(json.dumps({"schema": "ledger-finish/1", "ok": code == 0, "steps": steps},
                          ensure_ascii=False, indent=2))

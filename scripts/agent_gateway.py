@@ -468,7 +468,9 @@ def dispatch(ledger: dict, req: dict, root: Path | None = None,
             superseded_by=req.get("superseded_by", ""))
     if a == "decide":
         e = ledger_decide.decide(ledger, req.get("code", ""),
-                                 req.get("title", ""), req.get("rationale", ""))
+                                 req.get("title", ""), req.get("rationale", ""),
+                                 who=req.get("approved_by") or actor,
+                                 why=req.get("reason", ""))
         return ledger, f"写入 {e['id']} proposed"
     if a == "decide-release":
         e = ledger_decide.decide_release(
@@ -480,7 +482,8 @@ def dispatch(ledger: dict, req: dict, root: Path | None = None,
             category=req.get("category") or "发版",
             scope=req.get("scope") or "METHOD",
             confidence=req.get("confidence") or "high",
-            supersedes=req.get("supersedes") or None)
+            supersedes=req.get("supersedes") or None,
+            who=req.get("approved_by") or actor, why=req.get("reason", ""))
         return ledger, f"写入 {e['id']} done（发版型）"
     if a == "lesson-confirm":
         item = ledger_lesson.confirm_lesson(

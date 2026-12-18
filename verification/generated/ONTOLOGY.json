@@ -26,7 +26,7 @@
     {
       "path": "scripts/agent_gateway.py",
       "role": "value_domains",
-      "sha256": "d8f1bf2522486971d369d749980c0e19118ee0f9e4cd8ba2b6b71eb94e8fe1a7"
+      "sha256": "458d8b75fb590fbb19b5815df40bcd0c2bb2b23d4307258175c9a66c4cb5826c"
     },
     {
       "path": "templates/build_capability_model.py",
@@ -36,7 +36,7 @@
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "f2b22f3840e298e7a5b9e194e302a8c3ae6e980ed11cb521c4553448e73dc04e"
+      "sha256": "03ae710eb317fa017478fc653666d190d999e65cc77866997d6fd55f5ff49336"
     },
     {
       "path": "templates/registry_codec.py",
@@ -819,5 +819,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "0e6af7f4489351920239267bbe319c8e8bb694a9a76e5463fb7035e8af46fd0e"
+  "ontology_digest": "7136b8a6ea7cc399a58052a6211ad093c20e20324f97828f0318be71bab86b6d"
 }
