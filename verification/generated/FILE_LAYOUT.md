@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 73 · 引入后新增 68 项 · 账本内字段 13 项。
+> schema `file-layout/1` · 条目 74 · 引入后新增 69 项 · 账本内字段 13 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -48,6 +48,7 @@
 | `governance/<项目目录名>.html` | 派生层 | 引入方案后新增 | 治理骨架必需 | build_capability_model.py / lifecycle.py / upgrade.py / board_contract.py | `rewrite` | 禁 | 建议提交 git | 可视化看板；EMBED 与账本逐字节等价，CSS/DOM/JS 骨架与权威模板一致、按 PAGE_SIZE 分批渲染。　保护：board_embed_synced 不变量 + 去 EMBED 后的骨架 sha256（board_contract.py）。　注：lifecycle.py 改状态时同步 EMBED；禁止在项目里改样式，换版面要改模板并发版再由 upgrade 归一。 |
 | `governance/vendor/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `rewrite` | 禁 | 建议提交 git | 治理目录下的本地前端依赖目录；当前只放 D3，避免 CDN 与后端依赖。　保护：relative file:// path。　注：由 upgrade.py 创建；目录内文件必须逐项登记，禁止手工塞入第二套事实源。 |
 | `governance/vendor/d3.v7.min.js` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | upgrade.py | `rewrite` | 禁 | 建议提交 git | 本地 D3 v7 运行时：供追溯树、趋势与热力图做离线交互，不访问 CDN、不引后端。　保护：upgrade.py TOOLING 摘要一致 / file:// 相对路径加载 / hasD3() 降级。　注：由方法仓下发；删除后看板自动回退原生 SVG / details 树，禁止在项目内改版本。 |
+| `governance/LEGACY_DECISIONS.json` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | init_project.py / ledger_append_only.py freeze | `write-if-absent` | 禁 | 建议提交 git | 旧决策冻结名单：只有名单上的旧条目免除「目标等级／写入事件」要求，名单外没有来历的新条目判红。　保护：ledger_append_only.py（名单一经提交不得再变）/ verify decision_refs_valid。　注：init 时只含 D-001；已有账本用 ledger_append_only.py freeze 生成；提交后不得改动。 |
 | `governance/runtime/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | ledger_runtime.py | `append-only` | 禁 | 建议提交 git | L5 独立运行证据：<能力码>.json，记录真实运行的命令、时间、环境指纹、结果、输出摘要，并绑定实现版本摘要（source digest）。　保护：verified_tier_traceable（记录结构 / 不是测试运行 / 与模型记录的实现版本同代）。　注：只由 scripts/ledger_runtime.py record 追加；实现一变记录即过期，能力降回 L4。 |
 | `governance/test_report.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | run_tests.py | `rewrite` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 机器可读测试报告，schema ledger-test-report/1；是 verified 证据的唯一来源。　保护：evidence_binding 逐文件 sha256 / --strict-evidence。　注：报告绑定测试源码内容摘要；源码一改就判 stale，verified 回落 declared。 |
 | `governance/TARGET_ARCHITECTURE.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | architect_from_docs.py | `write-if-absent` | 禁 | 可提交（便于离线审计）或 CI 重跑 | 从规范文档抽取的目标架构：目标 / 模块 / 能力编码 / 依赖 / target_level。　保护：置信度 warnings。　注：结构化抽取而非自然语言理解；差异只报告，不自动回写 registry。 |

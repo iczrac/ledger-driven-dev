@@ -73,7 +73,7 @@ python3 scripts/ledger_decide.py done --ledger governance/DECISION_LEDGER.json \
 1. **一能力一决策**：已有未完结 `proposed` 时拒绝重复立项；
 2. **证据必须真实**：`evidence` 引用真实路径或能力 code，不写"稍后补"；
 3. **不做价值裁决**：优先级由人定，你只提供任务卡和选项；
-4. **写入只能 proposed**：`done` 只能经 `ledger_decide.py done`（或 `ledger_finish.py --close-decisions`）流转，且对应能力已达决策目标等级；`verify` 只查账本内一致性，防手改靠 `ledger_append_only.py` 对照 git 历史（既有事件不得改写、转 done 必须追加结案事件）；立项的 `--target-level` 必须高于能力当前等级；
+4. **写入只能 proposed**：`done` 只能经 `ledger_decide.py done`（或 `ledger_finish.py --close-decisions`）流转，且对应能力已达决策目标等级；结案只看生成器算出的真实等级（账本里自填的字段不采信），防手改靠 `ledger_append_only.py` 沿 git 历史逐对比对；立项的 `--target-level` 必须高于能力当前等级；
 5. **取代而非改写**：推翻旧决策用 `supersedes`，不删旧条目。
 
 ## 失败处理

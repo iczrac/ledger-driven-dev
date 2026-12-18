@@ -129,14 +129,6 @@ EVIDENCE_KEYS = ("impl", "contract", "unit_test", "test_record")
 
 
 # 以下两个函数是与生成器一致的独立实现：双实现交叉验证，能发现任一方的规范漂移。
-DECISION_STATUSES = frozenset({"proposed", "decided", "done", "superseded", "deferred"})
-
-
-def _lvl(raw) -> int:
-    m = re.match(r"^L([0-5])$", str(raw or "").strip().upper())
-    return int(m.group(1)) if m else -1
-
-
 def _ever_above_l0(ledger: dict, code: str) -> bool:
     for ev in (ledger.get("history") or {}).get("events") or []:
         row = (ev.get("state_digest") or {}).get(code) if isinstance(ev, dict) else None
@@ -751,54 +743,35 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
         for c in caps for d in c.get("doc_index", {}).get("decisions", [])
         if d.get("id") not in entry_ids
     ]
-    # 7b. 决策状态白名单与结案一致性（只查账本内部，用来抓粗心的手改）。
-    #     能力型决策 = 条目带 target_level，或立项事件 decision_write 的 changes 带
-    #     target_level / 指向能力码的 code。发版型事件（release）、旧格式事件（无这些字段）
-    #     不是能力型，不判红。规则：
-    #       · status 必须在白名单；
-    #       · 条目 target_level 必须等于立项事件的 changes.target_level；
-    #       · 能力型决策 status=done，必须有 decision_close 事件，且结案等级不低于目标。
-    #     边界（重要）：事件和条目都在 agent 写得到的账本里，这里没有任何摘要或签名——
-    #     一个把条目与事件一起改干净的人，本检查看不出来。「既有事件不得改写、转 done 必须
-    #     追加结案事件」由 scripts/ledger_append_only.py 对照 git 历史检查。
-    unaudited: list[str] = []
-    for e in entries:
-        if e.get("status") not in DECISION_STATUSES:
-            unaudited.append(f"{e.get('id')}:状态 {e.get('status')!r} 不在 {sorted(DECISION_STATUSES)}")
-    events = (ledger.get("history") or {}).get("events") or []
-    cap_codes = {c.get("code") for c in caps}
-    writes: dict[str, dict] = {}
-    closes: dict[str, dict] = {}
-    for ev in events:
-        if not isinstance(ev, dict):
-            continue
-        ch = ev.get("changes") or {}
-        if ev.get("type") == "decision_write" and not ch.get("release") and (
-                ch.get("target_level") is not None or ch.get("code") in cap_codes):
-            for did in ch.get("decisions") or []:
-                writes.setdefault(did, ev)
-        elif ev.get("type") == "decision_close":
-            for did in ch.get("decisions") or []:
-                closes.setdefault(did, ev)
-    for e in entries:
-        did = e.get("id")
-        w = writes.get(did)
-        wch = (w or {}).get("changes") or {}
-        goal = e.get("target_level")
-        if goal is None and w is None:
-            continue  # 旧决策 / 发版决策：没有结案契约
-        if w is not None and wch.get("target_level") is not None and goal != wch.get("target_level"):
-            unaudited.append(f"{did}:条目目标等级 {goal!r} 与立项事件 {wch.get('target_level')!r} 不一致")
-        if e.get("status") == "done":
-            target = goal if goal is not None else wch.get("target_level")
-            c = closes.get(did)
-            cch = (c or {}).get("changes") or {}
-            if c is None:
-                unaudited.append(f"{did}:status=done 但无 decision_close 结案事件（手动修改？）")
-            elif _lvl(cch.get("level_reached")) < _lvl(target):
-                unaudited.append(f"{did}:结案等级 {cch.get('level_reached')} 低于目标 {target}")
+    # 7b. 决策的账本内一致性 + 真实等级（判定逻辑在 registry_codec.decision_problems，
+    #     与 ledger_append_only.py 共用一份）：
+    #       · 结案（done）只看生成器算出的能力真实等级：能力模型里的等级低于目标就判红，
+    #         账本里自填的字段（decision_close 的 level_reached 等）一概不采信；
+    #         结案后能力经 --allow-regress 正式降级的，列为「已结案但目前退化」提示，不翻红；
+    #       · 立项目标必须高于立项当时的真实等级（取自工具记录的模型快照）；
+    #       · 有冻结名单（governance/LEGACY_DECISIONS.json）时，名单外、没有目标等级也没有
+    #         任何写入事件的条目判红；
+    #       · 状态白名单。
+    #     边界：这是账本内的一致性检查。「事件不得改写、名单不得变动、新条目必须有来历」
+    #     由 ledger_append_only.py 对照 git 历史检查；不在保护范围的只有两项：伪造证据本身
+    #     （例如 CI 也会跑的假测试）与改写 git 历史（靠分支保护）。
+    from registry_codec import LEGACY_FREEZE_REL, decision_problems, legacy_freeze_ids
+    gov_for_freeze = Path(governance_dir) if governance_dir else (
+        board_path.parent if board_path else repo_root / "governance")
+    freeze_path = gov_for_freeze / LEGACY_FREEZE_REL
+    freeze_ids = None
+    freeze_err = ""
+    if freeze_path.is_file():
+        try:
+            freeze_ids = legacy_freeze_ids(json.loads(freeze_path.read_text(encoding="utf-8")))
+        except (OSError, ValueError) as exc:
+            freeze_err = f"{LEGACY_FREEZE_REL} 不可用：{exc}"
+    unaudited, decision_notes = decision_problems(ledger, freeze_ids)
+    if freeze_err:
+        unaudited.append(freeze_err)
     add("decision_refs_valid", not bad_refs and not unaudited,
-        f"悬空={bad_refs[:5]} 结案一致性={unaudited[:5]}")
+        f"悬空={bad_refs[:5]} 结案一致性={unaudited[:5]}"
+        + (f" 提示={decision_notes[:3]}" if decision_notes else ""))
 
     # 8. 取代链双向一致
     by_id = {e.get("id"): e for e in entries}

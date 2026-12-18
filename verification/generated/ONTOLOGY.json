@@ -36,12 +36,12 @@
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "07e6c81c95b393abeeb13efba99ad0502e36d7167e53aa6c46975dd65a98bd4b"
+      "sha256": "2dbc456737108efe31037f1d0b402d7dbd583f501692caada199e7df5281e98f"
     },
     {
       "path": "templates/registry_codec.py",
       "role": "value_domains",
-      "sha256": "11712233a8836feceefa15832d3917f1170f11b6b69115c1d183e64ee9876c98"
+      "sha256": "1433299a2529c448d99c32d2b04ce2c742eb22419daec838f5487fdf566df14a"
     },
     {
       "path": "blueprint/graph.py",
@@ -819,5 +819,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "c5f7c431f7489411ee40a8fcdbef1f4c477e57363e55ebff9f5e8467ee9487a0"
+  "ontology_digest": "fe8790591030871642baea5e6da35f729d549a87de70bb9f3e91bea60bbc77f7"
 }

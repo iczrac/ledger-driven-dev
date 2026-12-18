@@ -3,15 +3,15 @@
   "source": "git 跟踪与未忽略的工作树文件",
   "counts": {
     "model": 14,
-    "code": 147,
+    "code": 148,
     "config": 8,
-    "tests": 147,
+    "tests": 148,
     "docs": 49,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 520,
+  "total": 522,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1024,6 +1024,11 @@
       "rule": "authority/config artifact"
     },
     {
+      "path": "governance/LEGACY_DECISIONS.json",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
       "path": "governance/artifact_envelopes.json",
       "owner": "code",
       "rule": "implementation source"
@@ -1740,6 +1745,11 @@
     },
     {
       "path": "tests/adoption/test_discovery.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/test_trial01_closure.py",
       "owner": "tests",
       "rule": "test source"
     },

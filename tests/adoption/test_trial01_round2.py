@@ -161,13 +161,13 @@ class AppendOnlyTest(unittest.TestCase):
         p = append_only(root, "--base", "HEAD")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
-    def test_ci_without_a_base_is_red_but_local_only_warns(self):
+    def test_default_walks_git_history_so_no_origin_or_base_is_needed(self):
+        """第三轮起：默认沿 git log 逐对比对，不再依赖起点；本机、CI 都一样可用。"""
         root = committed_with_decision()
         local = append_only(root)
         self.assertEqual(local.returncode, 0, local.stdout + local.stderr)
-        self.assertIn("警告", local.stdout)
         ci = append_only(root, env={"CI": "true"})
-        self.assertEqual(ci.returncode, 1, ci.stdout + ci.stderr)
+        self.assertEqual(ci.returncode, 0, ci.stdout + ci.stderr)
 
     def test_finish_stops_on_tampered_ledger_and_says_next_step(self):
         root = committed_with_decision()

@@ -176,14 +176,21 @@ class DocsPathTest(unittest.TestCase):
 
 class FinishLegacyDecisionTest(unittest.TestCase):
     def test_close_decisions_lists_legacy_decisions_without_goal(self):  # 6
-        root = dn.planned_project()
+        root = dn.tmpdir() / "legacy-notes"
+        self.assertEqual(dn.init_project(root).returncode, 0)
+        dn.write_registry(root, dn.CAPS)
         dn.generate(root)
-        # 旧版本写入的决策：没有 target_level，也没有立项事件
+        # 旧版本写入的决策：没有 target_level，也没有立项事件；按冻结名单登记（首次提交前）
         edit(root, lambda led: led["entries"].append({
             "id": "D-002", "date": "2026-12-01", "title": TITLE, "category": "能力建设",
             "scope": "NOTES", "status": "proposed", "supersedes": None, "decision": TITLE,
             "rationale": "旧", "evidence": [CODE], "confidence": "medium"}))
+        freeze = root / "governance" / "LEGACY_DECISIONS.json"
+        data = json.loads(freeze.read_text(encoding="utf-8"))
+        data["ids"].append("D-002")
+        freeze.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         dn.write_sources(root)
+        dn.git(root, "init", "-q")
         dn.git(root, "add", "-A")
         dn.git(root, "commit", "-qm", "x")
         p = dn.run(FINISH, "--root", root, "--approved-by", "t", "--close-decisions")

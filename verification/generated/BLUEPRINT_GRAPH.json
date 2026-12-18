@@ -1082,6 +1082,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/adoption/test_trial01_closure.py",
+      "type": "component",
+      "label": "test_trial01_closure.py",
+      "path": "tests/adoption/test_trial01_closure.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/adoption/test_trial01_owner.py",
       "type": "component",
       "label": "test_trial01_owner.py",
@@ -2785,11 +2792,6 @@
       "kind": "depends"
     },
     {
-      "from": "component:scripts/ledger_append_only.py",
-      "to": "component:scripts/doc_lifecycle.py",
-      "kind": "depends"
-    },
-    {
       "from": "component:scripts/ledger_decide.py",
       "to": "component:scripts/_decision_record.py",
       "kind": "depends"
@@ -3052,6 +3054,21 @@
     {
       "from": "component:tests/adoption/test_discovery.py",
       "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_closure.py",
+      "to": "component:scripts/ledger_decide.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_closure.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_trial01_closure.py",
+      "to": "component:tests/_downstream.py",
       "kind": "depends"
     },
     {
@@ -4897,6 +4914,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_discovery.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_trial01_closure.py",
       "kind": "contains"
     },
     {

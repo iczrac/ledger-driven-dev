@@ -137,7 +137,7 @@ class LayoutDiffTest(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stderr)
             gov = root / "governance"
             self.assertEqual(sorted(f.name for f in gov.iterdir() if f.is_file()),
-                             sorted(["DECISION_LEDGER.json", "binding_advisory.py",
+                             sorted(["DECISION_LEDGER.json", "LEGACY_DECISIONS.json", "binding_advisory.py",
                                      "board_path.py", "build_capability_model.py",
                                      "derived_issues.py", "goal_window.py",
                                      filename_for(root), "registry.json",

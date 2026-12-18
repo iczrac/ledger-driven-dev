@@ -10,8 +10,9 @@
 
 步骤（顺序固定）：
   1 precheck      项目骨架与 git 检查
-  1b append-only  账本只追加：已提交的账本（或 --base）对工作树，既有事件不得改写、
-                  转 done 必须追加结案事件（防手改的依据在 git，不在账本里）
+  1b append-only  账本只追加：沿 git 历史逐对比对相邻提交，再比对 HEAD 与工作树——既有事件
+                  不得改写、转 done 必须追加结案事件、结案只看生成器算出的真实等级、旧决策
+                  冻结名单不得再变（防手改的依据在 git，不在账本里）；--base 是被信任的显式起点
   2 stage         暂存（不提交）声明的实现/单测与治理文件；账本只认 git index 里的路径
   3 run_tests     跑单测并产出带源码摘要的测试报告
   4 build         用测试报告重算能力模型（产证）
@@ -180,13 +181,17 @@ def step_sync(root: Path, approved_by: str) -> str:
 
 def step_append_only(root: Path, base: str) -> str:
     """账本只追加：已提交的账本（或 --base）对工作树；防手改的依据在 git 里，不在账本里。"""
-    proc = _run([sys.executable, HERE / "ledger_append_only.py", "--root", root,
-                 "--base", base or "HEAD"], root)
+    cmd = [sys.executable, HERE / "ledger_append_only.py", "--root", root]
+    if base:  # 显式起点是被信任的输入；缺省沿整段 git 历史逐对比对
+        cmd += ["--base", base]
+    proc = _run(cmd, root)
     if proc.returncode != 0:
         raise Stop("append-only", "账本不是只追加：\n" + _tail(proc, 12),
-                   "事件只能追加、不得改写；条目转 done 必须经 ledger_decide.py done。"
-                   f"用 git -C {root} diff governance/DECISION_LEDGER.json 看改了什么，"
-                   "还原手改后重跑本命令")
+                   "事件只能追加、不得改写；条目转 done 必须经 ledger_decide.py done，结案只看生成器"
+                   "算出的真实等级。旧账本还没冻结旧决策名单的，先 "
+                   f"python3 {HERE / 'ledger_append_only.py'} freeze --root {root} 并提交。"
+                   f"用 git -C {root} log -p -- governance/DECISION_LEDGER.json 看哪一版改了什么，"
+                   "还原后重跑本命令")
     out = (proc.stdout.strip().splitlines() or [""])[0]
     return out.replace("[PASS] ", "").replace("[SKIP] ", "跳过：")
 
@@ -310,7 +315,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="校验通过后，把证据达标的决策逐条结案（未达标的只提示）")
     ap.add_argument("--test-dir", help="测试目录（缺省取 registry 的 unit_test_dir 首段）")
     ap.add_argument("--source-dir", help="逗号分隔的源码绑定目录（缺省取 registry 的 impl/tests 首段）")
-    ap.add_argument("--base", default="", help="账本只追加的比对起点（缺省 HEAD：已提交的账本对工作树）")
+    ap.add_argument("--base", default="", help="显式起点（被信任的输入，慎用；缺省沿整段 git 历史比对）")
     ap.add_argument("--json", action="store_true", help="结尾输出 JSON 摘要")
     args = ap.parse_args(argv)
     root = Path(args.root).expanduser().resolve()

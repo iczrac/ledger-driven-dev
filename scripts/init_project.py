@@ -8,6 +8,7 @@
 
 会创建（共 10 个文件，全部落在 <target>/governance/；看板文件名由 board_path 解析）：
     registry.json                 能力注册表（新建为空清单；接入来自草稿）—— 唯一手写清单
+    LEGACY_DECISIONS.json         旧决策冻结名单（初始只有 D-001；提交后不得再变）
     DECISION_LEDGER.json          账本骨架（含接入来源 provenance）
     <看板文件名>                   可视化看板（由 board_path 解析，EMBED 由生成器同步）
     build_capability_model.py     生成器副本（来自 templates/）
@@ -274,6 +275,13 @@ def main() -> int:
 
     # 看板模板
     files.append((gov / filename_for(gov), (TEMPLATES / "index.html.template").read_text()))
+
+    # 旧决策冻结名单：D-001（治理初始化）是 init 直接写成 done 的，没有写入事件；
+    # 把它列进名单，之后名单外没有来历的新条目一律判红。名单一经提交不得再变。
+    files.append((gov / "LEGACY_DECISIONS.json", json.dumps({
+        "schema": "legacy-decisions/1", "ids": ["D-001"],
+        "note": "旧决策冻结名单：一经提交不得再变；只有名单上的条目免除「目标等级／写入事件」要求。"},
+        ensure_ascii=False, indent=2)))
 
     for path, content in files:
         if path.exists() and not args.force:

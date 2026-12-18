@@ -479,3 +479,140 @@ def current_runtime_run(record: dict, source_digest: str) -> dict | None:
                 and run.get("source_digest") == source_digest:
             return run
     return None
+
+
+# ---------------------------------------------------------------------------
+# 决策结案的判定（verify、ledger_append_only、ledger_decide done 共用一份）
+#
+# 原则：结案与否只看**生成器从程式与证据重算出的等级**（capability_model 里的实际等级）。
+# 账本里自己填的字段（decision_close 的 level_reached 等）一律不采信。
+# 立项同理：write 事件的目标等级必须高于立项当时的真实等级，立项当时的等级取自工具记录的
+# 模型快照（事件的 state_digest，受历史指纹链保护），不是手填字段。
+# ---------------------------------------------------------------------------
+DECISION_STATUSES = frozenset({"proposed", "decided", "done", "superseded", "deferred"})
+LEGACY_FREEZE_REL = "LEGACY_DECISIONS.json"
+LEGACY_FREEZE_SCHEMA = "legacy-decisions/1"
+_LEVEL_RE = re.compile(r"^L([0-5])$")
+
+
+def level_num(raw) -> int | None:
+    m = _LEVEL_RE.match(str(raw or "").strip().upper())
+    return int(m.group(1)) if m else None
+
+
+def closure_gap(level: int, tier: str | None, target: int) -> str | None:
+    """能力的真实等级／证据层级能不能撑起这个决策目标；够了返回 None，不够返回缺什么。
+
+    tier=None 表示只看等级（verify 用：证据层级会随测试报告新鲜度波动，不该让历史结案变红）；
+    结案当下（ledger_decide done）传真实的 evidence_tier。
+    """
+    if level < target:
+        return f"当前真实等级 L{level}，低于目标 L{target}"
+    if tier is not None and target >= 3 and tier != "verified":
+        return f"目标 L{target} 需要 verified 证据（通过的测试报告且与源码绑定），当前是 {tier}"
+    return None
+
+
+def legacy_freeze_ids(data) -> set[str] | None:
+    """冻结名单文件内容 → id 集合；文件不存在（None）表示尚未冻结。"""
+    if data is None:
+        return None
+    if not isinstance(data, dict) or data.get("schema") != LEGACY_FREEZE_SCHEMA:
+        raise ValueError(f"{LEGACY_FREEZE_REL} 必须是 {LEGACY_FREEZE_SCHEMA}")
+    ids = data.get("ids")
+    if not isinstance(ids, list) or not all(isinstance(x, str) for x in ids):
+        raise ValueError(f"{LEGACY_FREEZE_REL} 的 ids 必须是字符串数组")
+    return set(ids)
+
+
+def _model_caps(ledger: dict) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for p in ((ledger.get("capability_model") or {}).get("projects") or []):
+        for m in p.get("modules") or []:
+            for c in m.get("caps") or []:
+                out[c.get("code")] = c
+    return out
+
+
+def decision_problems(ledger: dict, freeze_ids: set[str] | None) -> tuple[list[str], list[str]]:
+    """决策的账本内一致性 + 真实等级检查。返回 (问题, 提示)。
+
+    freeze_ids=None：还没冻结旧决策名单，不判「无来历的条目」（宽松模式）；
+    给了集合：名单外、没有目标等级、也没有任何 decision_write 事件的条目一律判红。
+    """
+    problems: list[str] = []
+    notes: list[str] = []
+    entries = [e for e in ledger.get("entries") or [] if isinstance(e, dict)]
+    events = [ev for ev in (ledger.get("history") or {}).get("events") or [] if isinstance(ev, dict)]
+    caps = _model_caps(ledger)
+    cap_writes: dict[str, dict] = {}
+    any_write: set[str] = set()
+    closes: dict[str, dict] = {}
+    for ev in events:
+        ch = ev.get("changes") or {}
+        if ev.get("type") == "decision_write":
+            for did in ch.get("decisions") or []:
+                any_write.add(did)
+                if not ch.get("release") and (ch.get("target_level") is not None
+                                              or ch.get("code") in caps):
+                    cap_writes.setdefault(did, ev)
+        elif ev.get("type") == "decision_close":
+            for did in ch.get("decisions") or []:
+                closes.setdefault(did, ev)
+
+    for e in entries:
+        did = e.get("id")
+        if e.get("status") not in DECISION_STATUSES:
+            problems.append(f"{did}:状态 {e.get('status')!r} 不在 {sorted(DECISION_STATUSES)}")
+        w = cap_writes.get(did)
+        goal = e.get("target_level")
+        if goal is None and w is None:
+            if freeze_ids is not None and did not in any_write and did not in freeze_ids:
+                problems.append(f"{did}:不在旧决策冻结名单，没有目标等级，也没有任何写入事件"
+                                "（手动新增？新决策请用 ledger_decide.py 写入）")
+            continue
+        wch = (w or {}).get("changes") or {}
+        recorded = wch.get("target_level")
+        if w is not None and recorded is not None and goal != recorded:
+            problems.append(f"{did}:条目目标等级 {goal!r} 与立项事件 {recorded!r} 不一致")
+        target = level_num(goal if goal is not None else recorded)
+        code = wch.get("code") or ((e.get("evidence") or [""])[0])
+        if target is None:
+            problems.append(f"{did}:目标等级 {goal!r} 不是 L0..L5")
+            continue
+        if w is not None:  # B：立项目标必须高于立项当时的真实等级（取自工具记录的模型快照）
+            row = (w.get("state_digest") or {}).get(code)
+            if not isinstance(row, dict):
+                problems.append(f"{did}:立项事件的模型快照里没有能力 {code}")
+            elif target <= int(row.get("l", 0) or 0):
+                problems.append(f"{did}:立项目标 L{target} 没有高于立项时的真实等级 L{row.get('l')}")
+        if e.get("status") != "done":
+            continue
+        c = closes.get(did)
+        if c is None:
+            problems.append(f"{did}:status=done 但无 decision_close 结案事件（手动修改？）")
+            continue
+        cap = caps.get(code)
+        if cap is None:
+            problems.append(f"{did}:结案的能力 {code} 不在能力模型里")
+            continue
+        gap = closure_gap(int(cap.get("level", 0) or 0), None, target)
+        if gap is None:
+            continue
+        # 结案后能力经 --allow-regress 正式降级：不追溯翻红，列为提示（结案当时达标是已发生的事实；
+        # 从没达标的才是红）。降级必须在历史里留有生成器写的 level_transitions 事件。
+        seq = int(c.get("seq", 0) or 0)
+        regressed = any(
+            int(ev.get("seq", 0) or 0) > seq
+            and any(t.get("code") == code and (level_num(t.get("from")) or 0) >= target
+                    and (level_num(t.get("to")) if level_num(t.get("to")) is not None else 0) < target
+                    for t in (ev.get("changes") or {}).get("level_transitions") or [])
+            for ev in events)
+        if regressed:
+            notes.append(f"{did}:已结案但 {code} 之后经 --allow-regress 降级，目前{gap}")
+        else:
+            problems.append(f"{did}:status=done 但{code} {gap}（结案只看生成器算出的真实等级）")
+    for did in cap_writes:
+        if did not in {e.get("id") for e in entries}:
+            problems.append(f"{did}:条目被删除")
+    return problems, notes

@@ -69,7 +69,8 @@
         "tests/adoption/test_trial01_p3.py",
         "tests/adoption/test_trial01_review.py",
         "tests/adoption/test_trial01_round2.py",
-        "tests/adoption/test_trial01_owner.py"
+        "tests/adoption/test_trial01_owner.py",
+        "tests/adoption/test_trial01_closure.py"
       ]
     },
     {

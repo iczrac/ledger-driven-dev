@@ -271,6 +271,10 @@ def build_sample(base: Path) -> Path:
     ledger.pop("provenance", None)
     ledger.update(_authored())
     ledger_path.write_text(_dump(ledger), encoding="utf-8")
+    # 样本里手写的决策都是「旧决策」：登记进冻结名单（init 只冻结了 D-001）。
+    _write(project, "governance/LEGACY_DECISIONS.json", _dump({
+        "schema": "legacy-decisions/1",
+        "ids": sorted(e["id"] for e in ledger["entries"])}))
 
     sys.path.insert(0, str(ROOT / "templates"))
     from board_path import resolve  # noqa: PLC0415

@@ -37,6 +37,8 @@ GOV = ROOT / "governance"
 sys.path.insert(0, str(GOV))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _decision_record as rec  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
+from registry_codec import closure_gap  # noqa: E402
 from ledger_io import regenerate_projection, sync_board  # noqa: E402
 from board_path import resolve  # noqa: E402
 
@@ -312,21 +314,17 @@ def check_closable(ledger: dict, decision_id: str,
             "例如 --target-level L3")
     level = int(cap.get("level", 0))
     tier = cap.get("evidence_tier", "declared")
-    missing: list[str] = []
-    task = next((t for t in ledger.get("capability_model", {}).get("next_queue", [])
-                 if t.get("code") == code), None)
-    if level < target:
+    gap = closure_gap(level, tier, target)  # 与 verify、只追加检查同一个判定函数
+    if gap is not None:
+        task = next((t for t in ledger.get("capability_model", {}).get("next_queue", [])
+                     if t.get("code") == code), None)
         missing = list((task or {}).get("missing_evidence") or cap.get("missing_evidence") or [])
         hint = (task or {}).get("action") or cap.get("next_action") or ""
         raise ValueError(
-            f"{decision_id} 的目标是让 {code} 达到 L{target}，账本里它现在是 L{level}"
-            f"（{tier}），不能结案。缺：{'、'.join(missing) or '更高等级的证据'}"
-            + (f"；下一步：{hint}" if hint else "")
+            f"{decision_id} 的目标是让 {code} 达到 L{target}，不能结案：{gap}。"
+            + (f"缺：{'、'.join(missing)}；" if missing else "")
+            + (f"下一步：{hint}" if hint else "")
             + "。补齐后重跑收口（ledger_finish.py --root <项目> --approved-by <人>）再结案")
-    if target >= 3 and tier != "verified":
-        raise ValueError(
-            f"{decision_id} 的目标 L{target} 需要 verified 证据（通过的测试报告且与源码绑定），"
-            f"但 {code} 现在是 {tier}。先跑测试并产证（run_tests → 生成器），再结案")
     return entry, cap, target
 
 
