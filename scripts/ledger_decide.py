@@ -3,6 +3,21 @@
 
 纪律由代码保证：目标必须在任务队列中、同一能力不得重复立项、只写 proposed、
 不改能力状态、不手改完成度。仅供 ledger-decide skill 调用。
+
+两个入口：
+
+    # 立项（写 proposed）。标题必须是三段式「项目短名 · 类型 · 简述」，
+    # 例如  "NOTES · 能力建设 · 实现存储"。
+    python3 scripts/ledger_decide.py --ledger L --code CODE --title T --rationale R \\
+        --target-level L3 --approved-by 人 --reason 理由
+
+    # 结案（proposed → done）。只认证据：对应能力达到决策目标等级才放行，
+    # 否则拒绝并说明缺什么；放行时追加一条 decision_close 审计事件。
+    # 手改账本把状态改成 done，会被 verify_ledger 的 decision_refs_valid 抓到。
+    python3 scripts/ledger_decide.py done --ledger L --id D-002 \\
+        --approved-by 人 --reason 理由
+
+写入决策或结案后，下游项目会自动重算投影（不必再手动跑生成器）。
 """
 from __future__ import annotations
 
@@ -30,6 +45,30 @@ LOCK_NAME = ".ledger-write.lock"
 EXIT_GATE = 2
 EXIT_LOCK = 3
 EXIT_BOARD = 4
+EXIT_EVIDENCE = 5
+LEVEL_RE = re.compile(r"^L([0-5])$")
+TITLE_EXAMPLE = "「NOTES · 能力建设 · 实现存储」（项目短名 · 类型 · 简述）"
+
+
+def parse_level(raw) -> int | None:
+    m = LEVEL_RE.match(str(raw or "").strip().upper())
+    return int(m.group(1)) if m else None
+
+
+def regenerate_projection(root: Path) -> tuple[bool, str]:
+    """下游项目：写入后用项目自带生成器重算投影，免去手动重跑。
+
+    方法仓自身（scripts/ledger_decide.py 就在根下）走 rebuild_all，不在这里重算。
+    """
+    gen = root / "governance" / "build_capability_model.py"
+    if (root / "scripts" / "ledger_decide.py").is_file() or not gen.is_file():
+        return False, "skipped"
+    proc = subprocess.run([sys.executable, str(gen), "--root", str(root)],
+                          capture_output=True, text=True, cwd=str(root), check=False)
+    if proc.returncode != 0:
+        tail = (proc.stdout + proc.stderr).strip().splitlines()[-3:]
+        return False, "；".join(tail)
+    return True, "ok"
 
 
 def next_id(entries: list[dict]) -> str:
@@ -75,19 +114,25 @@ def _check_title(title: str) -> None:
     if len(parts) != 3 or not all(parts):
         raise ValueError(
             "决策标题必须是三段式「项目短名 · 类型 · 简述」"
-            f"（三段均非空），实际 {title!r}")
+            f"（三段均非空），实际 {title!r}；示例：{TITLE_EXAMPLE}")
 
 
 def decide(ledger: dict, code: str, title: str, rationale: str,
            category: str = "能力建设", scope: str | None = None,
-           confidence: str = "medium") -> dict:
-    """写入一条 proposed 决策；失败抛 ValueError，账本不变。"""
+           confidence: str = "medium", target_level: str | None = None) -> dict:
+    """写入一条 proposed 决策；失败抛 ValueError，账本不变。
+
+    target_level 是结案的证据门槛（如 "L3"）；缺省取任务卡的 target_level。
+    """
     tasks = ledger.get("capability_model", {}).get("next_queue", [])
     task = next((t for t in tasks if t.get("code") == code), None)
     if task is None:
         raise ValueError(f"能力 {code} 不在 next_queue；请先重跑生成器确认它未完成")
     if not title or not rationale:
         raise ValueError("title 与 rationale 不得为空")
+    goal = str(target_level or task.get("target_level") or "").strip().upper() or None
+    if goal is not None and parse_level(goal) is None:
+        raise ValueError(f"--target-level 必须是 L0..L5，实际 {target_level!r}")
 
     entries = ledger.setdefault("entries", [])
     if _repo_uses_three_part(entries):
@@ -116,6 +161,8 @@ def decide(ledger: dict, code: str, title: str, rationale: str,
         "evidence": evidence,
         "confidence": confidence,
     }
+    if goal:
+        entry["target_level"] = goal
     entries.append(entry)
     return entry
 
@@ -191,8 +238,10 @@ def approval_fields(args) -> tuple[str, str, str | None]:
 
 
 def append_decision_event(ledger: dict, decision_id: str,
-                          who: str, why: str, ref: str | None) -> dict:
-    """追加一筆決策寫入事件；seq 與指紋鏈由工具算，不手填。"""
+                          who: str, why: str, ref: str | None, *,
+                          event_type: str = "decision_write",
+                          extra: dict | None = None) -> dict:
+    """追加一筆決策寫入／結案事件；seq 與指紋鏈由工具算，不手填。"""
     snap = snapshot_state(ledger.get("capability_model", {}))
     after = fingerprint_state(snap)
     history = ledger.setdefault("history", {})
@@ -203,12 +252,13 @@ def append_decision_event(ledger: dict, decision_id: str,
         "id": f"EV-DEC-{seq:03d}",
         "seq": seq,
         "ts": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
-        "type": "decision_write",
+        "type": event_type,
         "fingerprint_before": last.get("fingerprint_after") or after,
         "fingerprint_after": after,
         "state_digest": snap,
         "changes": {"decisions": [decision_id],
-                     "approved_by": who, "reason": why, "approval_ref": ref},
+                     "approved_by": who, "reason": why, "approval_ref": ref,
+                     **(extra or {})},
         "note": "ledger_decide 最小 guard 寫入；不改寫既有歷史。",
     }
     events.append(event)
@@ -229,15 +279,176 @@ def atomic_write(path: Path, text: str, backup: bytes | None = None) -> None:
             os.unlink(tmp)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--ledger", required=True, help="DECISION_LEDGER.json 路径")
+def find_cap(ledger: dict, code: str) -> dict | None:
+    for proj in ledger.get("capability_model", {}).get("projects", []) or []:
+        for mod in proj.get("modules", []) or []:
+            for cap in mod.get("caps", []) or []:
+                if cap.get("code") == code:
+                    return cap
+    return None
+
+
+def check_closable(ledger: dict, decision_id: str,
+                   level_override: str | None = None) -> tuple[dict, dict, int]:
+    """结案的证据检查；不满足抛 ValueError（说明缺什么），账本不动。
+
+    返回 (决策条目, 能力点, 目标等级数字)。
+    """
+    entries = ledger.get("entries") or []
+    entry = next((e for e in entries if e.get("id") == decision_id), None)
+    if entry is None:
+        known = "、".join(str(e.get("id")) for e in entries) or "（账本里还没有决策）"
+        raise ValueError(f"找不到决策 {decision_id}；现有：{known}")
+    status = entry.get("status")
+    if status == "done":
+        raise ValueError(f"{decision_id} 已经是 done，无需重复结案")
+    if status not in OPEN_STATUS:
+        raise ValueError(f"{decision_id} 当前状态是 {status!r}，只有 proposed / decided 能结案")
+    evidence = entry.get("evidence") or []
+    code = str(evidence[0]) if evidence else ""
+    cap = find_cap(ledger, code)
+    if cap is None:
+        raise ValueError(
+            f"{decision_id} 不是绑定能力点的决策（evidence[0]={code!r} 不是账本里的能力码），"
+            "没有可核对的证据；发版类决策请用 --release 一次写成 done")
+    goal = level_override or entry.get("target_level")
+    target = parse_level(goal)
+    if target is None:
+        raise ValueError(
+            f"{decision_id} 没有记录目标等级；请显式给 --target-level L0..L5，"
+            "例如 --target-level L3")
+    level = int(cap.get("level", 0))
+    tier = cap.get("evidence_tier", "declared")
+    missing: list[str] = []
+    task = next((t for t in ledger.get("capability_model", {}).get("next_queue", [])
+                 if t.get("code") == code), None)
+    if level < target:
+        missing = list((task or {}).get("missing_evidence") or cap.get("missing_evidence") or [])
+        hint = (task or {}).get("action") or cap.get("next_action") or ""
+        raise ValueError(
+            f"{decision_id} 的目标是让 {code} 达到 L{target}，账本里它现在是 L{level}"
+            f"（{tier}），不能结案。缺：{'、'.join(missing) or '更高等级的证据'}"
+            + (f"；下一步：{hint}" if hint else "")
+            + "。补齐后重跑收口（ledger_control.py finish --root <项目>）再结案")
+    if target >= 3 and tier != "verified":
+        raise ValueError(
+            f"{decision_id} 的目标 L{target} 需要 verified 证据（通过的测试报告且与源码绑定），"
+            f"但 {code} 现在是 {tier}。先跑测试并产证（run_tests → 生成器），再结案")
+    return entry, cap, target
+
+
+def close_decision(ledger: dict, decision_id: str, who: str, why: str,
+                   ref: str | None = None,
+                   level_override: str | None = None) -> tuple[dict, dict]:
+    """proposed → done，并追加 decision_close 审计事件。返回 (条目, 事件)。"""
+    entry, cap, target = check_closable(ledger, decision_id, level_override)
+    entry["status"] = "done"
+    event = append_decision_event(
+        ledger, decision_id, who, why, ref, event_type="decision_close",
+        extra={"code": cap.get("code"), "target_level": f"L{target}",
+               "level_reached": f"L{int(cap.get('level', 0))}",
+               "evidence_tier": cap.get("evidence_tier", "declared")})
+    entry["closed_event"] = event["id"]
+    return entry, event
+
+
+def _read_ledger(path: Path) -> tuple[bytes, dict]:
+    try:
+        original = path.read_bytes()
+        ledger = json.loads(original.decode("utf-8"))
+    except FileNotFoundError:
+        raise SystemExit(f"拒绝写入：找不到账本 {path}；请确认 --ledger 路径，"
+                         "或先用 init_project.py 初始化")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"拒绝写入：账本无法读取（{exc}）；请先修复 JSON，不要在坏账本上写入")
+    if not isinstance(ledger, dict):
+        raise SystemExit("拒绝写入：账本必须是 JSON 对象")
+    return original, ledger
+
+
+def _acquire(root: Path):
+    if fcntl is None:
+        raise SystemExit("拒绝写入：本平台无 fcntl，无法取得写入锁")
+    lock_path = root / LOCK_NAME
+    lh = lock_path.open("a+")
+    try:
+        fcntl.flock(lh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lh.close()
+        print(f"拒绝写入：写入锁忙碌 {lock_path}；稍后重试", file=sys.stderr)
+        raise SystemExit(EXIT_LOCK)
+    return lh
+
+
+def main_done(args: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
+    """决策结案：proposed → done。只认证据；放行时追加 decision_close 审计事件。"""
+    if not args.id:
+        ap.error("done 需要 --id（要结案的决策 id，例如 D-002）")
+    if bool(args.ledger) == bool(args.root):
+        ap.error("done 需要 --ledger 或 --root（二选一）")
+    path = (Path(args.ledger) if args.ledger
+            else Path(args.root) / "governance" / "DECISION_LEDGER.json")
+    gov, root = path.parent, path.parent.parent
+    who, why = args.approved_by.strip(), args.reason.strip()
+    if not who or not why:
+        print("拒绝结案：缺 --approved-by 或 --reason；结案是人的决定，不能省略批准人与理由",
+              file=sys.stderr)
+        return 2
+    lh = _acquire(root)
+    try:
+        if not args.no_regen:
+            ok, msg = regenerate_projection(root)  # 先把证据重算到最新再判
+            if not ok and msg != "skipped":
+                print(f"拒绝结案：重算投影失败（{msg}）；先修好再结案", file=sys.stderr)
+                return EXIT_EVIDENCE
+        original, ledger = _read_ledger(path)
+        try:
+            entry, event = close_decision(ledger, args.id, who, why,
+                                          args.approval_ref.strip() or None,
+                                          args.target_level)
+        except ValueError as exc:
+            print(f"拒绝结案：{exc}", file=sys.stderr)
+            return EXIT_EVIDENCE
+        atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
+        board = resolve(gov)
+        if board.is_file() and not sync_board(gov, ledger):
+            atomic_write(path, original.decode("utf-8"))
+            print(f"看板同步失败，账本已回滚（exit {EXIT_BOARD}）", file=sys.stderr)
+            return EXIT_BOARD
+        regen_note = "未重算"
+        if not args.no_regen:
+            ok, msg = regenerate_projection(root)
+            regen_note = "已重算投影" if ok else (
+                "方法仓自身请跑 rebuild_all" if msg == "skipped" else f"重算失败：{msg}")
+        result = {"closed": True, "id": entry["id"], "event_ref": event["id"],
+                  "projection": regen_note}
+        print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else
+              f"已结案 {entry['id']}（事件 {event['id']}；{regen_note}）")
+        return 0
+    finally:
+        fcntl.flock(lh.fileno(), fcntl.LOCK_UN)
+        lh.close()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("action", nargs="?", choices=["done"],
+                    help="省略＝立项（写 proposed）；done＝结案（proposed → done，"
+                         "只认证据：能力达到决策目标等级才放行）")
+    ap.add_argument("--ledger", help="DECISION_LEDGER.json 路径（done 也可用 --root）")
+    ap.add_argument("--root", help="done 专用：下游项目根（等价于 <root>/governance/DECISION_LEDGER.json）")
+    ap.add_argument("--id", help="done 专用：要结案的决策 id，例如 D-002")
     ap.add_argument("--code", help="next_queue 中的能力编码（能力型决策必填）")
-    ap.add_argument("--title", required=True, help="决策标题")
-    ap.add_argument("--rationale", required=True, help="为什么现在做，引用证据")
+    ap.add_argument("--title",
+                    help="决策标题。账本里已有决策是三段式时必须三段式："
+                         "「项目短名 · 类型 · 简述」，例如「NOTES · 能力建设 · 实现存储」")
+    ap.add_argument("--rationale", help="为什么现在做，引用证据（立项必填）")
     ap.add_argument("--category", default="能力建设")
     ap.add_argument("--scope", help="项目代码；默认取任务卡的 project")
     ap.add_argument("--confidence", default="medium", choices=["high", "medium", "low"])
+    ap.add_argument("--target-level", help="立项：结案的证据门槛 L0..L5（缺省取任务卡的下一级，"
+                                           "「实现并有单测」用 L3）；done：旧决策没记录目标等级时显式给出")
     ap.add_argument("--release", action="store_true",
                     help="发版型决策：scope 默认 METHOD，落地即 done，"
                          "evidence 用 --evidence 逐条给出")
@@ -249,62 +460,78 @@ def main() -> None:
     ap.add_argument("--approval-ref", default="", help="可選：批准事件引用（item:<n>#<event>）")
     ap.add_argument("--enforce", action="store_true",
                     help="fail-closed：缺批准即拒絕；預設 shadow 只警告")
+    ap.add_argument("--no-regen", action="store_true",
+                    help="写入后不自动重算投影（下游项目默认自动重算）")
     ap.add_argument("--json", action="store_true", help="輸出 JSON 摘要")
     args = ap.parse_args()
+    if args.action == "done":
+        return main_done(args, ap)
+    if not args.ledger or not args.title or not args.rationale:
+        ap.error("立项需要 --ledger、--title、--rationale（结案用：ledger_decide.py done --id D-NNN）")
 
     path = Path(args.ledger)
     gov, root = path.parent, path.parent.parent
     who, why, ref = approval_fields(args)
     missing = [n for n, v in (("approved_by", who), ("reason", why)) if not v]
     mode = "enforce" if args.enforce else "shadow"
-    if missing:
-        msg = "最小 guard 缺欄位：" + "、".join(missing)
-        if args.enforce:
-            raise SystemExit(f"拒絕寫入[{mode}]：{msg}")
-        print(f"[GATE][SHADOW] {msg}；本次仍寫入，請補欄位後再升 --enforce", file=sys.stderr)
+    if missing and args.enforce:
+        raise SystemExit(f"拒絕寫入[{mode}]：最小 guard 缺欄位：" + "、".join(missing))
 
-    if fcntl is None:
-        raise SystemExit("拒絕寫入：本平台無 fcntl，無法取得寫入鎖")
-    lock_path = root / LOCK_NAME
-    with lock_path.open("a+") as lh:
-        try:
-            fcntl.flock(lh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print(f"拒絕寫入：寫入鎖忙碌 {lock_path}", file=sys.stderr)
-            raise SystemExit(EXIT_LOCK)
-        original = path.read_bytes()
-        ledger = json.loads(original.decode("utf-8"))
+    lh = _acquire(root)
+    try:
+        original, ledger = _read_ledger(path)
         try:
             if args.release:
                 entry = decide_release(
                     ledger, args.title, args.rationale, args.evidence,
                     category=args.category, scope=args.scope or "METHOD",
                     confidence=args.confidence, supersedes=args.supersedes)
+                extra = None
             else:
                 if not args.code:
                     raise SystemExit("拒絕寫入：能力型決策需要 --code")
                 entry = decide(ledger, args.code, args.title, args.rationale,
-                               args.category, args.scope, args.confidence)
+                               args.category, args.scope, args.confidence,
+                               args.target_level)
+                extra = {"code": args.code, "target_level": entry.get("target_level"),
+                         "closure": "required"}
         except ValueError as exc:
             raise SystemExit(f"拒絕寫入：{exc}")
-        event = append_decision_event(ledger, entry["id"], who, why, ref)
+        event = append_decision_event(ledger, entry["id"], who, why, ref, extra=extra)
         atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
         board = resolve(gov)
         if board.is_file() and not sync_board(gov, ledger):
             atomic_write(path, original.decode("utf-8"))
             raise SystemExit(f"看板同步失敗，帳本已回滾（exit {EXIT_BOARD}）")
+        # 校验全部通过、已确定写入之后才提示 shadow：提示与结果一致。
+        if missing:
+            print("[GATE][SHADOW] 最小 guard 缺欄位：" + "、".join(missing)
+                  + f"；{entry['id']} 已寫入（shadow 模式不阻擋），請補欄位後再升 --enforce",
+                  file=sys.stderr)
         # 回填執行覆蓋層：讓 owner_approval／last_event_ref 由單一源重算，不手填。
         if path.resolve() == (GOV / "DECISION_LEDGER.json").resolve():
             subprocess.run([sys.executable, str(Path(__file__).parent / "system_model.py"),
                             "execution", "--apply", "--approved-by", who or "shadow"],
                            capture_output=True, text=True, check=False)
+        regen_note = "未重算"
+        if not args.no_regen:
+            ok, msg = regenerate_projection(root)
+            if ok:
+                regen_note = "已重算投影"
+            elif msg == "skipped":
+                regen_note = "方法仓自身请跑 rebuild_all"
+            else:
+                regen_note = f"重算失敗：{msg}；請手動跑 governance/build_capability_model.py --root ."
         result = {"written": True, "id": entry["id"], "mode": mode,
                   "event_ref": event["id"], "board_synced": bool(board.is_file()),
-                  "missing_fields": missing}
+                  "missing_fields": missing, "projection": regen_note}
         print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else
-              f"已寫入 {entry['id']}（{mode}，事件 {event['id']}）")
+              f"已寫入 {entry['id']}（{mode}，事件 {event['id']}；{regen_note}）")
+        return 0
+    finally:
         fcntl.flock(lh.fileno(), fcntl.LOCK_UN)
+        lh.close()
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

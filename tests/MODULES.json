@@ -54,11 +54,13 @@
       "scope": "greenfield bootstrap / brownfield discovery",
       "owner_scripts": [
         "scripts/init_project.py",
-        "scripts/discover_project.py"
+        "scripts/discover_project.py",
+        "scripts/ledger_finish.py"
       ],
       "files": [
         "tests/adoption/test_bootstrap.py",
-        "tests/adoption/test_discovery.py"
+        "tests/adoption/test_discovery.py",
+        "tests/adoption/test_trial01_p1.py"
       ]
     },
     {

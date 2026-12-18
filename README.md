@@ -23,12 +23,18 @@
 
 # 接入自己的项目：先只读判定
 python3 scripts/ledger_control.py plan --target /path/to/project --intent "接手现有项目" --json
-# 新项目
+# 新项目（目录需先存在）
+mkdir -p /path/to/new && git -C /path/to/new init -q
 python3 scripts/init_project.py --target /path/to/new --code MYPROJ --name "我的项目" --intent "新建项目"
-# 生成与校验
+# 规划：登记能力点（编辑 governance/registry.json）→ 生成与校验 → 立项
 cd /path/to/new
 python3 governance/build_capability_model.py --root .
 python3 governance/verify_ledger.py --root . --strict
+python3 /path/to/ledger-driven-dev/scripts/ledger_decide.py --ledger governance/DECISION_LEDGER.json \
+  --code <能力码> --title "MYPROJ · 能力建设 · 实现存储" --rationale "规划" \
+  --target-level L3 --approved-by <人> --reason "本轮规划"
+# 实现与单测写完后，一键收口（测试 → 产证 → 测试记录 → 同步 → 重算 → 校验 → 决策结案）
+python3 /path/to/ledger-driven-dev/scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
 ```
 
 存量项目的接入步骤见 [概念与快速上手](docs/01-概念与快速上手.md)。本仓的统一门禁是 `bash scripts/check.sh`。

@@ -37,7 +37,7 @@ metadata:
 |---|---|
 | 输入 | 账本路径 + 目标能力 `code`（来自 `next_queue`） |
 | 输出 | 在 `entries` 追加一条 `status: proposed` 决策，返回其 id |
-| 副作用 | 只写 `entries`；不改 `capability_model` / `history` / `lessons` |
+| 副作用 | 写 `entries` 与一条 `history` 审计事件；不改 `capability_model` / `lessons` |
 
 ## 步骤
 
@@ -52,11 +52,19 @@ PY
 
 # 2. 用脚本写入 proposed（自动检查重复、分配 id、填证据）
 python3 scripts/ledger_decide.py --ledger governance/DECISION_LEDGER.json \
-    --code DEMO.API.QUERY.01 --title "补齐订单查询接口单测" \
-    --rationale "next_queue rank 1，缺契约/单测/测试记录"
+    --code DEMO.API.QUERY.01 --title "DEMO · 能力建设 · 补齐订单查询接口单测" \
+    --rationale "next_queue rank 1，缺契约/单测/测试记录" --target-level L3 \
+    --approved-by <人> --reason "本轮规划"
+#    标题必须是三段式「项目短名 · 类型 · 简述」；--target-level 是结案的证据门槛。
+#    写入后下游项目会自动重算投影，不用再手动跑生成器。
 
 # 3. 验证（决策变更不应破坏任何不变量）
 python3 governance/verify_ledger.py --root . --strict
+
+# 4. 实现完成后结案（只认证据：能力没达到决策目标等级就拒绝并说明缺什么）
+python3 scripts/ledger_decide.py done --ledger governance/DECISION_LEDGER.json \
+    --id D-002 --approved-by <人> --reason "单测通过，证据达标"
+#    或在下游项目一键收口：python3 scripts/ledger_finish.py --root . --approved-by <人> --close-decisions
 ```
 
 ## 硬纪律
@@ -64,7 +72,7 @@ python3 governance/verify_ledger.py --root . --strict
 1. **一能力一决策**：已有未完结 `proposed` 时拒绝重复立项；
 2. **证据必须真实**：`evidence` 引用真实路径或能力 code，不写"稍后补"；
 3. **不做价值裁决**：优先级由人定，你只提供任务卡和选项；
-4. **状态只能 proposed**：`done` 必须在 `ledger-scan` 达成等级后流转；
+4. **写入只能 proposed**：`done` 只能经 `ledger_decide.py done`（或 `ledger_finish.py --close-decisions`）流转，且对应能力已达决策目标等级；手动修改账本状态会被 `verify` 的 `decision_refs_valid` 抓到；
 5. **取代而非改写**：推翻旧决策用 `supersedes`，不删旧条目。
 
 ## 失败处理

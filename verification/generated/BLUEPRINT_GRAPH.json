@@ -781,6 +781,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/ledger_finish.py",
+      "type": "component",
+      "label": "ledger_finish.py",
+      "path": "scripts/ledger_finish.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/ledger_io.py",
       "type": "component",
       "label": "ledger_io.py",
@@ -1005,6 +1012,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/_downstream.py",
+      "type": "component",
+      "label": "_downstream.py",
+      "path": "tests/_downstream.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/_sample.py",
       "type": "component",
       "label": "_sample.py",
@@ -1030,6 +1044,13 @@
       "type": "component",
       "label": "test_discovery.py",
       "path": "tests/adoption/test_discovery.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/adoption/test_trial01_p1.py",
+      "type": "component",
+      "label": "test_trial01_p1.py",
+      "path": "tests/adoption/test_trial01_p1.py",
       "meta": {}
     },
     {
@@ -2934,6 +2955,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/adoption/test_trial01_p1.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/core/test_binding_advisory.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
@@ -4460,6 +4486,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/ledger_finish.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/ledger_io.py",
       "kind": "contains"
     },
@@ -4620,6 +4651,11 @@
     },
     {
       "from": "module:tests",
+      "to": "component:tests/_downstream.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests",
       "to": "component:tests/_sample.py",
       "kind": "contains"
     },
@@ -4676,6 +4712,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_discovery.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_trial01_p1.py",
       "kind": "contains"
     },
     {

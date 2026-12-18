@@ -31,7 +31,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <body>
 <header class="hero">
 <h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
-<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 230 个组件 / 23 个能力 / 272 个节点 · 点击模块卡片展开组件</p>
+<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 233 个组件 / 23 个能力 / 275 个节点 · 点击模块卡片展开组件</p>
 </header>
 <div class="bar">
 <div class="legend">
@@ -131,7 +131,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-7">
 <div class="card-head" onclick="toggle(7)" title="点击展开 / 收起组件"><span class="caret" id="caret-7">+</span>scripts</div>
-<div class="meta">56 个组件 · 19 个能力</div>
+<div class="meta">57 个组件 · 19 个能力</div>
 <div class="components" id="cmp-7" style="display:none">
 <div class="comp" title="component:scripts/acceptance.py">acceptance.py</div>
 <div class="comp" title="component:scripts/agent_gateway.py">agent_gateway.py</div>
@@ -165,6 +165,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/ledger_control.py">ledger_control.py</div>
 <div class="comp" title="component:scripts/ledger_decide.py">ledger_decide.py</div>
 <div class="comp" title="component:scripts/ledger_feedback.py">ledger_feedback.py<span class="cap">反向回流观察通道</span></div>
+<div class="comp" title="component:scripts/ledger_finish.py">ledger_finish.py</div>
 <div class="comp" title="component:scripts/ledger_io.py">ledger_io.py</div>
 <div class="comp" title="component:scripts/ledger_lesson.py">ledger_lesson.py</div>
 <div class="comp" title="component:scripts/lifecycle.py">lifecycle.py</div>
@@ -206,19 +207,21 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-9">
 <div class="card-head" onclick="toggle(9)" title="点击展开 / 收起组件"><span class="caret" id="caret-9">+</span>tests</div>
-<div class="meta">2 个组件 · 0 个能力</div>
+<div class="meta">3 个组件 · 0 个能力</div>
 <div class="components" id="cmp-9" style="display:none">
 <div class="comp" title="component:tests/_base.py">_base.py</div>
+<div class="comp" title="component:tests/_downstream.py">_downstream.py</div>
 <div class="comp" title="component:tests/_sample.py">_sample.py</div>
 </div>
 </div>
 <div class="card" id="mod-10">
 <div class="card-head" onclick="toggle(10)" title="点击展开 / 收起组件"><span class="caret" id="caret-10">+</span>adoption</div>
-<div class="meta">3 个组件 · 0 个能力</div>
+<div class="meta">4 个组件 · 0 个能力</div>
 <div class="components" id="cmp-10" style="display:none">
 <div class="comp" title="component:tests/adoption/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/adoption/test_bootstrap.py">test_bootstrap.py</div>
 <div class="comp" title="component:tests/adoption/test_discovery.py">test_discovery.py</div>
+<div class="comp" title="component:tests/adoption/test_trial01_p1.py">test_trial01_p1.py</div>
 </div>
 </div>
 <div class="card" id="mod-11">

@@ -22,7 +22,7 @@
 
 `ledger_control.py plan --intent "…"` 只读投影「下一步用哪个技能、要不要人批、写到哪」；未知意图不猜。
 
-最小消费路径：读 `capability_model.next_queue`（任务卡已带经验与笔记）、按 `missing_evidence` 补证据、重跑生成器与校验，发现可复用规律走经验确认。任何 `verify` 失败立即停。
+最小消费路径：读 `capability_model.next_queue`（任务卡已带经验与笔记）、按 `missing_evidence` 补证据、重跑生成器与校验，发现可复用规律走经验确认。任何 `verify` 失败（`fail`）立即停；`na` 不是失败：规划阶段尚无任何证据的 L0 能力点，`registry_impls_exist` 判 `na`（实现待写），一旦它有了别的证据却缺实现就转为 `fail`。决策结案走 `ledger_decide.py done`（对应能力达到决策目标等级才放行，手动修改状态会被 `decision_refs_valid` 抓到）；实现写完用 `ledger_finish.py` 一键收口。
 
 ## 二、复述门
 

@@ -707,12 +707,34 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
 
     # 7. 能力引用的决策 id 存在
     entry_ids = set(eids)
+    by_id_early = {e.get("id"): e for e in entries}
     bad_refs = [
         f"{c['code']}:{d.get('id')}"
         for c in caps for d in c.get("doc_index", {}).get("decisions", [])
         if d.get("id") not in entry_ids
     ]
-    add("decision_refs_valid", not bad_refs, f"悬空={bad_refs[:5]}")
+    # 7b. 能力型决策（ledger_decide 写入、带 closure=required）要变成 done，必须有
+    #     decision_close 审计事件；手改 status 绕过证据检查，在这里被抓。
+    unaudited: list[str] = []
+    events = (ledger.get("history") or {}).get("events") or []
+    closed_ids: set[str] = set()
+    for ev in events:
+        if isinstance(ev, dict) and ev.get("type") == "decision_close":
+            closed_ids.update((ev.get("changes") or {}).get("decisions") or [])
+    for ev in events:
+        if not isinstance(ev, dict) or ev.get("type") != "decision_write":
+            continue
+        ch = ev.get("changes") or {}
+        if ch.get("closure") != "required":
+            continue
+        for did in ch.get("decisions") or []:
+            e = by_id_early.get(did)
+            if e is None:
+                unaudited.append(f"{did}:条目被删除")
+            elif e.get("status") == "done" and did not in closed_ids:
+                unaudited.append(f"{did}:status=done 但无 decision_close 审计事件（手改？）")
+    add("decision_refs_valid", not bad_refs and not unaudited,
+        f"悬空={bad_refs[:5]} 无审计结案={unaudited[:5]}")
 
     # 8. 取代链双向一致
     by_id = {e.get("id"): e for e in entries}
@@ -733,8 +755,13 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
     add("supersede_chain_consistent", not chain_errors, f"错误={chain_errors[:5]}")
 
     # 9. registry 声明的实现路径真实存在
+    #    规划阶段：能力点已登记、但尚无任何证据（L0，实现/契约/单测/记录都没有）——
+    #    实现路径不存在是预期状态，不是错误，判 na（与 docs/04「verify 失败立即停」一致）。
+    #    只要它已有任何其它证据却缺实现（例如已有单测、实现被删），仍判 fail。
     if registry:
         empty_impl: list[str] = []
+        planned: list[str] = []
+        model_caps = {c.get("code"): c for c in caps}
         for cap in registry_iter_caps(registry):
             proj_root = repo_root / cap["project_root"]
             globs = cap["impl"]
@@ -743,8 +770,21 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
                 for g in globs
             )
             if globs and not hit:
-                empty_impl.append(f"{cap['code']}:{globs}")
-        add("registry_impls_exist", not empty_impl, f"空实现={empty_impl[:5]}")
+                mc = model_caps.get(cap["code"]) or {}
+                ev = mc.get("evidence") or {}
+                has_any = any(_path_list(ev.get(k)) for k in
+                              ("impl", "contract", "unit_test", "test_record"))
+                if mc.get("level", 0) == 0 and not has_any:
+                    planned.append(cap["code"])
+                else:
+                    empty_impl.append(f"{cap['code']}:{globs}")
+        if empty_impl:
+            add("registry_impls_exist", False, f"空实现={empty_impl[:5]}")
+        elif planned:
+            add("registry_impls_exist", True,
+                f"规划中（尚无任何证据，实现待写）={planned[:5]}", status="na")
+        else:
+            add("registry_impls_exist", True, f"空实现={empty_impl[:5]}")
     else:
         add("registry_impls_exist", True, "未提供 registry，跳过")
 

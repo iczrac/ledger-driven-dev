@@ -33,7 +33,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "provenance_view", "work_panel", "trace_git", "code_index",
     )),
     ("账本推进", (
-        "ledger_decide", "ledger_feedback", "ledger_lesson", "lifecycle", "goal_loop",
+        "ledger_decide", "ledger_finish", "ledger_feedback", "ledger_lesson", "lifecycle", "goal_loop",
     )),
     ("接入控制", (
         "asset_bundle", "agent_gateway", "ledger_control",

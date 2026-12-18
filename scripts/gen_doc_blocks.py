@@ -33,7 +33,7 @@ from upgrade import MIGRATIONS  # noqa: E402
 VERIFIER_REL = "templates/verify_ledger.py"
 
 INVARIANT_GROUPS = (
-    ("编码与决策", "id 重复、编码格式与唯一性、决策引用与取代链",
+    ("编码与决策", "id 重复、编码格式与唯一性、决策引用与取代链、手动修改状态绕过结案审计",
      ("entry_ids_unique", "encoding_format", "encoding_unique", "decision_refs_valid",
       "supersede_chain_consistent")),
     ("完成度与分层", "手填完成度、无下一步、tier 非法或越级、verified 无依据",

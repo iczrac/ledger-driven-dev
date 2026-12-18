@@ -103,6 +103,10 @@ from registry_codec import normalize_projects  # noqa: E402
 from evidence_strength import assign_owner, impl_tags_of  # noqa: E402
 from evidence_strength import short_name  # noqa: E402
 
+class UserError(Exception):
+    """使用者会碰到的错误：给可读信息与下一步，不丢 traceback。"""
+
+
 RECORD_SCHEMA = "ledger-test-record/1"
 REPORT_SCHEMA = "ledger-test-report/1"
 RECORD_SUFFIX = "_TEST_RECORD.md"
@@ -148,11 +152,19 @@ def load_report(path: Path) -> tuple[dict, str]:
     ``_cap_tests_pass``；本函数只负责「报告可读 + schema 合法」。
     """
     if not path.is_file():
-        raise SystemExit(f"测试报告不存在：{path}")
+        raise UserError(
+            f"测试报告不存在：{path}；先在项目根跑 "
+            "python3 governance/run_tests.py --dir tests --out governance/test_report.json"
+            "（源码目录用 --source-dir 指定），再重跑本命令")
     raw = path.read_bytes()
-    report = json.loads(raw.decode("utf-8"))
-    if report.get("schema") != REPORT_SCHEMA:
-        raise SystemExit(f"测试报告 schema 不是 {REPORT_SCHEMA}：{report.get('schema')!r}")
+    try:
+        report = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise UserError(
+            f"测试报告 {path.name} 不是合法 JSON（{exc}）；重跑 run_tests.py 重新生成") from exc
+    if not isinstance(report, dict) or report.get("schema") != REPORT_SCHEMA:
+        got = report.get("schema") if isinstance(report, dict) else type(report).__name__
+        raise UserError(f"测试报告 schema 不是 {REPORT_SCHEMA}：{got!r}；重跑 run_tests.py")
     return report, sha256_bytes(raw)
 
 
@@ -494,29 +506,101 @@ def _find_cap_spans(text: str) -> list[tuple[int, int]]:
     return spans
 
 
-def update_registry_text(text: str, wanted: dict[str, list[str]]) -> tuple[str, list[str]]:
-    """把 test_records 声明写进 registry 文本（外科式替换，不重排、不重排版）。
+def _raw_registry_caps(registry: dict) -> list[dict]:
+    """按 registry 顺序取原始 cap 对象（与 iter_registry_caps 同序，可原地改）。"""
+    if isinstance(registry.get("projects"), list):
+        holders = [p for p in registry["projects"] if isinstance(p, dict)]
+    else:
+        holders = [registry]
+    caps: list[dict] = []
+    for holder in holders:
+        for module in holder.get("modules") or []:
+            if not isinstance(module, dict):
+                continue
+            caps.extend(c for c in module.get("caps") or [] if isinstance(c, dict))
+    return caps
 
-    wanted: {cap_code: [声明路径, ...]}；cap_code 需与 registry 中 cap 的顺序一致。
-    返回 (新文本, 变更说明列表)。
+
+def _set_test_records(cap: dict, paths: list[str]) -> dict:
+    """返回写入 test_records 后的新 cap（键序：紧跟在 tests 之后）。"""
+    out: dict = {}
+    placed = False
+    for key, value in cap.items():
+        if key == "test_records":
+            continue
+        out[key] = value
+        if key == "tests" and paths:
+            out["test_records"] = list(paths)
+            placed = True
+    if paths and not placed:
+        out["test_records"] = list(paths)
+    return out
+
+
+def update_registry_text(text: str, wanted: dict[str, list[str]]) -> tuple[str, list[str]]:
+    """把 test_records 声明写进 registry 文本。
+
+    **以 JSON 解析为准**，不依赖排版：先解析出 cap 清单与数量，再改。
+    原文是常见的展开排版时仍做外科式替换（diff 最小）；一旦外科式结果与 JSON
+    期望不一致（压缩成一行、自定义缩进等），整体按 indent=2 重写——结果总是正确的。
+
+    wanted: {cap_code: [声明路径, ...]}；顺序需与 registry 中 cap 的顺序一致。
+    返回 (新文本, 变更说明列表)。失败抛 ValueError（信息可直接给用户看）。
     """
+    try:
+        registry = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"registry.json 不是合法 JSON（第 {exc.lineno} 行第 {exc.colno} 列：{exc.msg}）；"
+            "请先修好文件，再重跑 --update-registry") from exc
+    if not isinstance(registry, dict):
+        raise ValueError("registry.json 顶层必须是 JSON 对象")
+    caps = _raw_registry_caps(registry)
+    if len(caps) != len(wanted):
+        raise ValueError(
+            f"registry 中 cap 数量（{len(caps)}）与待同步数量（{len(wanted)}）不一致；"
+            "请确认 governance/registry.json 与测试报告属于同一个项目")
+
+    notes: list[str] = []
+    expected = json.loads(text)
+    for cap, (code, paths) in zip(_raw_registry_caps(expected), wanted.items()):
+        before = cap.get("test_records") or []
+        new = _set_test_records(cap, paths)
+        cap.clear()
+        cap.update(new)
+        if not paths:
+            notes.append(f"{code}: " + ("撤销 test_records 声明" if before
+                                        else "无 test_records 声明（保持原样）"))
+        else:
+            notes.append(f"{code}: 更新 test_records 声明")
+
+    # 先试外科式（只在原文本是逐行展开排版时有意义），用 JSON 等价性自证。
+    try:
+        surgical = _surgical_update(text, wanted)
+        if json.loads(surgical) == expected:
+            return surgical, notes
+    except (ValueError, json.JSONDecodeError):
+        pass
+    if registry == expected:
+        return text, notes
+    return json.dumps(expected, ensure_ascii=False, indent=2) + "\n", notes
+
+
+def _surgical_update(text: str, wanted: dict[str, list[str]]) -> str:
+    """旧的逐行外科式替换；仅在原文是展开排版时可用，调用方负责用 JSON 自证。"""
     lines = text.splitlines()
     spans = _find_cap_spans(text)
     if len(spans) != len(wanted):
-        raise ValueError(
-            f"registry 中 cap 数量（{len(spans)}）与待同步数量（{len(wanted)}）不一致")
-    notes: list[str] = []
+        raise ValueError("排版不适合外科式替换")
     out: list[str] = []
     cursor = 0
     for (start, end), (code, paths) in zip(spans, wanted.items()):
         out.extend(lines[cursor:start])
-        block = lines[start:end + 1]
-        new_block, note = _patch_cap_block(block, paths, code)
+        new_block, _note = _patch_cap_block(lines[start:end + 1], paths, code)
         out.extend(new_block)
-        notes.append(note)
         cursor = end + 1
     out.extend(lines[cursor:])
-    return "\n".join(out) + ("\n" if text.endswith("\n") else ""), notes
+    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
 
 
 def _patch_cap_block(block: list[str], paths: list[str], code: str) -> tuple[list[str], str]:
@@ -707,11 +791,29 @@ def _rel_or_name(path: Path, root: Path) -> str:
 
 
 def run(args: argparse.Namespace) -> int:
+    try:
+        return _run(args)
+    except UserError as exc:
+        print(f"[错误] {exc}", file=sys.stderr)
+        return 2
+    except (ValueError, OSError, KeyError, json.JSONDecodeError) as exc:
+        print(f"[错误] {type(exc).__name__}: {exc}；检查 governance/registry.json 与 "
+              "governance/test_report.json 后重试", file=sys.stderr)
+        return 2
+
+
+def _run(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve()
     registry_path = _resolve_under_root(root, args.registry, "governance/registry.json")
     report_path = _resolve_under_root(root, args.report, "governance/test_report.json")
 
-    built = build_plan(root, registry_path, report_path)
+    if not registry_path.is_file():
+        raise UserError(f"找不到 registry：{registry_path}；用 --root 指向项目根"
+                        "（需要 governance/registry.json），或先跑 init_project.py")
+    try:
+        built = build_plan(root, registry_path, report_path)
+    except json.JSONDecodeError as exc:
+        raise UserError(f"registry 不是合法 JSON：{exc}；先修好 {registry_path.name}") from exc
     plan = built["plan"]
     skipped = built["skipped"]
 
