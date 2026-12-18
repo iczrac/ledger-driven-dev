@@ -91,7 +91,7 @@ from board_contract import check as board_check  # noqa: E402
 from board_contract import normalize_board, template_digest  # noqa: E402
 from method_assets import check as assets_check  # noqa: E402
 from method_assets import manifest as assets_manifest  # noqa: E402
-from _cmdline import method_cmd  # noqa: E402
+from _cmdline import absolutize, method_cmd  # noqa: E402
 from asset_bundle import (bundle as installed_bundle,  # noqa: E402
                           check_definitions as installed_check,
                           install as install_assets,
@@ -513,6 +513,8 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
                              *[r["path"] for r in installed_bundle(source_root)["files"]]],
                    "manifest": "manifest.json"},
         "writes": writes,
+        # plan 的输出是确定的、不带机器路径（test_upgrade 有「不泄漏」契约）：步骤里的 scripts/ 是相对方法仓根的；
+        # 要照抄的是 verify 的 post_upgrade_required，那里已换成绝对路径。
         "pre_upgrade": [] if noop else list(PRE_UPGRADE),
         "post_upgrade": [] if noop else list(POST_UPGRADE),
         "approval_required": True,
@@ -787,7 +789,7 @@ def verify(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
             f"节点工作态自洽（{wp.get('work_items', 0)} 工作项 / "
             f"{wp.get('test_cases', 0)} 用例）" if wp["ok"] else
             "工作台字段不自洽：" + "；".join(wp["errors"][:3]),
-            "" if wp["ok"] else "python3 scripts/work_panel.py --target P check --json")
+            "" if wp["ok"] else method_cmd("work_panel", "--target", Path(target).resolve(), "check", "--json"))
 
         report_path = gov / "test_report.json"
         if report_path.is_file():
@@ -826,7 +828,7 @@ def verify(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
                                "method_assets", "board_skeleton", "ontology_binding",
                                "installed_assets", "work_panel",
                                "evidence_rebaseline")),
-            "post_upgrade_required": list(POST_UPGRADE),
+            "post_upgrade_required": [absolutize(c, source_root) for c in POST_UPGRADE],
             "overall": "block" if blocked else "pass"}
 
 

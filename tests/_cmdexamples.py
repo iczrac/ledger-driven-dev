@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 import shlex
 import subprocess
@@ -169,21 +170,51 @@ def segments(tokens: list[tuple[str, str]]) -> list[list[str]]:
 
 
 VALUE_OPTS = {"-X", "-W", "-Q"}
+UV_VALUE_OPTS = {"--with", "--python", "-p", "--project", "--directory", "--env-file", "--extra"}
 ENV_ASSIGN = re.compile(r"^[A-Za-z_]\w*=")
-INTERP = re.compile(r"^(?:.*/)?python[\d.]*$")
+INTERP = re.compile(r"^(?:.*/)?(?:python|pypy)[\d.]*$")
 ENV_INTERP = re.compile(r"^\$\{?PY(?:THON)?\}?$")
+# 合法的命令前缀：不影响「后面是不是脚本调用」
+PREFIX_WORDS = {"time", "nohup", "exec", "command", "!", "{", "$", "if", "then", "else", "elif",
+                "do", "while", "until"}
+
+
+def strip_prefix(words: list[str]) -> list[str]:
+    """去掉 shell 提示符、env 赋值、time／nohup／env -u X、if／then／do 等合法前缀。"""
+    words = list(words)
+    while words:
+        w = words[0]
+        if ENV_ASSIGN.match(w) or w in PREFIX_WORDS:
+            words.pop(0)
+        elif w == "env":
+            words.pop(0)
+            while words and (words[0].startswith("-") or ENV_ASSIGN.match(words[0])):
+                opt = words.pop(0)
+                if opt in ("-u", "-C", "-S") and words:
+                    words.pop(0)  # 带值的选项：env -u X
+        else:
+            break
+    return words
 
 
 def call_of(seg: list[str], cd_scripts: bool) -> tuple[str, list[str]] | None:
-    words = list(seg)
-    while words and ENV_ASSIGN.match(words[0]):
-        words.pop(0)
+    words = strip_prefix(seg)
     if not words:
         return None
     names = set(SCRIPTS)
     first = words[0]
-    if INTERP.match(first) or ENV_INTERP.match(first):
+    j = None
+    if first == "uv" and len(words) > 1 and words[1] == "run":
+        j = 2
+        while j < len(words) and words[j].startswith("-"):
+            j += 2 if words[j] in UV_VALUE_OPTS else 1
+        if j < len(words) and INTERP.match(words[j]):
+            j += 1
+    elif first == "py" and len(words) > 1 and re.fullmatch(r"-[\d.]+", words[1]):
+        j = 2
+    elif INTERP.match(first) or ENV_INTERP.match(first):
         j = 1
+    if j is not None:
         while j < len(words) and words[j].startswith("-") and len(words[j]) > 1:
             if words[j] in ("-m", "-c"):
                 return None
@@ -226,7 +257,8 @@ def _fill(text: str) -> str:
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([\w+-]*)\s*$")
 # 只认方法仓的 scripts/NAME.py（或紧跟解释器的裸 NAME.py）；governance/ 下的项目内副本不在此列。
 INTERP_CALL = re.compile(
-    r"(?:\bpython[\d.]*|\$\{?PY\w*\}?|[^\s`\"']*/python[\d.]*)\s+(?:-\S+\s+(?:(?<=-X )\S+\s+|(?<=-W )\S+\s+)?)*"
+    r"(?:\b(?:python|pypy)[\d.]*|\bpy\s+-[\d.]+|\buv\s+run(?:\s+--?[\w-]+(?:\s+(?!python|pypy)[^\s-]\S*)?)*(?:\s+python[\d.]*)?"
+    r"|\$\{?PY\w*\}?|[^\s`\"']*/(?:python|pypy)[\d.]*)\s+(?:-\S+\s+(?:(?<=-X )\S+\s+|(?<=-W )\S+\s+)?)*"
     r"(?:[^\s`\"']*/scripts/|scripts/|(?![^\s`\"']*/))(\w+)\.py\b")
 FLAG_AFTER = re.compile(
     r"(?:^|[\s`(（\"'])(?:(?:[^\s`\"']*/)?scripts/)?(\w+)\.py[`\"']?\s+-{1,2}[A-Za-z]")
@@ -234,9 +266,65 @@ SPAN = re.compile(r"`([^`\n]+)`|<code>(.*?)</code>")
 HINT = "改成放进 ```bash 围栏（一行一条，续行用行尾 \\）；只提到脚本名时写 `scripts/X.py`，不带参数"
 
 
+HISTORY_MARK = "<!-- cmd-format: history -->"
+
+
+def scan_text(text: str) -> str:
+    """历史发版记录不改写：标记行之后的内容不纳入命令格式扫描（比照 CHANGELOG、docs/archive）。"""
+    return text.split(HISTORY_MARK, 1)[0]
+
+
+SUBS_RUNNER = (
+    "import argparse, json, runpy, sys\n"
+    "def patched(self, args=None, namespace=None):\n"
+    "    names = []\n"
+    "    for a in self._actions:\n"
+    "        if not a.option_strings and a.choices:\n"
+    "            names += [str(c) for c in a.choices]\n"
+    "    sys.stderr.write('LDD_SUBS=' + json.dumps(names) + '\\n')\n"
+    "    raise SystemExit(0)\n"
+    "argparse.ArgumentParser.parse_args = patched\n"
+    "path = sys.argv[1]; sys.argv = [path]\n"
+    "sys.path.insert(0, %r)\n"
+    "runpy.run_path(path, run_name='__main__')\n" % str(ROOT / "scripts"))
+_SUBS: dict[str, frozenset[str]] = {}
+
+
+def _load_subs(script: str) -> frozenset[str]:
+    proc = subprocess.run([sys.executable, "-c", SUBS_RUNNER, str(ROOT / "scripts" / f"{script}.py")],
+                          capture_output=True, text=True, cwd=ROOT, timeout=60)
+    for ln in proc.stderr.splitlines():
+        if ln.startswith("LDD_SUBS="):
+            return frozenset(json.loads(ln[len("LDD_SUBS="):]))
+    return frozenset()
+
+
+def subcommands(script: str) -> frozenset[str]:
+    """脚本自己的解析器里的子命令名／位置参数候选值（运行解析器取得，不手写清单）。"""
+    if not _SUBS:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for name, subs in zip(SCRIPTS, pool.map(_load_subs, SCRIPTS)):
+                _SUBS[name] = subs
+    return _SUBS.get(script, frozenset())
+
+
+SUB_AFTER = re.compile(
+    r"(?:^|[\s`(（\"'])(?:(?:[^\s`\"']*/)?scripts/)?(\w+)\.py[`\"']?\s+`?([A-Za-z][\w-]*)")
+
+
+def sub_after_hits(line: str) -> list[str]:
+    """「X.py＋该脚本 argparse 的子命令名」：返回命中的脚本名。"""
+    hits = []
+    for m in SUB_AFTER.finditer(line):
+        if m.group(1) in SCRIPTS and m.group(2) in subcommands(m.group(1)):
+            hits.append(m.group(1))
+    return hits
+
+
 def analyze(text: str, src: str = "") -> tuple[list[Call], list[str]]:
     """按格式约定分析一份文档：返回 (围栏内抽到的调用, 违反约定的问题)。"""
     names = set(SCRIPTS)
+    text = scan_text(text)
     calls: list[Call] = []
     problems: list[str] = []
     in_bash = False
@@ -307,6 +395,8 @@ def _outside_problems(line: str, names: set[str]) -> list[str]:
     for m in FLAG_AFTER.finditer(line):
         if m.group(1) in names:
             out.append(f"围栏外出现「脚本＋参数」：{m.group(0).strip()[:60]}")
+    for name in sub_after_hits(line):
+        out.append(f"围栏外出现「脚本＋子命令」：{name}.py 后面紧跟它自己的子命令")
     for sp in SPAN.finditer(line):
         inner = (sp.group(1) or sp.group(2) or "").strip()
         m = re.match(r"^(?:(?:[^\s]*/)?scripts/)?(\w+)\.py(\s+\S.*)$", inner)
@@ -366,7 +456,7 @@ def crude_counts(text: str) -> dict[str, int]:
     """独立于抽取器的粗扫：每个脚本以「解释器＋脚本」或「脚本＋参数」形式被调用的行数（围栏内外都数）。"""
     names = set(SCRIPTS)
     counts: dict[str, int] = {}
-    for line in text.splitlines():
+    for line in scan_text(text).splitlines():
         per: dict[str, int] = {}
         for rx in (INTERP_CALL, FLAG_AFTER):
             here: dict[str, int] = {}
@@ -375,6 +465,8 @@ def crude_counts(text: str) -> dict[str, int]:
                     here[m.group(1)] = here.get(m.group(1), 0) + 1
             for k, v in here.items():
                 per[k] = max(per.get(k, 0), v)
+        for name in set(sub_after_hits(line)):
+            per[name] = max(per.get(name, 0), 1)
         for k, v in per.items():
             counts[k] = counts.get(k, 0) + v
     return counts
@@ -406,3 +498,78 @@ def verdict(text: str, src: str = "t") -> list[str]:
     """一份文本的全部问题：违反格式约定的、覆盖条数对不上的、围栏内命令被 argparse 拒绝的。"""
     calls, problems = analyze(text, src)
     return problems + coverage_gaps(text, calls, src) + check_calls(calls)
+
+
+def printed_script_paths(text: str) -> list[str]:
+    """脚本运行时印出的命令里引用的 scripts/X.py（X 是方法仓脚本）路径词，原样返回。"""
+    out: list[str] = []
+    for ln in text.splitlines():
+        m = re.search(r"((?:python|pypy)[\d.]*\s.*)", ln)
+        if not m:
+            continue
+        try:
+            toks, _ = lex(cut_prose(_fill(m.group(1))).rstrip("` "))
+        except ShellError:
+            continue
+        for kind, word in toks:
+            hit = re.search(r"(?:^|/)scripts/(\w+)\.py$", word) if kind == "w" else None
+            if hit and hit.group(1) in SCRIPTS:
+                out.append(word)
+    return out
+
+
+# ------------------------------------------------------------------ 结构扫描：谁在拼命令字符串
+def command_assemblers(paths) -> list[str]:
+    """scripts/、templates/ 里「拼出 python3 + 方法仓脚本路径」的字符串：f-string、% 格式化、.format、
+    字符串相加（左边不是常量也算）、" ".join([...])。只允许出现在 scripts/_cmdline.py。"""
+    import ast
+    offenders: list[str] = []
+
+    def flagged(template: str) -> bool:
+        m = re.search(r"python3\s+(\S*)", template)
+        if not m or "{}" not in m.group(1):
+            return False
+        name = re.search(r"(\w+)\.py", m.group(1))
+        return name is None or name.group(1) in SCRIPTS
+
+    def flatten(node):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return flatten(node.left) + flatten(node.right)
+        return [node]
+
+    for path in paths:
+        if Path(path).name == "_cmdline.py":
+            continue
+        tree = ast.parse(Path(path).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            hit = ""
+            if isinstance(node, ast.JoinedStr):
+                t = "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in node.values)
+                hit = t if flagged(t) else ""
+            elif (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod)
+                  and isinstance(node.left, ast.Constant) and isinstance(node.left.value, str)):
+                t = re.sub(r"%[-#0 +]*\d*(?:\.\d+)?[sdrfx]", "{}", node.left.value)
+                hit = t if flagged(t) else ""
+            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                  and node.func.attr == "format" and isinstance(node.func.value, ast.Constant)
+                  and isinstance(node.func.value.value, str)):
+                t = re.sub(r"\{[^{}]*\}", "{}", node.func.value.value)
+                hit = t if flagged(t) else ""
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+                parts = flatten(node)
+                for i, part in enumerate(parts[:-1]):
+                    nxt = parts[i + 1]
+                    if (isinstance(part, ast.Constant) and isinstance(part.value, str)
+                            and re.search(r"python3\s+$", part.value) and not isinstance(nxt, ast.Constant)):
+                        hit = part.value + "{}"
+                        break
+            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                  and node.func.attr == "join" and isinstance(node.func.value, ast.Constant)
+                  and node.args and isinstance(node.args[0], (ast.List, ast.Tuple))):
+                elts = node.args[0].elts
+                if (len(elts) > 1 and isinstance(elts[0], ast.Constant) and elts[0].value == "python3"
+                        and not (isinstance(elts[1], ast.Constant))):
+                    hit = "python3 " + "{}"
+            if hit:
+                offenders.append(f"{Path(path).name}:{node.lineno}: {hit[:70]}")
+    return sorted(set(offenders))

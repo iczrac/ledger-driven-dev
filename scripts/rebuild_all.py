@@ -2652,11 +2652,17 @@ def main(argv: list[str] | None = None) -> int:
     if (target / "governance" / "build_capability_model.py").is_file() \
             and not (target / "scripts" / "run_tests.py").is_file() \
             and not (target / "scripts" / "rebuild_all.py").is_file():
-        from _cmdline import method_cmd  # 惰性导入：入口脚本被单独拷走时不依赖它
+        # 入口被单独拷走、或用 `python3 -I`／PYTHONSAFEPATH 运行时，脚本目录不在 sys.path 里：先补上；
+        # 仍导入不了 _cmdline 就退回到不带命令行的说明——无论如何都要印出 [FAIL]，不抛 traceback。
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        try:
+            from _cmdline import method_cmd
+            how = "         " + method_cmd("ledger_finish", "--root", target, "--approved-by", "<人>")
+        except ImportError:
+            how = ("         方法仓的 scripts/ledger_finish.py（参数 --root <项目> --approved-by <人>；"
+                   "本入口旁边找不到 _cmdline.py，无法印出完整路径）")
         print(f"[FAIL] rebuild_all 只适用方法仓（目标 {target} 没有方法仓的 scripts/）。\n"
-              "       下游项目请用一键收口：\n"
-              "         " + method_cmd("ledger_finish", "--root", target, "--approved-by", "<人>"),
-              file=sys.stderr)
+              "       下游项目请用一键收口：\n" + how, file=sys.stderr)
         return EXIT_USAGE
     args.target = str(target.resolve())
     # 并行开关只属于本入口所在的仓；别的目标的测试集未声明可并行。

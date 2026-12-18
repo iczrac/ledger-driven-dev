@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.TESTMAP.06
 - cap_name: 测试架构映射
 - source_report: governance/test_report.json
-- source_digest: 8a695558e5972f37
-- source_sha256: 643f0f23131637449ed813abccf30c872897202219c274b7aba26d56fa2437db
-- report_generated_at: 2026-12-18 15:37 HKT
-- generated_at: 2026-12-18T15:37:00+08:00
+- source_digest: 78e7582974328b91
+- source_sha256: c5c06f623481816a9d5b10752dcc891fd94b6c98ff4edd53d396c95776ab6cc1
+- report_generated_at: 2026-12-18 16:10 HKT
+- generated_at: 2026-12-18T16:10:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_test_modules.py"]
 - 声明未覆盖: []

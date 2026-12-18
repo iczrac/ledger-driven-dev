@@ -35,11 +35,11 @@ metadata:
 ```
 方法论仓库 git tag（技能 / 模板 / 文档一起发版）
    → method_assets.py 算出新的整包摘要（本技能负责）
-   → 目标项目 upgrade.py plan 发现 recorded_digest 落后，列入 M5 与 M7
+   → 目标项目 upgrade.py 的 plan 子命令发现 recorded_digest 落后，列入 M5 与 M7
    → 人批准 apply：M5 写 governance_meta.method_assets
                     M7 由 asset_bundle.py 装 25 份只读副本到 .workbuddy/
                         写 ASSET_MANIFEST.json 与 governance_meta.installed_assets
-   → asset_bundle.py verify（副本 / 清单 / 账本三方一致）
+   → asset_bundle.py 的 verify 子命令（副本 / 清单 / 账本三方一致）
    → verify 的 method_assets / installed_assets 两项 pass，upgrade_complete 才为 true
 ```
 

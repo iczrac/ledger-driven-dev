@@ -89,7 +89,7 @@ python3 scripts/agent_gateway.py --target P request --agent ci-agent \
 
 ```
 inject : 本技能（skills/agent-gate/SKILL.md）作为权限说明；角色只有 reader / writer / releaser 三个
-tools  : agent_gateway.py status/request（唯一写工具）
+tools  : agent_gateway.py 的 status／request 子命令（唯一写工具）
          scenario_guard.py（只读工具）
 NOT    : ledger_decide.py / ledger_lesson.py / lifecycle.py（人工逃生舱，不暴露给 Agent）
 ```
