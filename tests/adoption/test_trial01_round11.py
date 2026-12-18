@@ -26,10 +26,12 @@ def _fake_python(path: Path) -> Path:
     return path
 
 
-def _selected(bin_dir: Path) -> str:
+def _selected(bin_dir: Path, python: str = "") -> str:
     """只用 bin_dir 里的假 python3.X + 系统工具，source select_python.sh 后看选中了谁。"""
     env = {k: v for k, v in os.environ.items() if k != "PYTHON"}
     env["PATH"] = f"{bin_dir}:/usr/bin:/bin"
+    if python:
+        env["PYTHON"] = python
     p = subprocess.run(["bash", "-c", f'source "{ROOT}/scripts/select_python.sh"; basename "$PYTHON"'],
                        capture_output=True, text=True, env=env)
     return p.stdout.strip() if p.returncode == 0 else f"rc={p.returncode} {p.stderr}"
@@ -61,14 +63,28 @@ class SelectionOrderTest(unittest.TestCase):  # 回归 1
             _fake_python(d2 / f"python3.{m}")
         self.assertEqual([Path(p).name for p in cli.preferred_pythons(str(d2))], ["python3.14", "python3.15"])
 
-    def test_committed_test_report_matches_the_default_selected_interpreter(self):
-        env = {k: v for k, v in os.environ.items() if k != "PYTHON"}
-        p = subprocess.run(["bash", "-c", f'source "{ROOT}/scripts/select_python.sh"; '
-                            '"$PYTHON" -c "import sys;print(\'%d.%d\' % sys.version_info[:2])"'],
-                           capture_output=True, text=True, env=env)
-        self.assertEqual(p.returncode, 0, p.stderr)
-        report = json.loads((ROOT / "governance" / "test_report.json").read_text(encoding="utf-8"))
-        self.assertEqual(".".join(report["env"]["python"].split(".")[:2]), p.stdout.strip())
+    def test_selection_order_matrix_is_machine_independent(self):
+        # 只看假 PATH 目录里的 shim：与本机装了什么、CI runner 是 3.13 还是别的都无关
+        cases = [((13,), 13), ((13, 11), 13), ((15, 13, 11, 10, 9), 13), ((15, 11, 10, 9), 11),
+                 ((15, 10, 9), 10), ((15, 14), 14), ((9,), None)]
+        for minors, want in cases:
+            d = dn.tmpdir() / f"m{'_'.join(map(str, minors))}"
+            d.mkdir()
+            for m in minors:
+                _fake_python(d / f"python3.{m}")
+            got = _selected(d)
+            if want is None:
+                self.assertTrue(got.startswith("rc="), (minors, got))
+            else:
+                self.assertEqual(got, f"python3.{want}", minors)
+
+    def test_python_env_is_respected_over_the_default_order(self):
+        d = dn.tmpdir() / "envbin"
+        d.mkdir()
+        for m in (13, 11):
+            _fake_python(d / f"python3.{m}")
+        self.assertEqual(_selected(d, python=str(d / "python3.11")), "python3.11")
+        self.assertEqual(_selected(d), "python3.13")
 
     def test_docs_state_the_report_interpreter_rule_and_the_exact_command(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8") + (ROOT / "docs" / "03-证据与可信.md").read_text(encoding="utf-8")
