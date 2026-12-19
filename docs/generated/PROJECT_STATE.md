@@ -90,7 +90,7 @@
 |---|---|---|---|
 | 覆盖完整 | covers.codes / covers.decisions 非空 | 76 | 9（真实覆盖 67/76） |
 | 义务已声明 | owner / role / stale_after 已填写 | 76 | 30 |
-| 过期 | _stale_after_expired(value, as_of=2026-12-18) | 46 | 0 |
+| 过期 | _stale_after_expired(value, as_of=2026-12-19) | 46 | 0 |
 | 无法判过期 | _stale_after_expired(...) == unknown | 76 | 30 |
 
 ## 最近变更
