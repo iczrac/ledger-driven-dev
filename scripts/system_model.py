@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """system_model — 全域系統模型 M0/M1（只讀檢查＋單檔視圖生成）。
 
+本檔是方法倉自用的投影（施工鏈、場景、本體、容量、registry 投影等）。立項書與圖紙本身
+的檢查在 model_core.py，下游專案用那一支（支援 --root）。
+
 範圍（owner 2026-12-12 拍板）：ledger 自身切片，**先做立項與圖紙兩階段**，
 不重構既有 22 能力／8 模組宣告，不做壓力模擬，不寫帳本。
 
@@ -60,9 +63,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import model_core  # noqa: E402
+from model_core import (CHARTER, DESIGN, canonical, check_blueprint, digest,  # noqa: E402
+                        iter_nodes, model_digest, source_ref_ok)
 from ontology import invariant_ids  # noqa: E402
-CHARTER = Path("governance/system-model/goal_charter.json")
-DESIGN = Path("governance/system-model/blueprint_design.json")
 VIEW_CHARTER = Path("verification/generated/GOAL_CHARTER.html")
 VIEW_DESIGN = Path("verification/generated/BLUEPRINT_DESIGN.html")
 V1_CAPABILITIES = Path("verification/generated/V1_CAPABILITY_COMPOSITION.html")
@@ -123,39 +127,8 @@ CHAIN_ITEM_IDS = {"goal": "TASK-GOAL", "capability": "TASK-CAP-VIEW",
                   "evidence": "EV-VIEW"}
 
 
-def canonical(obj: object) -> str:
-    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-def digest(obj: dict) -> str:
-    payload = {k: v for k, v in obj.items() if k != "model_digest"}
-    return "sha256:" + hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
-
-
-def model_digest(charter: dict, design: dict) -> str:
-    """兩份模型的共同摘要；任一模型改動都會讓五張視圖漂移。"""
-    return digest({"charter": digest(charter), "design": digest(design)})
-
-
 def load(rel: Path) -> dict:
-    p = ROOT / rel
-    if not p.is_file():
-        raise SystemExit(f"缺少模型檔：{rel}")
-    return json.loads(p.read_text(encoding="utf-8"))
-
-
-def iter_nodes(design: dict):
-    """所有可檢查的圖節點：能力／模組／端口／規則／測試意圖。"""
-    for c in design.get("capabilities") or []:
-        yield "capability", c
-    for g in design.get("module_groups") or []:
-        yield "module_group", g
-        for p in g.get("ports") or []:
-            yield "port", p
-    for r in design.get("rules") or []:
-        yield "rule", r
-    for t in design.get("test_intents") or []:
-        yield "test_intent", t
+    return model_core.load(ROOT, rel)
 
 
 def build_registry_bridge(reg: dict, md: str) -> dict:
@@ -1245,136 +1218,15 @@ def write_diag_snapshot(diag: dict) -> None:
                                       encoding="utf-8")
 
 
-def source_ref_ok(ref: object, charter: dict) -> bool:
-    """source_ref 只能指向人批准的 charter 內部路徑，或明確 unsourced。"""
-    if ref == "unsourced" or (isinstance(ref, str) and ref.startswith("unsourced:")):
-        return True
-    if not isinstance(ref, str):
-        return False
-    path, sep, frag = ref.partition("#")
-    if not sep or path != CHARTER.as_posix() or not frag:
-        return False
-    obj: object = charter
-    for part in frag.split("."):
-        if isinstance(obj, list):
-            obj = next((x for x in obj if isinstance(x, dict) and x.get("id") == part), None)
-        elif isinstance(obj, dict):
-            obj = obj.get(part)
-        else:
-            return False
-        if obj is None:
-            return False
-    return True
-
-
 def check() -> dict:
     charter, design = load(CHARTER), load(DESIGN)
-    errors: list[str] = []
-    warnings: list[str] = []
-
-    # 立項：必填與可量測判準
-    for key in ("schema", "id", "title", "problem", "scope", "assumptions",
-                "success_criteria", "abandon_condition", "approval"):
-        if not charter.get(key):
-            errors.append(f"charter 缺 {key}")
-    if charter.get("state") not in ("signed", "approved"):
-        errors.append(f"charter.state 非 signed/approved：{charter.get('state')}")
-    for key in ("in", "out"):
-        if not (charter.get("scope") or {}).get(key):
-            errors.append(f"charter.scope.{key} 為空")
-    sc = charter.get("success_criteria") or []
-    if not sc:
-        errors.append("charter.success_criteria 為空")
-    for c in sc:
-        if not c.get("metric") or not c.get("target") or not c.get("how_to_measure"):
-            errors.append(f"charter 判準 {c.get('id')} 缺 metric/target/how_to_measure")
-
-    # 圖紙：綁定、ID 唯一、source_ref、端口配對
     cd = digest(charter)
     md = model_digest(charter, design)
-    ref = design.get("goal_ref") or {}
-    if ref.get("digest") != cd:
-        errors.append(f"blueprint.goal_ref.digest 未綁定：{ref.get('digest')} != {cd}")
-    if ref.get("id") != charter.get("id"):
-        errors.append("blueprint.goal_ref.id 與 charter.id 不符")
-    if design.get("state") == "approved" and design.get("provenance") == "ai-inferred":
-        errors.append("RUL-HUMAN-REVIEW：ai-inferred 圖紙不得直接 approved")
-    if design.get("state") == "reviewed":
-        rv = design.get("review") or {}
-        if design.get("provenance") == "ai-inferred":
-            errors.append("RUL-HUMAN-REVIEW：reviewed 圖紙不得仍標 ai-inferred")
-        for key in ("reviewed_by", "at", "findings"):
-            if not rv.get(key):
-                errors.append(f"reviewed 圖紙缺 review.{key}")
-
-    ids: set[str] = set()
+    errors, warnings = check_blueprint(charter, design, review_rule="RUL-HUMAN-REVIEW")
     groups = design.get("module_groups") or []
-
-    def uniq(item: dict, kind: str):
-        i = item.get("id")
-        if not i:
-            errors.append(f"{kind} 缺 id")
-        elif i in ids:
-            errors.append(f"{kind} id 重複：{i}")
-        else:
-            ids.add(i)
-
-    for c in design.get("capabilities") or []:
-        uniq(c, "capability")
-    for g in groups:
-        uniq(g, "module_group")
-        for port in g.get("ports") or []:
-            if port.get("id") not in ids:
-                ids.add(port["id"])
-            if port.get("direction") not in ("in", "out"):
-                errors.append(f"port {port.get('id')} direction 非法")
-            if not port.get("type"):
-                errors.append(f"port {port.get('id')} 缺 type")
-            if not (port.get("provides") or port.get("requires")):
-                warnings.append(f"port {port.get('id')} 未綁 capability")
-
-    # M0 出口：每個節點都能答「型別／狀態／source_ref／指標（或 unknown）」
-    for kind, item in iter_nodes(design):
-        who = f"{kind} {item.get('id')}"
-        for field in ("state", "source_ref", "metric"):
-            if not item.get(field):
-                errors.append(f"{who} 缺 {field}（應填值、unknown 或 unsourced）")
-        sr = item.get("source_ref")
-        if sr and (sr == DESIGN.as_posix() or sr == DESIGN.name):
-            errors.append(f"{who} 的 source_ref 自指圖紙，無上游背書")
-        elif sr and not source_ref_ok(sr, charter):
-            errors.append(f"{who} 的 source_ref 無法解析到 charter：{sr}")
-
-    caps = {c.get("id") for c in design.get("capabilities") or []}
     provides = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "out"]
     requires = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "in"]
-    for p in provides:
-        match = [r for r in requires if r.get("type") == p.get("type")]
-        if not match:
-            errors.append(f"孤端口（out 無 in 配對）：{p.get('id')} type={p.get('type')}")
-        elif p.get("provides") not in caps:
-            errors.append(f"端口 {p.get('id')} provides 未宣告能力：{p.get('provides')}")
-        elif any(r.get("requires") != p.get("provides") for r in match):
-            errors.append(f"端口語意錯配：{p.get('id')} provides={p.get('provides')} "
-                          f"但 {match[0].get('id')} requires={match[0].get('requires')}")
-    for r in requires:
-        if not any(p.get("type") == r.get("type") for p in provides):
-            errors.append(f"孤端口（in 無 out 配對）：{r.get('id')} type={r.get('type')}")
-        elif r.get("requires") not in caps:
-            errors.append(f"端口 {r.get('id')} requires 未宣告能力：{r.get('requires')}")
 
-    # 可達性：所有 module 的 realizes 必須指向已宣告能力
-    for g in groups:
-        for cap_id in g.get("realizes") or []:
-            if cap_id not in caps:
-                errors.append(f"{g.get('id')} realizes 懸空：{cap_id}")
-    for ti in design.get("test_intents") or []:
-        if ti.get("for") not in caps:
-            errors.append(f"test_intent {ti.get('id')} 指向不存在能力 {ti.get('for')}")
-
-    for r in design.get("rules") or []:
-        if not r.get("title"):
-            errors.append(f"rule {r.get('id')} 缺 title")
     for rid in unmapped_rules():
         errors.append(f"規則 {rid} 的 checked_by 落點缺失或不存在")
 

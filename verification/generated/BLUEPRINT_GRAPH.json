@@ -851,6 +851,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/model_core.py",
+      "type": "component",
+      "label": "model_core.py",
+      "path": "scripts/model_core.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/ontology.py",
       "type": "component",
       "label": "ontology.py",
@@ -1849,6 +1856,13 @@
       "type": "component",
       "label": "test_goal_snapshot.py",
       "path": "tests/tooling/test_goal_snapshot.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_model_core.py",
+      "type": "component",
+      "label": "test_model_core.py",
+      "path": "tests/tooling/test_model_core.py",
       "meta": {}
     },
     {
@@ -2997,6 +3011,11 @@
     {
       "from": "component:scripts/scenario_guard.py",
       "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/system_model.py",
+      "to": "component:scripts/model_core.py",
       "kind": "depends"
     },
     {
@@ -4330,6 +4349,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_model_core.py",
+      "to": "component:scripts/system_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_model_core.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_ontology_map.py",
       "to": "component:blueprint/cli.py",
       "kind": "depends"
@@ -4947,6 +4976,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/method_assets.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/model_core.py",
       "kind": "contains"
     },
     {
@@ -5702,6 +5736,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_goal_snapshot.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_model_core.py",
       "kind": "contains"
     },
     {

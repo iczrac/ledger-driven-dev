@@ -24,6 +24,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "governance_verify_ledger", "spec_check", "acceptance", "contract_files",
         "scenario_guard", "ontology_probe", "evidence_strength", "test_modules",
         "scale_budget", "write_gate_shadow", "artifact_envelope", "coverage_map", "system_model",
+        "model_core",
     )),
     ("测试产证", (
         "run_tests", "governance_run_tests", "scale_probe",

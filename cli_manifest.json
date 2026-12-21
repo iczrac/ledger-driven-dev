@@ -458,6 +458,18 @@
     },
     {
       "anchor_fields": [],
+      "command": "model_core",
+      "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
+      "script": "scripts/model_core.py",
+      "source": "scripts",
+      "source_digest": "5e122e4b2d21a00b",
+      "summary": "model_core — 圖紙檢查核心：讀立項書與圖紙，檢查圖紙本身（構件、追溯、規則落點）。",
+      "supports_json": true,
+      "tier": "primary",
+      "writes": false
+    },
+    {
+      "anchor_fields": [],
       "command": "ontology",
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ontology.py",
@@ -594,7 +606,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/system_model.py",
       "source": "scripts",
-      "source_digest": "e2f2a187d8004498",
+      "source_digest": "00fd33a29fa550ba",
       "summary": "system_model — 全域系統模型 M0/M1（只讀檢查＋單檔視圖生成）。",
       "supports_json": true,
       "tier": "primary",
@@ -678,9 +690,9 @@
   ],
   "schema": "cli-manifest/1",
   "summary": {
-    "commands": 55,
+    "commands": 56,
     "excluded": 0,
-    "with_json": 49,
+    "with_json": 50,
     "writes": 42
   }
 }
