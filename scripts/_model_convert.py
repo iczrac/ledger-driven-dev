@@ -76,6 +76,10 @@ def _charter(c: _Converter, old: dict) -> dict:
     if "principles" in out:
         out["principles"] = [c.take(x, f"principles[{i}]", ("id", "text"))
                              for i, x in enumerate(c.items(out, "principles", "principles"))]
+    if "versions" in out:
+        versions = [c.take(x, f"versions[{i}]", ("version", "date", "note"))
+                    for i, x in enumerate(c.items(out, "versions", "versions"))]
+        out["versions"] = [v for v in versions if v]
     if isinstance(out.get("abandon_condition"), str):
         out["abandon_condition"] = [out["abandon_condition"]]
     return out
@@ -161,6 +165,11 @@ def _blueprint(c: _Converter, old: dict, old_charter: dict, charter: dict) -> di
     if "dependencies" in src:
         out["dependencies"] = src["dependencies"]
     return out
+
+
+# 完整清單的檔名；不是模型檔，check 不讀它。
+LEFT_NAME = "not_converted.json"
+LEFT_SCHEMA = "model-convert-left/1"
 
 
 def convert(old_charter: dict, old_design: dict) -> tuple[dict, dict, list[dict]]:

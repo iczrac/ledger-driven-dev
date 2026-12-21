@@ -59,7 +59,8 @@ CHARTER_FIELDS = {
     "principles": opt("list", F("dict", sub={"id": req("str"), "text": req("str")})),
     "assumptions": opt("list", F("str")),
     "abandon_condition": req("nonempty", F("str")),
-    "versions": opt("list", F("any")),
+    "versions": opt("list", F("dict", sub={
+        "version": req("scalar"), "date": req("str"), "note": _NOTE})),
 }
 
 _PORT = F("dict", sub={
@@ -229,6 +230,9 @@ def blueprint_errors(charter: dict, blueprint: dict) -> tuple[list[str], list[st
                for who, p in paths if _path_problem(p)]
     for r in blueprint["rules"]:
         dangling(f"rule {r['id']}", "for", r.get("for", []), caps)
+        if not r.get("for") and any(e.get("planned") for e in r["checked_by"]):
+            errors.append(f"規則 {r['id']} 有 planned 落點，欄位 for 必填且不得為空"
+                          f"（否則算不出是哪個能力還沒做完）")
     for t in blueprint.get("test_intents", []):
         dangling(f"test_intent {t['id']}", "for", [t["for"]], caps)
     for i in blueprint.get("interfaces", []):
@@ -282,10 +286,15 @@ def capability_levels(root: Path) -> tuple[dict, list[str]]:
 
 
 def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tuple[str, str]:
-    """這一版要做的事做了沒；回 (progress, warning)。
+    """這一版要做的事做了沒；回 (progress, warning)。沒做完的絕不能算已有證據，寧可少報。
 
-    有「待做項」（planned 落點、change=new 的檔案、新能力的 impl／tests）時按它們出現了幾個算；
-    沒有待做項時，擴充類能力無從判斷，不宣稱有證據；其他看既有檔案是否都在。
+    項目＝for 含本能力的規則落點、本能力模組的 files、本能力的 impl／tests。
+    待做項＝planned 落點、change=new 的檔案、新能力的 impl／tests。依序套用：
+    1. planned 落點的規則必須寫 for（在 blueprint_errors 檢查）。
+    2. 能力是 new／extend，或任一檔案是 new／extend，卻沒有待做項：已規劃並警告。
+    3. 有待做項但一個都還沒出現：已規劃。
+    4. 有項目且全部都在：已有證據。
+    5. 其他：施工中；沒有任何項目：已規劃。
     """
     def there(path: str) -> bool:
         return not core.landing_error(root, f"script:{path}")
@@ -299,18 +308,22 @@ def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tup
     todo += [there(f["path"]) for f in files if f.get("change") == "new"]
     if cap.get("change") == "new":
         todo += [there(p) for p in declared]
-    everything = ([c["present"] for c in mine] + [there(f["path"]) for f in files]
-                  + [there(p) for p in declared])
-    if todo:
-        if not any(todo):
-            return PLANNED, ""
-        return (PROVEN if all(everything) else BUILDING), ""
-    if cap.get("change") == "extend":
-        return PLANNED, (f"能力 {cap['id']} 是 extend，但沒有任何 planned 落點或 change=new 的檔案，"
-                         f"無法判斷這一版做了沒，進度記{PLANNED}")
-    if everything and all(everything):
+    items = ([c["present"] for c in mine] + [there(f["path"]) for f in files]
+             + [there(p) for p in declared])
+
+    changed = [f"能力標 {cap['change']}"] if cap.get("change") in ("new", "extend") else []
+    changed += [f"檔案 {f['path']} 標 {f['change']}" for f in files
+                if f.get("change") in ("new", "extend")]
+    if changed and not todo:
+        return PLANNED, (
+            f"能力 {cap['id']} 不能算{PROVEN}，進度記{PLANNED}：有改動（{'、'.join(changed)}），"
+            f"但沒有任何待做項，只看舊檔案在不在分不出這一版做了沒。請補 planned 落點"
+            f"（該規則的 for 要含 {cap['id']}），或把要新建的檔案標 change=new")
+    if todo and not any(todo):
+        return PLANNED, ""
+    if items and all(items):
         return PROVEN, ""
-    return (BUILDING if any(everything) else PLANNED), ""
+    return (BUILDING if items else PLANNED), ""
 
 
 def compute_state(root: Path, charter: dict, blueprint: dict,
@@ -334,9 +347,12 @@ def _drift(root: Path, state: dict) -> list[str]:
         return []
     fix = "（跑 model_core state --root <專案> --write 重算；不要手改）"
     try:
-        stored = json.loads(path.read_text(encoding="utf-8"))
+        stored = json.loads(path.read_text(encoding="utf-8"),
+                            object_pairs_hook=core.unique_keys)
         same = core.canonical(stored) == core.canonical(state)
-    except (OSError, ValueError, RecursionError) as exc:
+    except ValueError as exc:  # 含重複鍵：後者蓋前者，人讀到的可能是假值
+        return [f"{STATE.as_posix()} 與重算結果不一致：讀不出唯一的內容（{exc}）{fix}"]
+    except (OSError, RecursionError) as exc:
         return [f"{STATE.as_posix()} 讀不了（{type(exc).__name__}）{fix}"]
     return [] if same else [f"{STATE.as_posix()} 與重算結果不一致：手改過，或檔案／能力模型"
                             f"變了還沒重算{fix}"]
@@ -344,14 +360,14 @@ def _drift(root: Path, state: dict) -> list[str]:
 
 def check(root: Path, stage: str = "blueprint", drift: bool = True) -> tuple[dict, dict | None]:
     """回 (report, state)；state 只在圖紙通過時有值。"""
-    charter = core.load_object(root, CHARTER)
+    charter = core.load_object(root, CHARTER, strict=True)
     report = {"schema": "model-core-check/1", "format": "model/1", "stage": stage,
               "charter_digest": core.digest(charter)}
     errors = charter_errors(charter)
     warnings: list[str] = []
     state = None
     if stage == "blueprint":
-        blueprint = core.load_object(root, BLUEPRINT)
+        blueprint = core.load_object(root, BLUEPRINT, strict=True)
         report["blueprint_digest"] = core.digest(blueprint)
         report["model_digest"] = core.model_digest(charter, blueprint)
         planned_missing: list[dict] = []

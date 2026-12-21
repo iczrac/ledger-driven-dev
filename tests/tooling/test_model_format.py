@@ -431,6 +431,141 @@ class LeftoversTest(_Project):
                           "正確寫法是 Lib/Deep/Test_Thing.py")
 
 
+class ProgressRulesTest(_Project):
+    """進度定義五條：沒做完的能力絕對不能算「已有證據」。"""
+
+    def one_cap(self, change="keep", files=({"path": "src/order.py"},), checked_by=None,
+                rule_for=("CAP-X",), **cap) -> dict:
+        blueprint = _blueprint()
+        for key in ("data", "interfaces", "test_intents", "dependencies"):
+            del blueprint[key]
+        entry = {"id": "CAP-X", "name": "x", "source_ref": "unsourced", **cap}
+        if change:
+            entry["change"] = change
+        rule = {"id": "RUL-X", "title": "x",
+                "checked_by": checked_by or [{"ref": f"test:{LANDING}"}]}
+        if rule_for is not None:
+            rule["for"] = list(rule_for)
+        blueprint.update(capabilities=[entry], rules=[rule], modules=[
+            {"id": "MOD-X", "name": "x", "realizes": ["CAP-X"], "files": list(files)}])
+        return blueprint
+
+    def progress(self, blueprint: dict) -> tuple[str, list[str]]:
+        rc, report, out = self.check(blueprint=blueprint)
+        self.assertEqual(rc, 0, out)
+        rc, out = self.core("state")
+        self.assertEqual(rc, 0, out)
+        return json.loads(out)["capabilities"][0]["progress"], report["warnings"]
+
+    def assert_unprovable(self, blueprint: dict, *words: str) -> None:
+        progress, warnings = self.progress(blueprint)
+        self.assertEqual(progress, "已規劃")
+        self.assertTrue(any(all(w in line for w in ("CAP-X", "planned", *words))
+                            for line in warnings), warnings)
+
+    def test_rule1_planned_landing_needs_for(self):
+        for rule_for in (None, ()):
+            with self.subTest(rule_for=rule_for):
+                blueprint = self.one_cap(rule_for=rule_for, checked_by=[
+                    {"ref": "test:tests/t.py", "planned": True}])
+                self.assert_error(self.check(blueprint=blueprint), "RUL-X", "for", "planned")
+                rc, out = self.core("state")
+                self.assertEqual(rc, 1, out)
+                self.assertNotIn("已有證據", out)
+
+    def test_rule2_new_with_only_old_files_is_not_proven(self):
+        self.assert_unprovable(self.one_cap(change="new"), "new")
+
+    def test_rule2_extend_file_without_capability_change_is_not_proven(self):
+        self.assert_unprovable(self.one_cap(
+            change=None, files=[{"path": "src/order.py", "change": "extend"}]), "src/order.py")
+
+    def test_rule2_extend_capability_without_todo_is_not_proven(self):
+        self.assert_unprovable(self.one_cap(change="extend"), "extend")
+
+    def test_rule3_nothing_of_the_todo_appeared(self):
+        blueprint = self.one_cap(change="extend", checked_by=[
+            {"ref": "test:tests/test_new.py", "planned": True}])
+        self.assertEqual(self.progress(blueprint), ("已規劃", []))
+
+    def test_rule4_everything_is_there(self):
+        self.assertEqual(self.progress(self.one_cap()), ("已有證據", []))
+        blueprint = self.one_cap(change="extend", checked_by=[
+            {"ref": f"test:{LANDING}", "planned": True}])
+        self.assertEqual(self.progress(blueprint), ("已有證據", []))
+
+    def test_rule5_partly_there_or_no_items(self):
+        blueprint = self.one_cap(files=[{"path": "src/order.py"}, {"path": "src/gone.py"}])
+        self.assertEqual(self.progress(blueprint)[0], "施工中")
+        blueprint = self.one_cap(files=[], rule_for=())
+        self.assertEqual(self.progress(blueprint)[0], "已規劃")
+
+    def test_todo_done_but_an_old_file_missing_is_not_proven(self):
+        blueprint = self.one_cap(change="extend", files=[{"path": "src/gone.py"}], checked_by=[
+            {"ref": f"test:{LANDING}", "planned": True}])
+        self.assertEqual(self.progress(blueprint)[0], "施工中")
+
+
+class StrictFilesTest(_Project):
+
+    def stored(self) -> dict:
+        (self.project / STATE).unlink(missing_ok=True)
+        self.assertEqual(self.check()[0], 0)
+        rc, out = self.core("state", "--write")
+        self.assertEqual(rc, 0, out)
+        return self.read(STATE)
+
+    def test_every_part_of_state_json_takes_part_in_drift(self):
+        for name, mutate in (
+                ("checks", lambda s: s["checks"][0].__setitem__("present", False)),
+                ("digest", lambda s: s.__setitem__("blueprint_digest", "sha256:0")),
+                ("extra top", lambda s: s.__setitem__("signed", True)),
+                ("extra inner", lambda s: s["capabilities"][0].__setitem__("note", "x"))):
+            with self.subTest(name=name):
+                state = self.stored()
+                mutate(state)
+                self.put(STATE, state)
+                self.assert_error(self.report(), STATE, "不一致")
+
+    def test_state_json_alone_still_means_the_new_format(self):
+        self.put(STATE, {})
+        rc, out = self.core("check")
+        self.assertEqual(rc, 1, out)
+        self.assertIn(CHARTER, out)
+        self.assertNotIn("system-model", out)
+
+    def test_duplicate_keys_in_handwritten_files_are_rejected(self):
+        for rel, key in ((CHARTER, "title"), (BLUEPRINT, "rules")):
+            with self.subTest(rel=rel):
+                self.assertEqual(self.check()[0], 0)
+                text = (self.project / rel).read_text(encoding="utf-8")
+                self.write(rel, text.replace(f'"{key}": ', f'"{key}": null, "{key}": ', 1))
+                rc, out = self.core("check")
+                self.assertEqual(rc, 1, out)
+                for part in (rel, "重複", key):
+                    self.assertIn(part, out)
+
+    def test_a_duplicate_key_in_state_json_is_drift(self):
+        self.stored()
+        text = (self.project / STATE).read_text(encoding="utf-8")
+        self.write(STATE, text.replace('"progress": ', '"progress": "已有證據", "progress": ', 1))
+        self.assert_error(self.report(), STATE, "不一致", "progress")
+
+    def test_versions_have_fixed_fields(self):
+        charter = _charter()
+        charter["versions"] = [{"version": 1, "date": "2026-12-21", "note": "初版"}]
+        rc, _, out = self.check(charter=charter)
+        self.assertEqual(rc, 0, out)
+        for item, parts in (({"state": "approved"}, ("versions[0].state", "不可手寫")),
+                            ({"version": 1, "date": "d", "status": "x"}, ("status", "不可手寫")),
+                            ({"version": 1, "date": "d", "by": "x"}, ("by", "不認得")),
+                            ({"version": 1}, ("versions[0].date", "缺少")),
+                            ("v1", ("versions[0]", "物件"))):
+            with self.subTest(item=item):
+                charter["versions"] = [item]
+                self.assert_error(self.check(charter=charter), CHARTER, *parts)
+
+
 class ConvertTest(_Project):
 
     def old_docs(self) -> tuple[dict, dict]:
@@ -483,6 +618,31 @@ class ConvertTest(_Project):
         self.assertNotIn('"state"', json.dumps(blueprint))
         rc, out = self.core("convert", "--out", str(self.project / "governance" / "model"))
         self.assertEqual(rc, 2, out)
+
+    def test_convert_out_keeps_the_full_list_in_a_file(self):
+        charter, _ = self.old_docs()
+        reason = "owner 同意立項，" + "理由很長" * 100 + "結尾"
+        charter["approval"]["reason"] = reason
+        charter["versions"] = [{"version": 1, "date": "d", "author": "a"}, "v0 初稿"]
+        self.put(OLD_CHARTER, charter)
+        out_dir = self.project / "governance" / "model"
+        rc, out = self.core("convert", "--out", str(out_dir))
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn(reason, out)
+        self.assertIn("not_converted.json", out)
+        left = {x["path"]: x["value"]
+                for x in self.read("governance/model/not_converted.json")["not_converted"]}
+        self.assertEqual(left["approval"]["reason"], reason)
+        self.assertEqual((left["versions[0].author"], left["versions[1]"]), ("a", "v0 初稿"))
+        self.assertEqual(self.read(CHARTER)["versions"], [{"version": 1, "date": "d"}])
+        # check 不把清單當模型檔；只剩清單時也照樣不覆蓋
+        (self.project / CHARTER).unlink()
+        (self.project / BLUEPRINT).unlink()
+        rc, out = self.core("check")
+        self.assertNotIn("governance/model/", out)
+        rc, out = self.core("convert", "--out", str(out_dir))
+        self.assertEqual(rc, 2, out)
+        self.assertFalse((self.project / CHARTER).exists())
 
     def test_convert_to_stdout_writes_nothing(self):
         self.old_docs()

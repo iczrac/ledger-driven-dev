@@ -30,11 +30,22 @@ def model_digest(charter: dict, design: dict) -> str:
     return digest({"charter": digest(charter), "design": digest(design)})
 
 
-def load(root: Path, rel: Path) -> dict:
+def unique_keys(pairs: list[tuple[str, object]]) -> dict:
+    """json 的 object_pairs_hook：同一物件裡重複的鍵一律拒絕（預設是後者悄悄蓋前者）。"""
+    doc: dict = {}
+    for key, value in pairs:
+        if key in doc:
+            raise ValueError(f"重複的鍵：{key}")
+        doc[key] = value
+    return doc
+
+
+def load(root: Path, rel: Path, strict: bool = False) -> dict:
     p = root / rel
     if not p.is_file():
         raise SystemExit(f"缺少模型檔：{rel}")
-    return json.loads(p.read_text(encoding="utf-8"))
+    return json.loads(p.read_text(encoding="utf-8"),
+                      object_pairs_hook=unique_keys if strict else None)
 
 
 def source_ref_ok(ref: object, charter: dict, charter_path: Path = CHARTER) -> bool:
@@ -159,9 +170,9 @@ def landing_error(root: Path, ref: object) -> str:
     return landing_problem(root, ref)[1]
 
 
-def load_object(root: Path, rel: Path) -> dict:
+def load_object(root: Path, rel: Path, strict: bool = False) -> dict:
     try:
-        doc = load(root, rel)
+        doc = load(root, rel, strict)
         if isinstance(doc, dict):
             canonical(doc).encode("utf-8")  # 摘要算不出來的內容在這裡就點名
     except RecursionError:

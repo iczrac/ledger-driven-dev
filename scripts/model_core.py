@@ -329,7 +329,8 @@ def _convert(root: Path, out: str | None) -> int:
                          ensure_ascii=False, indent=2))
         print("\n".join(lines), file=sys.stderr)
         return 0
-    targets = [(Path(out) / fmt.CHARTER.name, charter), (Path(out) / fmt.BLUEPRINT.name, blueprint)]
+    targets = [(Path(out) / fmt.CHARTER.name, charter), (Path(out) / fmt.BLUEPRINT.name, blueprint),
+               (Path(out) / conv.LEFT_NAME, {"schema": conv.LEFT_SCHEMA, "not_converted": left})]
     taken = [str(p) for p, _ in targets if os.path.lexists(p)]
     if taken:
         print(f"[convert] 目標已存在，不覆蓋：{'、'.join(taken)}", file=sys.stderr)
@@ -343,6 +344,7 @@ def _convert(root: Path, out: str | None) -> int:
         print(f"[convert] 寫不了 {out}（{type(exc).__name__}）", file=sys.stderr)
         return 2
     print("\n".join(lines))
+    print(f"[convert] 上面是摘要（長值有截斷），完整清單在 {targets[2][0]}")
     print(f"[convert] 已寫 {targets[0][0]}、{targets[1][0]}；轉換不代表通過，請再跑 check")
     return 0
 
@@ -359,7 +361,7 @@ def _run(argv: list[str] | None) -> int:
     ap.add_argument("--stage", choices=("charter", "blueprint"),
                     help="check 用：只查立項書（S1）或整份圖紙（預設）")
     ap.add_argument("--write", action="store_true", help="state 用：寫 governance/model/state.json")
-    ap.add_argument("--out", help="convert 用：寫 charter.json 與 blueprint.json 的目錄")
+    ap.add_argument("--out", help="convert 用：寫 charter.json、blueprint.json、not_converted.json 的目錄")
     args = ap.parse_args(argv)
     for flag, used, command in (("--json", args.json, "check"), ("--stage", args.stage, "check"),
                                 ("--write", args.write, "state"),
