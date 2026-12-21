@@ -119,6 +119,8 @@ sys.path.insert(0, str(ROOT / "templates"))
 # 编码契约只有一份：registry_codec 是唯一 codec（见 governance/registry_codec.py 头注）。
 from registry_codec import cap_code as codec_cap_code  # noqa: E402
 from registry_codec import normalize_projects  # noqa: E402
+from registry_codec import (drift_message, is_default_registry,  # noqa: E402
+                            managed_by_blueprint, registry_drift)
 # 用例归属判据只实现一次（evidence_strength），本脚本复用而不另写第二套。
 # 共享测试档（多个能力声明同一测试文件）时按归属拆分 cases，避免每份记录
 # 都列全部用例 → 证据集合逐字相同 → 证据强度 S1/S3 全红。
@@ -682,9 +684,13 @@ def _patch_cap_block(block: list[str], paths: list[str], code: str) -> tuple[lis
 
 # --------------------------------------------------------------- 主流程
 
-def build_plan(root: Path, registry_path: Path, report_path: Path) -> dict:
-    """算出「应该有哪些记录、每个记录长什么样」。纯函数，不写盘。"""
-    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+def build_plan(root: Path, registry_path: Path | dict, report_path: Path) -> dict:
+    """算出「应该有哪些记录、每个记录长什么样」。纯函数，不写盘。
+
+    ``registry_path`` 也可以直接给 registry 内容（export-registry 用）。
+    """
+    registry = (registry_path if isinstance(registry_path, dict)
+                else json.loads(registry_path.read_text(encoding="utf-8")))
     # B2：旧手写声明与生成器路径是同一份记录的别名；先把声明归一，再做
     # 「wanted vs declared」对账，避免把已迁移的记录误报成漂移。
     registry, _alias_changes = canonicalize_registry_records(root, registry)
@@ -829,6 +835,18 @@ def _run(args: argparse.Namespace) -> int:
     registry_path = _resolve_under_root(root, args.registry, "governance/registry.json")
     report_path = _resolve_under_root(root, args.report, "governance/test_report.json")
 
+    # registry 由图纸产生时，读任何东西之前先过漂移闸，免得把手改内容吸收进纪录档。
+    managed = managed_by_blueprint(root)
+    if managed:
+        if not is_default_registry(root, registry_path):
+            print("[错误] 这个项目的 registry 由图纸产生，不接受 --registry 指向别的档",
+                  file=sys.stderr)
+            return 1
+        why = registry_drift(root, ignore_derived_records=True)
+        if why:
+            print(f"[错误] {drift_message(why)}", file=sys.stderr)
+            return 1
+
     if not registry_path.is_file():
         raise UserError(f"找不到 registry：{registry_path}；用 --root 指向项目根"
                         "（需要 governance/registry.json），或先跑 init_project.py")
@@ -886,7 +904,18 @@ def _run(args: argparse.Namespace) -> int:
             item["path"].write_text(item["content"], encoding="utf-8")
             changed.append(item["rel_path"])
 
-    if args.update_registry:
+    if managed and not args.check:
+        # 产物不做外科式改写：纪录档写完后整份由图纸重新产生。
+        import _model_export
+        try:
+            wrote, notes = _model_export.export(root, build_plan, report_path)
+        except _model_export.Refused as exc:
+            problems += exc.lines
+        else:
+            registry_notes += notes
+            if wrote:
+                changed.append(_rel_or_name(registry_path, root))
+    elif args.update_registry and not managed:
         wanted = registry_declarations(plan)
         text = registry_path.read_text(encoding="utf-8")
         new_text, registry_notes = update_registry_text(text, wanted)

@@ -8,6 +8,7 @@
     python3 <方法倉>/scripts/model_core.py sign charter|blueprint --root <專案> \
         --approved-by <人> --approval-ref <出處>
     python3 <方法倉>/scripts/model_core.py convert --root <專案> [--out <目錄>]
+    python3 <方法倉>/scripts/model_core.py export-registry --root <專案> [--check]
 
 有 <專案>/governance/model/（charter.json、blueprint.json）就按新格式檢查；否則讀
 <專案>/governance/system-model/ 下的舊格式 goal_charter.json 與 blueprint_design.json。
@@ -250,7 +251,13 @@ def _format():
 
 def check_project(root: Path, stage: str = "blueprint") -> dict:
     if is_new_format(root):
-        return _format().check(root, stage)[0]
+        report = _format().check(root, stage)[0]
+        import registry_codec as codec  # _model_format 已把 templates/ 放进路径
+        why = codec.registry_drift(root) if stage == "blueprint" else None
+        if why:
+            report["errors"] = report["errors"] + [codec.drift_message(why)]
+            report["ok"] = False
+        return report
     if stage != "blueprint":
         raise SystemExit("--stage charter 只用於新格式（governance/model/）")
     charter, design = load_object(root, CHARTER), load_object(root, DESIGN)
@@ -364,10 +371,12 @@ def _run(argv: list[str] | None) -> int:
         description="圖紙檢查核心（下游專案用）",
         epilog="退出碼：0 通過；1 未通過（含模型檔缺少、讀不了、欄位型別錯）；"
                "2 用法錯誤或工具本身出錯（不是檢查結果）。")
-    ap.add_argument("command", nargs="?", choices=("check", "state", "sign", "convert"),
+    ap.add_argument("command", nargs="?",
+                    choices=("check", "state", "sign", "convert", "export-registry"),
                     default="check",
                     help="check 只讀檢查；state 由工具算狀態；sign 記一筆簽字；"
-                         "convert 舊格式轉新格式")
+                         "convert 舊格式轉新格式；export-registry 由圖紙產生 "
+                         "governance/registry.json")
     ap.add_argument("target", nargs="?", choices=("charter", "blueprint"),
                     help="sign 用：簽立項（charter）或簽定版（blueprint）")
     ap.add_argument("--approved-by", help="sign 用：批准人（必填）")
@@ -377,10 +386,13 @@ def _run(argv: list[str] | None) -> int:
     ap.add_argument("--stage", choices=("charter", "blueprint"),
                     help="check 用：只查立項書（S1）或整份圖紙（預設）")
     ap.add_argument("--write", action="store_true", help="state 用：寫 governance/model/state.json")
+    ap.add_argument("--check", action="store_true",
+                    help="export-registry 用：只比對，漂移退出 1，不寫檔")
     ap.add_argument("--out", help="convert 用：寫 charter.json、blueprint.json、not_converted.json 的目錄")
     args = ap.parse_args(argv)
     for flag, used, command in (("--json", args.json, "check"), ("--stage", args.stage, "check"),
                                 ("--write", args.write, "state"),
+                                ("--check", args.check, "export-registry"),
                                 ("--approved-by", args.approved_by is not None, "sign"),
                                 ("--approval-ref", args.approval_ref is not None, "sign"),
                                 ("target", args.target, "sign"),
@@ -402,6 +414,10 @@ def _run(argv: list[str] | None) -> int:
                                 args.approval_ref or "")
     if args.command == "state":
         return _state(root, args.write)
+    if args.command == "export-registry":
+        import _model_export
+        from gen_test_records import build_plan
+        return _model_export.run(root, args.check, build_plan)
     if args.command == "convert":
         return _convert(root, args.out)
     report = check_project(root, args.stage) if args.stage else check_project(root)

@@ -585,6 +585,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/_model_export.py",
+      "type": "component",
+      "label": "_model_export.py",
+      "path": "scripts/_model_export.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/_model_format.py",
       "type": "component",
       "label": "_model_format.py",
@@ -1149,6 +1156,13 @@
       "type": "component",
       "label": "test_done_refusal_writes_nothing.py",
       "path": "tests/adoption/test_done_refusal_writes_nothing.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/adoption/test_registry_gate.py",
+      "type": "component",
+      "label": "test_registry_gate.py",
+      "path": "tests/adoption/test_registry_gate.py",
       "meta": {}
     },
     {
@@ -2979,6 +2993,11 @@
     },
     {
       "from": "component:scripts/gen_test_records.py",
+      "to": "component:scripts/_model_export.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/gen_test_records.py",
       "to": "component:scripts/evidence_strength.py",
       "kind": "depends"
     },
@@ -3104,12 +3123,22 @@
     },
     {
       "from": "component:scripts/model_core.py",
+      "to": "component:scripts/_model_export.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/model_core.py",
       "to": "component:scripts/_model_format.py",
       "kind": "depends"
     },
     {
       "from": "component:scripts/model_core.py",
       "to": "component:scripts/_model_signcmd.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/model_core.py",
+      "to": "component:scripts/gen_test_records.py",
       "kind": "depends"
     },
     {
@@ -3359,6 +3388,41 @@
     },
     {
       "from": "component:tests/adoption/test_done_refusal_writes_nothing.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_registry_gate.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_registry_gate.py",
+      "to": "component:scripts/_model_export.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_registry_gate.py",
+      "to": "component:scripts/_model_format.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_registry_gate.py",
+      "to": "component:scripts/_model_migrate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_registry_gate.py",
+      "to": "component:scripts/gen_test_records.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_registry_gate.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_registry_gate.py",
       "to": "component:tests/_downstream.py",
       "kind": "depends"
     },
@@ -5059,6 +5123,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/_model_export.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/_model_format.py",
       "kind": "contains"
     },
@@ -5500,6 +5569,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_done_refusal_writes_nothing.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_registry_gate.py",
       "kind": "contains"
     },
     {

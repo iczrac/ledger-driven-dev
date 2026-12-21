@@ -124,6 +124,8 @@ try:
     from registry_codec import normalize_projects
     from registry_codec import policy_error as projection_policy_error
     from registry_codec import projection_opted_out
+    from registry_codec import (drift_message, is_default_registry,
+                                managed_by_blueprint, registry_drift)
 except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from registry_codec import cap_code as registry_cap_code
@@ -133,6 +135,8 @@ except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     from registry_codec import normalize_projects
     from registry_codec import policy_error as projection_policy_error
     from registry_codec import projection_opted_out
+    from registry_codec import (drift_message, is_default_registry,
+                                managed_by_blueprint, registry_drift)
 
 # 看板路径唯一解析层：随工具副本一起安装，避免各处硬编码 index.html。
 try:
@@ -817,7 +821,10 @@ def verify(repo_root: Path, ledger: dict, registry: dict | None,
     #    规划阶段：能力点已登记、但尚无任何证据（L0，实现/契约/单测/记录都没有）——
     #    实现路径不存在是预期状态，不是错误，判 na（与 docs/04「verify 失败立即停」一致）。
     #    只要它已有任何其它证据却缺实现（例如已有单测、实现被删），仍判 fail。
-    if registry:
+    why = registry_drift(repo_root)  # registry 由图纸产生时，手改或缺档都判 fail
+    if why:
+        add("registry_impls_exist", False, drift_message(why))
+    elif registry:
         empty_impl: list[str] = []
         planned: list[str] = []
         model_caps = {c.get("code"): c for c in caps}
@@ -1687,6 +1694,9 @@ def main() -> None:
     # 前者是配置错误（fail），后者是合法未启用（na）。见 verify() 的 board_specified。
     board_specified = bool(args.board)
     board_path = Path(args.board) if args.board else board_resolve(repo_root)
+    if managed_by_blueprint(repo_root) and not is_default_registry(repo_root, reg_path):
+        print(drift_message("--registry 指向别的档"), file=sys.stderr)
+        raise SystemExit(2)
 
     try:
         ledger = json.loads(Path(ledger_path).read_text())

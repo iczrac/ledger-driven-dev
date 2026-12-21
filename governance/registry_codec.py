@@ -22,9 +22,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from copy import deepcopy
 from datetime import date, timedelta
+from pathlib import Path
 
 SCHEMA = "registry/2"
 LEGACY_SCHEMA = "registry/1"
@@ -271,6 +273,172 @@ def registry_from_blueprint(blueprint: dict, records: dict) -> dict:
         "project": deepcopy(project),
         "modules": list(groups.values()),
     }
+
+
+# ---------------- 漂移闸与 code 稳定 ----------------
+REGISTRY_REL = "governance/registry.json"
+
+
+def read_unique(path: Path):
+    """读 JSON；同一物件里重复的键一律拒绝（默认是后者悄悄盖前者）。"""
+    def unique(pairs):
+        doc: dict = {}
+        for key, value in pairs:
+            if key in doc:
+                raise ValueError(f"重复的键：{key}")
+            doc[key] = value
+        return doc
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def managed_by_blueprint(root: Path) -> bool:
+    """registry 是不是产物：看图纸有没有 project；图纸读不了时按「是」处理。"""
+    path = Path(root) / BLUEPRINT_REL
+    if not os.path.lexists(path):
+        return False
+    try:
+        blueprint = read_unique(path)
+    except (OSError, ValueError, RecursionError):
+        return True
+    return isinstance(blueprint, dict) and "project" in blueprint
+
+
+def is_default_registry(root: Path, path: Path) -> bool:
+    return Path(path).resolve() == (Path(root) / REGISTRY_REL).resolve()
+
+
+def code_conflicts(codes: dict, signatures: list[dict]) -> list[str]:
+    """和过去任一次定版比：code 改了，或改给另一个 id。``codes`` 是 {能力 id: code}。"""
+    had, owner = {}, {}
+    for signature in signatures:
+        for cap in signature.get("capabilities") or []:
+            if isinstance(cap, dict):
+                had[cap.get("id")] = cap.get("code")
+                owner[cap.get("code")] = cap.get("id")
+    out = []
+    for cap_id, code in codes.items():
+        if cap_id in had and code != had[cap_id]:
+            out.append(f"能力 {cap_id} 簽過的 code 是 {had[cap_id]}，現在是 {code}；"
+                       f"code 永不改")
+        if code in owner and owner[code] != cap_id:
+            out.append(f"code {code} 簽過屬於能力 {owner[code]}，不得改給 {cap_id}")
+    return out
+
+
+def _blueprint_signatures(ledger: dict) -> list[dict]:
+    history = ledger.get("history") if isinstance(ledger.get("history"), dict) else {}
+    return [e["changes"] for e in _rows(history.get("events"))
+            if e.get("type") == "model_sign" and isinstance(e.get("changes"), dict)
+            and e["changes"].get("target") == "blueprint"]
+
+
+def _previous_codes(old: dict) -> dict:
+    """旧 registry 里出现过的 code → {group, id?}；手写版没有 id。"""
+    found = {c["code"]: {"group": c["module_code"]} for c in iter_caps(old)}
+    marker = old.get("_generated")
+    id_map = marker.get("id_map") if isinstance(marker, dict) else None
+    for code, info in (id_map if isinstance(id_map, dict) else {}).items():
+        found[code] = dict(info)
+    return found
+
+
+def code_problems(generated: dict, ledger: dict, old: dict | None = None,
+                  compare_ledger: bool = False) -> list[str]:
+    """code 永不改、不消失（退役除外）、不换 id 或 group。
+
+    ``old`` 是磁盘上的旧 registry；``compare_ledger`` 用于旧 registry 不存在时，
+    改拿账本的 capability_model 比。
+    """
+    new = generated["_generated"]["id_map"]
+    out = code_conflicts({v["id"]: code for code, v in new.items()},
+                         _blueprint_signatures(ledger))
+    retired = {str(x.get("code")) for x in _rows(ledger.get("retired_caps"))}
+    previous = _previous_codes(old) if old is not None else {}
+    if compare_ledger:
+        project = str(generated["project"].get("code") or "PROJ").strip().upper()
+        model = ledger.get("capability_model")
+        for p in _rows((model if isinstance(model, dict) else {}).get("projects")):
+            for module in _rows(p.get("modules")):
+                for cap in _rows(module.get("caps")):
+                    previous[cap.get("code")] = {"module": module.get("code")}
+    for code, info in previous.items():
+        if code not in new:
+            if code not in retired:
+                out.append(f"code {code} 消失了（只有登记退役的能力才可拿掉）")
+            continue
+        group = str(new[code]["group"]).strip().upper()
+        if info.get("id") and info["id"] != new[code]["id"]:
+            out.append(f"code {code} 的能力 id 从 {info['id']} 换成 {new[code]['id']}")
+        moved = ("group" in info and str(info["group"]).strip().upper() != group) or (
+            "module" in info and info["module"] != code_namespace(project, group))
+        if moved:
+            out.append(f"code {code} 换了 group（现在是 {group}）")
+    return out
+
+
+def verified_records(root: Path, project: dict, recorded) -> dict:
+    """``_generated.records`` 里档案还在、摘要没变的那些。"""
+    base = Path(root) / str(project.get("root") or ".")
+    out = {}
+    for rel, sha in (recorded if isinstance(recorded, dict) else {}).items():
+        path = base / rel
+        if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == sha:
+            out[rel] = sha
+    return out
+
+
+def _without_derived_records(registry: dict, derived: set) -> dict:
+    out = deepcopy(registry)
+    if isinstance(out.get("_generated"), dict):
+        out["_generated"].pop("records", None)
+    for module in _rows(out.get("modules")):
+        for cap in _rows(module.get("caps")):
+            declared = cap.get("test_records")
+            if isinstance(declared, list) and all(x in derived for x in declared):
+                del cap["test_records"]
+    return out
+
+
+def registry_drift(root: Path, ignore_derived_records: bool = False) -> str | None:
+    """磁盘 registry 和图纸产生的不一致时回原因；一致或 registry 是手写的回 None。
+
+    ``ignore_derived_records`` 给 gen_test_records：它自己刚重写过纪录档时，
+    那些由 export 宣告的 test_records 不算漂移。
+    """
+    root = Path(root)
+    if not managed_by_blueprint(root):
+        return None
+    try:
+        blueprint = read_unique(root / BLUEPRINT_REL)
+        if not isinstance(blueprint, dict):
+            return f"{BLUEPRINT_REL} 最外层必须是物件"
+        if not (root / REGISTRY_REL).is_file():
+            return f"{REGISTRY_REL} 不存在"
+        actual = read_unique(root / REGISTRY_REL)
+        if not isinstance(actual, dict):
+            return f"{REGISTRY_REL} 最外层必须是物件"
+        marker = actual.get("_generated")
+        recorded = marker.get("records") if isinstance(marker, dict) else None
+        project = blueprint.get("project") if isinstance(blueprint.get("project"), dict) else {}
+        expected = registry_from_blueprint(blueprint, verified_records(root, project, recorded))
+        ledger_path = root / "governance" / "DECISION_LEDGER.json"
+        ledger = read_unique(ledger_path) if ledger_path.is_file() else {}
+        problems = code_problems(expected, ledger if isinstance(ledger, dict) else {})
+        if problems:
+            return "；".join(problems)
+        if ignore_derived_records:
+            derived = set(recorded) if isinstance(recorded, dict) else set()
+            actual = _without_derived_records(actual, derived)
+            expected = _without_derived_records(expected, derived)
+        same = (json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as exc:
+        return f"读不了（{type(exc).__name__}: {str(exc)[:160]}）"
+    return None if same else f"{REGISTRY_REL} 和图纸产生的内容不一致（手改过，或纪录档被改动）"
+
+
+def drift_message(why: str) -> str:
+    return (f"registry 漂移：{why}。手改内容会被盖掉，先把改动搬进图纸，再跑 "
+            "python3 <方法仓>/scripts/model_core.py export-registry --root <项目>")
 
 
 # ---------------- agent_notes（agent 的计划 / 观察 / 教训）----------------

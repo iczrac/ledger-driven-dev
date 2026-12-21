@@ -108,6 +108,7 @@ from registry_codec import migrate_lesson_items, cap_code as codec_cap_code  # n
 from registry_codec import NOTES_SCHEMA  # noqa: E402
 from registry_codec import normalize_projects  # noqa: E402
 from registry_codec import projection_opted_out  # noqa: E402
+from registry_codec import managed_by_blueprint  # noqa: E402
 from ledger_io import (WriteAborted, all_or_nothing, board_synced, load_ledger,
                        sha256_bytes, sha256_file, write_ledger)  # noqa: E402
 from ledger_decide import _acquire  # noqa: E402
@@ -366,8 +367,8 @@ def assets_need_m5(recorded: dict, current: dict) -> bool:
 def _test_record_alias_changes(target: Path) -> list[dict]:
     """只读检测 registry 中旧手写 test_records 声明（M10 的触发条件）。"""
     reg_path = Path(target) / "governance" / "registry.json"
-    if not reg_path.is_file():
-        return []
+    if not reg_path.is_file() or managed_by_blueprint(Path(target)):
+        return []  # 产物不做外科式迁移，改由 export-registry 产生
     from gen_test_records import canonicalize_registry_records  # 局部导入，避免循环
     registry = json.loads(reg_path.read_text(encoding="utf-8"))
     _, changes = canonicalize_registry_records(Path(target), registry)

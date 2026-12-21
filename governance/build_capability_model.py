@@ -72,6 +72,8 @@ try:
     from registry_codec import code_namespace as _codec_code_namespace
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
+    from registry_codec import (drift_message, is_default_registry,
+                                managed_by_blueprint, registry_drift)
     from registry_codec import (NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, lesson_notes,
                                 lesson_view, stale_notes)
 except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
@@ -80,6 +82,8 @@ except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     from registry_codec import code_namespace as _codec_code_namespace
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
+    from registry_codec import (drift_message, is_default_registry,
+                                managed_by_blueprint, registry_drift)
     from registry_codec import (NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, lesson_notes,
                                 lesson_view, stale_notes)
 
@@ -2164,6 +2168,14 @@ def main() -> None:
     reg_path = Path(args.registry) if args.registry else repo_root / "governance" / "registry.json"
     ledger_path = Path(args.ledger) if args.ledger else repo_root / "governance" / "DECISION_LEDGER.json"
     board_path = Path(args.board) if args.board else board_resolve(repo_root)
+
+    # registry 由图纸产生时：只认默认档，手改过就不重算、什么都不写。
+    if managed_by_blueprint(repo_root):
+        why = ("--registry 指向别的档" if not is_default_registry(repo_root, reg_path)
+               else registry_drift(repo_root))
+        if why:
+            print(f"[BLOCK] {drift_message(why)}", file=sys.stderr)
+            sys.exit(2)
 
     cfg_all = json.loads(Path(reg_path).read_text())
     projects_cfg = normalize_projects(cfg_all)

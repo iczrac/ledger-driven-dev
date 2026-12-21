@@ -7,10 +7,14 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import _model_base as core
 import _model_sign as signing
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
+import registry_codec as codec  # noqa: E402
 
 CHARTER = Path("governance/model/charter.json")
 BLUEPRINT = Path("governance/model/blueprint.json")
@@ -43,7 +47,7 @@ def opt(kind: str, sub: object = None) -> F:
 
 _NAMES = {"str": "非空字串", "text": "字串", "scalar": "字串或數字", "int": "整數",
           "bool": "布林值（true／false）", "list": "清單", "nonempty": "至少一項的清單",
-          "dict": "物件", "enum": "固定值之一", "any": "任意值"}
+          "dict": "物件", "map": "物件", "enum": "固定值之一", "any": "任意值"}
 _ACTUAL = {str: "字串", int: "整數", float: "小數", bool: "布林值", list: "清單",
            dict: "物件", type(None): "null"}
 
@@ -82,7 +86,15 @@ BLUEPRINT_FIELDS = {
         "id": req("str"), "code": opt("str"), "name": req("str"), "source_ref": req("str"),
         "change": opt("enum", ("new", "extend", "keep")), "impl": opt("list", F("str")),
         "tests": opt("list", F("str")), "test_records": opt("list", F("str")),
-        "serves": opt("list", F("str")), "rationale": _NOTE, "metric": _METRIC})),
+        "serves": opt("list", F("str")), "rationale": _NOTE, "metric": _METRIC,
+        # 以下只在圖紙有 project（由它產生 registry）時用得到
+        "group": opt("str"), "domain": opt("str"), "registry_name": opt("str"),
+        "hints": opt("list", F("str")), "committed": opt("any"), "target_level": opt("any"),
+        "depends_on": opt("list", F("str")), "extra": opt("map")})),
+    "project": opt("map"),
+    "code_groups": opt("list", F("dict", sub={
+        "code": req("str"), "name": req("str"), "src": opt("list", F("str")),
+        "extra": opt("map")})),
     "modules": req("nonempty", F("dict", sub={
         "id": req("str"), "code": opt("str"), "name": req("str"), "realizes": opt("list", F("str")),
         "depends_on": opt("list", F("str")),
@@ -126,6 +138,7 @@ def _validate(rel: Path, value: object, spec: F, field: str) -> list[str]:
           "list": lambda: isinstance(value, list),
           "nonempty": lambda: isinstance(value, list) and bool(value),
           "dict": lambda: isinstance(value, dict),
+          "map": lambda: isinstance(value, dict),  # 內容原樣搬進 registry，不逐欄查
           "enum": lambda: isinstance(value, str) and value in spec.sub,
           "any": lambda: True}[kind]()
     if not ok:
@@ -200,6 +213,11 @@ def blueprint_errors(charter: dict, blueprint: dict) -> tuple[list[str], list[st
     if errors:
         return errors, []
     warnings: list[str] = []
+    if "project" in blueprint:  # 由圖紙產生 registry：每個能力要有 code、group、domain
+        try:
+            codec.registry_from_blueprint(blueprint, {})
+        except ValueError as exc:
+            errors.append(str(exc))
     ref, want = blueprint["charter_ref"], core.digest(charter)
     if ref["digest"] != want:
         errors.append(_error(BLUEPRINT, "charter_ref.digest", f" {want}", ref["digest"]))

@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.ANNOT.10
 - cap_name: 来源投影（v2.6.0 补录）：AI推断/人确认分组 + 完成定义派生
 - source_report: governance/test_report.json
-- source_digest: 0da4786b5aed19f9
-- source_sha256: bea3b7f6edaa21813347ce0cbbd803f6e9007852e0e803efa006e98161a27a1f
-- report_generated_at: 2026-12-21 20:21 HKT
-- generated_at: 2026-12-21T20:21:00+08:00
+- source_digest: dd26066ed6a88e4a
+- source_sha256: ac34e585f79f3e3c700943618fb6a2e925727aca7ab4604ad108930b857e54ce
+- report_generated_at: 2026-12-21 21:04 HKT
+- generated_at: 2026-12-21T21:04:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/routing/test_provenance_view.py"]
 - 声明未覆盖: []

@@ -31,17 +31,17 @@
     {
       "path": "templates/build_capability_model.py",
       "role": "value_domains",
-      "sha256": "e5b1ce169a5cacebdd266da4c1bfd0c4d66e01d590060774d27a5abfb10f2156"
+      "sha256": "c0bb6f1e5d887876a2c3a67cb86a98b9be0527c22d8ddca1872c97f4bbe2fbbf"
     },
     {
       "path": "templates/verify_ledger.py",
       "role": "axioms",
-      "sha256": "0e775a981046a8ffaf28729b384c551b053ec6319903df1cef13f45a06951ace"
+      "sha256": "f0572701c1b3ea6469a175397f7dd5f3e7175f57f364aa3184f798e88bf1b5e1"
     },
     {
       "path": "templates/registry_codec.py",
       "role": "value_domains",
-      "sha256": "4117bd5cc97adb8e42d80579ed37e0695d069eb433a17340075a60c7315b9169"
+      "sha256": "6dde51e2e8cca66b01185975914cf56adebf15aa6da97bb816092f0e5db46837"
     },
     {
       "path": "blueprint/graph.py",
@@ -819,5 +819,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "b94c72ae0865258f43b68fbf1a056119e0c809a3c2c17297d34af5479ee6224e"
+  "ontology_digest": "066893bc3ecb9022aa7fce8f4137c1654382d8818874a546000060036f226a33"
 }

@@ -9,7 +9,11 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
+import registry_codec as codec  # noqa: E402
 
 LEDGER = Path("governance/DECISION_LEDGER.json")
 SIGN = "model_sign"
@@ -106,21 +110,8 @@ def missing_codes(blueprint: dict) -> list[str]:
 
 
 def code_conflicts(blueprint: dict, history: list[dict]) -> list[str]:
-    """和過去任一次定版比：code 改了，或改給另一個 id。"""
-    had, owner = {}, {}
-    for signature in history:
-        for cap in signature["capabilities"]:
-            if isinstance(cap, dict):
-                had[cap.get("id")] = cap.get("code")
-                owner[cap.get("code")] = cap.get("id")
-    out = []
-    for cap_id, code in _codes(blueprint).items():
-        if cap_id in had and code != had[cap_id]:
-            out.append(f"能力 {cap_id} 簽過的 code 是 {had[cap_id]}，現在是 {code}；"
-                       f"code 永不改")
-        if code in owner and owner[code] != cap_id:
-            out.append(f"code {code} 簽過屬於能力 {owner[code]}，不得改給 {cap_id}")
-    return out
+    """和過去任一次定版比：code 改了，或改給另一個 id。判定與漂移閘共用。"""
+    return codec.code_conflicts(_codes(blueprint), history)
 
 
 def blocked_planned(blueprint: dict, checks: list[dict], history: list[dict]) -> list[str]:
