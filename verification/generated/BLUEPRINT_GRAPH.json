@@ -949,6 +949,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/run_tests_parallel.py",
+      "type": "component",
+      "label": "run_tests_parallel.py",
+      "path": "scripts/run_tests_parallel.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/runtime_signals.py",
       "type": "component",
       "label": "runtime_signals.py",
@@ -1418,6 +1425,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/core/test_run_tests_fixture_errors.py",
+      "type": "component",
+      "label": "test_run_tests_fixture_errors.py",
+      "path": "tests/core/test_run_tests_fixture_errors.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/core/test_run_tests_parallel.py",
       "type": "component",
       "label": "test_run_tests_parallel.py",
@@ -1723,6 +1737,13 @@
       "type": "component",
       "label": "test_spec_gate.py",
       "path": "tests/meta/test_spec_gate.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/meta/test_suite_runner.py",
+      "type": "component",
+      "label": "test_suite_runner.py",
+      "path": "tests/meta/test_suite_runner.py",
       "meta": {}
     },
     {
@@ -3777,6 +3798,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/core/test_run_tests_fixture_errors.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/core/test_run_tests_parallel.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
@@ -4253,6 +4279,16 @@
     },
     {
       "from": "component:tests/meta/test_spec_gate.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_suite_runner.py",
+      "to": "component:scripts/run_tests_parallel.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_suite_runner.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -5383,6 +5419,11 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/run_tests_parallel.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/runtime_signals.py",
       "kind": "contains"
     },
@@ -5758,6 +5799,11 @@
     },
     {
       "from": "module:tests/core",
+      "to": "component:tests/core/test_run_tests_fixture_errors.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/core",
       "to": "component:tests/core/test_run_tests_parallel.py",
       "kind": "contains"
     },
@@ -5974,6 +6020,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_spec_gate.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_suite_runner.py",
       "kind": "contains"
     },
     {

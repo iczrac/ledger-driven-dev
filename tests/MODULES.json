@@ -28,6 +28,7 @@
         "tests/core/test_feedback_friction_regression.py",
         "tests/core/test_gen_test_records.py",
         "tests/core/test_generation.py",
+        "tests/core/test_run_tests_fixture_errors.py",
         "tests/core/test_history.py",
         "tests/core/test_lesson_handoff.py",
         "tests/core/test_lesson_invariants.py",
@@ -167,6 +168,7 @@
         "tests/meta/test_system_board.py",
         "tests/meta/test_test_hermetic.py",
         "tests/meta/test_upgrade.py",
+        "tests/meta/test_suite_runner.py",
         "tests/meta/test_upgrade_atomic.py"
       ]
     },

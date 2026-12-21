@@ -27,7 +27,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "model_core",
     )),
     ("测试产证", (
-        "run_tests", "governance_run_tests", "scale_probe",
+        "run_tests", "run_tests_parallel", "governance_run_tests", "scale_probe",
     )),
     ("看板可视化", (
         "board_path", "governance_board_path", "board_contract", "build_system_board",

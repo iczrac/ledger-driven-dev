@@ -181,15 +181,25 @@ class _Recorder(unittest.TextTestResult):
         super().startTest(test)
 
     def _case(self, test, status: str) -> dict:
-        mod = getattr(test, "__class__", type(test))
-        full = f"{mod.__module__}.{mod.__name__}.{test._testMethodName}"
-        raw_file = self._test_filename(test)
+        if isinstance(test, unittest.TestCase):
+            mod = getattr(test, "__class__", type(test))
+            full = f"{mod.__module__}.{mod.__name__}.{test._testMethodName}"
+            raw_file = self._test_filename(test)
+        else:  # 模块／类级夹具出错或跳过：unittest 给的是占位对象，没有用例名
+            full = test.id()  # 例如 "setUpClass (模块.类)"
+            raw_file = self._fixture_filename(full)
         return {
             "id": full,
             "file": raw_file,
             "status": status,
             "seconds": round(time.monotonic() - self._start, 6),
         }
+
+    @staticmethod
+    def _fixture_filename(description: str) -> str:
+        name = description.partition("(")[2].rstrip(")")
+        mod = sys.modules.get(name) or sys.modules.get(name.rpartition(".")[0])
+        return str(getattr(mod, "__file__", ""))
 
     @staticmethod
     def _test_filename(test) -> str:
@@ -362,7 +372,8 @@ def _run_parallel(spec: tuple, units: list, jobs: int) -> tuple[list[dict], list
                 missing = [i for i in expected if i not in ids]
                 extra = [i for i in ids if i not in expected]
                 errors.append(f"{expected[0]}: 并行执行不完整（缺少 {missing}；多出 {extra}）")
-            elif ran != len(expected):
+            elif ran != len(expected) and not any(
+                    r["id"].startswith(("setUp", "tearDown")) for r in rows):  # 夹具出错已单独记录
                 errors.append(f"{expected[0]}: 并行执行不完整（应跑 {len(expected)}，实跑 {ran}）")
             cases.extend(rows)
             deps |= seen

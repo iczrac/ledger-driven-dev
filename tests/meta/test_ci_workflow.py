@@ -112,6 +112,13 @@ class CiLayerTest(unittest.TestCase):
         self.assertEqual(deep, checkouts,
                          f"每个 checkout 都要 fetch-depth: 0（checkout={checkouts} deep={deep}）")
 
+    def test_one_job_keeps_sequential_discover(self):
+        """门禁改用平行执行器后，要有一个 job 用原本的 discover 跑，守住两者等价。"""
+        job = _job_block(_ci(), "sequential")
+        self.assertIn('python-version: "3.13"', job)
+        self.assertIn("fetch-depth: 0", job)
+        self.assertIn("run: python -m unittest discover -s tests", job)
+
     def test_matrix_keeps_board_and_health_checks(self):
         """--fast 不是「少做契约」：看板 JS 与健康度等价两步仍要在矩阵里跑。"""
         mx = _job_block(_ci(), "matrix")

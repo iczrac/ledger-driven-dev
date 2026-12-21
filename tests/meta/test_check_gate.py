@@ -649,6 +649,12 @@ class StageTestsBodyTest(unittest.TestCase):
         self.assertNotIn("runner.run", self.body,
                          "枚举阶段不得执行测试")
 
+    def test_runs_the_whole_suite_in_parallel_not_a_sample(self):
+        """抽样重跑挡不住没抽到的红用例：本机绿灯要代表全部用例都跑过。"""
+        self.assertIn("python3 scripts/run_tests_parallel.py", self.body)
+        for gone in ("LEDGER_SAMPLE_TESTS", "random.Random", ".sample("):
+            self.assertNotIn(gone, self.body, f"抽样残留：{gone}")
+
     def test_enumeration_guards_set_and_count_not_subset(self):
         self.assertIn("assert enumerated == inputs", self.body,
                       "必须断言文件集合相等（不是子集、也不只是数量相等）")

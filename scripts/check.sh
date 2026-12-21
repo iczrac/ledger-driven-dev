@@ -36,19 +36,15 @@ done
 if [ "$MODE" = "--strict" ]; then MODE=all; fi
 if [ "$MODE" = "--fast" ]; then MODE=all; fi
 
-# 门禁耗时（QA 实测值，机器空载）。**唯一来源**：--help 与快检横幅都从这里取，
+# 门禁耗时（实测值，机器空载）。**唯一来源**：--help 与快检横幅都从这里取，
 # 免得两处各写一个数字、某天只改一处（过期的成本数字会让下一个人的估算建立在
 # 错误前提上——这比数字本身不准更糟）。
-# 实测口径（2026-12-02，连续复测：全量 35s/36s，快检 35s）：
-#   历经「双口径两遍 → 单跑一遍」两轮降本后，现在复用 rebuild_all S3 的
-#   governance/test_report.json（label=project），
-#     测试阶段不再执行用例，只做三件事：实时复算 tests/ 的 path→sha256 与聚合摘要
-#     （陈旧即红）、discover 文件集/用例数枚举核对、报告断言（schema/overall/声明数）。
+# 实测口径（2026-12-21，16 核）：测试阶段先核对 rebuild_all S3 的
+#   governance/test_report.json（摘要、枚举、环境指纹），再用
+#   scripts/run_tests_parallel.py 把全部用例平行实跑一遍（约 80s）；其余阶段约 35s。
 #   前置：须先跑 rebuild_all 产证；测试文件变更后不重算，本阶段判红而非假绿。
-#   快检与全量现已同价（跳过的那一段几乎零成本）；「快检非提交依据」是语义纪律，
-#   不是速度差——提交前仍必须跑全量。
 # 数字随仓库规模变化，成本估算**以实测为准**，别把这里当承诺。
-FULL_GATE_COST="约 35s（<1 分钟）"
+FULL_GATE_COST="约 2 分钟"
 FAST_GATE_COST="约 35s（<1 分钟）"
 
 # ---------------------------------------------------------------- 阶段表
@@ -56,9 +52,8 @@ FAST_GATE_COST="约 35s（<1 分钟）"
 #
 # 纪律：新增 / 删除 / 重排阶段只改这一张表。--fast 由本表过滤得出，
 # 绝不另写第二份阶段清单——两份清单必然漂移，而这正是门禁要防的病。
-# 「快检是否包含」目前只有 stage_tests 是 0：历史原因是它独占全量时间。现在它
-# 只读 rebuild_all S3 报告并实时核对摘要，已不再是时间大头；仍留在全量专属，
-# 是为保持「快检=中途反馈、全量=提交依据」的语义边界。
+# 「快检是否包含」目前只有 stage_tests 是 0：它把全部用例实跑一遍，是时间大头；
+# 「快检=中途反馈、全量=提交依据」。
 # 其余阶段（模板/工具副本同步、看板 EMBED、文档内链等契约检查）全在快检内——它们不是
 # 「可以省的部分」。
 STAGE_TABLE=(
@@ -142,23 +137,23 @@ pass(){ printf '[PASS] %s\n' "$1"; }
 fail(){ printf '[FAIL] %s — %s\n' "$1" "$2"; FAILURES=$((FAILURES+1)); }
 
 stage_tests(){
-  note '单元测试（复用权威报告 · 实时摘要复算 · 枚举核对 · 环境指纹 · 可复现抽样重跑）'
+  note '单元测试（复用权威报告 · 实时摘要复算 · 枚举核对 · 环境指纹 · 平行全量重跑）'
   local report rc
   report="governance/test_report.json"
   # 「全绿」的新定义（三者缺一即不可采信）：
   #   1) 报告与源码摘要一致（实时复算 path→sha256 与聚合摘要）；
   #   2) 报告 itself 全绿（overall=pass、零 fail/error/load_error）；
   #   3) 环境指纹匹配（python/os 与当前运行时一致、git sha 与 method_version 在册）。
-  # 不再重跑全部用例，但按可复现种子抽样重跑，防止「报告永远正确」。
+  # 报告只证明「产证那一刻」；末尾再把全部用例平行实跑一遍。
   if [ ! -f "$report" ]; then
     echo "  缺少权威报告 $report：请先跑 python3 scripts/rebuild_all.py --target . --approved-by <批准人>"
     return 1
   fi
   python3 - "$report" <<'PY'
-import io, json, os, platform, random, re, sys, unittest
+import json, os, platform, re, sys, unittest
 from pathlib import Path
 
-# 本阶段也不写 .pyc，避免抽样重跑把「零写入」判据弄脏。
+# 本阶段也不写 .pyc，避免把「零写入」判据弄脏。
 sys.dont_write_bytecode = True
 os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
 
@@ -239,35 +234,14 @@ assert enumerated == inputs, (
 assert len(cases) == r['summary']['total'], (
     f'枚举用例数 {len(cases)} != 报告用例数 {r["summary"]["total"]}')
 
-# (4) 可复现抽样重跑：报告不可能「永远正确」。按固定种子从报告用例集合里
-# 抽 N 条真实执行；种子/条数写进输出，同一版本任何机器抽到同一批。
-# 用 (file, class, method) 做键，不依赖 run_tests 的合成模块名。
-# 下限 1：抽样是防「报告永远正确」的硬要求，不许用 0 把它关掉。
-N = max(1, int(os.environ.get('LEDGER_SAMPLE_TESTS', '50')))
-SEED = os.environ.get('LEDGER_SAMPLE_SEED', '20261203')
-by_key = {}
-for case in cases:
-    mod = sys.modules.get(type(case).__module__)
-    rel = Path(mod.__file__).resolve().relative_to(root).as_posix()
-    by_key[(rel, type(case).__name__, case._testMethodName)] = case
-reported_keys = {(c['file'], *c['id'].split('.')[-2:]) for c in r['cases']}
-keys = sorted(set(by_key) & reported_keys)
-assert len(keys) == len(cases), (
-    f'报告用例与枚举用例无法一一对应：{len(keys)} != {len(cases)}')
-sample = random.Random(SEED).sample(keys, min(N, len(keys)))
-buf = io.StringIO()
-res = unittest.TextTestRunner(stream=buf, verbosity=0).run(
-    unittest.TestSuite(by_key[k] for k in sample))
-if not res.wasSuccessful():
-    bad = [f'{t}' for t, _ in list(res.failures) + list(res.errors)]
-    raise AssertionError(f'抽样重跑未全过（seed={SEED}）：{bad[:5]}')
 print(f"  仓库测试 {r['summary']['passed']}/{r['summary']['total']} passed · "
       f"摘要实时复算 {live_digest} 一致 · 枚举核对 {len(enumerated)} 文件 / {len(cases)} 用例相等 · "
-      f"抽样重跑 {len(sample)}/{len(keys)} 全过（seed={SEED}）· "
       f"env python={env['python']} os={env['os']} git={env['git_sha'][:8]}")
 PY
   rc=$?
-  return $rc
+  [ "$rc" -eq 0 ] || return "$rc"
+  # (4) 全部用例实跑一遍（按模块平行）：报告是先前产的，「现在过不过」只认这一次。
+  python3 scripts/run_tests_parallel.py
 }
 stage_test_modules(){
   note '测试架构：模块清单 / MODULE_ID / 发现口径 / 目标项目缺口'
@@ -1010,7 +984,7 @@ elif [ "$MODE" = "--help" ]; then
   echo ""
   echo "耗时（实测值，随仓库规模变化，成本估算以实测为准）："
   echo "  快检 --fast   $FAST_GATE_COST"
-  echo "  全量          ${FULL_GATE_COST}（测试阶段复用 rebuild_all S3 报告，不重跑用例；"
+  echo "  全量          ${FULL_GATE_COST}（测试阶段核对 rebuild_all S3 报告，并平行实跑全部用例；"
   echo "                实时复算摘要 + 枚举核对，报告陈旧会判红；先跑 rebuild_all 产证）"
   echo "  快检与全量现已同价；「快检非提交依据」是语义纪律，提交前仍必须跑全量。"
   # --help 只输出帮助，不落到下面的汇总打印：那行「质量门禁全绿」只有真的

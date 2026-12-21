@@ -31,7 +31,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <body>
 <header class="hero">
 <h1>架构地图 · Ledger-Driven Dev 方法论仓库（自举）</h1>
-<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 269 个组件 / 23 个能力 / 311 个节点 · 点击模块卡片展开组件</p>
+<p class="sub">blueprint-graph/1 · 顶层 19 个节点（1 系统 + 18 模块）· 272 个组件 / 23 个能力 / 314 个节点 · 点击模块卡片展开组件</p>
 </header>
 <div class="bar">
 <div class="legend">
@@ -131,7 +131,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-7">
 <div class="card-head" onclick="toggle(7)" title="点击展开 / 收起组件"><span class="caret" id="caret-7">+</span>scripts</div>
-<div class="meta">70 个组件 · 19 个能力</div>
+<div class="meta">71 个组件 · 19 个能力</div>
 <div class="components" id="cmp-7" style="display:none">
 <div class="comp" title="component:scripts/_cmdline.py">_cmdline.py</div>
 <div class="comp" title="component:scripts/_decision_record.py">_decision_record.py</div>
@@ -189,6 +189,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:scripts/rebuild_all.py">rebuild_all.py<span class="cap">全链重算入口（改动 → 一致产物）</span></div>
 <div class="comp" title="component:scripts/rebuild_docs.py">rebuild_docs.py</div>
 <div class="comp" title="component:scripts/run_tests.py">run_tests.py</div>
+<div class="comp" title="component:scripts/run_tests_parallel.py">run_tests_parallel.py</div>
 <div class="comp" title="component:scripts/runtime_signals.py">runtime_signals.py<span class="cap">运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排</span></div>
 <div class="comp" title="component:scripts/scale_budget.py">scale_budget.py</div>
 <div class="comp" title="component:scripts/scale_probe.py">scale_probe.py</div>
@@ -256,7 +257,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-11">
 <div class="card-head" onclick="toggle(11)" title="点击展开 / 收起组件"><span class="caret" id="caret-11">+</span>core</div>
-<div class="meta">29 个组件 · 0 个能力</div>
+<div class="meta">30 个组件 · 0 个能力</div>
 <div class="components" id="cmp-11" style="display:none">
 <div class="comp" title="component:tests/core/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/core/test_binding_advisory.py">test_binding_advisory.py</div>
@@ -280,6 +281,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:tests/core/test_rebuild_all_stages.py">test_rebuild_all_stages.py</div>
 <div class="comp" title="component:tests/core/test_registry2.py">test_registry2.py</div>
 <div class="comp" title="component:tests/core/test_registry_schema.py">test_registry_schema.py</div>
+<div class="comp" title="component:tests/core/test_run_tests_fixture_errors.py">test_run_tests_fixture_errors.py</div>
 <div class="comp" title="component:tests/core/test_run_tests_parallel.py">test_run_tests_parallel.py</div>
 <div class="comp" title="component:tests/core/test_runtime_signals.py">test_runtime_signals.py</div>
 <div class="comp" title="component:tests/core/test_test_record_evidence.py">test_test_record_evidence.py</div>
@@ -291,7 +293,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 </div>
 <div class="card" id="mod-12">
 <div class="card-head" onclick="toggle(12)" title="点击展开 / 收起组件"><span class="caret" id="caret-12">+</span>meta</div>
-<div class="meta">41 个组件 · 0 个能力</div>
+<div class="meta">42 个组件 · 0 个能力</div>
 <div class="components" id="cmp-12" style="display:none">
 <div class="comp" title="component:tests/meta/__init__.py">__init__.py</div>
 <div class="comp" title="component:tests/meta/test_acceptance.py">test_acceptance.py</div>
@@ -330,6 +332,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #4b83c4;bac
 <div class="comp" title="component:tests/meta/test_schema_registry.py">test_schema_registry.py</div>
 <div class="comp" title="component:tests/meta/test_spec_check.py">test_spec_check.py</div>
 <div class="comp" title="component:tests/meta/test_spec_gate.py">test_spec_gate.py</div>
+<div class="comp" title="component:tests/meta/test_suite_runner.py">test_suite_runner.py</div>
 <div class="comp" title="component:tests/meta/test_system_board.py">test_system_board.py</div>
 <div class="comp" title="component:tests/meta/test_test_hermetic.py">test_test_hermetic.py</div>
 <div class="comp" title="component:tests/meta/test_upgrade.py">test_upgrade.py</div>

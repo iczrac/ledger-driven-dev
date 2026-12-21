@@ -139,3 +139,22 @@ jobs:
 
       - name: 健康度 Python/JS 等价（T4 · 独立 node 步骤）
         run: python3 tests/tools/compare_health_equivalence.py
+
+  # 门禁的测试阶段用 scripts/run_tests_parallel.py（按模块平行）；这个 job 保留
+  # 原本的依序 discover，守住两种跑法的结论一致。
+  sequential:
+    name: 依序全量测试 (Python 3.13)
+    runs-on: ubuntu-latest
+    env:
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: unittest discover（依序）
+        run: python -m unittest discover -s tests
