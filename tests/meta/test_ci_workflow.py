@@ -119,6 +119,15 @@ class CiLayerTest(unittest.TestCase):
         self.assertIn("fetch-depth: 0", job)
         self.assertIn("run: python -m unittest discover -s tests", job)
 
+    def test_only_the_evidence_job_skips_the_rerun(self):
+        """产证步刚实跑过全部用例，同一 job 的门禁不再跑第二遍；发布与本机不跳。"""
+        ev = _job_block(_ci(), "evidence")
+        self.assertIn('LEDGER_GATE_SKIP_RERUN: "1"', ev)
+        self.assertLess(ev.index("rebuild_all.py --target . --approved-by ci --force"),
+                        ev.index("LEDGER_GATE_SKIP_RERUN"))
+        self.assertEqual(_ci().count("LEDGER_GATE_SKIP_RERUN"), 1)
+        self.assertNotIn("LEDGER_GATE_SKIP_RERUN", _release())
+
     def test_matrix_keeps_board_and_health_checks(self):
         """--fast 不是「少做契约」：看板 JS 与健康度等价两步仍要在矩阵里跑。"""
         mx = _job_block(_ci(), "matrix")

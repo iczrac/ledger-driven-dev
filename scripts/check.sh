@@ -240,7 +240,15 @@ print(f"  仓库测试 {r['summary']['passed']}/{r['summary']['total']} passed �
 PY
   rc=$?
   [ "$rc" -eq 0 ] || return "$rc"
-  # (4) 全部用例实跑一遍（按模块平行）：报告是先前产的，「现在过不过」只认这一次。
+  run_all_tests
+}
+# (4) 全部用例实跑一遍（按模块平行）：报告是先前产的，「现在过不过」只认这一次。
+# 唯一例外是 CI 的产证 job：上一步刚实跑过全部用例、产出的就是这份报告。
+run_all_tests(){
+  if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${LEDGER_GATE_SKIP_RERUN:-}" = "1" ]; then
+    echo '  CI 产证步刚实跑过全部用例并产出本报告，这里不重跑'
+    return 0
+  fi
   python3 scripts/run_tests_parallel.py
 }
 stage_test_modules(){

@@ -651,9 +651,26 @@ class StageTestsBodyTest(unittest.TestCase):
 
     def test_runs_the_whole_suite_in_parallel_not_a_sample(self):
         """抽样重跑挡不住没抽到的红用例：本机绿灯要代表全部用例都跑过。"""
-        self.assertIn("python3 scripts/run_tests_parallel.py", self.body)
+        self.assertIn("\n  run_all_tests\n", self.body)
+        self.assertIn("python3 scripts/run_tests_parallel.py",
+                      _function_def(self.text, "run_all_tests"))
         for gone in ("LEDGER_SAMPLE_TESTS", "random.Random", ".sample("):
             self.assertNotIn(gone, self.body, f"抽样残留：{gone}")
+
+    def test_rerun_is_skipped_only_in_ci_and_only_when_asked(self):
+        """CI 同一 job 刚实跑过全量时才不重跑；本机设了变数也照跑。"""
+        script = (_function_def(self.text, "run_all_tests")
+                  + '\npython3(){ echo RAN; }\nrun_all_tests\n')
+        for extra, ran in (({}, True), ({"LEDGER_GATE_SKIP_RERUN": "1"}, True),
+                           ({"GITHUB_ACTIONS": "true"}, True),
+                           ({"GITHUB_ACTIONS": "true", "LEDGER_GATE_SKIP_RERUN": "1"}, False)):
+            with self.subTest(env=extra):
+                env = {k: v for k, v in os.environ.items()
+                       if k not in ("GITHUB_ACTIONS", "LEDGER_GATE_SKIP_RERUN")}
+                r = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                                   env={**env, **extra})
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual("RAN" in r.stdout, ran, r.stdout)
 
     def test_enumeration_guards_set_and_count_not_subset(self):
         self.assertIn("assert enumerated == inputs", self.body,

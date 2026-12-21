@@ -20,7 +20,11 @@ def projections(root):
 
 class CommittedProjectionsTest(unittest.TestCase):
     def test_committed_projections_are_same_generation(self):
-        proc = projections(ROOT)
+        """验的是提交进来的那一版：CI 在这之前会重算报告，工作树本来就不同代。"""
+        with tempfile.TemporaryDirectory() as td:
+            clone = Path(td) / ROOT.name
+            subprocess.run(["git", "clone", "-q", str(ROOT), str(clone)], check=True)
+            proc = projections(clone)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertEqual(json.loads(proc.stdout)["drifted"], [])
 
