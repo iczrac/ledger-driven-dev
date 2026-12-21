@@ -61,14 +61,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _decision_record as rec  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "templates"))
 from registry_codec import closure_gap  # noqa: E402
-from ledger_io import regenerate_projection, sync_board  # noqa: E402
+from ledger_io import (WriteAborted, all_or_nothing, regenerate_projection,  # noqa: E402
+                       sync_board)
 from board_path import resolve  # noqa: E402
 
 OPEN_STATUS = {"proposed", "decided"}
 LOCK_NAME = ".ledger-write.lock"
 EXIT_GATE = 2
 EXIT_LOCK = 3
-EXIT_BOARD = 4
 EXIT_EVIDENCE = 5
 LEVEL_RE = re.compile(r"^L([0-5])$")
 TITLE_EXAMPLE = "「NOTES · 能力建设 · 实现存储」（项目短名 · 类型 · 简述）"
@@ -393,6 +393,12 @@ def _acquire(root: Path):
     return lh
 
 
+def _report_aborted(what: str, exc: WriteAborted) -> int:
+    tail = (f"以下文件没能还原：{'、'.join(exc.left)}" if exc.left else "没有写入任何东西")
+    print(f"{what}失败：在「{exc.step}」这一步出错（{exc.why}）；{tail}", file=sys.stderr)
+    return EXIT_GATE
+
+
 def preview_close(root: Path, path: Path, decision_id: str, who: str, why: str,
                   ref: str | None, level_override: str | None,
                   regen: bool) -> tuple[int, str]:
@@ -435,30 +441,32 @@ def main_done(args: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
         if rc:
             print(f"拒绝结案：{refusal}", file=sys.stderr)
             return rc
-        if not args.no_regen:
-            ok, msg = regenerate_projection(root)  # 判定通过才写；写入前重算真账本
-            if not ok and msg != "skipped":
-                print(f"拒绝结案：重算投影失败（{msg}）；先修好再结案", file=sys.stderr)
-                return EXIT_EVIDENCE
-        original, ledger = _read_ledger(path)
-        try:
-            entry, event = close_decision(ledger, args.id, who, why,
-                                          args.approval_ref.strip() or None,
-                                          args.target_level)
-        except ValueError as exc:
-            print(f"拒绝结案：{exc}", file=sys.stderr)
-            return EXIT_EVIDENCE
-        atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
         board = resolve(gov)
-        if board.is_file() and not sync_board(gov, ledger):
-            atomic_write(path, original.decode("utf-8"))
-            print(f"看板同步失败，账本已回滚（exit {EXIT_BOARD}）", file=sys.stderr)
-            return EXIT_BOARD
-        regen_note = "未重算"
-        if not args.no_regen:
-            ok, msg = regenerate_projection(root)
-            regen_note = "已重算投影" if ok else (
-                "方法仓自身请跑 rebuild_all" if msg == "skipped" else f"重算失败：{msg}")
+        try:
+            with all_or_nothing(path, board) as step:  # 判定通过才写；任何一步失败整批还原
+                regen_note = "未重算"
+                if not args.no_regen:
+                    step[0] = "写账本前重算投影"
+                    ok, msg = regenerate_projection(root)
+                    if not ok and msg != "skipped":
+                        raise RuntimeError(msg)
+                step[0] = "写账本"
+                _, ledger = _read_ledger(path)
+                entry, event = close_decision(ledger, args.id, who, why,
+                                              args.approval_ref.strip() or None,
+                                              args.target_level)
+                atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
+                if board.is_file():
+                    step[0] = "同步看板"
+                    sync_board(gov, ledger)
+                if not args.no_regen:
+                    step[0] = "写账本后重算投影"
+                    ok, msg = regenerate_projection(root)
+                    if not ok and msg != "skipped":
+                        raise RuntimeError(msg)
+                    regen_note = "已重算投影" if ok else "方法仓自身请跑 rebuild_all"
+        except WriteAborted as exc:
+            return _report_aborted("结案", exc)
         result = {"closed": True, "id": entry["id"], "event_ref": event["id"],
                   "projection": regen_note}
         print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else
@@ -518,7 +526,7 @@ def main() -> int:
 
     lh = _acquire(root)
     try:
-        original, ledger = _read_ledger(path)
+        _, ledger = _read_ledger(path)
         try:
             if args.release:
                 entry = decide_release(
@@ -535,11 +543,16 @@ def main() -> int:
         except ValueError as exc:
             raise SystemExit(f"拒絕寫入：{exc}")
         event = ledger["history"]["events"][-1]
-        atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
         board = resolve(gov)
-        if board.is_file() and not sync_board(gov, ledger):
-            atomic_write(path, original.decode("utf-8"))
-            raise SystemExit(f"看板同步失敗，帳本已回滾（exit {EXIT_BOARD}）")
+        try:
+            with all_or_nothing(path, board) as step:
+                step[0] = "写账本"
+                atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
+                if board.is_file():
+                    step[0] = "同步看板"
+                    sync_board(gov, ledger)
+        except WriteAborted as exc:
+            return _report_aborted("写入决策", exc)
         # 校验全部通过、已确定写入之后才提示 shadow：提示与结果一致。
         if missing:
             print("[GATE][SHADOW] 最小 guard 缺欄位：" + "、".join(missing)

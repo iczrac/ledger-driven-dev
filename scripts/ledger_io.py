@@ -15,6 +15,7 @@ v0.9.0 之前，每个写入脚本各自实现「读 JSON → 改 → 写回」�
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import re
@@ -64,6 +65,40 @@ def write_ledger(gov: Path, ledger: dict) -> None:
     (gov / "DECISION_LEDGER.json").write_text(
         json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
     sync_board(gov, ledger)
+
+
+class WriteAborted(Exception):
+    """写到一半失败。step 是哪一步，why 是一行原因，left 是没能还原的文件名（通常为空）。"""
+
+    def __init__(self, step: str, why: str, left: list[str]):
+        super().__init__(f"{step}：{why}")
+        self.step, self.why, self.left = step, why, left
+
+
+@contextlib.contextmanager
+def all_or_nothing(*paths: Path):
+    """要么整批写成，要么这些文件回到原来的字节。须在写入锁内使用。
+
+    区块内把 ``step[0]`` 设成当前步骤名；任何异常都会先还原（原本不存在的删掉）。
+    """
+    before = {Path(p): Path(p).read_bytes() if Path(p).is_file() else None for p in paths}
+    step = ["准备"]
+    try:
+        yield step
+    except BaseException as exc:
+        left = []
+        for path, data in before.items():
+            try:
+                if data is None:
+                    path.unlink(missing_ok=True)
+                elif not path.is_file() or path.read_bytes() != data:
+                    path.write_bytes(data)
+            except OSError:
+                left.append(path.name)
+        if not isinstance(exc, Exception):
+            raise
+        why = " ".join(f"{type(exc).__name__}: {exc}".split())[:200]
+        raise WriteAborted(step[0], why, left) from exc
 
 
 def current_fingerprint(ledger: dict) -> str | None:

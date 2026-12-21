@@ -4,11 +4,16 @@
 """
 MODULE_ID = "tooling"
 
+import contextlib
+import fcntl
 import hashlib
+import io
 import json
+import os
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 import _downstream as dn
 from tooling.test_model_format import (BLUEPRINT, CHARTER, PLANNED, STATE, _blueprint, _charter,
@@ -302,8 +307,8 @@ class PlannedAcrossVersionsTest(_Signing):
     def test_landing_built_after_v1_does_not_block_v2(self):
         self.signed("blueprint")
         self.assertEqual(self.events()[-1]["changes"]["planned_landings"], [
-            {"rule": "RUL-PRICE", "ref": f"test:{PLANNED}", "for": ["CAP-PRICE"],
-             "present": False}])
+            {"rule": "RUL-PRICE", "ref": f"test:{PLANNED}",
+             "for": [{"id": "CAP-PRICE", "code": None}], "present": False}])
         self.write(PLANNED, "P = 1\n")
         _, report, out = self.report()
         self.assertFalse(any("早已存在" in w for w in report["warnings"]), out)
@@ -337,16 +342,240 @@ class PlannedAcrossVersionsTest(_Signing):
         self.assert_refused(self.sign("blueprint"), before, "RUL-OTHER", PLANNED)
 
 
+class AtomicSignTest(_Signing):
+    """寫入鎖內任何一步失敗：帳本、看板、state.json 回到動作前的位元組。"""
+
+    GOOD = "<script>\nconst EMBED = {};\nlet DATA = null;\n</script>\n"
+
+    def setUp(self):
+        super().setUp()
+        self.blueprint()
+        self.signed("charter")
+        self.approved_version()
+        import board_path
+        self.board = board_path.resolve(self.project / "governance")
+        self.board.write_text(self.GOOD, encoding="utf-8")
+
+    def everything(self) -> dict:
+        """governance/ 下每個檔的 sha256（帳本、看板、模型檔、任何殘留暫存檔）。"""
+        return {p.relative_to(self.project).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in sorted((self.project / "governance").rglob("*")) if p.is_file()}
+
+    def assert_nothing_written(self, step: str) -> None:
+        before = self.everything()
+        rc, out = self.sign("blueprint")
+        self.assertEqual(rc, 2, out)
+        for part in (step, "沒有寫入任何東西"):
+            self.assertIn(part, out)
+        self.assertEqual(len(out.strip().splitlines()), 1, out)
+        self.assertEqual(self.everything(), before, out)
+
+    def test_board_without_embed_marker(self):
+        self.board.write_text("<html></html>\n", encoding="utf-8")
+        self.assert_nothing_written("同步看板")
+
+    def test_board_that_is_not_utf8(self):
+        self.board.write_bytes(b"\xff\xfe not utf-8")
+        self.assert_nothing_written("同步看板")
+
+    def test_read_only_board(self):
+        self.board.chmod(0o444)
+        self.addCleanup(self.board.chmod, 0o644)
+        self.assert_nothing_written("同步看板")
+
+    def test_read_only_model_directory(self):
+        model = self.project / "governance" / "model"
+        model.chmod(0o555)
+        self.addCleanup(model.chmod, 0o755)
+        self.assert_nothing_written("state.json")
+
+    def test_replacing_state_json_fails_after_ledger_and_board_were_written(self):
+        import _model_signcmd
+        real = os.replace
+        seen = []
+
+        def replace(src, dst):
+            if str(dst).endswith("state.json"):
+                seen.append(self.everything())
+                raise OSError("disk full")
+            return real(src, dst)
+
+        before = self.everything()
+        err = io.StringIO()
+        with mock.patch("os.replace", replace), contextlib.redirect_stderr(err):
+            rc = _model_signcmd.sign(self.project, "blueprint", "owner-x", "item:1")
+        self.assertEqual(rc, 2, err.getvalue())
+        self.assertNotEqual(seen[0][LEDGER], before[LEDGER])  # 失敗時帳本確實已經寫過
+        self.assertEqual(self.everything(), before, err.getvalue())
+
+    def test_a_good_board_and_state_are_both_updated(self):
+        self.signed("blueprint")
+        self.assertIn("model_sign", self.board.read_text(encoding="utf-8"))
+        self.assertEqual(self.read(STATE)["approved_version"], 1)
+        self.assertEqual([p for p in self.everything() if p.endswith(".tmp")], [])
+
+
+class LockTest(_Signing):
+
+    def setUp(self):
+        super().setUp()
+        self.blueprint()
+        self.signed("charter")
+
+    def test_a_held_lock_refuses_with_3_and_writes_nothing(self):
+        lock = (self.project / ".ledger-write.lock").open("a+")
+        self.addCleanup(lock.close)
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        before = self.snapshot()
+        rc, out = self.sign("blueprint")
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(self.snapshot(), before, out)
+
+    def test_the_gate_is_judged_again_after_the_lock_is_taken(self):
+        import _model_signcmd
+        import ledger_decide
+        real = ledger_decide._acquire
+        after_hook = {}
+
+        def acquire(root):  # 預判通過之後、取得鎖之前，模型檔被改掉
+            self.blueprint(lambda b: b["rules"][0].pop("checked_by"))
+            after_hook.update(self.snapshot())
+            return real(root)
+
+        err = io.StringIO()
+        with mock.patch.object(ledger_decide, "_acquire", acquire), contextlib.redirect_stderr(err):
+            rc = _model_signcmd.sign(self.project, "blueprint", "owner-x", "item:1")
+        self.assertEqual(rc, 1, err.getvalue())
+        self.assertIn("checked_by", err.getvalue())
+        self.assertEqual(self.snapshot(), after_hook)
+
+
+class CodeIdentityTest(_Signing):
+    """code 永不改、永不重用；放行也要比對 code。"""
+
+    CODE = "DEMO.PRICE.01"
+
+    def setUp(self):
+        super().setUp()
+        self.signed("charter")
+
+    def versioned(self, mutate=None, code: str | None = CODE) -> None:
+        def apply(doc):
+            if code:
+                doc["capabilities"][1]["code"] = code
+            if mutate:
+                mutate(doc)
+        self.blueprint(apply)
+
+    def sign_v1(self, code: str | None = CODE) -> None:
+        self.versioned(code=code)
+        self.signed("blueprint")
+        self.write(PLANNED, "P = 1\n")
+
+    def refused(self, *parts: str) -> None:
+        before = self.snapshot()
+        self.assert_refused(self.sign("blueprint"), before, *parts)
+
+    @staticmethod
+    def rename(doc: dict, old: str, new: str) -> None:
+        text = json.dumps(doc).replace(f'"{old}"', f'"{new}"')
+        doc.clear()
+        doc.update(json.loads(text))
+
+    def test_the_event_records_id_and_code(self):
+        self.sign_v1()
+        changes = self.events()[-1]["changes"]
+        self.assertEqual(changes["planned_landings"][0]["for"],
+                         [{"id": "CAP-PRICE", "code": self.CODE}])
+        self.assertIn({"id": "CAP-PRICE", "code": self.CODE}, changes["capabilities"])
+
+    def test_keeping_the_id_and_swapping_the_code_is_refused(self):
+        self.sign_v1()
+        self.versioned(lambda b: b["capabilities"][1].update(name="別的能力"), "DEMO.OTHER.01")
+        self.refused("CAP-PRICE", self.CODE, "DEMO.OTHER.01")
+
+    def test_renaming_the_old_capability_and_taking_its_id_is_refused(self):
+        self.sign_v1()
+
+        def swap(doc):
+            old = dict(doc["capabilities"][1], id="CAP-PRICE-OLD")
+            doc["capabilities"][1].update(name="別的能力", code="DEMO.OTHER.01")
+            doc["capabilities"].append(old)
+        self.versioned(swap)
+        self.refused("CAP-PRICE", self.CODE)
+
+    def test_a_code_may_not_be_dropped(self):
+        self.sign_v1()
+        self.versioned(code=None)
+        self.refused("CAP-PRICE", self.CODE)
+
+    def test_a_capability_without_planned_landings_keeps_its_code_too(self):
+        self.sign_v1()
+        self.versioned(lambda b: b["capabilities"][0].update(code="DEMO.ORDER.NEW.02"))
+        self.refused("CAP-ORDER", "DEMO.ORDER.NEW.02")
+
+    def test_a_code_may_not_move_to_another_id(self):
+        self.sign_v1()
+        self.versioned(lambda b: self.rename(b, "CAP-PRICE", "CAP-PRICE-2"))
+        self.refused(self.CODE, "CAP-PRICE-2", "不得改給")
+
+    def test_every_signed_version_counts_not_only_the_latest(self):
+        self.sign_v1()
+
+        def drop(doc):
+            doc["capabilities"].pop(1)
+            doc["rules"].pop(1)
+            doc["modules"][0]["realizes"] = ["CAP-ORDER"]
+        self.versioned(drop, None)
+        self.signed("blueprint")
+        self.versioned(code="DEMO.OTHER.01")
+        self.refused("CAP-PRICE", self.CODE)
+
+    def test_filling_in_a_missing_code_is_allowed(self):
+        self.sign_v1(code=None)
+        self.versioned()
+        self.signed("blueprint")
+
+
+class ReleaseCodeTest(unittest.TestCase):
+
+    def test_release_needs_the_recorded_code_unless_it_was_null(self):
+        import _model_sign
+        checks = [{"rule": "R", "ref": "test:t.py", "planned": True, "present": True}]
+        for recorded, now, blocked in (("X", "X", 0), (None, "Y", 0), (None, None, 0),
+                                       ("X", "Y", 1), ("X", None, 1)):
+            with self.subTest(recorded=recorded, now=now):
+                blueprint = {"rules": [{"id": "R", "for": ["A"]}],
+                             "capabilities": [{"id": "A", **({"code": now} if now else {})}]}
+                history = [{"planned_landings": [{"rule": "R", "ref": "test:t.py", "present": False,
+                                                  "for": [{"id": "A", "code": recorded}]}]}]
+                self.assertEqual(
+                    len(_model_sign.blocked_planned(blueprint, checks, history)), blocked)
+
+
+class SameRefTest(_Signing):
+
+    def test_moving_a_planned_landing_to_another_existing_file_is_refused(self):
+        self.signed("charter")
+        self.blueprint()
+        self.signed("blueprint")
+        self.write("tests/test_other.py", "O = 1\n")
+        self.blueprint(lambda b: b["rules"][1]["checked_by"][0].update(ref="test:tests/test_other.py"))
+        before = self.snapshot()
+        self.assert_refused(self.sign("blueprint"), before, "RUL-PRICE", "tests/test_other.py")
+
+
 class ReleaseRecordTest(unittest.TestCase):
     """放行只看「當時不存在」的那筆記錄；檔案已在時寫下的記錄不能當依據。"""
 
     def test_a_record_made_while_the_file_existed_does_not_release(self):
         import _model_sign
-        blueprint = {"rules": [{"id": "R", "for": ["A"]}]}
+        blueprint = {"rules": [{"id": "R", "for": ["A"]}], "capabilities": [{"id": "A"}]}
         checks = [{"rule": "R", "ref": "test:t.py", "planned": True, "present": True}]
         for present, blocked in ((True, 1), (False, 0)):
             history = [{"planned_landings": [
-                {"rule": "R", "ref": "test:t.py", "for": ["A"], "present": present}]}]
+                {"rule": "R", "ref": "test:t.py", "for": [{"id": "A", "code": None}],
+                 "present": present}]}]
             self.assertEqual(len(_model_sign.blocked_planned(blueprint, checks, history)), blocked)
 
 
@@ -401,7 +630,8 @@ class AppendOnlyTest(_Signing):
         self.sign_both()
         original = self.read(LEDGER)
         for key, value in (("approved_by", ""), ("approval_ref", " "), ("digest", "x"),
-                           ("target", "other"), ("version", 0), ("planned_landings", None)):
+                           ("target", "other"), ("version", 0), ("planned_landings", None),
+                           ("capabilities", None)):
             with self.subTest(key=key):
                 self.edit(lambda events: events[-1]["changes"].update({key: value}))
                 rc, out = self.guard()
@@ -419,6 +649,19 @@ class AppendOnlyTest(_Signing):
         rc, out = self.guard()
         self.assertEqual(rc, 1, out)
         self.assertIn("须大于 1", out)
+
+    def test_a_merge_tells_signatures_apart_by_digest(self):
+        import ledger_append_only as guard
+        self.signed("charter")
+        first = self.read(LEDGER)
+        changed = _charter()
+        changed["title"] = "另一邊"
+        self.put(CHARTER, changed)
+        self.put(LEDGER, _ledger())
+        self.signed("charter")
+        second = self.read(LEDGER)
+        problems = guard.compare_merge(_ledger(), [first, second], first, None, None, label="合并")
+        self.assertTrue(any(digest(changed) in p for p in problems), problems)
 
     def test_a_merge_may_not_drop_a_signature(self):
         import ledger_append_only as guard

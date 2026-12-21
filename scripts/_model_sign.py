@@ -3,7 +3,8 @@
 規則：
 - 每種簽字只有最新一次有效；內容改回更早簽過的版本也算待簽。
 - 定版時 planned 落點已存在就拒簽；例外是更早某次定版記過同一條 (規則, ref)、當時不存在，
-  且那次的 for 包含現在的 for（它是簽字之後才出現的）。
+  且那次的 for 包含現在的 for（它是簽字之後才出現的），當時記的 code 不是 null 時也要相同。
+- 能力的 code 永不改、永不重用：任一次定版記過的 id↔code 之後不得變。
 """
 from __future__ import annotations
 
@@ -37,20 +38,25 @@ def shape_problems(changes: object) -> list[str]:
         version = changes.get("version")
         if not (type(version) is int and version >= 1):
             bad.append("version")
-        if not isinstance(changes.get("planned_landings"), list):
-            bad.append("planned_landings")
+        bad += [k for k in ("planned_landings", "capabilities")
+                if not isinstance(changes.get(k), list)]
     return bad
 
 
-def read_signatures(root: Path) -> tuple[dict[str, list[dict]], str]:
-    """回 ({target: 依序的簽字}, 警告)。格式不完整的事件不算簽字。"""
+def read_signatures(root: Path,
+                    events: list | None = None) -> tuple[dict[str, list[dict]], str]:
+    """回 ({target: 依序的簽字}, 警告)。格式不完整的事件不算簽字。
+
+    events 給了就不讀帳本（簽字寫入前，用記憶體裡的新事件先算結果）。
+    """
     found: dict[str, list[dict]] = {t: [] for t in TARGETS}
     path = root / LEDGER
-    if not path.is_file():
+    if events is None and not path.is_file():
         return found, ""
     try:
-        events = (json.loads(path.read_text(encoding="utf-8")).get("history") or {}
-                  ).get("events") or []
+        if events is None:
+            events = (json.loads(path.read_text(encoding="utf-8")).get("history") or {}
+                      ).get("events") or []
         for event in events:
             if event.get("type") != SIGN or shape_problems(event.get("changes")):
                 continue
@@ -87,30 +93,66 @@ def document_status(target: str, history: list[dict], current: str, structure_ok
     return out
 
 
+def _codes(blueprint: dict) -> dict:
+    return {c["id"]: c.get("code") for c in blueprint["capabilities"]}
+
+
+def capability_list(blueprint: dict) -> list[dict]:
+    return [{"id": i, "code": code} for i, code in _codes(blueprint).items()]
+
+
+def code_conflicts(blueprint: dict, history: list[dict]) -> list[str]:
+    """和過去任一次定版比：code 改了、拿掉了，或改給另一個 id。"""
+    had, owner = {}, {}
+    for signature in history:
+        for cap in signature["capabilities"]:
+            if isinstance(cap, dict) and cap.get("code") is not None:
+                had[cap.get("id")] = cap["code"]
+                owner[cap["code"]] = cap.get("id")
+    out = []
+    for cap_id, code in _codes(blueprint).items():
+        if cap_id in had and code != had[cap_id]:
+            out.append(f"能力 {cap_id} 簽過的 code 是 {had[cap_id]}，現在是 {code or '沒有'}；"
+                       f"code 永不改")
+        if code in owner and owner[code] != cap_id:
+            out.append(f"code {code} 簽過屬於能力 {owner[code]}，不得改給 {cap_id}")
+    return out
+
+
 def blocked_planned(blueprint: dict, checks: list[dict], history: list[dict]) -> list[str]:
     """定版時不能放行的「planned 但檔案已存在」落點。history＝過去的定版簽字。"""
     wanted = {r["id"]: set(r.get("for", [])) for r in blueprint["rules"]}
+    codes = _codes(blueprint)
     out = []
     for check in checks:
         if not (check["planned"] and check["present"]):
             continue
         rule, ref = check["rule"], check["ref"]
-        absent = [set(e.get("for") or []) for s in history for e in s["planned_landings"]
+        absent = [{c.get("id"): c.get("code") for c in e.get("for") or [] if isinstance(c, dict)}
+                  for s in history for e in s["planned_landings"]
                   if isinstance(e, dict) and e.get("rule") == rule and e.get("ref") == ref
                   and e.get("present") is False]
-        if any(wanted[rule] <= seen for seen in absent):
+        gaps = [(sorted(wanted[rule] - set(seen)),
+                 sorted(i for i in wanted[rule] & set(seen)
+                        if seen[i] is not None and seen[i] != codes.get(i)))
+                for seen in absent]
+        if ([], []) in gaps:
             continue
-        if not absent:
+        if not gaps:
             out.append(f"規則 {rule} 的 planned 落點 {ref} 指向早已存在的檔案（沒有哪次定版記過"
                        f"它當時不存在）；改指一個新檔，或取消 planned")
-        else:
-            added = min((wanted[rule] - seen for seen in absent), key=len)
-            out.append(f"規則 {rule} 的 planned 落點 {ref} 已經存在，而 for 比簽過的多了能力 "
-                       f"{'、'.join(sorted(added))}；請改指一個新檔")
+            continue
+        added, recoded = min(gaps, key=lambda g: len(g[0]) + len(g[1]))
+        why = [f"for 比簽過的多了能力 {'、'.join(added)}"] if added else []
+        why += [f"能力 {'、'.join(recoded)} 的 code 和簽過的不同"] if recoded else []
+        out.append(f"規則 {rule} 的 planned 落點 {ref} 已經存在，而{'，'.join(why)}；"
+                   f"請改指一個新檔")
     return out
 
 
 def planned_list(blueprint: dict, checks: list[dict]) -> list[dict]:
     wanted = {r["id"]: r.get("for", []) for r in blueprint["rules"]}
-    return [{"rule": c["rule"], "ref": c["ref"], "for": list(wanted[c["rule"]]),
+    codes = _codes(blueprint)
+    return [{"rule": c["rule"], "ref": c["ref"],
+             "for": [{"id": i, "code": codes.get(i)} for i in wanted[c["rule"]]],
              "present": c["present"]} for c in checks if c["planned"]]

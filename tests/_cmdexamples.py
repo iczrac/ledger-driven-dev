@@ -34,8 +34,26 @@ def argparse_scripts() -> list[str]:
 
 
 SCRIPTS = tuple(argparse_scripts())
-RUNNER = (
-    "import argparse, runpy, sys\n"
+# 两个 runner 的开头：默认拒绝一切写入与子进程。解析拦截一旦失效（脚本换了解析方法，或根本
+# 不经 argparse），脚本也写不出任何东西。抛 BaseException，脚本里的 except Exception 吞不掉。
+GUARD = (
+    "import os, sys\n"
+    "sys.dont_write_bytecode = True\n"
+    "class Refused(BaseException): pass\n"
+    "def guard(event, args, w=os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND):\n"
+    "    if event == 'open':\n"
+    "        path, mode, flags = args\n"
+    "        if path == os.devnull or not (isinstance(flags, int) and flags & w):\n"
+    "            return\n"
+    "    elif event not in ('os.rename', 'os.remove', 'os.rmdir', 'os.mkdir', 'os.truncate',\n"
+    "                       'os.link', 'os.symlink', 'os.chmod', 'shutil.rmtree',\n"
+    "                       'subprocess.Popen', 'os.system', 'os.exec', 'os.posix_spawn',\n"
+    "                       'os.spawn', 'os.fork', 'os.forkpty'):\n"
+    "        return\n"
+    "    raise Refused('文档示例框架拒绝：%s %r' % (event, args[:1]))\n"
+    "sys.addaudithook(guard)\n")
+RUNNER = GUARD + (
+    "import argparse, runpy\n"
     "orig = argparse.ArgumentParser.parse_args\n"
     "def patched(self, args=None, namespace=None):\n"
     "    orig(self, args, namespace)\n"
@@ -47,11 +65,11 @@ RUNNER = (
     "runpy.run_path(path, run_name='__main__')\n" % (MARK, str(ROOT / "scripts")))
 
 
-def parse_problem(script: str, args: list[str]) -> str:
-    """空串表示解析通过；否则返回 argparse 的错误信息。"""
+def parse_problem(script: str, args: list[str], root: Path = ROOT) -> str:
+    """空串表示解析通过；否则返回 argparse 的错误信息。root 只给框架自身的测试换目录。"""
     proc = subprocess.run(
-        [sys.executable, "-c", RUNNER, str(ROOT / "scripts" / f"{script}.py"), *args],
-        capture_output=True, text=True, cwd=ROOT, timeout=60)
+        [sys.executable, "-c", RUNNER, str(root / "scripts" / f"{script}.py"), *args],
+        capture_output=True, text=True, cwd=root, timeout=60)
     if proc.returncode == 0:
         if MARK in proc.stderr or any(a in ("-h", "--help") for a in args):
             return ""
@@ -289,8 +307,8 @@ def marker_on_its_own_line(text: str) -> bool:
     return any(ln.strip() == HISTORY_MARK for ln in text.splitlines())
 
 
-SUBS_RUNNER = (
-    "import argparse, json, runpy, sys\n"
+SUBS_RUNNER = GUARD + (
+    "import argparse, json, runpy\n"
     "def patched(self, args=None, namespace=None):\n"
     "    names = []\n"
     "    for a in self._actions:\n"
@@ -305,13 +323,14 @@ SUBS_RUNNER = (
 _SUBS: dict[str, frozenset[str]] = {}
 
 
-def _load_subs(script: str) -> frozenset[str]:
-    proc = subprocess.run([sys.executable, "-c", SUBS_RUNNER, str(ROOT / "scripts" / f"{script}.py")],
-                          capture_output=True, text=True, cwd=ROOT, timeout=60)
+def _load_subs(script: str, root: Path = ROOT) -> frozenset[str]:
+    proc = subprocess.run([sys.executable, "-c", SUBS_RUNNER, str(root / "scripts" / f"{script}.py")],
+                          capture_output=True, text=True, cwd=root, timeout=60)
     for ln in proc.stderr.splitlines():
         if ln.startswith("LDD_SUBS="):
             return frozenset(json.loads(ln[len("LDD_SUBS="):]))
-    return frozenset()
+    tail = (proc.stderr.strip().splitlines() or ["退出码 %d" % proc.returncode])[-1]
+    raise AssertionError(f"{script}.py 没有走到参数解析，拿不到子命令：{tail}")
 
 
 def subcommands(script: str) -> frozenset[str]:

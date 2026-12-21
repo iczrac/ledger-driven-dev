@@ -15,7 +15,7 @@ _NO_PLACE = "新格式沒有這個欄位"
 _REASONS = {
     "state": _COMPUTED, "status": _COMPUTED, "evidence_tier": _COMPUTED,
     "stage": _COMPUTED, "phase": _COMPUTED,
-    "approval": "簽字紀錄要寫在決策帳本（簽立項指令尚未提供），不寫在模型檔裡",
+    "approval": "簽字紀錄要寫在決策帳本（用 model_core sign charter 簽立項），不寫在模型檔裡",
     "review": "人審紀錄要寫在決策帳本，不寫在模型檔裡；舊紀錄請保留原檔",
     "provenance": "新格式沒有這個欄位；是否經人審改看帳本紀錄",
     "metric": "值是 unknown，沒有內容可搬",

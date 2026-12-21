@@ -153,6 +153,7 @@
         "tests/meta/test_rule_index.py",
         "tests/meta/test_finalize_first_run.py",
         "tests/meta/test_finalize_guard.py",
+        "tests/meta/test_cmdexamples_guard.py",
         "tests/meta/test_invariant_literal_drift.py",
         "tests/meta/test_layout.py",
         "tests/meta/test_ledger_decide_guard.py",

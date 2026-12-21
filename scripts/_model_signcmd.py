@@ -1,8 +1,12 @@
-"""model_core sign：全部判定通過才取寫入鎖、寫帳本；被拒絕的簽字不寫任何東西。"""
+"""model_core sign：全部判定通過才取寫入鎖、寫帳本。
+
+被拒絕的簽字不寫任何東西；寫到一半任何一步失敗，帳本、看板、state.json 全部回到原位元組。
+"""
 from __future__ import annotations
 
 import fcntl
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -40,32 +44,18 @@ def _gate(root: Path, target: str) -> dict | None:
     if target == "blueprint":
         blueprint = core.load_object(root, fmt.BLUEPRINT, strict=True)
         checks, _ = fmt.landings(root, blueprint)
+        conflicts = signing.code_conflicts(blueprint, history["blueprint"])
+        if conflicts:
+            raise Refused(["能力的 id 和 code 與簽過的定版不一致，不能簽定版：", *conflicts])
         blocked = signing.blocked_planned(blueprint, checks, history["blueprint"])
         if blocked:
             raise Refused(["planned 落點已經存在，不能簽定版：", *blocked])
         changes.update(
             version=max((s["version"] for s in history["blueprint"]), default=0) + 1,
             charter_digest=report["charter_digest"],
-            planned_landings=signing.planned_list(blueprint, checks))
+            planned_landings=signing.planned_list(blueprint, checks),
+            capabilities=signing.capability_list(blueprint))
     return changes
-
-
-def _append(root: Path, changes: dict) -> None:
-    """帳本與看板一起寫；看板同步失敗就把帳本原位元組寫回。"""
-    import _decision_record as rec
-    from board_path import resolve
-    from ledger_decide import atomic_write
-    from ledger_io import sync_board
-    path = root / signing.LEDGER
-    original = path.read_bytes()
-    ledger = json.loads(original.decode("utf-8"))
-    if not isinstance(ledger, dict):
-        raise Refused(["帳本必須是 JSON 物件"])
-    rec.append_sign_event(ledger, changes)
-    atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
-    if resolve(path.parent).is_file() and not sync_board(path.parent, ledger):
-        atomic_write(path, original.decode("utf-8"))
-        raise Refused(["看板同步失敗，帳本已回復原狀"])
 
 
 def _state_in_step(root: Path) -> bool:
@@ -74,12 +64,44 @@ def _state_in_step(root: Path) -> bool:
     return fmt.check(root)[0]["ok"]
 
 
+def _write(root: Path, changes: dict) -> None:
+    """帳本、看板、state.json 整批寫成，或一個位元組都不變。須在寫入鎖內呼叫。"""
+    import _decision_record as rec
+    from board_path import resolve
+    from ledger_decide import atomic_write
+    from ledger_io import all_or_nothing, sync_board
+    path = root / signing.LEDGER
+    ledger = json.loads(path.read_bytes().decode("utf-8"))
+    if not isinstance(ledger, dict):
+        raise Refused(["帳本必須是 JSON 物件"])
+    rec.append_sign_event(ledger, changes)
+    board, state_path, staged = resolve(path.parent), root / fmt.STATE, None
+    try:
+        with all_or_nothing(path, board, state_path) as step:
+            step[0] = "準備新的 state.json"
+            if _state_in_step(root):  # 原本就同步的才跟著重算，手改過的留給 check 抓
+                events = ledger["history"]["events"]
+                staged = fmt.stage_state(root, fmt.check(root, drift=False, events=events)[1])
+            step[0] = "寫帳本"
+            atomic_write(path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
+            if board.is_file():
+                step[0] = "同步看板"
+                sync_board(path.parent, ledger)
+            if staged:
+                step[0] = "換上 state.json"
+                os.replace(staged, state_path)
+    finally:
+        if staged:
+            staged.unlink(missing_ok=True)
+
+
 def sign(root: Path, target: str, approved_by: str, approval_ref: str) -> int:
     missing = [flag for flag, value in (("--approved-by", approved_by),
                                         ("--approval-ref", approval_ref)) if not signing.text(value)]
     if missing:
         print(f"[sign] 拒絕簽字：缺 {'、'.join(missing)}（批准人與出處都必填）", file=sys.stderr)
         return 2
+    from ledger_io import WriteAborted
     try:
         changes = _gate(root, target)
         if changes is not None:
@@ -88,12 +110,9 @@ def sign(root: Path, target: str, approved_by: str, approval_ref: str) -> int:
             try:
                 changes = _gate(root, target)  # 拿到鎖後重判，避免兩次同時簽
                 if changes is not None:
-                    refresh = _state_in_step(root)
                     changes.update(approved_by=approved_by.strip(),
                                    approval_ref=approval_ref.strip())
-                    _append(root, changes)
-                    if refresh:  # 原本就同步的 state.json 才跟著重算，手改過的留給 check 抓
-                        fmt.write_state(root, fmt.check(root, drift=False)[1])
+                    _write(root, changes)
             finally:
                 fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
                 lock.close()
@@ -102,6 +121,10 @@ def sign(root: Path, target: str, approved_by: str, approval_ref: str) -> int:
         for line in exc.lines[1:]:
             print("  ✗ " + line, file=sys.stderr)
         return exc.code
+    except WriteAborted as exc:
+        tail = (f"以下檔案沒能還原：{'、'.join(exc.left)}" if exc.left else "沒有寫入任何東西")
+        print(f"[sign] 簽字失敗：在「{exc.step}」這一步出錯（{exc.why}）；{tail}", file=sys.stderr)
+        return 2
     if changes is None:
         print(f"[sign] {signing.NAMES[target]}目前的內容已經簽過，沒有寫任何東西")
         return 0

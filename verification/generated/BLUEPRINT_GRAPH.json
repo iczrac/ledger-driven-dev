@@ -1502,6 +1502,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_cmdexamples_guard.py",
+      "type": "component",
+      "label": "test_cmdexamples_guard.py",
+      "path": "tests/meta/test_cmdexamples_guard.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/meta/test_doc_architecture.py",
       "type": "component",
       "label": "test_doc_architecture.py",
@@ -3820,6 +3827,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/meta/test_cmdexamples_guard.py",
+      "to": "component:tests/_cmdexamples.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/meta/test_doc_architecture.py",
       "to": "component:scripts/doc_lifecycle.py",
       "kind": "depends"
@@ -4526,7 +4538,17 @@
     },
     {
       "from": "component:tests/tooling/test_model_sign.py",
+      "to": "component:scripts/_model_signcmd.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_model_sign.py",
       "to": "component:scripts/ledger_append_only.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_model_sign.py",
+      "to": "component:scripts/ledger_decide.py",
       "kind": "depends"
     },
     {
@@ -5667,6 +5689,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_ci_workflow.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_cmdexamples_guard.py",
       "kind": "contains"
     },
     {

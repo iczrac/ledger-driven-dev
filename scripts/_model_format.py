@@ -381,15 +381,16 @@ def _drift(root: Path, state: dict) -> list[str]:
                             f"變了還沒重算{fix}"]
 
 
-def check(root: Path, stage: str = "blueprint", drift: bool = True) -> tuple[dict, dict | None]:
-    """回 (report, state)；state 只在圖紙通過時有值。"""
+def check(root: Path, stage: str = "blueprint", drift: bool = True,
+          events: list | None = None) -> tuple[dict, dict | None]:
+    """回 (report, state)；state 只在圖紙通過時有值。events 給了就用它取代帳本裡的事件。"""
     charter = core.load_object(root, CHARTER, strict=True)
     report = {"schema": "model-core-check/1", "format": "model/1", "stage": stage,
               "charter_digest": core.digest(charter)}
     errors = charter_errors(charter)
     warnings: list[str] = []
     state = None
-    history, ledger_problem = signing.read_signatures(root)
+    history, ledger_problem = signing.read_signatures(root, events)
     signed_charter = signing.document_status("charter", history["charter"],
                                              report["charter_digest"], not errors)
     report["signatures"] = {"charter": signed_charter}
@@ -435,8 +436,13 @@ def present(root: Path) -> bool:
     return any(os.path.lexists(root / p) for p in (CHARTER, BLUEPRINT, STATE))
 
 
-def write_state(root: Path, state: dict) -> None:
+def stage_state(root: Path, state: dict) -> Path:
+    """把新的 state 內容寫進同目錄暫存檔，回暫存檔路徑；呼叫端用 os.replace 換上。"""
     path = root / STATE
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    return tmp
+
+
+def write_state(root: Path, state: dict) -> None:
+    os.replace(stage_state(root, state), root / STATE)

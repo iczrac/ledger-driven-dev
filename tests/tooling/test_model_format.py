@@ -732,6 +732,9 @@ class ConvertTest(_Project):
         left = {x["path"]: x["value"]
                 for x in self.read("governance/model/not_converted.json")["not_converted"]}
         self.assertEqual(left["approval"]["reason"], reason)
+        listed = json.dumps(self.read("governance/model/not_converted.json"), ensure_ascii=False)
+        self.assertIn("model_core sign charter", listed)
+        self.assertNotIn("尚未提供", listed + out)
         self.assertEqual((left["versions[0].author"], left["versions[1]"]), ("a", "v0 初稿"))
         self.assertEqual(self.read(CHARTER)["versions"], [{"version": 1, "date": "d"}])
         # check 不把清單當模型檔；只剩清單時也照樣不覆蓋
