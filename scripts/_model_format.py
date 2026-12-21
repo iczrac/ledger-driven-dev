@@ -1,0 +1,386 @@
+"""新圖紙格式（governance/model/）的格式檢查與狀態層。由 model_core.py 呼叫，不是入口。
+
+三層：charter.json（立項，手寫）、blueprint.json（圖紙，手寫）、state.json（全部工具算）。
+摘要只算前兩份。圖紙裡不得手寫 state／status。
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import _model_base as core
+
+CHARTER = Path("governance/model/charter.json")
+BLUEPRINT = Path("governance/model/blueprint.json")
+STATE = Path("governance/model/state.json")
+LEDGER = Path("governance/DECISION_LEDGER.json")
+CHARTER_SCHEMA = "model-charter/1"
+BLUEPRINT_SCHEMA = "model-blueprint/1"
+STATE_SCHEMA = "model-state/1"
+UNKNOWN = "未知"
+PLANNED, BUILDING, PROVEN = "已規劃", "施工中", "已有證據"
+COMPUTED_KEYS = ("state", "status")
+
+
+class F:
+    """一個欄位的規格：kind、是否必填、子規格。"""
+
+    def __init__(self, kind: str, required: bool = False, sub: object = None):
+        self.kind, self.required, self.sub = kind, required, sub
+
+
+def req(kind: str, sub: object = None) -> F:
+    return F(kind, True, sub)
+
+
+def opt(kind: str, sub: object = None) -> F:
+    return F(kind, False, sub)
+
+
+_NAMES = {"str": "非空字串", "text": "字串", "scalar": "字串或數字", "int": "整數",
+          "bool": "布林值（true／false）", "list": "清單", "nonempty": "至少一項的清單",
+          "dict": "物件", "enum": "固定值之一", "any": "任意值"}
+_ACTUAL = {str: "字串", int: "整數", float: "小數", bool: "布林值", list: "清單",
+           dict: "物件", type(None): "null"}
+
+_STRS = F("list", sub=F("str"))
+_NOTE = opt("text")
+_METRIC = opt("scalar")
+_SOURCE = opt("str")
+
+CHARTER_FIELDS = {
+    "schema": req("enum", (CHARTER_SCHEMA,)), "id": req("str"), "title": req("str"),
+    "problem": req("str"),
+    "scope": req("dict", {"in": req("nonempty", F("str")), "out": req("nonempty", F("str"))}),
+    "success_criteria": req("nonempty", F("dict", sub={
+        "id": req("str"), "metric": req("scalar"), "target": req("scalar"),
+        "baseline": opt("scalar"), "how_to_measure": req("str")})),
+    "principles": opt("list", F("dict", sub={"id": req("str"), "text": req("str")})),
+    "assumptions": opt("list", F("str")),
+    "abandon_condition": req("nonempty", F("str")),
+    "versions": opt("list", F("any")),
+}
+
+_PORT = F("dict", sub={
+    "id": req("str"), "direction": req("enum", ("in", "out")), "type": req("str"),
+    "provides": opt("str"), "requires": opt("str"), "external": opt("bool"),
+    "source_ref": _SOURCE, "metric": _METRIC, "note": _NOTE})
+_FIELD = F("dict", sub={"name": req("str"), "type": req("str"), "required": opt("bool"),
+                        "note": _NOTE})
+_PARAM = F("dict", sub={"name": req("str"), "type": req("str"), "required": opt("bool"),
+                        "default": opt("any"), "note": _NOTE})
+
+BLUEPRINT_FIELDS = {
+    "schema": req("enum", (BLUEPRINT_SCHEMA,)), "id": req("str"), "version": req("scalar"),
+    "charter_ref": req("dict", {"id": req("str"), "digest": req("str")}),
+    "capabilities": req("nonempty", F("dict", sub={
+        "id": req("str"), "code": opt("str"), "name": req("str"), "source_ref": req("str"),
+        "change": opt("enum", ("new", "extend", "keep")), "impl": opt("list", F("str")),
+        "tests": opt("list", F("str")), "test_records": opt("list", F("str")),
+        "serves": opt("list", F("str")), "rationale": _NOTE, "metric": _METRIC})),
+    "modules": req("nonempty", F("dict", sub={
+        "id": req("str"), "code": opt("str"), "name": req("str"), "realizes": opt("list", F("str")),
+        "depends_on": opt("list", F("str")),
+        "files": opt("list", F("dict", sub={
+            "path": req("str"), "change": opt("enum", ("new", "extend", "keep")), "note": _NOTE})),
+        "write_scope": opt("list", F("str")), "ports": opt("list", _PORT),
+        "source_ref": _SOURCE, "metric": _METRIC, "note": _NOTE})),
+    "data": opt("list", F("dict", sub={
+        "id": req("str"), "name": req("str"), "fields": req("nonempty", _FIELD),
+        "storage": opt("str"), "note": _NOTE})),
+    "interfaces": opt("list", F("dict", sub={
+        "id": req("str"), "kind": req("enum", ("cli", "function", "json")),
+        "signature": req("str"), "params": opt("list", _PARAM), "outputs": opt("any"),
+        "exit_codes": opt("list", F("dict", sub={"code": req("int"), "meaning": req("str")})),
+        "owner_module": req("str"), "note": _NOTE})),
+    "rules": req("nonempty", F("dict", sub={
+        "id": req("str"), "title": req("str"), "for": opt("list", F("str")),
+        "thresholds": opt("list", F("dict", sub={
+            "name": req("str"), "value": req("any"), "note": _NOTE})),
+        "checked_by": req("nonempty", F("dict", sub={"ref": req("str"), "planned": opt("bool")})),
+        "source_ref": _SOURCE, "metric": _METRIC, "note": _NOTE})),
+    "test_intents": opt("list", F("dict", sub={
+        "id": req("str"), "for": req("str"), "what": req("str"),
+        "source_ref": _SOURCE, "metric": _METRIC})),
+    "dependencies": opt("list", F("dict", sub={"name": req("str"), "version": req("scalar")})),
+}
+
+
+def _error(rel: Path, field: str, expected: str, actual: str) -> str:
+    return f"{rel.as_posix()} 的欄位 {field}：期望{expected}，實際是{actual}"
+
+
+def _validate(rel: Path, value: object, spec: F, field: str) -> list[str]:
+    kind = spec.kind
+    ok = {"str": lambda: isinstance(value, str) and bool(value.strip()),
+          "text": lambda: isinstance(value, str),
+          "scalar": lambda: (isinstance(value, (int, float)) and not isinstance(value, bool))
+          or (isinstance(value, str) and bool(value.strip())),
+          "int": lambda: isinstance(value, int) and not isinstance(value, bool),
+          "bool": lambda: isinstance(value, bool),
+          "list": lambda: isinstance(value, list),
+          "nonempty": lambda: isinstance(value, list) and bool(value),
+          "dict": lambda: isinstance(value, dict),
+          "enum": lambda: isinstance(value, str) and value in spec.sub,
+          "any": lambda: True}[kind]()
+    if not ok:
+        expected = _NAMES[kind]
+        if kind == "enum":
+            expected = "／".join(spec.sub) + " 其中之一"
+        actual = _ACTUAL.get(type(value), type(value).__name__)
+        if value == "" or value == []:
+            actual = "空的" + actual
+        elif kind == "enum" and isinstance(value, str):
+            actual = f"「{value[:60]}」"
+        return [_error(rel, field, expected, actual)]
+    if kind == "dict":
+        return _validate_object(rel, value, spec.sub, field)
+    errors = []
+    if kind in ("list", "nonempty"):
+        for i, item in enumerate(value):
+            errors += _validate(rel, item, spec.sub, f"{field}[{i}]")
+    return errors
+
+
+def _validate_object(rel: Path, value: dict, fields: dict, field: str) -> list[str]:
+    errors = []
+    prefix = f"{field}." if field else ""
+    for key in value:
+        if key in fields:
+            continue
+        if key in COMPUTED_KEYS:
+            errors.append(f"{rel.as_posix()} 的欄位 {prefix}{key} 不可手寫：期望沒有這個欄位，"
+                          f"實際寫了值。狀態由狀態層（state.json）算，請刪掉它")
+        else:
+            errors.append(_error(rel, prefix + key, "沒有這個欄位（不認得的欄位）", "寫了值"))
+    for key, spec in fields.items():
+        if key not in value:
+            if spec.required:
+                errors.append(_error(rel, prefix + key, _NAMES[spec.kind], "缺少"))
+            continue
+        errors += _validate(rel, value[key], spec, prefix + key)
+    return errors
+
+
+def _source_ref_ok(ref: str, charter: dict) -> bool:
+    return core.source_ref_ok(ref, charter, CHARTER)
+
+
+def _path_problem(path: str) -> bool:
+    return Path(path).is_absolute() or ".." in path.split("/")
+
+
+def _unique(errors: list[str], seen: set, kind: str, value: object) -> None:
+    if value in seen:
+        errors.append(f"{kind} 重複：{value}")
+    seen.add(value)
+
+
+def charter_errors(charter: dict) -> list[str]:
+    errors = _validate_object(CHARTER, charter, CHARTER_FIELDS, "")
+    if errors:
+        return errors
+    seen: set = set()
+    for item in charter["success_criteria"] + charter.get("principles", []):
+        _unique(errors, seen, "立項書 id", item["id"])
+    return errors
+
+
+def blueprint_errors(charter: dict, blueprint: dict) -> tuple[list[str], list[str]]:
+    """格式過了才做內容檢查；回 (errors, warnings)。落點另查。"""
+    errors = _validate_object(BLUEPRINT, blueprint, BLUEPRINT_FIELDS, "")
+    if errors:
+        return errors, []
+    warnings: list[str] = []
+    ref, want = blueprint["charter_ref"], core.digest(charter)
+    if ref["digest"] != want:
+        errors.append(_error(BLUEPRINT, "charter_ref.digest", f" {want}", ref["digest"]))
+    if ref["id"] != charter.get("id"):
+        errors.append(_error(BLUEPRINT, "charter_ref.id", f" {charter.get('id')}", ref["id"]))
+
+    modules = blueprint["modules"]
+    caps = {c["id"] for c in blueprint["capabilities"]}
+    module_ids = {m["id"] for m in modules}
+    ports = [p for m in modules for p in m.get("ports", [])]
+    seen: set = set()
+    codes: set = set()
+    for item in (blueprint["capabilities"] + modules + ports + blueprint.get("data", [])
+                 + blueprint.get("interfaces", []) + blueprint["rules"]
+                 + blueprint.get("test_intents", [])):
+        _unique(errors, seen, "圖紙 id", item["id"])
+    for cap in blueprint["capabilities"]:
+        if "code" in cap:
+            _unique(errors, codes, "能力 code", cap["code"])
+
+    def dangling(who: str, field: str, values: list, known: set) -> None:
+        errors.extend(f"{who} 的 {field} 指向不存在的 id：{v}" for v in values if v not in known)
+
+    paths: list[tuple[str, str]] = []
+    for cap in blueprint["capabilities"]:
+        for key in ("impl", "tests", "test_records"):
+            paths += [(f"capability {cap['id']} 的 {key}", p) for p in cap.get(key, [])]
+    for m in modules:
+        dangling(f"module {m['id']}", "realizes", m.get("realizes", []), caps)
+        dangling(f"module {m['id']}", "depends_on", m.get("depends_on", []), module_ids)
+        paths += [(f"module {m['id']} 的 files", f["path"]) for f in m.get("files", [])]
+        paths += [(f"module {m['id']} 的 write_scope", p) for p in m.get("write_scope", [])]
+    errors += [f"{who} 路徑要在專案內（相對路徑、不含 ..）：{p}"
+               for who, p in paths if _path_problem(p)]
+    for r in blueprint["rules"]:
+        dangling(f"rule {r['id']}", "for", r.get("for", []), caps)
+    for t in blueprint.get("test_intents", []):
+        dangling(f"test_intent {t['id']}", "for", [t["for"]], caps)
+    for i in blueprint.get("interfaces", []):
+        dangling(f"interface {i['id']}", "owner_module", [i["owner_module"]], module_ids)
+
+    nodes = (blueprint["capabilities"] + modules + ports + blueprint["rules"]
+             + blueprint.get("test_intents", []))
+    for item in nodes:
+        sr = item.get("source_ref")
+        if sr and not _source_ref_ok(sr, charter):
+            errors.append(f"{item['id']} 的 source_ref 無法解析到立項書：{sr}"
+                          f"（寫 {CHARTER.as_posix()}#success_criteria.<id> 或 unsourced）")
+
+    for p in ports:
+        key = "provides" if p["direction"] == "out" else "requires"
+        if not p.get(key):
+            errors.append(f"port {p['id']} direction={p['direction']} 必須寫 {key}")
+    port_errors, port_warnings = core.port_errors(modules, caps)
+    return errors + port_errors, warnings + port_warnings
+
+
+def landings(root: Path, blueprint: dict) -> tuple[list[dict], list[str]]:
+    """每條規則落點的 planned 與 present；沒標 planned 又不成立的是錯。"""
+    checks, errors = [], []
+    for r in blueprint["rules"]:
+        for entry in r["checked_by"]:
+            ref, planned = entry["ref"], entry.get("planned", False)
+            missing, why = core.landing_problem(root, ref)
+            checks.append({"rule": r["id"], "ref": ref, "planned": planned, "present": not why})
+            if why and not (planned and missing):
+                errors.append(f"規則 {r['id']} 的{why}")
+    return checks, errors
+
+
+def capability_levels(root: Path) -> tuple[dict, list[str]]:
+    """下游能力模型裡的 code → (level, evidence_tier)；讀不到就什麼都不猜。"""
+    path = root / LEDGER
+    if not path.is_file():
+        return {}, []
+    try:
+        ledger = json.loads(path.read_text(encoding="utf-8"))
+        found = {}
+        for project in (ledger.get("capability_model") or {}).get("projects") or []:
+            for module in project.get("modules") or []:
+                for cap in module.get("caps") or []:
+                    found[cap.get("code")] = (cap.get("level_code") or UNKNOWN,
+                                              cap.get("evidence_tier") or UNKNOWN)
+    except (OSError, ValueError, AttributeError, TypeError, RecursionError) as exc:
+        return {}, [f"{LEDGER.as_posix()} 讀不了能力模型（{type(exc).__name__}），等級一律標未知"]
+    return found, []
+
+
+def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tuple[str, str]:
+    """這一版要做的事做了沒；回 (progress, warning)。
+
+    有「待做項」（planned 落點、change=new 的檔案、新能力的 impl／tests）時按它們出現了幾個算；
+    沒有待做項時，擴充類能力無從判斷，不宣稱有證據；其他看既有檔案是否都在。
+    """
+    def there(path: str) -> bool:
+        return not core.landing_error(root, f"script:{path}")
+
+    rules = {r["id"] for r in blueprint["rules"] if cap["id"] in r.get("for", [])}
+    mine = [c for c in checks if c["rule"] in rules]
+    files = [f for m in blueprint["modules"] if cap["id"] in m.get("realizes", [])
+             for f in m.get("files", [])]
+    declared = cap.get("impl", []) + cap.get("tests", [])
+    todo = [c["present"] for c in mine if c["planned"]]
+    todo += [there(f["path"]) for f in files if f.get("change") == "new"]
+    if cap.get("change") == "new":
+        todo += [there(p) for p in declared]
+    everything = ([c["present"] for c in mine] + [there(f["path"]) for f in files]
+                  + [there(p) for p in declared])
+    if todo:
+        if not any(todo):
+            return PLANNED, ""
+        return (PROVEN if all(everything) else BUILDING), ""
+    if cap.get("change") == "extend":
+        return PLANNED, (f"能力 {cap['id']} 是 extend，但沒有任何 planned 落點或 change=new 的檔案，"
+                         f"無法判斷這一版做了沒，進度記{PLANNED}")
+    if everything and all(everything):
+        return PROVEN, ""
+    return (BUILDING if any(everything) else PLANNED), ""
+
+
+def compute_state(root: Path, charter: dict, blueprint: dict,
+                  checks: list[dict]) -> tuple[dict, list[str]]:
+    levels, warnings = capability_levels(root)
+    capabilities = []
+    for cap in blueprint["capabilities"]:
+        level, tier = levels.get(cap.get("code"), (UNKNOWN, UNKNOWN))
+        progress, warning = _progress(root, cap, blueprint, checks)
+        warnings += [warning] if warning else []
+        capabilities.append({"id": cap["id"], "code": cap.get("code"), "level": level,
+                             "evidence_tier": tier, "progress": progress})
+    return {"schema": STATE_SCHEMA, "charter_digest": core.digest(charter),
+            "blueprint_digest": core.digest(blueprint), "approved_version": None,
+            "capabilities": capabilities, "checks": checks}, warnings
+
+
+def _drift(root: Path, state: dict) -> list[str]:
+    path = root / STATE
+    if not os.path.lexists(path):
+        return []
+    fix = "（跑 model_core state --root <專案> --write 重算；不要手改）"
+    try:
+        stored = json.loads(path.read_text(encoding="utf-8"))
+        same = core.canonical(stored) == core.canonical(state)
+    except (OSError, ValueError, RecursionError) as exc:
+        return [f"{STATE.as_posix()} 讀不了（{type(exc).__name__}）{fix}"]
+    return [] if same else [f"{STATE.as_posix()} 與重算結果不一致：手改過，或檔案／能力模型"
+                            f"變了還沒重算{fix}"]
+
+
+def check(root: Path, stage: str = "blueprint", drift: bool = True) -> tuple[dict, dict | None]:
+    """回 (report, state)；state 只在圖紙通過時有值。"""
+    charter = core.load_object(root, CHARTER)
+    report = {"schema": "model-core-check/1", "format": "model/1", "stage": stage,
+              "charter_digest": core.digest(charter)}
+    errors = charter_errors(charter)
+    warnings: list[str] = []
+    state = None
+    if stage == "blueprint":
+        blueprint = core.load_object(root, BLUEPRINT)
+        report["blueprint_digest"] = core.digest(blueprint)
+        report["model_digest"] = core.model_digest(charter, blueprint)
+        planned_missing: list[dict] = []
+        if not errors:
+            errors, warnings = blueprint_errors(charter, blueprint)
+        if not errors:
+            checks, errors = landings(root, blueprint)
+            planned_missing = [{"rule": c["rule"], "ref": c["ref"]} for c in checks
+                               if c["planned"] and not c["present"]]
+        if not errors:
+            state, more = compute_state(root, charter, blueprint, checks)
+            warnings += more
+            if drift:
+                errors = _drift(root, state)
+            modules = blueprint["modules"]
+            report["counts"] = {
+                "capabilities": len(blueprint["capabilities"]), "modules": len(modules),
+                "ports": sum(len(m.get("ports", [])) for m in modules),
+                "data": len(blueprint.get("data", [])),
+                "interfaces": len(blueprint.get("interfaces", [])),
+                "rules": len(blueprint["rules"]),
+                "test_intents": len(blueprint.get("test_intents", []))}
+        report["planned_missing"] = planned_missing
+    report.update(errors=errors, warnings=warnings, ok=not errors)
+    return report, state
+
+
+def write_state(root: Path, state: dict) -> None:
+    path = root / STATE
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)

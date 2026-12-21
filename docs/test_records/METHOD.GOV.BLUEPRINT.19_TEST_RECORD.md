@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.BLUEPRINT.19
 - cap_name: 架构图纸引擎（四层图 / 影响传导 / 解析模板）
 - source_report: governance/test_report.json
-- source_digest: 449421f258c0e9b6
-- source_sha256: 6c1fe85fd13eaef76794a8ba5b0d2bc6c8c2b696315e3a31781ccb83bc44a427
-- report_generated_at: 2026-12-21 15:42 HKT
-- generated_at: 2026-12-21T15:42:00+08:00
+- source_digest: 72f738c06075e127
+- source_sha256: c09ddd2c3847b42f714a0049c862f6a39b5939212a2994f98de45e0d40df8622
+- report_generated_at: 2026-12-21 16:16 HKT
+- generated_at: 2026-12-21T16:16:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/tooling/test_blueprint_graph.py"]
 - 声明未覆盖: []

@@ -571,6 +571,27 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/_model_base.py",
+      "type": "component",
+      "label": "_model_base.py",
+      "path": "scripts/_model_base.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/_model_convert.py",
+      "type": "component",
+      "label": "_model_convert.py",
+      "path": "scripts/_model_convert.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/_model_format.py",
+      "type": "component",
+      "label": "_model_format.py",
+      "path": "scripts/_model_format.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/_skill_scope.py",
       "type": "component",
       "label": "_skill_scope.py",
@@ -1866,6 +1887,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/tooling/test_model_format.py",
+      "type": "component",
+      "label": "test_model_format.py",
+      "path": "tests/tooling/test_model_format.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/tooling/test_ontology_map.py",
       "type": "component",
       "label": "test_ontology_map.py",
@@ -2679,6 +2707,21 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/_model_convert.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_convert.py",
+      "to": "component:scripts/_model_format.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_format.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/acceptance.py",
       "to": "component:scripts/board_path.py",
       "kind": "depends"
@@ -2946,6 +2989,21 @@
     {
       "from": "component:scripts/method_assets.py",
       "to": "component:scripts/_skill_scope.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/model_core.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/model_core.py",
+      "to": "component:scripts/_model_convert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/model_core.py",
+      "to": "component:scripts/_model_format.py",
       "kind": "depends"
     },
     {
@@ -4369,6 +4427,16 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_model_format.py",
+      "to": "component:scripts/system_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_model_format.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_ontology_map.py",
       "to": "component:blueprint/cli.py",
       "kind": "depends"
@@ -4786,6 +4854,21 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/_decision_record.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/_model_base.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/_model_convert.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/_model_format.py",
       "kind": "contains"
     },
     {
@@ -5751,6 +5834,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_model_core.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_model_format.py",
       "kind": "contains"
     },
     {

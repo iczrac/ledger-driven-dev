@@ -198,7 +198,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/file_layout.py",
       "source": "scripts",
-      "source_digest": "8244c9304081f9bf",
+      "source_digest": "0a81d5ce1000390a",
       "summary": "被治理项目「引入方案后」文件布局的单一事实源。",
       "supports_json": true,
       "tier": "primary",
@@ -462,11 +462,11 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/model_core.py",
       "source": "scripts",
-      "source_digest": "6182a52f36e74f53",
+      "source_digest": "ee3eb550fe67e818",
       "summary": "model_core — 圖紙檢查核心：讀立項書與圖紙，檢查圖紙本身（構件、追溯、規則落點）。",
       "supports_json": true,
       "tier": "primary",
-      "writes": false
+      "writes": true
     },
     {
       "anchor_fields": [],
@@ -693,6 +693,6 @@
     "commands": 56,
     "excluded": 0,
     "with_json": 50,
-    "writes": 42
+    "writes": 43
   }
 }

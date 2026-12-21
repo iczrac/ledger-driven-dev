@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """model_core — 圖紙檢查核心：讀立項書與圖紙，檢查圖紙本身（構件、追溯、規則落點）。
 
-下游專案用法（只讀，不寫任何檔；腳本留在方法倉，用 --root 指向專案）：
+下游專案用法（腳本留在方法倉，用 --root 指向專案）：
 
-    python3 <方法倉>/scripts/model_core.py check --root <專案> [--json]
+    python3 <方法倉>/scripts/model_core.py check --root <專案> [--json] [--stage charter]
+    python3 <方法倉>/scripts/model_core.py state --root <專案> [--write]
+    python3 <方法倉>/scripts/model_core.py convert --root <專案> [--out <目錄>]
 
-讀 <專案>/governance/system-model/ 下的 goal_charter.json 與 blueprint_design.json。
-規則落點只認 test:<檔案> 與 script:<檔案>，相對專案根目錄解析。
+有 <專案>/governance/model/（charter.json、blueprint.json）就按新格式檢查；否則讀
+<專案>/governance/system-model/ 下的舊格式 goal_charter.json 與 blueprint_design.json。
+check 只讀；state --write 只寫 governance/model/state.json；convert 只寫 --out 指的目錄。
+規則落點只認 test:<檔案> 與 script:<檔案>，相對專案根目錄解析；新格式的落點可標 planned。
 退出碼：0 通過；1 未通過（含模型檔缺少、讀不了、欄位型別錯）；2 用法錯誤或工具本身出錯
 （不是檢查結果）。
 
@@ -37,36 +41,15 @@ if _sys.version_info < (3, 10):
     raise SystemExit(2)
 
 import argparse
-import hashlib
 import json
 import os
 import sys
 from pathlib import Path
 
-CHARTER = Path("governance/system-model/goal_charter.json")
-DESIGN = Path("governance/system-model/blueprint_design.json")
-LANDING_KINDS = ("test", "script")
-
-
-def canonical(obj: object) -> str:
-    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-def digest(obj: dict) -> str:
-    payload = {k: v for k, v in obj.items() if k != "model_digest"}
-    return "sha256:" + hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
-
-
-def model_digest(charter: dict, design: dict) -> str:
-    """兩份模型的共同摘要；任一模型改動都會讓五張視圖漂移。"""
-    return digest({"charter": digest(charter), "design": digest(design)})
-
-
-def load(root: Path, rel: Path) -> dict:
-    p = root / rel
-    if not p.is_file():
-        raise SystemExit(f"缺少模型檔：{rel}")
-    return json.loads(p.read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _model_base import (CHARTER, DESIGN, LANDING_KINDS, canonical, digest,  # noqa: E402,F401
+                         landing_error, landing_problem, load, load_object, model_digest,
+                         port_errors, source_ref_ok)
 
 
 def iter_nodes(design: dict):
@@ -81,28 +64,6 @@ def iter_nodes(design: dict):
         yield "rule", r
     for t in design.get("test_intents") or []:
         yield "test_intent", t
-
-
-def source_ref_ok(ref: object, charter: dict) -> bool:
-    """source_ref 只能指向人批准的 charter 內部路徑，或明確 unsourced。"""
-    if ref == "unsourced" or (isinstance(ref, str) and ref.startswith("unsourced:")):
-        return True
-    if not isinstance(ref, str):
-        return False
-    path, sep, frag = ref.partition("#")
-    if not sep or path != CHARTER.as_posix() or not frag:
-        return False
-    obj: object = charter
-    for part in frag.split("."):
-        if isinstance(obj, list):
-            obj = next((x for x in obj if isinstance(x, dict) and x.get("id") == part), None)
-        elif isinstance(obj, dict):
-            obj = obj.get(part)
-        else:
-            return False
-        if obj is None:
-            return False
-    return True
 
 
 def check_blueprint(charter: dict, design: dict,
@@ -161,15 +122,22 @@ def check_blueprint(charter: dict, design: dict,
         else:
             ids.add(i)
 
+    for key in ("capabilities", "module_groups", "rules"):
+        if not design.get(key):
+            errors.append(f"blueprint.{key} 為空")
     for c in design.get("capabilities") or []:
         uniq(c, "capability")
+    for r in design.get("rules") or []:
+        uniq(r, "rule")
+    for t in design.get("test_intents") or []:
+        uniq(t, "test_intent")
     for g in groups:
         uniq(g, "module_group")
         for port in g.get("ports") or []:
             if not port.get("id"):
                 errors.append(f"{g.get('id')} 的 port 缺 id")
             else:
-                ids.add(port["id"])
+                uniq(port, "port")
             if port.get("direction") not in ("in", "out"):
                 errors.append(f"port {port.get('id')} direction 非法")
             if not port.get("type"):
@@ -190,22 +158,8 @@ def check_blueprint(charter: dict, design: dict,
             errors.append(f"{who} 的 source_ref 無法解析到 charter：{sr}")
 
     caps = {c.get("id") for c in design.get("capabilities") or []}
-    provides = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "out"]
-    requires = [p for g in groups for p in (g.get("ports") or []) if p.get("direction") == "in"]
-    for p in provides:
-        match = [r for r in requires if r.get("type") == p.get("type")]
-        if not match:
-            errors.append(f"孤端口（out 無 in 配對）：{p.get('id')} type={p.get('type')}")
-        elif p.get("provides") not in caps:
-            errors.append(f"端口 {p.get('id')} provides 未宣告能力：{p.get('provides')}")
-        elif any(r.get("requires") != p.get("provides") for r in match):
-            errors.append(f"端口語意錯配：{p.get('id')} provides={p.get('provides')} "
-                          f"但 {match[0].get('id')} requires={match[0].get('requires')}")
-    for r in requires:
-        if not any(p.get("type") == r.get("type") for p in provides):
-            errors.append(f"孤端口（in 無 out 配對）：{r.get('id')} type={r.get('type')}")
-        elif r.get("requires") not in caps:
-            errors.append(f"端口 {r.get('id')} requires 未宣告能力：{r.get('requires')}")
+    orphan_errors, _ = port_errors(groups, caps)
+    errors += orphan_errors
 
     # 可達性：所有 module 的 realizes 必須指向已宣告能力
     for g in groups:
@@ -240,7 +194,7 @@ DESIGN_SHAPE = {
     "capabilities": [_NODE],
     "module_groups": [{**_NODE, "realizes": ["str"], "ports": [{
         **_NODE, "type": "str", "direction": "str",
-        "provides": "str", "requires": "str"}]}],
+        "provides": "str", "requires": "str", "external": "bool"}]}],
     "rules": [{**_NODE, "title": "str", "checked_by": ["str"]}],
     "test_intents": [{**_NODE, "for": "str"}],
 }
@@ -268,50 +222,6 @@ def shape_errors(rel: Path, value: object, shape: object, field: str = "") -> li
     return errors
 
 
-def _spelling_error(base: Path, parts: list[str]) -> str:
-    """逐段對目錄列表：大小寫不分的檔案系統會放行寫錯的名字，到 Linux 才紅。"""
-    cur = base
-    for i, part in enumerate(parts):
-        if part == "..":
-            cur = cur.resolve().parent
-            continue
-        try:
-            names = os.listdir(cur)
-        except (FileNotFoundError, NotADirectoryError):
-            return ""
-        if part not in names:
-            close = [n for n in names if n.casefold() == part.casefold()]
-            return (f"大小寫不符，正確寫法是 {'/'.join(parts[:i] + close[:1])}"
-                    if close else "")
-        cur = cur / part
-    return ""
-
-
-def landing_error(root: Path, ref: object) -> str:
-    """一個落點在專案裡是否成立；成立回空字串，否則回原因。"""
-    kind, _, name = str(ref).partition(":")
-    if kind not in LANDING_KINDS or not name:
-        return f"落點寫法不支援：{ref}（只認 test:<檔案>、script:<檔案>）"
-    if Path(name).is_absolute():
-        return f"落點指到專案外：{ref}"
-    parts = name.split("/")
-    if "" in parts or "." in parts:
-        return f"落點路徑寫法不對：{ref}（不可以 / 結尾，也不可有空的或 . 的路徑段）"
-    try:
-        base = root.resolve()
-        target = (base / name).resolve()
-        if not target.is_relative_to(base):
-            return f"落點指到專案外：{ref}"
-        why = _spelling_error(base, parts)
-        if why:
-            return f"落點{why}：{ref}"
-        if not target.is_file():
-            return f"落點不存在：{ref}（專案裡找不到 {name}）"
-    except (OSError, ValueError, RuntimeError) as exc:
-        return f"落點路徑不合法：{str(ref)[:80]!r}（{type(exc).__name__}）"
-    return ""
-
-
 def landing_errors(root: Path, design: dict) -> list[str]:
     """逐條規則查落點；不按 id 合併，同號規則不會互相遮住。"""
     errors = []
@@ -325,21 +235,22 @@ def landing_errors(root: Path, design: dict) -> list[str]:
     return errors
 
 
-def check_project(root: Path) -> dict:
-    docs = []
-    for rel in (CHARTER, DESIGN):
-        try:
-            doc = load(root, rel)
-            if isinstance(doc, dict):
-                canonical(doc).encode("utf-8")  # 摘要算不出來的內容在這裡就點名
-        except RecursionError:
-            raise SystemExit(f"模型檔讀不了：{rel}（巢狀太深）")
-        except (OSError, ValueError) as exc:
-            raise SystemExit(f"模型檔讀不了：{rel}（{exc}）")
-        if not isinstance(doc, dict):
-            raise SystemExit(f"模型檔讀不了：{rel}（最外層必須是物件）")
-        docs.append(doc)
-    charter, design = docs
+def is_new_format(root: Path) -> bool:
+    return any(os.path.lexists(root / p)
+               for p in (_format().CHARTER, _format().BLUEPRINT, _format().STATE))
+
+
+def _format():
+    import _model_format
+    return _model_format
+
+
+def check_project(root: Path, stage: str = "blueprint") -> dict:
+    if is_new_format(root):
+        return _format().check(root, stage)[0]
+    if stage != "blueprint":
+        raise SystemExit("--stage charter 只用於新格式（governance/model/）")
+    charter, design = load_object(root, CHARTER), load_object(root, DESIGN)
     errors = (shape_errors(CHARTER, charter, CHARTER_SHAPE)
               + shape_errors(DESIGN, design, DESIGN_SHAPE))
     warnings: list[str] = []
@@ -367,31 +278,107 @@ def check_project(root: Path) -> dict:
     }
 
 
+def _print(report: dict, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
+    print(f"[blueprint] ok={report['ok']} charter={report['charter_digest'][:20]}")
+    for e in report["errors"]:
+        print("  ✗ " + e)
+    for w in report["warnings"]:
+        print("  ! " + w)
+    planned = report.get("planned_missing") or []
+    if planned:
+        print(f"  已規劃、檔案還沒出現的落點 {len(planned)} 條（施工時必須補上）：")
+        for item in planned:
+            print(f"    - {item['rule']} {item['ref']}")
+
+
+def _state(root: Path, write: bool) -> int:
+    fmt = _format()
+    report, state = fmt.check(root, drift=False)
+    if not report["ok"]:
+        print("[blueprint] 圖紙沒通過，狀態不重算也不寫檔", file=sys.stderr)
+        for e in report["errors"]:
+            print("  ✗ " + e, file=sys.stderr)
+        return 1
+    if write:
+        fmt.write_state(root, state)
+        print(f"[blueprint] 已寫 {fmt.STATE.as_posix()}")
+    else:
+        print(json.dumps(state, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _convert(root: Path, out: str | None) -> int:
+    import _model_convert as conv
+    fmt = _format()
+    old_charter, old_design = load_object(root, CHARTER), load_object(root, DESIGN)
+    errors = (shape_errors(CHARTER, old_charter, CHARTER_SHAPE)
+              + shape_errors(DESIGN, old_design, DESIGN_SHAPE))
+    if errors:
+        print("[convert] 舊模型檔型別不對，先修再轉：", file=sys.stderr)
+        for e in errors:
+            print("  ✗ " + e, file=sys.stderr)
+        return 1
+    charter, blueprint, left = conv.convert(old_charter, old_design)
+    lines = [f"[convert] 沒有搬過去的內容 {len(left)} 項："] + [
+        "  - " + line for line in conv.summary(left)]
+    if out is None:
+        print(json.dumps({"charter": charter, "blueprint": blueprint, "not_converted": left},
+                         ensure_ascii=False, indent=2))
+        print("\n".join(lines), file=sys.stderr)
+        return 0
+    targets = [(Path(out) / fmt.CHARTER.name, charter), (Path(out) / fmt.BLUEPRINT.name, blueprint)]
+    taken = [str(p) for p, _ in targets if os.path.lexists(p)]
+    if taken:
+        print(f"[convert] 目標已存在，不覆蓋：{'、'.join(taken)}", file=sys.stderr)
+        return 2
+    try:
+        Path(out).mkdir(parents=True, exist_ok=True)
+        for path, doc in targets:
+            with path.open("x", encoding="utf-8") as fh:
+                fh.write(json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
+    except OSError as exc:
+        print(f"[convert] 寫不了 {out}（{type(exc).__name__}）", file=sys.stderr)
+        return 2
+    print("\n".join(lines))
+    print(f"[convert] 已寫 {targets[0][0]}、{targets[1][0]}；轉換不代表通過，請再跑 check")
+    return 0
+
+
 def _run(argv: list[str] | None) -> int:
     ap = argparse.ArgumentParser(
         description="圖紙檢查核心（下游專案用）",
         epilog="退出碼：0 通過；1 未通過（含模型檔缺少、讀不了、欄位型別錯）；"
                "2 用法錯誤或工具本身出錯（不是檢查結果）。")
-    ap.add_argument("command", nargs="?", choices=("check",), default="check",
-                    help="只讀檢查立項書與圖紙")
+    ap.add_argument("command", nargs="?", choices=("check", "state", "convert"), default="check",
+                    help="check 只讀檢查；state 由工具算狀態；convert 舊格式轉新格式")
     ap.add_argument("--root", required=True, help="專案根目錄")
-    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--json", action="store_true", help="check 用：輸出 JSON")
+    ap.add_argument("--stage", choices=("charter", "blueprint"),
+                    help="check 用：只查立項書（S1）或整份圖紙（預設）")
+    ap.add_argument("--write", action="store_true", help="state 用：寫 governance/model/state.json")
+    ap.add_argument("--out", help="convert 用：寫 charter.json 與 blueprint.json 的目錄")
     args = ap.parse_args(argv)
-    if not args.root:  # Path("") 等於目前目錄；多半是變數沒設，不能默默當成專案
-        print("[blueprint] --root 不能是空字串", file=sys.stderr)
+    for flag, used, command in (("--json", args.json, "check"), ("--stage", args.stage, "check"),
+                                ("--write", args.write, "state"),
+                                ("--out", args.out is not None, "convert")):
+        if used and args.command != command:
+            ap.error(f"{flag} 只能和 {command} 一起用")
+    if not args.root or args.out == "":  # Path("") 等於目前目錄；多半是變數沒設
+        flag = "--root" if not args.root else "--out"
+        print(f"[blueprint] {flag} 不能是空字串", file=sys.stderr)
         return 2
     root = Path(args.root)
     if not root.is_dir():
         ap.error(f"--root 不是目錄：{args.root}")
-    report = check_project(root)
-    if args.json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
-    else:
-        print(f"[blueprint] ok={report['ok']} charter={report['charter_digest'][:20]}")
-        for e in report["errors"]:
-            print("  ✗ " + e)
-        for w in report["warnings"]:
-            print("  ! " + w)
+    if args.command == "state":
+        return _state(root, args.write)
+    if args.command == "convert":
+        return _convert(root, args.out)
+    report = check_project(root, args.stage) if args.stage else check_project(root)
+    _print(report, args.json)
     return 0 if report["ok"] else 1
 
 

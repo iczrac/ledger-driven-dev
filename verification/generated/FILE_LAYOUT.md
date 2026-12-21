@@ -1,7 +1,7 @@
 # FILE_LAYOUT · 引入方案后的文件布局
 
 > 本文件由 `scripts/file_layout.py` 从布局定义渲染；请勿手改。
-> schema `file-layout/1` · 条目 74 · 引入后新增 69 项 · 账本内字段 13 项。
+> schema `file-layout/1` · 条目 75 · 引入后新增 70 项 · 账本内字段 13 项。
 > 看板路径模式 `governance/{board}`：由 `scripts/board_path.py` 按目标治理目录解析；表中展示中性占位符，实际文件名取自解析结果。
 
 ## 分层含义
@@ -82,6 +82,7 @@
 | `verification/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | human / system_model.py | `write-if-absent` | 禁 | 建议提交 git | 方法倉自身的唯讀評估與驗證產物目錄。　保护：只放方法倉自我評估產物，不進被治理項目。　注：與 docs/generated/（項目級 5 份）隔離，避免方法倉產物跟著進項目。 |
 | `verification/generated/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / rebuild_docs.py | `rewrite` | 禁 | 建议提交 git | 方法倉自我評估的机器渲染產物，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改。　注：由 generators 重建；docs/generated/ 只留 5 份項目級文檔。 |
 | `governance/system-model/` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身系統模型的描述與投影目錄，不進被治理項目。　保护：model_digest 同代／source_ref 不自指。　注：其下 capacity_declarations.json 是人持有模板，其餘為唯讀投影；禁止手改派生欄位。 |
+| `governance/model/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | human / model_core.py | `write-if-absent` | 禁 | 建议提交 git | 新格式模型：charter.json 與 blueprint.json 手寫，state.json 由工具算。　保护：state.json 只由 model_core 寫，手改判漂移。　注：摘要只算前兩個檔；圖紙不得手寫 state／status。 |
 | `governance/onto/` | 事实源层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | human | `write-if-absent` | 禁 | 建议提交 git | 方法倉自身的本體 schema 宣告目錄，不進被治理項目。　保护：onto.schemas 由人維護，不由工具覆寫。　注：此目錄是方法倉自身的一小部分，不應被 --diff 判為第二事實源。 |
 | `governance/artifact_envelopes.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：ontology_sources.json 是人維護的來源對照；capacity_declarations 是人持有模板；其餘為唯讀投影，以 source_ref 指回權威源。 |
 | `governance/onto/schemas.json` | 派生层 | 引入方案后新增 | 跑对应命令后才出现（不出现属正常） | system_model.py / artifact_envelope.py / ontology.py | `rewrite` | 禁 | 建议提交 git | 方法倉自身治理模型的描述／投影，不進被治理項目。　保护：model_digest／registry_digest 同代；禁止手改派生欄位。　注：ontology_sources.json 是人維護的來源對照；capacity_declarations 是人持有模板；其餘為唯讀投影，以 source_ref 指回權威源。 |

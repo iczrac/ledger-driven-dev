@@ -532,6 +532,14 @@ ENTRIES.append(dict(
     expect="system-model"))
 
 ENTRIES.append(dict(
+    path="governance/model/", kind="dir", layer="事实源层", origin="new",
+    presence="on-demand", owner="human / model_core.py", producer="scripts/model_core.py",
+    write="write-if-absent", commit="yes", guard="state.json 只由 model_core 寫，手改判漂移",
+    purpose="新格式模型：charter.json 與 blueprint.json 手寫，state.json 由工具算。",
+    note="摘要只算前兩個檔；圖紙不得手寫 state／status。",
+    expect="model"))
+
+ENTRIES.append(dict(
     path="governance/onto/", kind="dir", layer="事实源层", origin="new",
     presence="on-demand", owner="human", producer="scripts/ontology.py",
     write="write-if-absent", commit="yes", guard="onto.schemas 由人維護，不由工具覆寫",

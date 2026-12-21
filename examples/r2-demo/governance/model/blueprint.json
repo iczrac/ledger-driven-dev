@@ -1,0 +1,147 @@
+{
+  "schema": "model-blueprint/1",
+  "id": "BP-R2-DEMO",
+  "version": 1,
+  "charter_ref": {
+    "id": "GOAL-R2-DEMO",
+    "digest": "sha256:f905680ff4c165012c9979923b3678a4b3e327d6bb2148cbd6a5a92a3dd4d18c"
+  },
+  "capabilities": [
+    {
+      "id": "CAP-ORDER",
+      "name": "下單",
+      "change": "new",
+      "source_ref": "governance/model/charter.json#success_criteria.C1",
+      "impl": [
+        "src/order.py"
+      ],
+      "tests": [
+        "tests/test_order.py"
+      ],
+      "test_records": [],
+      "serves": []
+    },
+    {
+      "id": "CAP-PRICE",
+      "name": "算價",
+      "change": "new",
+      "source_ref": "unsourced"
+    }
+  ],
+  "modules": [
+    {
+      "id": "MOD-ORDER",
+      "name": "訂單",
+      "realizes": [
+        "CAP-ORDER",
+        "CAP-PRICE"
+      ],
+      "depends_on": [],
+      "files": [
+        {
+          "path": "src/order.py",
+          "change": "new"
+        }
+      ],
+      "write_scope": [
+        "src/",
+        "tests/test_order.py"
+      ],
+      "ports": [
+        {
+          "id": "P-IN",
+          "direction": "in",
+          "type": "order-request/1",
+          "requires": "CAP-ORDER",
+          "external": true
+        }
+      ]
+    }
+  ],
+  "data": [
+    {
+      "id": "DATA-ORDER",
+      "name": "訂單",
+      "storage": "orders.jsonl",
+      "fields": [
+        {
+          "name": "status",
+          "type": "str",
+          "required": true,
+          "note": "欄位名叫 status 是資料，不是圖紙狀態"
+        }
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "IF-ORDER",
+      "kind": "cli",
+      "signature": "order add <item>",
+      "params": [
+        {
+          "name": "item",
+          "type": "str",
+          "required": true
+        }
+      ],
+      "outputs": {
+        "status": "ok"
+      },
+      "exit_codes": [
+        {
+          "code": 0,
+          "meaning": "成功"
+        }
+      ],
+      "owner_module": "MOD-ORDER"
+    }
+  ],
+  "rules": [
+    {
+      "id": "RUL-ORDER",
+      "title": "下單要有品項",
+      "for": [
+        "CAP-ORDER"
+      ],
+      "checked_by": [
+        {
+          "ref": "test:tests/test_order.py",
+          "planned": true
+        }
+      ]
+    },
+    {
+      "id": "RUL-PRICE",
+      "title": "價格不得為負",
+      "for": [
+        "CAP-PRICE"
+      ],
+      "thresholds": [
+        {
+          "name": "min_price",
+          "value": 0
+        }
+      ],
+      "checked_by": [
+        {
+          "ref": "test:tests/test_price.py",
+          "planned": true
+        }
+      ]
+    }
+  ],
+  "test_intents": [
+    {
+      "id": "TI-1",
+      "for": "CAP-ORDER",
+      "what": "下單成功"
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "stdlib",
+      "version": "3.10"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "model-charter/1",
+  "id": "GOAL-R2-DEMO",
+  "title": "示範專案：下單小工具",
+  "problem": "要一個能下單的小工具",
+  "scope": {
+    "in": [
+      "下單"
+    ],
+    "out": [
+      "退款"
+    ]
+  },
+  "success_criteria": [
+    {
+      "id": "C1",
+      "metric": "order.ok",
+      "target": "能下單",
+      "baseline": "無",
+      "how_to_measure": "跑測試"
+    }
+  ],
+  "principles": [
+    {
+      "id": "P1",
+      "text": "金額不得為負"
+    }
+  ],
+  "assumptions": [
+    "單人使用"
+  ],
+  "abandon_condition": [
+    "沒人用就停"
+  ],
+  "versions": []
+}
