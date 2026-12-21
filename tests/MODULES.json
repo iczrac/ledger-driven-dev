@@ -82,7 +82,8 @@
         "tests/adoption/test_trial01_round11.py",
         "tests/adoption/test_done_refusal_writes_nothing.py",
         "tests/adoption/test_registry_gate.py",
-        "tests/adoption/test_model_m13.py"
+        "tests/adoption/test_model_m13.py",
+        "tests/adoption/test_append_only_history.py"
       ]
     },
     {

@@ -1145,6 +1145,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/adoption/test_append_only_history.py",
+      "type": "component",
+      "label": "test_append_only_history.py",
+      "path": "tests/adoption/test_append_only_history.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/adoption/test_bootstrap.py",
       "type": "component",
       "label": "test_bootstrap.py",
@@ -3465,6 +3472,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/adoption/test_append_only_history.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/adoption/test_bootstrap.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
@@ -5692,6 +5704,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/__init__.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_append_only_history.py",
       "kind": "contains"
     },
     {

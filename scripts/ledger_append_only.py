@@ -18,6 +18,7 @@ verify_ledger 只能查账本**内部**的一致性。真正不能被悄悄改�
 
 范围：默认从**冻结名单首次提交**起（该版是信任锚点，需分支保护/评审把关），没有名单则从账本
 第一次出现的那一版起；起点那一版也要过第 4、5 条（没有名单就按空名单算）。
+账本删掉再加回不算第一次出现：和历史上最后一版账本（连同那一版的冻结名单）比。
 ``--base <提交>`` 是显式覆盖：只比对「该提交的账本 vs 工作树」，**--base 是被信任的输入**——
 给一个已经含有竄改的提交当起点，竄改就被当成基线放行，所以收口与 CI 不应使用它。
 浅克隆拿不到完整历史：CI 里判红，本机只警告。
@@ -211,7 +212,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def _show(root: Path, rev: str, rel: str) -> str | None:
-    proc = _git(root, "show", f"{rev}:{rel}")
+    proc = _git(root, "show", f"{rev}:./{rel}")  # ./＝相对项目目录；不加则相对仓库根
     return proc.stdout if proc.returncode == 0 else None
 
 
@@ -249,6 +250,12 @@ def check_repo(root: Path, base: str = "", ledger_rel: str = LEDGER_REL) -> dict
                 cache[key] = _show(root, rev, rel)
             out.append(cache[key])
         return out[0], out[1]
+
+    def previous(rev: str) -> tuple[str | None, str | None]:
+        """账本在 rev 及其祖先里最后一次存在的那一版；从没有过则 (None, None)。"""
+        hits = _git(root, "log", "--topo-order", "--full-history", "-m", "--diff-filter=d",
+                    "--format=%H", rev, "--", ledger_rel).stdout.split()
+        return texts(hits[0]) if hits else (None, None)
 
     def parsed(text: str | None, label: str):
         try:
@@ -289,7 +296,7 @@ def check_repo(root: Path, base: str = "", ledger_rel: str = LEDGER_REL) -> dict
             for row in rows:
                 parts = row.split()
                 c, parents = parts[0], parts[1:]
-                if anchor and c == anchor:
+                if anchor and c == anchor and any(texts(p)[0] is not None for p in parents):
                     parents = []  # 信任锚点按「第一次出现」对待：这一版自身也要过检查
                 cur_l, cur_f = texts(c)
                 par = [texts(p) for p in parents]
@@ -301,6 +308,8 @@ def check_repo(root: Path, base: str = "", ledger_rel: str = LEDGER_REL) -> dict
                 if cur is None:
                     continue
                 steps += 1
+                if parents and all(t[0] is None for t in par):  # 删掉再加回：比历史上最后一版
+                    par = [previous(p) for p in parents]
                 have = [(parsed(t[0], p[:10]), t[1]) for p, t in zip(parents, par) if t[0] is not None]
                 if len(parents) >= 2 and have:
                     mb = _git(root, "merge-base", "--octopus", *parents).stdout.split()
@@ -319,7 +328,9 @@ def check_repo(root: Path, base: str = "", ledger_rel: str = LEDGER_REL) -> dict
                     problems.extend(compare(hp, work, head_f, work_freeze, label="工作树"))
                 steps += 1
             elif head_l is None:
-                problems.extend(compare(None, work, None, work_freeze, label="工作树"))
+                last_l, last_f = previous("HEAD")
+                problems.extend(compare(parsed(last_l, "删除前"), work, last_f, work_freeze,
+                                        label="工作树"))
                 steps += 1
         else:
             problems.extend(compare(None, work, None, work_freeze, label="工作树"))

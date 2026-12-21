@@ -354,7 +354,7 @@
       "exit_semantics": "透传既有脚本退出码（0 成功 / 1 判据失败 / 2 用法错误 / 其余见脚本 --help）；统一 CLI 不重映射",
       "script": "scripts/ledger_append_only.py",
       "source": "scripts",
-      "source_digest": "97051d1544c0d538",
+      "source_digest": "87589c4412cdf89c",
       "summary": "账本「只追加」检查：防手改的依据放在 git 历史里，不放在 agent 写得到的账本里。",
       "supports_json": true,
       "tier": "primary",
