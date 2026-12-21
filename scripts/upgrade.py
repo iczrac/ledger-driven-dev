@@ -438,7 +438,8 @@ def _plan_model(target: Path, with_model: bool) -> tuple[dict, list, list]:
     except migrate.Refused as exc:
         if not with_model:
             return {}, [], []
-        return {}, [], [dict(id="model_migration", reason="；".join(exc.lines),
+        table = {"model": {"rows": exc.rows, "shared_tests": []}} if exc.rows else {}
+        return table, [], [dict(id="model_migration", reason="；".join(exc.lines),
                              fix=f"按原因修正后重跑；对照表在 {migrate.MAP_REL}")]
     if case:
         why = "手写 registry 可转成图纸产物；加 --with-model 启用"
@@ -541,7 +542,7 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT, with_model: bool = False
     writes = ["governance/DECISION_LEDGER.json", board_rel]
     if any(m["kind"] == "registry-migration" for m in needed):
         writes.append("governance/registry.json")
-    if "model" in model:
+    if more:
         writes += ["governance/registry.json", *migrate.MODEL_FILES]
     if any(m["kind"] == "tool-sync" for m in needed):
         writes += [r["path"] for r in rows if r["state"] != "in-sync"]
@@ -574,7 +575,7 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT, with_model: bool = False
         "backup": {"root": BACKUP_ROOT,
                    "files": ["governance/DECISION_LEDGER.json", board_rel,
                              "governance/registry.json", *TOOLING,
-                             *(migrate.MODEL_FILES if "model" in model else ()),
+                             *(migrate.MODEL_FILES if more else ()),
                              "governance/ASSET_MANIFEST.json",
                              *[r["path"] for r in installed_bundle(source_root)["files"]]],
                    "manifest": "manifest.json"},
@@ -1127,7 +1128,8 @@ def _render(result: dict) -> str:
             lines.append(f"  [暂缓] {d['id']}：{d['reason']}")
         for r in (result.get("model") or {}).get("rows", []):
             extra = (f" {r['level']}" + (f" 重叠 {'、'.join(r['overlap'])}" if r["overlap"] else "")
-                     if r["kind"] == "new" else "")
+                     if "level" in r else "")
+            extra += f" 冲突 {'；'.join(r['conflicts'])}" if r.get("conflicts") else ""
             lines.append(f"  [{r['kind']}] {r['capability']} {r['design_name']} ↔ "
                          f"{r['code']} {r['registry_name']}{extra}")
         for r in (result.get("model") or {}).get("shared_tests", []):

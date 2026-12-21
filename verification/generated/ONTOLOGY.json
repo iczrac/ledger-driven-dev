@@ -41,7 +41,7 @@
     {
       "path": "templates/registry_codec.py",
       "role": "value_domains",
-      "sha256": "7d055eab562ce04598b450fb8519c1d08c92410027337c0a76c5e86015e2c1d4"
+      "sha256": "56f86d592977266f8a62daf2253e58b5253d659aff96b019935d13e608068322"
     },
     {
       "path": "blueprint/graph.py",
@@ -819,5 +819,5 @@
     "polyseme_terms": 3,
     "drift_count": 0
   },
-  "ontology_digest": "d4a31cebbab63975c50313d6ef1aa1ddfaa8533467ee4045bfede685e7fb1eb6"
+  "ontology_digest": "aeecdf6f432a16bde5f01978267b036f93f1010d03fc31fdacdb5e6cd2fa352b"
 }

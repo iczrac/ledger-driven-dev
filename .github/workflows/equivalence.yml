@@ -11,6 +11,8 @@ on:
       - "scripts/run_tests*.py"
       - "governance/run_tests.py"
       - "tests/meta/test_suite_runner.py"
+      - "tests/_*.py"
+      - "tests/**/__init__.py"
       - "scripts/check.sh"
       - ".github/workflows/**"
   pull_request:
@@ -18,6 +20,8 @@ on:
       - "scripts/run_tests*.py"
       - "governance/run_tests.py"
       - "tests/meta/test_suite_runner.py"
+      - "tests/_*.py"
+      - "tests/**/__init__.py"
       - "scripts/check.sh"
       - ".github/workflows/**"
   workflow_dispatch:

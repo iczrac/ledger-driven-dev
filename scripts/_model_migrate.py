@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import posixpath
 import sys
 from pathlib import Path
 
@@ -125,9 +126,9 @@ _MAP_KEYS = {"bind": {"capability", "code"}, "keep": {"code", "id"},
 
 
 class Refused(Exception):
-    def __init__(self, lines: list[str]):
+    def __init__(self, lines: list[str], rows: list[dict] | None = None):
         super().__init__(lines[0])
-        self.lines = lines
+        self.lines, self.rows = lines, rows or []
 
 
 def _load(root: Path, rel: str) -> dict:
@@ -213,7 +214,8 @@ def _map_errors(doc: dict, source: dict, blueprint: dict, old: dict, ledger: dic
     model = ledger.get("capability_model") or {}
     used = set(old_codes) | {c.get("code") for p in model.get("projects") or []
                              for m in p.get("modules") or [] for c in m.get("caps") or []}
-    used |= {str(x.get("code")) for x in ledger.get("retired_caps") or [] if isinstance(x, dict)}
+    retired, history = codec.retirement(ledger)
+    used |= retired | set(history)
     used |= {c.get("code") for s in codec._blueprint_signatures(ledger)
              for c in s.get("capabilities") or []}
     codes = [r.get("code") for r in new]
@@ -231,29 +233,65 @@ def _map_errors(doc: dict, source: dict, blueprint: dict, old: dict, ledger: dic
     return out
 
 
+_MISSING = object()
+
+
+def _conflicts(drawn: dict, given: dict, keys: tuple) -> list[str]:
+    """图纸写了值、而来源（registry 或对照表）没有或不同的字段。缺席与空清单算不同。"""
+    def show(value) -> str:
+        return "缺" if value is _MISSING else json.dumps(value, ensure_ascii=False)
+    return [f"{k} 图纸={show(drawn[k])}，registry／对照表={show(given.get(k, _MISSING))}"
+            for k in keys if k in drawn and drawn[k] != given.get(k, _MISSING)]
+
+
 def _compose(blueprint: dict, fields: dict, doc: dict) -> dict:
-    """按对照表组出带 project 的图纸；绑定能力的 registry 字段一律取自 registry。"""
+    """按对照表组出带 project 的图纸。图纸已经写了的值不静默丢掉或改掉，冲突就拒绝。"""
     design = {c["id"]: c for c in blueprint["capabilities"]}
     by_code = {c["code"]: c for c in fields["capabilities"]}
-    caps = {}
+    change, rules_for = doc.get("change") or {}, doc.get("rules_for") or {}
+    caps, added, clashes = {}, [], []
+
+    def clash(cap_id, code, name, kind, found):
+        if cap_id in change:
+            found += _conflicts(design[cap_id], {"change": change[cap_id]}, ("change",))
+        if found:
+            clashes.append({"capability": cap_id, "design_name": design[cap_id].get("name"),
+                            "code": code, "registry_name": name, "kind": kind,
+                            "conflicts": found})
+
     for row in doc["bind"]:
-        have, take = dict(design[row["capability"]]), by_code[row["code"]]
-        clash = [k for k in ("impl", "tests") if k in have and have[k] != take.get(k)]
-        if clash:
-            raise Refused([f"能力 {have['id']} 图纸与 registry 的 {'、'.join(clash)} 不同，请先改一致"])
-        for key in (*codec.CAP_COPY_KEYS, "extra"):
-            have.pop(key, None)
-        have.update({k: v for k, v in take.items() if k not in ("id", "name", "source_ref")},
-                    registry_name=take["name"])
-        caps[row["code"]] = have
+        have, take = design[row["capability"]], by_code[row["code"]]
+        given = {k: v for k, v in take.items() if k not in ("id", "name", "source_ref")}
+        given["registry_name"] = take["name"]
+        clash(have["id"], row["code"], take["name"], "bind", _conflicts(
+            have, given, (*codec.CAP_COPY_KEYS, "extra", "code", "group", "domain",
+                          "registry_name")))
+        caps[row["code"]] = {**have, **given}
     for row in doc["keep"]:
         caps[row["code"]] = {**by_code[row["code"]], "id": row["id"], "change": "keep"}
-    ordered = [caps[c["code"]] for c in fields["capabilities"]]
     for row in doc["new"]:
-        ordered.append({**design[row["capability"]], "code": row["code"], "group": row["group"],
-                        "domain": row.get("domain"), "impl": list(row.get("impl") or []),
-                        "tests": list(row.get("tests") or [])})
-    change, rules_for = doc.get("change") or {}, doc.get("rules_for") or {}
+        have = design[row["capability"]]
+        given = {"code": row["code"], "group": row["group"], "domain": row.get("domain"),
+                 "impl": list(row.get("impl") or []), "tests": list(row.get("tests") or [])}
+        clash(have["id"], row["code"], have.get("registry_name") or have.get("name"), "new",
+              _conflicts(have, given, tuple(given)))
+        added.append({**have, **given})
+    if "code_groups" in blueprint and blueprint["code_groups"] != fields["code_groups"]:
+        clashes.append({"capability": "code_groups", "design_name": "", "code": "",
+                        "registry_name": "", "kind": "group",
+                        "conflicts": ["code_groups 和 registry 的模块不同"]})
+    for rule in blueprint["rules"]:
+        if rule["id"] in rules_for:
+            found = _conflicts(rule, {"for": rules_for[rule["id"]]}, ("for",))
+            if found:
+                clashes.append({"capability": rule["id"], "design_name": rule.get("title"),
+                                "code": "", "registry_name": "", "kind": "rule",
+                                "conflicts": found})
+    if clashes:
+        raise Refused(["图纸与 registry／对照表冲突，请先改一致：", *(
+            f"{r['capability']} {r['code']}：{'；'.join(r['conflicts'])}" for r in clashes)],
+            clashes)
+    ordered = [caps[c["code"]] for c in fields["capabilities"]] + added
     for cap in ordered:
         if cap["id"] in change:
             cap["change"] = change[cap["id"]]
@@ -294,13 +332,32 @@ def registry_diff(old: dict, new: dict, added: set) -> list[str]:
     return out
 
 
+def _named_files(base: Path, entry: str) -> dict:
+    """一条路径实际指到哪些档：{比较键: 相对路径}。换写法、目录、glob 都归到同一批档。"""
+    import _model_format as fmt
+    name = posixpath.normpath(entry.split("::", 1)[0])
+    found = {}
+    for path in fmt.files_at(base, name):
+        stat = path.stat()
+        found[(stat.st_dev, stat.st_ino)] = path.relative_to(base).as_posix()
+    return found or {name: name}  # 还没有档案时按正规化后的字串比
+
+
+def _cap_files(base: Path, cap: dict, *keys: str) -> dict:
+    out: dict = {}
+    for key in keys:
+        for entry in cap.get(key) or []:
+            out.update(_named_files(base, entry))
+    return out
+
+
 def _rows(blueprint: dict, registry: dict, doc: dict, root: Path, ledger: dict) -> list[dict]:
     """逐能力并排：图纸 id＋名称 ↔ code＋registry 名称；新编的附计算等级与重叠路径。"""
     kinds = {r["code"]: k for k in ("bind", "keep", "new") for r in doc[k]}
     names = {c["code"]: c["name"] for c in codec.iter_caps(registry)}
     levels = {code: c["level_code"] for code, c in _caps(_build(root, registry, ledger)).items()}
-    paths = {c["code"]: set(c.get("impl") or []) | set(c.get("tests") or [])
-             for c in blueprint["capabilities"]}
+    base = root / str(blueprint["project"].get("root") or ".")
+    paths = {c["code"]: _cap_files(base, c, "impl", "tests") for c in blueprint["capabilities"]}
     rows = []
     for cap in blueprint["capabilities"]:
         code = cap["code"]
@@ -308,21 +365,25 @@ def _rows(blueprint: dict, registry: dict, doc: dict, root: Path, ledger: dict) 
                "registry_name": names[code], "kind": kinds[code]}
         if kinds[code] == "new":
             row["level"] = levels[code]
-            row["overlap"] = sorted(f"{p} ↔ {other}" for p in paths[code]
+            row["overlap"] = sorted(f"{shown} ↔ {other}" for key, shown in paths[code].items()
                                     for other, theirs in paths.items()
-                                    if other != code and p in theirs)
+                                    if other != code and key in theirs)
         rows.append(row)
     return rows
 
 
-def _shared_errors(blueprint: dict, doc: dict) -> list[str]:
-    explained = {r.get("path") for r in doc.get("shared_tests", [])
-                 if str(r.get("reason") or "").strip()}
+def _shared_errors(blueprint: dict, doc: dict, root: Path) -> list[str]:
+    base = root / str(blueprint["project"].get("root") or ".")
+    explained: set = set()
+    for row in doc.get("shared_tests", []):
+        if str(row.get("reason") or "").strip():
+            explained |= set(_named_files(base, str(row.get("path") or "")))
     new = {r["code"] for r in doc["new"]}
-    tests = {c["code"]: set(c.get("tests") or []) for c in blueprint["capabilities"]}
-    return [f"新能力 {code} 的 tests 与 {other} 重叠：{path}（确要共用，在 shared_tests 写路径与理由）"
+    tests = {c["code"]: _cap_files(base, c, "tests") for c in blueprint["capabilities"]}
+    return [f"新能力 {code} 的 tests 与 {other} 重叠：{shown}（确要共用，在 shared_tests 写路径与理由）"
             for code in sorted(new) for other in sorted(tests) if other != code
-            for path in sorted(tests[code] & tests[other]) if path not in explained]
+            for key, shown in tests[code].items()
+            if key in tests[other] and key not in explained]
 
 
 def prepare(root: Path) -> dict:
@@ -354,7 +415,7 @@ def _prepare(root: Path) -> dict:
         blueprint = _compose(blueprint, fields, doc)
         errors = fmt.charter_errors(charter) or fmt.blueprint_errors(charter, blueprint)[0]
         errors = errors or fmt.landings(root, blueprint)[1]
-        errors += _shared_errors(blueprint, doc)
+        errors += _shared_errors(blueprint, doc, root)
         if errors:
             raise Refused(["图纸不过：", *errors])
         base = codec.registry_from_blueprint(blueprint, {})

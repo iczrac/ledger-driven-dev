@@ -309,6 +309,20 @@ def capability_levels(root: Path) -> tuple[dict, list[str]]:
     return found, []
 
 
+def files_at(root: Path, path: str) -> list[Path]:
+    """路径、目录或 glob 指到的实际档案；展开时点开头的档与 __pycache__ 不算。"""
+    if any(c in path for c in "*?["):
+        base, hits = root, list(root.glob(path))
+    else:
+        base = root / path
+        if base.is_file():
+            return [base]
+        hits = [base]
+    found = [f for h in hits for f in ([h] if h.is_file() else h.rglob("*"))]
+    return [f for f in found if f.is_file() and not any(
+        x.startswith(".") or x == "__pycache__" for x in f.relative_to(base).parts)]
+
+
 def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tuple[str, str]:
     """這一版要做的事做了沒；回 (progress, warning)。沒做完的絕不能算已有證據，寧可少報。
 
@@ -323,9 +337,9 @@ def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tup
     最後加上限：有 extend 卻沒有屬於自己的 planned 落點，已有證據降為施工中並警告。
     """
     def there(path: str) -> bool:
-        if any(c in path for c in "*?["):  # impl 可以是 glob 或目录，不是缺档
-            return any(root.glob(path))
-        return (root / path).is_dir() or not core.landing_error(root, f"script:{path}")
+        if any(c in path for c in "*?[") or (root / path).is_dir():
+            return bool(files_at(root, path))  # glob、目录要至少指到一个档案
+        return not core.landing_error(root, f"script:{path}")
 
     rules = {r["id"] for r in blueprint["rules"] if cap["id"] in r.get("for", [])}
     mine = [c for c in checks if c["rule"] in rules]

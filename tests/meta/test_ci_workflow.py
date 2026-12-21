@@ -132,7 +132,8 @@ class EquivalenceWorkflowTest(unittest.TestCase):
     """门禁用平行执行器；依序 discover 只在执行器或测试基础设施改动时守等价性。"""
 
     PATHS = ["scripts/run_tests*.py", "governance/run_tests.py",
-             "tests/meta/test_suite_runner.py", "scripts/check.sh", ".github/workflows/**"]
+             "tests/meta/test_suite_runner.py", "tests/_*.py", "tests/**/__init__.py",
+             "scripts/check.sh", ".github/workflows/**"]
 
     def setUp(self):
         self.text = (CI.parent / "equivalence.yml").read_text(encoding="utf-8")

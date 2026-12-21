@@ -361,6 +361,132 @@ class ApplyTest(M13):
         self.assertIsNone(codec.registry_drift(self.root))
 
 
+def c_case(root: Path, change) -> None:
+    """转成新格式图纸（无 project），拿掉旧图纸，再按 change 改能力。"""
+    res = dn.run(CORE, "convert", "--root", root, "--out", root / "governance/model")
+    assert res.returncode == 0, res.stdout + res.stderr
+    shutil.rmtree(root / "governance" / "system-model")
+    edit(root / "governance/model/blueprint.json",
+         lambda b: change({c["id"]: c for c in b["capabilities"]}, b))
+
+
+class DrawingConflictTest(M13):
+    """2c-1：图纸有值而 registry／对照列没有或不同时拒绝，不静默取一边。"""
+
+    def refused(self, change, *needles, mapping=lambda m: None):
+        c_case(self.root, change)
+        code_map(self.root, mapping)
+        before = files(self.root)
+        rc, doc = self.plan()
+        self.assertEqual(rc, 2, doc)
+        res = up(self.root, "plan", "--with-model")
+        for needle in needles:
+            self.assertIn(needle, res.stdout)
+        self.assertEqual(self.apply().returncode, 1)
+        self.assertEqual(files(self.root), before)
+        return doc
+
+    def test_bound_capability_values_are_not_dropped(self):
+        for key, value in (("serves", ["C1"]), ("target_level", "L4"), ("committed", True),
+                           ("depends_on", ["CAP-UI"]), ("code", "NOTES.CORE.OTHER.07"),
+                           ("domain", "OTHER"), ("group", "ELSE"), ("registry_name", "别名"),
+                           ("impl", ["notes/x.py"]), ("tests", [])):
+            with self.subTest(key=key):
+                self.setUp()
+                doc = self.refused(lambda caps, b: caps["CAP-SAVE"].update({key: value}), key)
+                row = next(r for r in doc["model"]["rows"] if r["capability"] == "CAP-SAVE")
+                self.assertEqual(row["code"], STORE)
+                self.assertIn(key, " ".join(row["conflicts"]))
+
+    def test_new_capability_row_does_not_overwrite_the_drawing(self):
+        for key, value in (("impl", ["notes/store.py"]), ("tests", ["tests/unit/test_store.py"]),
+                           ("domain", "SCREEN"), ("group", "ELSE"), ("code", "NOTES.CORE.UI.09")):
+            with self.subTest(key=key):
+                self.setUp()
+                self.refused(lambda caps, b: caps["CAP-UI"].update({key: value}), "CAP-UI", key)
+
+    def test_change_and_rule_for_are_not_overridden(self):
+        self.refused(lambda caps, b: caps["CAP-SAVE"].update(change="new"), "change",
+                     mapping=lambda m: m.update(change={"CAP-SAVE": "keep"}))
+        self.setUp()
+        self.refused(lambda caps, b: b["rules"][0].update({"for": ["CAP-SAVE"]}), "R1",
+                     mapping=lambda m: m.update(rules_for={"R1": ["CAP-UI"]}))
+
+    def test_equal_values_pass(self):
+        def same(caps, b):
+            caps["CAP-SAVE"].update(code=STORE, impl=["notes/store.py"])
+            caps["CAP-UI"].update(domain="UI", impl=[])
+        c_case(self.root, same)
+        code_map(self.root)
+        rc, doc = self.plan()
+        self.assertEqual(rc, 0, doc["blocks"])
+
+
+class OverlapSpellingTest(M13):
+    """2c-2：换个写法不能绕过 new.tests 重叠检查。"""
+
+    def test_every_spelling_is_the_same_file(self):
+        real = "tests/unit/test_store.py"
+        spellings = ("./" + real, "tests/unit//test_store.py", "tests/unit", "tests/unit/*.py",
+                     real + "::T::test_add", "tests/**/test_store.py")
+        for spelling in spellings:
+            with self.subTest(spelling=spelling):
+                self.setUp()
+                code_map(self.root, lambda m: m["new"][0].update(tests=[spelling]))
+                rc, doc = self.plan()
+                self.assertEqual(rc, 2, doc.get("model"))
+                self.assertIn("重叠", doc["blocks"][0]["reason"])
+
+    def test_spelling_of_a_file_that_does_not_exist_yet(self):
+        planned = "tests/unit/test_planned.py"
+        edit(self.reg, lambda r: r["modules"][0]["caps"][0]["tests"].append(planned))
+        code_map(self.root, lambda m: m["new"][0].update(tests=["./tests/unit//test_planned.py"]))
+        rc, doc = self.plan()
+        self.assertEqual(rc, 2, doc.get("model"))
+        self.assertIn("重叠", doc["blocks"][0]["reason"])
+
+    def test_explanation_matches_any_spelling(self):
+        def explained(m):
+            m["new"][0].update(tests=["./tests/unit/test_store.py"])
+            m["shared_tests"] = [{"path": "tests/unit//test_store.py", "reason": "同一条"}]
+        code_map(self.root, explained)
+        rc, doc = self.plan()
+        self.assertEqual(rc, 0, doc["blocks"])
+        row = next(r for r in doc["model"]["rows"] if r["code"] == UI)
+        self.assertEqual(row["overlap"], [f"tests/unit/test_store.py ↔ {STORE}"])
+
+
+class UnguardedGateTest(M13):
+    """2c-7：复核改坏后仍全绿的几道关卡。"""
+
+    def test_stale_ledger_name_stops_the_migration(self):
+        edit(self.reg, lambda r: r["modules"][0]["caps"][0].update(name="手改过的名字"))
+        code_map(self.root)
+        res = self.apply()
+        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+        self.assertIn("code 不稳定", res.stderr)
+
+    def test_missing_landing_stops_the_migration(self):
+        edit(self.root / "governance/system-model/blueprint_design.json",
+             lambda d: d["rules"][0].update(checked_by=["script:notes/missing.py"]))
+        code_map(self.root)
+        res = self.apply()
+        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+        self.assertIn("notes/missing.py", res.stderr)
+
+    def test_registry_diff_compares_modules_and_project(self):
+        import _model_migrate as migrate
+        old = read(self.reg)
+        for needle, change in (
+                ("project 区块不同", lambda r: r["project"].update(name="别的")),
+                ("模块的 code／name／src 不同", lambda r: r["modules"][0].update(name="别的")),
+                ("模块的 code／name／src 不同", lambda r: r["modules"][0].update(src=["x/"]))):
+            with self.subTest(needle=needle):
+                new = copy.deepcopy(old)
+                change(new)
+                self.assertIn(needle, migrate.registry_diff(old, new, set()))
+
+
 class ProgressTest(unittest.TestCase):
 
     def progress(self, cap: dict, checks=(), rules=()) -> tuple[str, str]:
@@ -392,6 +518,23 @@ class ProgressTest(unittest.TestCase):
             with self.subTest(impl=impl):
                 self.assertEqual(self.progress({"impl": [impl], "tests": ["src/t.py"]})[0],
                                  fmt.PROVEN)
+
+    def test_empty_directory_or_glob_is_not_evidence(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for rel in ("empty", "emptytests/__pycache__"):
+                (root / rel).mkdir(parents=True)
+            (root / "emptytests" / ".gitkeep").write_text("", encoding="utf-8")
+            (root / "emptytests" / "__pycache__" / "a.pyc").write_bytes(b"x")
+            (root / "src").mkdir()
+            (root / "src" / "a.py").write_text("x\n", encoding="utf-8")
+            for impl, tests in ((["empty"], ["emptytests"]), (["src/a.py"], ["emptytests"]),
+                                (["src/a.py"], ["empty*"]), (["empty"], ["src/a.py"])):
+                with self.subTest(impl=impl, tests=tests):
+                    state, _ = fmt._progress(root, {"id": "C", "impl": impl, "tests": tests},
+                                             {"rules": [], "modules": []}, [])
+                    self.assertNotEqual(state, fmt.PROVEN)
 
 
 class UnsignedWarningTest(M13):

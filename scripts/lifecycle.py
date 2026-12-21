@@ -99,10 +99,19 @@ def _init(ledger: dict) -> tuple[dict, dict, list, list]:
     return lc, {}, retired, claims
 
 
-def _append_log(lc: dict, action: str, actor: str, reason: str) -> None:
+def _append_log(lc: dict, action: str, actor: str, reason: str, **extra: str) -> None:
     log = lc.setdefault("log", [])
     log.append({"seq": len(log) + 1, "at": _now(), "action": action,
-                "actor": actor, "reason": reason})
+                "actor": actor, "reason": reason, **{k: v for k, v in extra.items() if v}})
+
+
+def _capability_id(gov: Path, code: str) -> str:
+    """图纸管理的项目：这个 code 现在是哪个能力（退役后只有它能用回来）；查不到回空。"""
+    try:
+        registry = json.loads((gov / "registry.json").read_text(encoding="utf-8"))
+        return str(registry["_generated"]["id_map"][code]["id"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
 
 
 def _check_writable(lc: dict, action: str) -> str | None:
@@ -115,7 +124,8 @@ def _check_writable(lc: dict, action: str) -> str | None:
 
 
 def apply(ledger: dict, action: str, *, reason: str = "", actor: str = "",
-          approved_by: str = "", code: str = "", superseded_by: str = "") -> tuple[dict, str]:
+          approved_by: str = "", code: str = "", superseded_by: str = "",
+          capability_id: str = "") -> tuple[dict, str]:
     """纯状态转换；返回 (账本, 人类可读消息)。失败抛 ValueError。"""
     lc, _, retired, claims = _init(ledger)
     state = lc.get("state", "active")
@@ -165,7 +175,8 @@ def apply(ledger: dict, action: str, *, reason: str = "", actor: str = "",
             retired.append({"code": code, "reason": reason or "未注明原因",
                             "superseded_by": superseded_by, "at": _now(),
                             "actor": actor or "unspecified"})
-            _append_log(lc, action, actor or "unspecified", f"{code}: {reason}")
+            _append_log(lc, action, actor or "unspecified", f"{code}: {reason}",
+                        code=code, capability_id=capability_id)
             return ledger, f"{code} 已登记退役；请同步从 registry.json 移除后重跑生成器"
 
         if action == "restore":
@@ -173,7 +184,7 @@ def apply(ledger: dict, action: str, *, reason: str = "", actor: str = "",
             ledger["retired_caps"] = [x for x in retired if x.get("code") != code]
             if len(ledger["retired_caps"]) == before:
                 raise ValueError(f"{code} 未在退役登记中")
-            _append_log(lc, action, actor or "unspecified", f"{code}: {reason}")
+            _append_log(lc, action, actor or "unspecified", f"{code}: {reason}", code=code)
             return ledger, f"{code} 退役登记已撤销（序号仍不得分配给新能力）"
 
         if action == "claim":
@@ -241,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
         ledger, message = apply(
             ledger, args.action, reason=args.reason, actor=args.actor,
             approved_by=args.approved_by, code=args.code,
-            superseded_by=args.superseded_by)
+            superseded_by=args.superseded_by, capability_id=_capability_id(gov, args.code))
     except ValueError as exc:
         print(f"拒绝：{exc}", file=sys.stderr)
         return 1

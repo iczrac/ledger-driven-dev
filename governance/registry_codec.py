@@ -374,17 +374,40 @@ def _previous_codes(old: dict) -> dict:
     return found
 
 
-def _previous_names(ledger: dict, old: dict | None) -> dict:
-    """code → 过去用过的名称（账本 capability_model 与旧 registry）。"""
+def retirement(ledger: dict) -> tuple[set, dict]:
+    """(现在算退役的 code, {退役过的 code: 退役时记下的能力 id})。
+
+    只清空 retired_caps 不算撤销：lifecycle.log 最后一个动作是 retire 的仍算退役。
+    """
+    lc = ledger.get("lifecycle")
+    ids: dict[str, set] = {}
+    last: dict[str, str] = {}
+    for row in _rows((lc if isinstance(lc, dict) else {}).get("log")):
+        action = row.get("action")
+        code = str(row.get("code") or str(row.get("reason") or "").partition(":")[0]).strip()
+        if action not in ("retire", "restore") or not CODE_RE.fullmatch(code):
+            continue
+        last[code] = action
+        if action == "retire":
+            ids.setdefault(code, set())
+            if row.get("capability_id"):
+                ids[code].add(row["capability_id"])
+    retired = {str(x.get("code")) for x in _rows(ledger.get("retired_caps"))}
+    return retired | {c for c, action in last.items() if action == "retire"}, ids
+
+
+def _previous_names(ledger: dict, old: dict | None) -> tuple[dict, dict]:
+    """(账本 capability_model, 旧 registry) 各自的 code → 名称；两边分开比。"""
     names: dict[str, set] = {}
+    before: dict[str, set] = {}
     model = ledger.get("capability_model")
     for p in _rows((model if isinstance(model, dict) else {}).get("projects")):
         for module in _rows(p.get("modules")):
             for cap in _rows(module.get("caps")):
                 names.setdefault(cap.get("code"), set()).add(cap.get("name"))
     for cap in iter_caps(old) if old is not None else []:
-        names.setdefault(cap["code"], set()).add(cap["name"])
-    return names
+        before.setdefault(cap["code"], set()).add(cap["name"])
+    return names, before
 
 
 def has_id_map(registry: dict | None) -> bool:
@@ -402,17 +425,26 @@ def code_problems(generated: dict, ledger: dict, old: dict | None = None,
     new = generated["_generated"]["id_map"]
     out = code_conflicts({v["id"]: code for code, v in new.items()},
                          _blueprint_signatures(ledger))
-    retired = {str(x.get("code")) for x in _rows(ledger.get("retired_caps"))}
+    retired, history = retirement(ledger)
     out += [f"code {code} 已登记退役，不得再用" for code in new if code in retired]
     previous = _previous_codes(old) if old is not None else {}
+    signed = [c for s in _blueprint_signatures(ledger) for c in s.get("capabilities") or []
+              if isinstance(c, dict)]
+    for code in [c for c in new if c in history and c not in retired]:  # restore 只给原能力
+        original = history[code] | {c.get("id") for c in signed if c.get("code") == code}
+        original |= {previous.get(code, {}).get("id")} - {None}
+        if new[code]["id"] not in original:
+            out.append(f"code {code} 退役过，只有原来的能力可以用回来（原 id："
+                       f"{'、'.join(sorted(map(str, original))) or '没有记录，无法确认'}）")
     if unmarked:
-        names = _previous_names(ledger, old)
-        for module in generated["modules"]:
-            for cap in module["caps"]:
-                before = names.get(cap["code"])
-                if before and cap["name"] not in before and cap["code"] not in retired:
-                    out.append(f"code {cap['code']} 的名称从「{'、'.join(sorted(map(str, before)))}」"
-                               f"变成「{cap['name']}」；没有 id_map 时改名无法和对调区分")
+        for names in _previous_names(ledger, old):
+            for module in generated["modules"]:
+                for cap in module["caps"]:
+                    before = names.get(cap["code"])
+                    if before and cap["name"] not in before and cap["code"] not in retired:
+                        out.append(f"code {cap['code']} 的名称从「"
+                                   f"{'、'.join(sorted(map(str, before)))}」变成「{cap['name']}」；"
+                                   f"没有 id_map 时改名无法和对调区分")
     if unmarked and old is None:
         project = str(generated["project"].get("code") or "PROJ").strip().upper()
         model = ledger.get("capability_model")

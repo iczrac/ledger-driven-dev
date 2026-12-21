@@ -550,6 +550,108 @@ class ExportLockTest(Managed):
         self.assertNotEqual(dn.run(GEN, "--root", self.root, "--check").returncode, 3)
 
 
+class SeparateNameSourceTest(Managed):
+    """2c-3：账本与旧 registry 分开比，任一边不符就拒绝。"""
+
+    def test_editing_the_old_registry_does_not_launder_a_swap(self):
+        self.assertEqual(build(self.root).returncode, 0)
+
+        def swap(doc, caps):
+            first, second = caps(doc)
+            first["code"], second["code"] = second["code"], first["code"]
+        edit(bp_path(self.root), lambda b: swap(b, lambda d: d["capabilities"]))
+
+        def strip_and_swap(r):
+            r.pop("_generated")
+            swap(r, lambda d: d["modules"][0]["caps"])
+        edit(self.reg, strip_and_swap)
+        self.assert_export_refused("名称")
+
+
+def lifecycle(root: Path, action: str, code: str):
+    return dn.run(dn.script("lifecycle.py"), "--target", root, action, "--code", code,
+                  "--reason", "r")
+
+
+class RetireHistoryTest(Managed):
+    """2c-4：retire 过的 code 不得再用；restore 只允许原 id 回来。"""
+
+    def retire_and_remove(self):
+        self.assertEqual(lifecycle(self.root, "retire", CODE).returncode, 0)
+        self.original = read(bp_path(self.root))["capabilities"][0]
+        edit(bp_path(self.root), lambda b: b["capabilities"].pop(0))
+        res = export(self.root)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+    def add(self, cap: dict):
+        edit(bp_path(self.root), lambda b: b["capabilities"].insert(0, cap))
+
+    def newcomer(self):
+        return {**self.original, "id": "CAP-NEW", "name": "新能力", "tests": []}
+
+    def test_restore_does_not_free_the_code_for_someone_else(self):
+        self.retire_and_remove()
+        self.assertEqual(lifecycle(self.root, "restore", CODE).returncode, 0)
+        self.add(self.newcomer())
+        self.assert_export_refused("退役")
+        self.assertEqual(build(self.root).returncode, 2)
+
+    def test_original_capability_may_come_back(self):
+        self.retire_and_remove()
+        self.assertEqual(lifecycle(self.root, "restore", CODE).returncode, 0)
+        self.add(self.original)
+        res = export(self.root)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(build(self.root).returncode, 0)
+
+    def test_emptying_retired_caps_by_hand_does_not_unretire(self):
+        self.retire_and_remove()
+        edit(led_path(self.root), lambda d: d.update(retired_caps=[]))
+        self.add(self.newcomer())
+        self.assert_export_refused("退役")
+
+    def test_without_restore_even_the_original_stays_retired(self):
+        self.retire_and_remove()
+        edit(led_path(self.root), lambda d: d.update(retired_caps=[]))
+        self.add(self.original)
+        self.assert_export_refused("已登记退役")
+
+    def test_old_log_without_id_still_blocks_reuse(self):
+        self.retire_and_remove()
+        self.assertEqual(lifecycle(self.root, "restore", CODE).returncode, 0)
+
+        def legacy(d):
+            for row in d["lifecycle"]["log"]:
+                row.pop("code", None)
+                row.pop("capability_id", None)
+        edit(led_path(self.root), legacy)
+        self.add(self.newcomer())
+        self.assert_export_refused("退役")
+
+
+class DetachFlagTest(Managed):
+    """2c-5／2c-7：--detach 与 --check 不得同用；detach 取写入锁。"""
+
+    ARGS = ("--detach", "--approved-by", "owner", "--approval-ref", "item:1#e2")
+
+    def snapshot(self):
+        return [p.read_bytes() for p in (self.reg, bp_path(self.root), led_path(self.root))]
+
+    def test_detach_with_check_is_a_usage_error(self):
+        before = self.snapshot()
+        res = export(self.root, "--check", *self.ARGS)
+        self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_detach_refuses_while_locked(self):
+        before = self.snapshot()
+        with (self.root / ".ledger-write.lock").open("a+") as handle:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            res = export(self.root, *self.ARGS)
+        self.assertEqual(res.returncode, 3, res.stdout + res.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+
 class FailClosedTest(Managed):
     """复核 6：两处原本没有测试守住的判断。"""
 

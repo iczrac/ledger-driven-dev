@@ -392,6 +392,8 @@ def _run(argv: list[str] | None) -> int:
                     help="export-registry 用：退出圖紙管理（要 --approved-by 與 --approval-ref）")
     ap.add_argument("--out", help="convert 用：寫 charter.json、blueprint.json、not_converted.json 的目錄")
     args = ap.parse_args(argv)
+    if args.detach and args.check:
+        ap.error("--detach 会写入，不能和只比对的 --check 同用")
     for flag, used, command in (("--json", args.json, "check"), ("--stage", args.stage, "check"),
                                 ("--write", args.write, "state"),
                                 ("--check", args.check, "export-registry"),
