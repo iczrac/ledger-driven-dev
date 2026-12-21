@@ -1,0 +1,41 @@
+name: Equivalence
+
+# 门禁与本机用 scripts/run_tests_parallel.py（按模块平行），产证用 run_tests.py。
+# 这里保留依序的 unittest discover，只守「两种跑法结论一致」——只有执行器或测试基础设施
+# 改动时结论才可能变，所以按路径触发，另在打版本 tag 时与手动时跑。
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths:
+      - "scripts/run_tests*.py"
+      - "governance/run_tests.py"
+      - "tests/meta/test_suite_runner.py"
+      - "scripts/check.sh"
+      - ".github/workflows/**"
+  pull_request:
+    paths:
+      - "scripts/run_tests*.py"
+      - "governance/run_tests.py"
+      - "tests/meta/test_suite_runner.py"
+      - "scripts/check.sh"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+jobs:
+  sequential:
+    name: 依序全量测试 (Python 3.13)
+    runs-on: ubuntu-latest
+    env:
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: unittest discover（依序）
+        run: python -m unittest discover -s tests

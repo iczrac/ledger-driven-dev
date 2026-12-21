@@ -8,13 +8,18 @@
     "tests": 166,
     "docs": 51,
     "derived": 153,
-    "ci": 2,
+    "ci": 3,
     "unowned": 0
   },
-  "total": 555,
+  "total": 556,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
+      "owner": "ci",
+      "rule": "CI configuration"
+    },
+    {
+      "path": ".github/workflows/equivalence.yml",
       "owner": "ci",
       "rule": "CI configuration"
     },

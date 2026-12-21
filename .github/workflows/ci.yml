@@ -74,7 +74,7 @@ jobs:
         run: python3 scripts/rebuild_all.py --target . --approved-by ci --force
 
       # 上一步刚用 rebuild_all 把全部用例跑过一遍（4 核 runner 上再跑一遍约多 5 分钟），
-      # 所以这里不重跑；依序口径由 sequential job 守。
+      # 所以这里不重跑；依序口径由 equivalence workflow 守。
       - name: 统一门禁（本地同款 · 含测试阶段 env 指纹）
         env:
           LEDGER_GATE_SKIP_RERUN: "1"
@@ -143,22 +143,3 @@ jobs:
 
       - name: 健康度 Python/JS 等价（T4 · 独立 node 步骤）
         run: python3 tests/tools/compare_health_equivalence.py
-
-  # 门禁的测试阶段用 scripts/run_tests_parallel.py（按模块平行）；这个 job 保留
-  # 原本的依序 discover，守住两种跑法的结论一致。
-  sequential:
-    name: 依序全量测试 (Python 3.13)
-    runs-on: ubuntu-latest
-    env:
-      PYTHON: python
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: unittest discover（依序）
-        run: python -m unittest discover -s tests

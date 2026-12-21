@@ -112,13 +112,6 @@ class CiLayerTest(unittest.TestCase):
         self.assertEqual(deep, checkouts,
                          f"每个 checkout 都要 fetch-depth: 0（checkout={checkouts} deep={deep}）")
 
-    def test_one_job_keeps_sequential_discover(self):
-        """门禁改用平行执行器后，要有一个 job 用原本的 discover 跑，守住两者等价。"""
-        job = _job_block(_ci(), "sequential")
-        self.assertIn('python-version: "3.13"', job)
-        self.assertIn("fetch-depth: 0", job)
-        self.assertIn("run: python -m unittest discover -s tests", job)
-
     def test_only_the_evidence_job_skips_the_rerun(self):
         """产证步刚实跑过全部用例，同一 job 的门禁不再跑第二遍；发布与本机不跳。"""
         ev = _job_block(_ci(), "evidence")
@@ -133,6 +126,41 @@ class CiLayerTest(unittest.TestCase):
         mx = _job_block(_ci(), "matrix")
         self.assertIn("node --check", mx, "矩阵 job 缺看板 JS 语法检查")
         self.assertIn("compare_health_equivalence.py", mx, "矩阵 job 缺健康度等价检查")
+
+
+class EquivalenceWorkflowTest(unittest.TestCase):
+    """门禁用平行执行器；依序 discover 只在执行器或测试基础设施改动时守等价性。"""
+
+    PATHS = ["scripts/run_tests*.py", "governance/run_tests.py",
+             "tests/meta/test_suite_runner.py", "scripts/check.sh", ".github/workflows/**"]
+
+    def setUp(self):
+        self.text = (CI.parent / "equivalence.yml").read_text(encoding="utf-8")
+        self.lines = "\n".join(_yaml_lines(self.text))
+
+    def _trigger(self, name: str) -> str:
+        return _job_block(self.lines, name)
+
+    def test_runs_sequential_discover_on_the_authoritative_version(self):
+        job = _job_block(self.text, "sequential")
+        self.assertIn('python-version: "3.13"', job)
+        self.assertIn("fetch-depth: 0", job)
+        self.assertIn("run: python -m unittest discover -s tests", job)
+
+    def test_triggers(self):
+        for name in ("push", "pull_request"):
+            with self.subTest(trigger=name):
+                found = re.findall(r'^      - "([^"]+)"$', self._trigger(name), re.M)
+                self.assertEqual([x for x in found if x in self.PATHS], self.PATHS)
+        push = self._trigger("push")
+        self.assertIn('tags: ["v*"]', push)
+        self.assertIn('branches: ["**"]', push, "只写 tags 会让分支推送完全不触发")
+        self.assertIn("  workflow_dispatch:", self.lines)
+        self.assertNotIn("schedule:", self.lines, "排程一律走 Orca")
+
+    def test_main_ci_no_longer_runs_it(self):
+        self.assertNotIn("unittest discover", "\n".join(_yaml_lines(_ci())))
+        self.assertEqual(_job_block(_ci(), "sequential"), "")
 
 
 class ReleaseWorkflowTest(unittest.TestCase):
