@@ -5,6 +5,9 @@
 MODULE_ID = "adoption"
 
 import atexit
+import contextlib
+import fcntl
+import io
 import json
 import shutil
 import sys
@@ -367,7 +370,204 @@ class ExportScopeTest(Managed):
     def test_unmanaged_project_is_refused_and_untouched(self):
         edit(bp_path(self.root), lambda b: b.pop("project"))
         self.assert_export_refused("project")
+
+
+def drop_project(root):
+    edit(bp_path(root), lambda b: b.pop("project"))
+
+
+def delete_blueprint(root):
+    bp_path(root).unlink()
+
+
+def list_blueprint(root):
+    bp_path(root).write_text("[]\n", encoding="utf-8")
+
+
+class EscapeTest(Managed):
+    """复核 1：拿掉 project、删图纸或把图纸写成 []，不能让闸关掉。"""
+
+    def test_marked_registry_without_its_source_is_drift(self):
+        for escape in (drop_project, delete_blueprint, list_blueprint):
+            with self.subTest(escape=escape.__name__):
+                self.setUp()
+                edit(self.reg, lambda r: r["modules"][0]["caps"][0]["tests"].append(
+                    "tests/unit/test_search.py"))
+                escape(self.root)
+                self.assert_gate_blocks()
+                before = self.reg.read_bytes()
+                res = dn.run(GEN, "--root", self.root, "--update-registry")
+                self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+                res = finish(self.root)
+                self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+                self.assertIn("[FAIL] precheck", res.stdout)  # 任何写入之前就停
+                self.assertIn("漂移", res.stdout)
+                self.assertEqual(self.reg.read_bytes(), before)
+                self.assertEqual(records(self.root), [])
+
+    def test_other_registry_file_is_still_rejected(self):
+        drop_project(self.root)
+        other = self.root / "other.json"
+        doc = read(self.reg)
+        del doc["_generated"]
+        write(other, doc)
+        self.assertEqual(build(self.root, "--registry", "other.json").returncode, 2)
+        self.assertEqual(dn.run(GEN, "--root", self.root, "--registry", other).returncode, 1)
+
+    def test_unreadable_marked_registry_fails_closed(self):
+        drop_project(self.root)
+        text = self.reg.read_text(encoding="utf-8")
+        self.reg.write_text('{"_generated": null,' + text.lstrip()[1:], encoding="utf-8")
+        self.assertIsNotNone(codec.registry_drift(self.root))
+        self.assertEqual(build(self.root).returncode, 2)
+
+    def test_m10_leaves_a_marked_registry_alone(self):
+        from upgrade import _test_record_alias_changes
+        drop_project(self.root)
+        edit(self.reg, lambda r: r["modules"][0]["caps"][0].update(test_records=["README.md"]))
+        (self.root / "README.md").write_text("x\n", encoding="utf-8")
+        (self.root / RECORD).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / RECORD).write_text("x\n", encoding="utf-8")
+        self.assertEqual(_test_record_alias_changes(self.root), [])
+
+
+class DetachTest(Managed):
+    """退出图纸管理只有一条路：export-registry --detach，记一笔决策事件。"""
+
+    def detach(self, *args):
+        return export(self.root, "--detach", *args)
+
+    def snapshot(self):
+        return [p.read_bytes() for p in (self.reg, bp_path(self.root), led_path(self.root))]
+
+    def test_needs_approver_and_reference(self):
+        before = self.snapshot()
+        for args in ((), ("--approved-by", "owner"), ("--approval-ref", "item:1#e2")):
+            with self.subTest(args=args):
+                res = self.detach(*args)
+                self.assertEqual(res.returncode, 2)
+                self.assertIn("要同时给 --approved-by 与 --approval-ref", res.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_refused_while_drifted(self):
+        edit(self.reg, lambda r: r["modules"][0]["caps"][0].update(name="偷改"))
+        before = self.snapshot()
+        res = self.detach("--approved-by", "owner", "--approval-ref", "item:1#e2")
+        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_detach_records_the_decision_and_opens_the_gate(self):
+        self.assertEqual(build(self.root).returncode, 0)
+        events = len(read(led_path(self.root))["history"]["events"])
+        res = self.detach("--approved-by", "owner", "--approval-ref", "item:1#e2")
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertNotIn("_generated", read(self.reg))
+        self.assertNotIn("project", read(bp_path(self.root)))
+        history = read(led_path(self.root))["history"]["events"]
+        self.assertEqual(len(history), events + 1)
+        self.assertEqual(history[-1]["type"], "registry_detach")
+        self.assertEqual(history[-1]["changes"]["approved_by"], "owner")
+        self.assertEqual(history[-1]["changes"]["approval_ref"], "item:1#e2")
         self.assertIsNone(codec.registry_drift(self.root))
+        edit(self.reg, lambda r: r["modules"][0]["caps"][0].update(name="手写改名"))
+        self.assertEqual(build(self.root).returncode, 0)
+        rc, fails, out = dn.verify(self.root)
+        self.assertEqual((rc, fails), (0, []), out)
+
+    def test_failed_detach_changes_nothing(self):
+        import _model_export
+        self.assertEqual(build(self.root).returncode, 0)
+        before = self.snapshot()
+        with mock.patch("ledger_io.sync_board", side_effect=RuntimeError("看板坏了")):
+            with self.assertRaises(Exception):
+                _model_export.detach(self.root, "owner", "item:1#e2")
+        self.assertEqual(self.snapshot(), before)
+
+
+class NameGuardTest(Managed):
+    """复核 2：没有 id_map 可比时，code 与名称的对应不得改。"""
+
+    def swap(self):
+        def change(b):
+            first, second = b["capabilities"]
+            first["code"], second["code"] = second["code"], first["code"]
+        edit(bp_path(self.root), change)
+
+    def test_swap_after_deleting_registry(self):
+        self.assertEqual(build(self.root).returncode, 0)
+        self.reg.unlink()
+        self.swap()
+        self.assert_export_refused("名称")
+
+    def test_swap_after_removing_marker(self):
+        edit(self.reg, lambda r: r.pop("_generated"))
+        self.swap()
+        self.assert_export_refused("名称")
+
+    def test_rename_with_id_map_is_allowed(self):
+        edit(bp_path(self.root), lambda b: b["capabilities"][0].update(name="正常改名"))
+        res = export(self.root)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+
+class RetiredCodeTest(Managed):
+    """复核 3：退役的 code 永不再用。"""
+
+    def test_retired_code_cannot_be_given_to_a_new_capability(self):
+        edit(led_path(self.root), lambda d: d.update(retired_caps=[{"code": CODE}]))
+        edit(bp_path(self.root), lambda b: b["capabilities"].pop(0))
+        self.assertEqual(export(self.root).returncode, 0)
+        edit(bp_path(self.root), lambda b: b["capabilities"].append(
+            {"id": "CAP-NEW", "code": CODE, "group": "CORE", "domain": "STORE",
+             "name": "新能力", "source_ref": "unsourced"}))
+        self.assert_export_refused("退役")
+
+    def test_gate_blocks_a_present_retired_code(self):
+        edit(led_path(self.root), lambda d: d.update(retired_caps=[{"code": CODE}]))
+        self.assertEqual(build(self.root).returncode, 2)
+
+
+class ExportLockTest(Managed):
+    """复核 4：export 与 sign、ledger_decide、upgrade 用同一把写入锁。"""
+
+    def held(self):
+        handle = (self.root / ".ledger-write.lock").open("a+")
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        self.addCleanup(handle.close)
+
+    def test_export_and_gen_refuse_while_locked(self):
+        edit(bp_path(self.root), lambda b: b["capabilities"][0].update(name="改名"))
+        before = self.reg.read_bytes()
+        self.held()
+        self.assertEqual(export(self.root).returncode, 3)
+        self.assertEqual(self.reg.read_bytes(), before)
+
+    def test_gen_write_refuses_while_locked_but_check_does_not(self):
+        self.held()
+        res = dn.run(GEN, "--root", self.root)
+        self.assertEqual(res.returncode, 3, res.stdout + res.stderr)
+        self.assertEqual(records(self.root), [])
+        self.assertNotEqual(dn.run(GEN, "--root", self.root, "--check").returncode, 3)
+
+
+class FailClosedTest(Managed):
+    """复核 6：两处原本没有测试守住的判断。"""
+
+    def test_unreadable_blueprint_counts_as_managed(self):
+        bp_path(self.root).write_text("{", encoding="utf-8")
+        self.assertTrue(codec.managed_by_blueprint(self.root))
+
+    def test_gen_reports_an_export_refusal(self):
+        import _model_export
+        import gen_test_records
+        self.assertEqual(finish(self.root).returncode, 0)  # 先有测试报告
+        refused = _model_export.Refused(["故意拒绝"])
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(_model_export, "export", side_effect=refused), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = gen_test_records.main(["--root", str(self.root)])
+        self.assertEqual(rc, 1, out.getvalue() + err.getvalue())
+        self.assertIn("故意拒绝", out.getvalue())
 
 
 class FormatTest(unittest.TestCase):
@@ -453,6 +653,8 @@ class UpgradeAliasTest(Managed):
         (self.root / "README.md").write_text("旧记录\n", encoding="utf-8")
         self.assertEqual(_test_record_alias_changes(self.root), [])
         bp_path(self.root).unlink()
+        self.assertEqual(_test_record_alias_changes(self.root), [])  # 标记还在就不动
+        edit(self.reg, lambda r: r.pop("_generated"))
         self.assertTrue(_test_record_alias_changes(self.root))
 
 

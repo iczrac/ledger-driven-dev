@@ -73,7 +73,7 @@ try:
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
     from registry_codec import (drift_message, is_default_registry,
-                                managed_by_blueprint, registry_drift)
+                                registry_drift, registry_guarded)
     from registry_codec import (NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, lesson_notes,
                                 lesson_view, stale_notes)
 except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
@@ -83,7 +83,7 @@ except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     from registry_codec import normalize_projects
     from registry_codec import projection_opted_out
     from registry_codec import (drift_message, is_default_registry,
-                                managed_by_blueprint, registry_drift)
+                                registry_drift, registry_guarded)
     from registry_codec import (NOTE_STALE_DAYS, card_note_scopes, confirmed_notes, lesson_notes,
                                 lesson_view, stale_notes)
 
@@ -2170,7 +2170,7 @@ def main() -> None:
     board_path = Path(args.board) if args.board else board_resolve(repo_root)
 
     # registry 由图纸产生时：只认默认档，手改过就不重算、什么都不写。
-    if managed_by_blueprint(repo_root):
+    if registry_guarded(repo_root):
         why = ("--registry 指向别的档" if not is_default_registry(repo_root, reg_path)
                else registry_drift(repo_root))
         if why:

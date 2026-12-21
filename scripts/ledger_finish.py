@@ -59,6 +59,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _cmdline import method_cmd, quote  # noqa: E402
+sys.path.insert(0, str(HERE.parent / "templates"))
+from registry_codec import drift_message, registry_drift  # noqa: E402
 LEDGER_REL = "governance/DECISION_LEDGER.json"
 REGISTRY_REL = "governance/registry.json"
 REPORT_REL = "governance/test_report.json"
@@ -130,6 +132,9 @@ def step_precheck(root: Path) -> dict:
     if _git(root, "rev-parse", "--is-inside-work-tree").returncode != 0:
         raise Stop("precheck", "项目不在 git 仓库里（账本的路径全集取自 git index）",
                    f"git -C {root} init && git -C {root} add -A")
+    why = registry_drift(root, ignore_derived_records=True)  # 手改在任何写入前就拦下
+    if why:
+        raise Stop("precheck", drift_message(why), "按上面的指令处理后重跑本命令")
     return _read_registry(root)
 
 

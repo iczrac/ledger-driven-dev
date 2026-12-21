@@ -106,6 +106,7 @@ if _sys.version_info < (3, 10):
     raise SystemExit(2)
 
 import argparse
+import contextlib
 import hashlib
 import json
 import re
@@ -120,7 +121,7 @@ sys.path.insert(0, str(ROOT / "templates"))
 from registry_codec import cap_code as codec_cap_code  # noqa: E402
 from registry_codec import normalize_projects  # noqa: E402
 from registry_codec import (drift_message, is_default_registry,  # noqa: E402
-                            managed_by_blueprint, registry_drift)
+                            managed_by_blueprint, registry_drift, registry_guarded)
 # 用例归属判据只实现一次（evidence_strength），本脚本复用而不另写第二套。
 # 共享测试档（多个能力声明同一测试文件）时按归属拆分 cases，避免每份记录
 # 都列全部用例 → 证据集合逐字相同 → 证据强度 S1/S3 全红。
@@ -837,7 +838,7 @@ def _run(args: argparse.Namespace) -> int:
 
     # registry 由图纸产生时，读任何东西之前先过漂移闸，免得把手改内容吸收进纪录档。
     managed = managed_by_blueprint(root)
-    if managed:
+    if registry_guarded(root):
         if not is_default_registry(root, registry_path):
             print("[错误] 这个项目的 registry 由图纸产生，不接受 --registry 指向别的档",
                   file=sys.stderr)
@@ -846,6 +847,13 @@ def _run(args: argparse.Namespace) -> int:
         if why:
             print(f"[错误] {drift_message(why)}", file=sys.stderr)
             return 1
+
+    if managed and not args.check and not getattr(args, "locked", False):
+        # 写纪录档与重新产生 registry 在同一把写入锁里。
+        from ledger_decide import _acquire
+        with contextlib.closing(_acquire(root)):
+            args.locked = True
+            return _run(args)
 
     if not registry_path.is_file():
         raise UserError(f"找不到 registry：{registry_path}；用 --root 指向项目根"

@@ -125,7 +125,7 @@ try:
     from registry_codec import policy_error as projection_policy_error
     from registry_codec import projection_opted_out
     from registry_codec import (drift_message, is_default_registry,
-                                managed_by_blueprint, registry_drift)
+                                registry_drift, registry_guarded)
 except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from registry_codec import cap_code as registry_cap_code
@@ -136,7 +136,7 @@ except ModuleNotFoundError:  # pragma: no cover - 仅在 spec 加载路径触发
     from registry_codec import policy_error as projection_policy_error
     from registry_codec import projection_opted_out
     from registry_codec import (drift_message, is_default_registry,
-                                managed_by_blueprint, registry_drift)
+                                registry_drift, registry_guarded)
 
 # 看板路径唯一解析层：随工具副本一起安装，避免各处硬编码 index.html。
 try:
@@ -1694,7 +1694,7 @@ def main() -> None:
     # 前者是配置错误（fail），后者是合法未启用（na）。见 verify() 的 board_specified。
     board_specified = bool(args.board)
     board_path = Path(args.board) if args.board else board_resolve(repo_root)
-    if managed_by_blueprint(repo_root) and not is_default_registry(repo_root, reg_path):
+    if registry_guarded(repo_root) and not is_default_registry(repo_root, reg_path):
         print(drift_message("--registry 指向别的档"), file=sys.stderr)
         raise SystemExit(2)
 

@@ -219,6 +219,13 @@ class RefusalTest(unittest.TestCase):
             (cap("impl", "src/store.py"), "impl"), (cap("impl", ["../x"]), "impl"),
             (cap("tests", ["/etc/passwd"]), "tests"), (cap("test_records", [RECORD]), "test_records"),
             (cap("extra", {"impl": ["src/other.py"]}), "extra"),
+            (cap("hints", 5), "hints"), (cap("hints", [1]), "hints"),
+            (cap("serves", "abc"), "serves"), (cap("depends_on", [None]), "depends_on"),
+            (lambda b: b.update(project={}), "project.code"),
+            (lambda b: b["project"].update(root=".."), "root"),
+            (lambda b: b["project"].update(root="/tmp"), "root"),
+            (lambda b: b["project"].update(root=5), "root"),
+            (lambda b: b["project"].update(test_record_dir="../x"), "test_record_dir"),
         ]
         for i, (mutate, needle) in enumerate(cases):
             with self.subTest(i=i, needle=needle):

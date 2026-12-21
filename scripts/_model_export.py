@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -84,7 +85,7 @@ def export(root: Path, build_plan, report: Path | None = None) -> tuple[bool, li
                     "，无法比对 code；从 git 还原，或删掉它（改比账本）")
     try:
         base = codec.registry_from_blueprint(blueprint, {})
-        problems = codec.code_problems(base, ledger, old, compare_ledger=old is None)
+        problems = codec.code_problems(base, ledger, old, unmarked=not codec.has_id_map(old))
         if problems:
             raise Refused(["能力 code 不稳定，不能产生 registry：", *problems])
         records, warnings = _records(root, base, old,
@@ -105,10 +106,66 @@ def export(root: Path, build_plan, report: Path | None = None) -> tuple[bool, li
     return True, warnings
 
 
+def _write_lock(root: Path):
+    """和 sign、ledger_decide、upgrade 同一把写入锁；``export`` 本身不取，好让 apply 在锁内用它。"""
+    from ledger_decide import _acquire
+    return contextlib.closing(_acquire(root))
+
+
+def detach(root: Path, approved_by: str, approval_ref: str) -> None:
+    """退出图纸管理：registry 去掉 _generated、图纸去掉 project，账本记一笔决策事件。
+
+    只在 registry 与图纸一致时放行（不让手改借退出变成合法内容）；整批写成或整批还原。
+    """
+    import _decision_record as rec
+    from board_path import resolve
+    from ledger_io import all_or_nothing, sync_board
+    root = Path(root).resolve()
+    with _write_lock(root):
+        blueprint = _read(root, codec.BLUEPRINT_REL)
+        if "project" not in blueprint:
+            raise Refused([f"{codec.BLUEPRINT_REL} 没有 project，这个项目不在图纸管理中"])
+        why = codec.registry_drift(root)
+        if why:
+            raise Refused([f"先让 registry 与图纸一致才能退出：{why}"])
+        registry = _read(root, codec.REGISTRY_REL)
+        ledger = _read(root, LEDGER_REL)
+        registry.pop("_generated", None)
+        del blueprint["project"]
+        rec.append_detach_event(ledger, {"approved_by": approved_by, "approval_ref": approval_ref})
+        ledger_path = root / LEDGER_REL
+        board = resolve(ledger_path.parent)
+        with all_or_nothing(root / codec.REGISTRY_REL, root / codec.BLUEPRINT_REL,
+                            ledger_path, board):
+            for path, doc in ((root / codec.REGISTRY_REL, registry),
+                              (root / codec.BLUEPRINT_REL, blueprint), (ledger_path, ledger)):
+                path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n",
+                                encoding="utf-8")
+            sync_board(ledger_path.parent, ledger)
+
+
+def run_detach(root: Path, approved_by: str, approval_ref: str) -> int:
+    if not (approved_by or "").strip() or not (approval_ref or "").strip():
+        print("[export-registry] --detach 要同时给 --approved-by 与 --approval-ref（决策纪录出处）",
+              file=sys.stderr)
+        return 2
+    from ledger_io import WriteAborted
+    try:
+        detach(root, approved_by.strip(), approval_ref.strip())
+    except Refused as exc:
+        print(f"[export-registry] 拒绝：{exc.lines[0]}", file=sys.stderr)
+        return 1
+    except WriteAborted as exc:
+        print(f"[export-registry] 退出失败：{exc.why}；项目文件已还原", file=sys.stderr)
+        return 2
+    print("[export-registry] 已退出图纸管理：registry 改回手写清单，决策纪录已写入账本")
+    return 0
+
+
 def run(root: Path, check: bool, build_plan) -> int:
     """model_core export-registry 的入口：0 成功或一致；1 拒绝或漂移。"""
     if check:
-        if not codec.managed_by_blueprint(root):
+        if not codec.registry_guarded(root):
             print(f"[export-registry] {codec.BLUEPRINT_REL} 没有 project，registry 是手写清单",
                   file=sys.stderr)
             return 1
@@ -119,7 +176,8 @@ def run(root: Path, check: bool, build_plan) -> int:
         print("[export-registry] registry 与图纸一致")
         return 0
     try:
-        wrote, warnings = export(root, build_plan)
+        with _write_lock(root):
+            wrote, warnings = export(root, build_plan)
     except Refused as exc:
         print(f"[export-registry] 拒绝：{exc.lines[0]}", file=sys.stderr)
         for line in exc.lines[1:]:

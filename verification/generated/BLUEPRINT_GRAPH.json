@@ -2808,6 +2808,26 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/_model_export.py",
+      "to": "component:scripts/_decision_record.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_export.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_export.py",
+      "to": "component:scripts/ledger_decide.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_export.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/_model_format.py",
       "to": "component:scripts/_model_base.py",
       "kind": "depends"
@@ -3020,6 +3040,11 @@
     {
       "from": "component:scripts/gen_test_records.py",
       "to": "component:scripts/evidence_strength.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/gen_test_records.py",
+      "to": "component:scripts/ledger_decide.py",
       "kind": "depends"
     },
     {

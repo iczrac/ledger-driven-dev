@@ -223,9 +223,24 @@ def _generated_cap(cap: dict, groups: dict) -> tuple[str, str, dict]:
         _need(isinstance(paths, list) and all(_text(x) for x in paths), f"{who} 的 {key} 要是路径清单")
         bad = [x for x in paths if x.startswith("/") or ".." in x.split("/")]
         _need(not bad, f"{who} 的 {key} 路径要在项目内：{'、'.join(bad)}")
+    for key in ("hints", "serves", "depends_on"):
+        _need(key not in cap or _strings(cap[key]), f"{who} 的 {key} 要是字符串清单")
     out = {"name": cap.get("registry_name") or cap["name"], "domain": cap["domain"], "code": code}
     out.update({k: deepcopy(cap[k]) for k in CAP_COPY_KEYS if k in cap})
     return code, group, _with_extra(out, cap.get("extra", {}), CAP_OWN_KEYS, who)
+
+
+def _strings(value) -> bool:
+    return isinstance(value, list) and all(_text(x) for x in value)
+
+
+def _check_project(project) -> None:
+    _need(isinstance(project, dict), "缺 project（没有它就不由图纸产生 registry）")
+    _need(_text(project.get("code")), "缺 project.code")
+    for key in ("root", "test_record_dir"):
+        value = project.get(key, ".")
+        _need(isinstance(value, str) and not value.startswith("/") and ".." not in value.split("/"),
+              f"project.{key} 要是项目内的相对路径：{value!r}")
 
 
 def registry_from_blueprint(blueprint: dict, records: dict) -> dict:
@@ -235,7 +250,7 @@ def registry_from_blueprint(blueprint: dict, records: dict) -> dict:
     只从这里声明，且只认该能力的规范记录路径。
     """
     project = blueprint.get("project")
-    _need(isinstance(project, dict), "缺 project（没有它就不由图纸产生 registry）")
+    _check_project(project)
     raw_groups = blueprint.get("code_groups")
     _need(isinstance(raw_groups, list), "缺 code_groups")
     groups: dict[str, dict] = {}
@@ -303,6 +318,23 @@ def managed_by_blueprint(root: Path) -> bool:
     return isinstance(blueprint, dict) and "project" in blueprint
 
 
+def _registry_marked(root: Path) -> bool:
+    """磁盘上的 registry 是否自称是产物；读不出唯一内容而文字里带标记时也算。"""
+    path = Path(root) / REGISTRY_REL
+    try:
+        doc = read_unique(path)
+    except (ValueError, RecursionError):
+        return '"_generated"' in path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return isinstance(doc, dict) and "_generated" in doc
+
+
+def registry_guarded(root: Path) -> bool:
+    """要不要守这份 registry：图纸产生它，或它自己带着产物标记。"""
+    return managed_by_blueprint(root) or _registry_marked(root)
+
+
 def is_default_registry(root: Path, path: Path) -> bool:
     return Path(path).resolve() == (Path(root) / REGISTRY_REL).resolve()
 
@@ -342,19 +374,46 @@ def _previous_codes(old: dict) -> dict:
     return found
 
 
-def code_problems(generated: dict, ledger: dict, old: dict | None = None,
-                  compare_ledger: bool = False) -> list[str]:
-    """code 永不改、不消失（退役除外）、不换 id 或 group。
+def _previous_names(ledger: dict, old: dict | None) -> dict:
+    """code → 过去用过的名称（账本 capability_model 与旧 registry）。"""
+    names: dict[str, set] = {}
+    model = ledger.get("capability_model")
+    for p in _rows((model if isinstance(model, dict) else {}).get("projects")):
+        for module in _rows(p.get("modules")):
+            for cap in _rows(module.get("caps")):
+                names.setdefault(cap.get("code"), set()).add(cap.get("name"))
+    for cap in iter_caps(old) if old is not None else []:
+        names.setdefault(cap["code"], set()).add(cap["name"])
+    return names
 
-    ``old`` 是磁盘上的旧 registry；``compare_ledger`` 用于旧 registry 不存在时，
-    改拿账本的 capability_model 比。
+
+def has_id_map(registry: dict | None) -> bool:
+    marker = (registry or {}).get("_generated")
+    return isinstance(marker, dict) and bool(marker.get("id_map"))
+
+
+def code_problems(generated: dict, ledger: dict, old: dict | None = None,
+                  unmarked: bool = False) -> list[str]:
+    """code 永不改、不消失（退役除外）、不换 id 或 group，退役的永不再用。
+
+    ``old`` 是磁盘上的旧 registry。``unmarked`` 用于旧 registry 不存在或没有 id_map 时：
+    没有 id 可比，改拿账本与旧 registry 的名称对 code，旧 registry 不在时再比模块。
     """
     new = generated["_generated"]["id_map"]
     out = code_conflicts({v["id"]: code for code, v in new.items()},
                          _blueprint_signatures(ledger))
     retired = {str(x.get("code")) for x in _rows(ledger.get("retired_caps"))}
+    out += [f"code {code} 已登记退役，不得再用" for code in new if code in retired]
     previous = _previous_codes(old) if old is not None else {}
-    if compare_ledger:
+    if unmarked:
+        names = _previous_names(ledger, old)
+        for module in generated["modules"]:
+            for cap in module["caps"]:
+                before = names.get(cap["code"])
+                if before and cap["name"] not in before and cap["code"] not in retired:
+                    out.append(f"code {cap['code']} 的名称从「{'、'.join(sorted(map(str, before)))}」"
+                               f"变成「{cap['name']}」；没有 id_map 时改名无法和对调区分")
+    if unmarked and old is None:
         project = str(generated["project"].get("code") or "PROJ").strip().upper()
         model = ledger.get("capability_model")
         for p in _rows((model if isinstance(model, dict) else {}).get("projects")):
@@ -407,7 +466,10 @@ def registry_drift(root: Path, ignore_derived_records: bool = False) -> str | No
     """
     root = Path(root)
     if not managed_by_blueprint(root):
-        return None
+        if not _registry_marked(root):
+            return None
+        return (f"{REGISTRY_REL} 带 _generated，但图纸已经不是它的来源（没有 project、图纸不见或改坏了）。"
+                "要退出图纸管理只能用 export-registry --detach")
     try:
         blueprint = read_unique(root / BLUEPRINT_REL)
         if not isinstance(blueprint, dict):

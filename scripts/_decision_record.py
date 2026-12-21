@@ -9,6 +9,7 @@
   decision_close  结案。带 ``code``、``target_level``、``level_reached``、``evidence_tier``。
   model_sign      签立项／签定版（_model_sign）。带 ``target``、``digest``、``approved_by``、
                   ``approval_ref``；定版另带 ``version``、``charter_digest``、``planned_landings``。
+  registry_detach registry 退出图纸管理（_model_export）。带 ``approved_by``、``approval_ref``。
 公共字段（决策事件）：``decisions``（决策 id 列表）、``approved_by``、``reason``、``approval_ref``。
 
 防手改的依据不放在这些事件里（agent 写得到账本，就改得到里面的任何标记）：
@@ -26,6 +27,7 @@ from verify_ledger import fingerprint_state, snapshot_state  # noqa: E402
 WRITE = "decision_write"
 CLOSE = "decision_close"
 SIGN = "model_sign"
+DETACH = "registry_detach"
 
 
 def append_event(ledger: dict, decision_id: str, who: str, why: str, ref: str | None, *,
@@ -53,22 +55,35 @@ def append_event(ledger: dict, decision_id: str, who: str, why: str, ref: str | 
 
 
 def append_sign_event(ledger: dict, changes: dict) -> dict:
-    """追加一条签字事件。签字不改能力状态，所以沿用前一事件的模型快照与指纹。"""
+    """追加一条签字事件。"""
+    return _append_still_event(ledger, "EV-SIGN", SIGN, changes,
+                               "签字写入口（model_core sign）追加；不改写既有历史。")
+
+
+def append_detach_event(ledger: dict, changes: dict) -> dict:
+    """registry 退出图纸管理的决策纪录。"""
+    return _append_still_event(ledger, "EV-DETACH", DETACH, changes,
+                               "model_core export-registry --detach 追加；不改写既有历史。")
+
+
+def _append_still_event(ledger: dict, prefix: str, event_type: str, changes: dict,
+                        note: str) -> dict:
+    """不改能力状态的事件：沿用前一事件的模型快照与指纹。"""
     events = ledger.setdefault("history", {}).setdefault("events", [])
     last = events[-1] if events else {}
     snap = dict(last.get("state_digest") or {})
     after = last.get("fingerprint_after") or fingerprint_state(snap)
     seq = int(last.get("seq", 0)) + 1
     event = {
-        "id": f"EV-SIGN-{seq:03d}",
+        "id": f"{prefix}-{seq:03d}",
         "seq": seq,
         "ts": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
-        "type": SIGN,
+        "type": event_type,
         "fingerprint_before": last.get("fingerprint_after") if events else None,
         "fingerprint_after": after,
         "state_digest": snap,
         "changes": dict(changes),
-        "note": "签字写入口（model_core sign）追加；不改写既有历史。",
+        "note": note,
     }
     events.append(event)
     return event

@@ -388,13 +388,18 @@ def _run(argv: list[str] | None) -> int:
     ap.add_argument("--write", action="store_true", help="state 用：寫 governance/model/state.json")
     ap.add_argument("--check", action="store_true",
                     help="export-registry 用：只比對，漂移退出 1，不寫檔")
+    ap.add_argument("--detach", action="store_true",
+                    help="export-registry 用：退出圖紙管理（要 --approved-by 與 --approval-ref）")
     ap.add_argument("--out", help="convert 用：寫 charter.json、blueprint.json、not_converted.json 的目錄")
     args = ap.parse_args(argv)
     for flag, used, command in (("--json", args.json, "check"), ("--stage", args.stage, "check"),
                                 ("--write", args.write, "state"),
                                 ("--check", args.check, "export-registry"),
-                                ("--approved-by", args.approved_by is not None, "sign"),
-                                ("--approval-ref", args.approval_ref is not None, "sign"),
+                                ("--detach", args.detach, "export-registry"),
+                                ("--approved-by", args.approved_by is not None and not args.detach,
+                                 "sign"),
+                                ("--approval-ref", args.approval_ref is not None and not args.detach,
+                                 "sign"),
                                 ("target", args.target, "sign"),
                                 ("--out", args.out is not None, "convert")):
         if used and args.command != command:
@@ -416,6 +421,8 @@ def _run(argv: list[str] | None) -> int:
         return _state(root, args.write)
     if args.command == "export-registry":
         import _model_export
+        if args.detach:
+            return _model_export.run_detach(root, args.approved_by, args.approval_ref)
         from gen_test_records import build_plan
         return _model_export.run(root, args.check, build_plan)
     if args.command == "convert":
