@@ -49,7 +49,8 @@ def _blueprint() -> dict:
             {"id": "CAP-ORDER", "code": CODE, "name": "下單", "change": "extend",
              "source_ref": f"{CHARTER}#success_criteria.C1", "impl": ["src/order.py"],
              "tests": [LANDING], "test_records": [], "serves": []},
-            {"id": "CAP-PRICE", "name": "算價", "change": "new", "source_ref": "unsourced"},
+            {"id": "CAP-PRICE", "code": "DEMO.ORDER.PRICE.01", "name": "算價", "change": "new",
+             "source_ref": "unsourced"},
         ],
         "modules": [{
             "id": "MOD-ORDER", "name": "訂單", "realizes": ["CAP-ORDER", "CAP-PRICE"],

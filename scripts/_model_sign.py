@@ -3,8 +3,8 @@
 規則：
 - 每種簽字只有最新一次有效；內容改回更早簽過的版本也算待簽。
 - 定版時 planned 落點已存在就拒簽；例外是更早某次定版記過同一條 (規則, ref)、當時不存在，
-  且那次的 for 包含現在的 for（它是簽字之後才出現的），當時記的 code 不是 null 時也要相同。
-- 能力的 code 永不改、永不重用：任一次定版記過的 id↔code 之後不得變。
+  且那次的 for 包含現在的 for（它是簽字之後才出現的），能力的 id 和 code 都相同。
+- 定版時每個能力都必須有 code；code 永不改、永不重用：任一次定版記過的 id↔code 之後不得變。
 """
 from __future__ import annotations
 
@@ -101,18 +101,22 @@ def capability_list(blueprint: dict) -> list[dict]:
     return [{"id": i, "code": code} for i, code in _codes(blueprint).items()]
 
 
+def missing_codes(blueprint: dict) -> list[str]:
+    return [i for i, code in _codes(blueprint).items() if not code]
+
+
 def code_conflicts(blueprint: dict, history: list[dict]) -> list[str]:
-    """和過去任一次定版比：code 改了、拿掉了，或改給另一個 id。"""
+    """和過去任一次定版比：code 改了，或改給另一個 id。"""
     had, owner = {}, {}
     for signature in history:
         for cap in signature["capabilities"]:
-            if isinstance(cap, dict) and cap.get("code") is not None:
-                had[cap.get("id")] = cap["code"]
-                owner[cap["code"]] = cap.get("id")
+            if isinstance(cap, dict):
+                had[cap.get("id")] = cap.get("code")
+                owner[cap.get("code")] = cap.get("id")
     out = []
     for cap_id, code in _codes(blueprint).items():
         if cap_id in had and code != had[cap_id]:
-            out.append(f"能力 {cap_id} 簽過的 code 是 {had[cap_id]}，現在是 {code or '沒有'}；"
+            out.append(f"能力 {cap_id} 簽過的 code 是 {had[cap_id]}，現在是 {code}；"
                        f"code 永不改")
         if code in owner and owner[code] != cap_id:
             out.append(f"code {code} 簽過屬於能力 {owner[code]}，不得改給 {cap_id}")
@@ -133,8 +137,7 @@ def blocked_planned(blueprint: dict, checks: list[dict], history: list[dict]) ->
                   if isinstance(e, dict) and e.get("rule") == rule and e.get("ref") == ref
                   and e.get("present") is False]
         gaps = [(sorted(wanted[rule] - set(seen)),
-                 sorted(i for i in wanted[rule] & set(seen)
-                        if seen[i] is not None and seen[i] != codes.get(i)))
+                 sorted(i for i in wanted[rule] & set(seen) if seen[i] != codes.get(i)))
                 for seen in absent]
         if ([], []) in gaps:
             continue

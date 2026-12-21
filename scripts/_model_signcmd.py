@@ -44,6 +44,11 @@ def _gate(root: Path, target: str) -> dict | None:
     if target == "blueprint":
         blueprint = core.load_object(root, fmt.BLUEPRINT, strict=True)
         checks, _ = fmt.landings(root, blueprint)
+        missing = signing.missing_codes(blueprint)
+        if missing:
+            raise Refused([f"能力缺 code，不能簽定版：{'、'.join(missing)}",
+                           "code 是原能力代碼，定下後永不改、永不重用；舊能力的 code 由 R2 工作單 4 "
+                           "的對照表提供，新能力在圖紙裡自己定一個。不要猜"])
         conflicts = signing.code_conflicts(blueprint, history["blueprint"])
         if conflicts:
             raise Refused(["能力的 id 和 code 與簽過的定版不一致，不能簽定版：", *conflicts])

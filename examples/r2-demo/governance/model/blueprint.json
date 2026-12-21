@@ -9,6 +9,7 @@
   "capabilities": [
     {
       "id": "CAP-ORDER",
+      "code": "DEMO.ORDER.PLACE.01",
       "name": "下單",
       "change": "new",
       "source_ref": "governance/model/charter.json#success_criteria.C1",
@@ -23,6 +24,7 @@
     },
     {
       "id": "CAP-PRICE",
+      "code": "DEMO.ORDER.PRICE.01",
       "name": "算價",
       "change": "new",
       "source_ref": "unsourced"

@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -308,7 +309,7 @@ class PlannedAcrossVersionsTest(_Signing):
         self.signed("blueprint")
         self.assertEqual(self.events()[-1]["changes"]["planned_landings"], [
             {"rule": "RUL-PRICE", "ref": f"test:{PLANNED}",
-             "for": [{"id": "CAP-PRICE", "code": None}], "present": False}])
+             "for": [{"id": "CAP-PRICE", "code": "DEMO.ORDER.PRICE.01"}], "present": False}])
         self.write(PLANNED, "P = 1\n")
         _, report, out = self.report()
         self.assertFalse(any("早已存在" in w for w in report["warnings"]), out)
@@ -463,12 +464,14 @@ class CodeIdentityTest(_Signing):
         def apply(doc):
             if code:
                 doc["capabilities"][1]["code"] = code
+            else:
+                del doc["capabilities"][1]["code"]
             if mutate:
                 mutate(doc)
         self.blueprint(apply)
 
-    def sign_v1(self, code: str | None = CODE) -> None:
-        self.versioned(code=code)
+    def sign_v1(self) -> None:
+        self.versioned()
         self.signed("blueprint")
         self.write(PLANNED, "P = 1\n")
 
@@ -507,7 +510,7 @@ class CodeIdentityTest(_Signing):
     def test_a_code_may_not_be_dropped(self):
         self.sign_v1()
         self.versioned(code=None)
-        self.refused("CAP-PRICE", self.CODE)
+        self.refused("缺 code", "CAP-PRICE")
 
     def test_a_capability_without_planned_landings_keeps_its_code_too(self):
         self.sign_v1()
@@ -531,19 +534,37 @@ class CodeIdentityTest(_Signing):
         self.versioned(code="DEMO.OTHER.01")
         self.refused("CAP-PRICE", self.CODE)
 
-    def test_filling_in_a_missing_code_is_allowed(self):
-        self.sign_v1(code=None)
-        self.versioned()
+    def test_without_a_code_even_v1_is_refused_and_every_missing_one_is_listed(self):
+        def strip(doc):
+            for cap in doc["capabilities"]:
+                del cap["code"]
+        self.blueprint(strip)
+        self.refused("缺 code", "CAP-ORDER", "CAP-PRICE", "工作單 4", "對照表")
+        self.versioned(code=None)  # 複核者的原始攻擊起點：只有 CAP-PRICE 沒有 code
+        self.refused("缺 code", "CAP-PRICE")
+        self.assertEqual([e for e in self.events() if e["changes"]["target"] == "blueprint"], [])
+
+    def test_check_and_state_still_accept_a_missing_code(self):
+        self.versioned(code=None)
+        rc, _, out = self.report()
+        self.assertEqual(rc, 0, out)
+        rc, out = self.core("state")
+        self.assertEqual(rc, 0, out)
+
+    def test_same_code_may_be_renamed_after_the_planned_file_lands(self):
+        self.sign_v1()
+        self.versioned(lambda b: b["capabilities"][1].update(name="改過的名稱"))
         self.signed("blueprint")
+        self.assertEqual(self.events()[-1]["changes"]["version"], 2)
 
 
 class ReleaseCodeTest(unittest.TestCase):
 
-    def test_release_needs_the_recorded_code_unless_it_was_null(self):
+    def test_release_needs_exactly_the_recorded_code(self):
         import _model_sign
         checks = [{"rule": "R", "ref": "test:t.py", "planned": True, "present": True}]
-        for recorded, now, blocked in (("X", "X", 0), (None, "Y", 0), (None, None, 0),
-                                       ("X", "Y", 1), ("X", None, 1)):
+        for recorded, now, blocked in (("X", "X", 0), (None, "Y", 1), ("X", "Y", 1),
+                                       ("X", None, 1)):
             with self.subTest(recorded=recorded, now=now):
                 blueprint = {"rules": [{"id": "R", "for": ["A"]}],
                              "capabilities": [{"id": "A", **({"code": now} if now else {})}]}
@@ -570,13 +591,27 @@ class ReleaseRecordTest(unittest.TestCase):
 
     def test_a_record_made_while_the_file_existed_does_not_release(self):
         import _model_sign
-        blueprint = {"rules": [{"id": "R", "for": ["A"]}], "capabilities": [{"id": "A"}]}
+        blueprint = {"rules": [{"id": "R", "for": ["A"]}], "capabilities": [{"id": "A", "code": "X"}]}
         checks = [{"rule": "R", "ref": "test:t.py", "planned": True, "present": True}]
         for present, blocked in ((True, 1), (False, 0)):
             history = [{"planned_landings": [
-                {"rule": "R", "ref": "test:t.py", "for": [{"id": "A", "code": None}],
+                {"rule": "R", "ref": "test:t.py", "for": [{"id": "A", "code": "X"}],
                  "present": present}]}]
             self.assertEqual(len(_model_sign.blocked_planned(blueprint, checks, history)), blocked)
+
+
+class ShippedExampleSigningTest(_Signing):
+    """驗收 A：附的範例（複製到暫存專案）可以一路簽到定版。"""
+
+    def test_the_example_can_be_signed_to_v1(self):
+        for rel in ("tests/test_order.py", "src/order.py"):  # 驗收 A 是全新專案
+            (self.project / rel).unlink()
+        shutil.copytree(dn.ROOT / "examples" / "r2-demo", self.project, dirs_exist_ok=True)
+        self.put(LEDGER, _ledger())
+        self.signed("charter")
+        self.signed("blueprint")
+        _, sig, out = self.status()
+        self.assertEqual((sig["blueprint"]["status"], sig["blueprint"]["version"]), ("已簽", 1), out)
 
 
 class AppendOnlyTest(_Signing):
