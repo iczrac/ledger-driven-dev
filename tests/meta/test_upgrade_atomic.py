@@ -358,5 +358,177 @@ class RollbackGuardTest(unittest.TestCase):
             self.assertEqual(snapshot(target), before)
 
 
+def apply_twice(target: Path) -> str:
+    """第二次升级的备份账本带 governance_meta，回滚时才会补记日志（写账本）。"""
+    apply(target, "张三")
+    tool = target / "governance" / "verify_ledger.py"
+    tool.write_text(tool.read_text(encoding="utf-8") + "# drift\n", encoding="utf-8")
+    return apply(target, "张三")["backup"]
+
+
+class GapTest(unittest.TestCase):
+    """4a 复核指出的缺口：改坏对应实现时这些用例要红。"""
+
+    def test_each_protected_key_blocks_rollback(self):
+        for key in ("execution", "access", "goals", "docs", "retired_caps", "lifecycle"):
+            with self.subTest(key=key), project_copy() as (tmp, target):
+                bid = apply(target, "张三")["backup"]
+                d = ledger_of(target)
+                d[key] = {"probe": key}
+                write(target, d)
+                before = snapshot(target)
+                with self.assertRaises(ValueError) as ctx:
+                    rollback(target, bid, "李四")
+                self.assertIn(key, str(ctx.exception))
+                self.assertEqual(snapshot(target), before)
+
+    def assert_rollback_restored(self, make_patch):
+        with project_copy() as (tmp, target):
+            bid = apply_twice(target)
+            receipt = manifest_path(target, bid).parent / "rollback-receipt.json"
+            before = snapshot(target)
+            hit = []
+            with make_patch(hit):
+                rc, err = cli("--target", str(target), "rollback", "--backup-id", bid,
+                              "--approved-by", "李四")
+            self.assertTrue(hit, "故障没有被触发")
+            self.assertEqual(rc, 2, err)
+            self.assertEqual(snapshot(target), before)
+            self.assertFalse(receipt.exists())
+
+    def test_rollback_failure_while_removing_created_files(self):
+        with project_copy() as (tmp, target):
+            bid = apply(target, "张三")["backup"]
+            doc = json.loads(manifest_path(target, bid).read_text(encoding="utf-8"))
+            self.assertTrue([r for r in doc["created"] if r.startswith(".workbuddy/")
+                             or r.endswith("ASSET_MANIFEST.json")])
+            before = snapshot(target)
+            real, hit = Path.unlink, []
+
+            def flaky(path, *args, **kwargs):
+                real(path, *args, **kwargs)
+                if not hit:
+                    hit.append(path)
+                    raise OSError("注入的故障")
+            with mock.patch.object(Path, "unlink", flaky):
+                rc, err = cli("--target", str(target), "rollback", "--backup-id", bid,
+                              "--approved-by", "李四")
+            self.assertTrue(hit)
+            self.assertEqual(rc, 2, err)
+            self.assertEqual(snapshot(target), before)
+
+    def test_rollback_failure_after_ledger_log(self):
+        def make(hit):
+            return mock.patch.object(upgrade, "write_ledger", after_call(
+                upgrade.write_ledger, lambda *a: hit.append(1) or True))
+        self.assert_rollback_restored(make)
+
+    def test_rollback_failure_after_receipt(self):
+        def make(hit):
+            real = Path.write_text
+
+            def flaky(path, *args, **kwargs):
+                out = real(path, *args, **kwargs)
+                if path.name == "rollback-receipt.json":
+                    hit.append(1)
+                    raise OSError("注入的故障")
+                return out
+            return mock.patch.object(Path, "write_text", flaky)
+        self.assert_rollback_restored(make)
+
+    def test_rollback_board_sync_value_error_is_not_swallowed(self):
+        def make(hit):
+            def boom(*args, **kwargs):
+                hit.append(1)
+                raise ValueError("看板写入失败")
+            return mock.patch.object(ledger_io, "sync_board", boom)
+        self.assert_rollback_restored(make)
+
+    def test_manifest_is_restored_with_the_batch(self):
+        with project_copy() as (tmp, target):
+            with mock.patch.object(upgrade, "_record_after",
+                                   after_call(upgrade._record_after)):
+                rc, err = cli("--target", str(target), "apply", "--approved-by", "张三")
+            self.assertEqual(rc, 2, err)
+            backups = list((target / ".ledger-upgrade" / "backups").glob("*/manifest.json"))
+            self.assertEqual(len(backups), 1)
+            self.assertNotIn("after", json.loads(backups[0].read_text(encoding="utf-8")))
+
+    def test_noop_rebind_manifest_is_restored_too(self):
+        with project_copy() as (tmp, target):
+            apply(target, "张三")
+            d = ledger_of(target)
+            d["governance_meta"]["ontology_digest"] = "stale"
+            upgrade.write_ledger(target / "governance", d)
+            p = {**upgrade.plan(target), "noop": True}
+            backups = target / ".ledger-upgrade" / "backups"
+            old = {m.parent.name for m in backups.glob("*/manifest.json")}
+            with mock.patch.object(upgrade, "_record_after",
+                                   after_call(upgrade._record_after)), \
+                    mock.patch.object(upgrade, "_now", return_value="2099-01-01T00:00:00Z"):
+                with self.assertRaises(ledger_io.WriteAborted):
+                    apply(target, "张三", p=p)
+            (new,) = [m for m in backups.glob("*/manifest.json") if m.parent.name not in old]
+            self.assertNotIn("after", json.loads(new.read_text(encoding="utf-8")))
+
+    def test_plan_is_computed_under_the_lock(self):
+        held = []
+        with project_copy() as (tmp, target):
+            real = upgrade.plan
+
+            def probe(*args, **kwargs):
+                with (target / LOCK).open("a+") as fh:
+                    try:
+                        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        held.append(False)
+                    except BlockingIOError:
+                        held.append(True)
+                return real(*args, **kwargs)
+            with mock.patch.object(upgrade, "plan", probe):
+                apply(target, "张三")
+            self.assertEqual(held, [True])
+
+    def test_missing_backup_file_refuses_before_writing(self):
+        with project_copy() as (tmp, target):
+            bid = apply(target, "张三")["backup"]
+            doc = json.loads(manifest_path(target, bid).read_text(encoding="utf-8"))
+            (manifest_path(target, bid).parent / doc["files"][-1]["path"]).unlink()
+            before = snapshot(target)
+            rc, err = cli("--target", str(target), "rollback", "--backup-id", bid,
+                          "--approved-by", "李四")
+            self.assertEqual(rc, 1, err)
+            self.assertIn("备份缺文件", err)
+            self.assertEqual(snapshot(target), before)
+
+
+class ToolErrorTest(unittest.TestCase):
+
+    def assert_one_line(self, argv):
+        try:
+            rc, err = cli(*argv)
+        except Exception as exc:  # 堆栈冒出 main 就是缺口
+            self.fail(f"main 没有接住 {type(exc).__name__}: {exc}")
+        self.assertEqual(rc, 2, err)
+        self.assertEqual(len(err.strip().splitlines()), 1, err)
+
+    def test_os_error_outside_atomic_block(self):
+        with project_copy() as (tmp, target):
+            with mock.patch.object(upgrade, "_snapshot",
+                                   side_effect=PermissionError("没有权限")):
+                self.assert_one_line(("--target", str(target), "apply", "--approved-by", "张三"))
+
+    def test_key_error_from_broken_manifest(self):
+        with project_copy() as (tmp, target):
+            bid = apply(target, "张三")["backup"]
+            path = manifest_path(target, bid)
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            doc["after"] = {}
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            before = snapshot(target)
+            self.assert_one_line(("--target", str(target), "rollback", "--backup-id", bid,
+                                  "--approved-by", "李四"))
+            self.assertEqual(snapshot(target), before)
+
+
 if __name__ == "__main__":
     unittest.main()

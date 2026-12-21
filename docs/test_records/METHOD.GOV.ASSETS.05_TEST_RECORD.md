@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.ASSETS.05
 - cap_name: 方法资产清单
 - source_report: governance/test_report.json
-- source_digest: 11140e8ce2415212
-- source_sha256: 9da72c42cefebc5e428cb261b1a5c935fe7f43ba5d8844bad72e236fbf26a6cb
-- report_generated_at: 2026-12-21 19:38 HKT
-- generated_at: 2026-12-21T19:38:00+08:00
+- source_digest: 54d5fd9b42625219
+- source_sha256: 0da9c1d53237242c03e7b75d178e4fddd57737fddcc103f088f61ace45422246
+- report_generated_at: 2026-12-21 20:17 HKT
+- generated_at: 2026-12-21T20:17:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/meta/test_platform_contract.py"]
 - 声明未覆盖: []

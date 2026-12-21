@@ -1028,14 +1028,14 @@ def _rollback_locked(target: Path, backup_id: str, approved_by: str) -> dict:
         # 若备份是升级前状态，则账本严格恢复原样，不为了留痕而改写历史。
         try:
             ledger = load_ledger(gov)
-            meta = ledger.get("governance_meta")
-            if isinstance(meta, dict):
-                log = meta.setdefault("upgrade_log", [])
-                log.append({"seq": len(log) + 1, "at": _now(), "action": "rollback",
-                            "backup": backup_id, "approved_by": approved_by})
-                write_ledger(gov, ledger)
         except ValueError:
-            pass
+            ledger = {}
+        meta = ledger.get("governance_meta")
+        if isinstance(meta, dict):
+            log = meta.setdefault("upgrade_log", [])
+            log.append({"seq": len(log) + 1, "at": _now(), "action": "rollback",
+                        "backup": backup_id, "approved_by": approved_by})
+            write_ledger(gov, ledger)
     return {"schema": SCHEMA_APPLY, "action": "rollback", "backup": backup_id,
             "restored": [str(i["path"]) for i in manifest.get("files", [])],
             "approved_by": approved_by,
@@ -1154,6 +1154,11 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"拒绝：{exc}", file=sys.stderr)
         return 1
+    except (OSError, KeyError) as exc:
+        why = " ".join(str(exc).split())[:200]
+        print(f"{args.command} 出错（不是拒绝，也不是检查结果）：{type(exc).__name__}: {why}",
+              file=sys.stderr)
+        return 2
     except WriteAborted as exc:
         tail = (f"以下文件没能还原：{'、'.join(exc.left)}" if exc.left else "项目文件已全部还原")
         print(f"{args.command} 失败：在「{exc.step}」这一步出错（{exc.why}）；{tail}"
