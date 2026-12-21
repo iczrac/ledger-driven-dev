@@ -323,7 +323,9 @@ def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tup
     最後加上限：有 extend 卻沒有屬於自己的 planned 落點，已有證據降為施工中並警告。
     """
     def there(path: str) -> bool:
-        return not core.landing_error(root, f"script:{path}")
+        if any(c in path for c in "*?["):  # impl 可以是 glob 或目录，不是缺档
+            return any(root.glob(path))
+        return (root / path).is_dir() or not core.landing_error(root, f"script:{path}")
 
     rules = {r["id"] for r in blueprint["rules"] if cap["id"] in r.get("for", [])}
     mine = [c for c in checks if c["rule"] in rules]
@@ -359,6 +361,11 @@ def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tup
             return BUILDING, (
                 f"能力 {cap['id']} 有擴充（{'、'.join(extended)}），但沒有屬於它的 planned 落點，"
                 f"只看檔案在不在無法證明這次改動做了，進度記{BUILDING}；{add_planned}")
+        if not cap.get("tests") and not any(
+                c["present"] and c["ref"].startswith("test:") for c in mine):
+            return BUILDING, (
+                f"能力 {cap['id']} 没有任何测试项目（tests 或已存在的 test: 落点），"
+                f"进度最多记{BUILDING}")
         return PROVEN, ""
     if items and not changed and not todo and not any(items):
         return BUILDING, (
@@ -448,6 +455,18 @@ def check(root: Path, stage: str = "blueprint", drift: bool = True,
     warnings += [ledger_problem] if ledger_problem else []
     report.update(errors=errors, warnings=warnings, ok=not errors)
     return report, state
+
+
+def unsigned_warning(root: Path) -> str:
+    """定版簽字不是「已簽」时给结案与收口印的一行；没有图纸回空字串。"""
+    if not (root / BLUEPRINT).is_file():
+        return ""
+    try:
+        status = check(root, drift=False)[0]["signatures"]["blueprint"]["status"]
+    except (Exception, SystemExit) as exc:  # 只是提醒，读不了也不能挡结案
+        status = f"无法确认（{type(exc).__name__}）"
+    return "" if status == signing.SIGNED else (
+        f"[警告] 图纸定版簽字：{status}；本次结案依据的能力清单还没有定版决策纪录")
 
 
 def present(root: Path) -> bool:

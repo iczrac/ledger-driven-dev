@@ -1,12 +1,15 @@
-"""手写 registry → 图纸字段，以及新旧 registry 的等级 A/B 对照。只读，不写任何文件。
+"""M13：手写 registry → 图纸（按对照表，不猜名），附逐栏比对与等级 A/B。只读，不写任何文件。
 
 反方向（图纸 → registry）在 templates/registry_codec.py。
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import hashlib
+import io
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -107,3 +110,285 @@ def ab_compare(root: Path, old: dict, new: dict) -> list[str]:
                          if key not in ("evidence", "doc_index") else "")
                 out.append(f"{code} {key} 不同{shown}")
     return out
+
+
+# ---------------- M13 ----------------
+MAP_REL = "governance/model/code_map.json"
+MAP_SCHEMA = "model-code-map/1"
+# 迁移会写的模型档（registry.json 另在 upgrade 的备份清单里）。
+MODEL_FILES = tuple(f"governance/model/{n}.json" for n in ("charter", "blueprint", "not_converted"))
+_OLD_FILES = ("governance/system-model/goal_charter.json",
+              "governance/system-model/blueprint_design.json")
+_MAP_KEYS = {"bind": {"capability", "code"}, "keep": {"code", "id"},
+             "new": {"capability", "code", "group", "domain", "impl", "tests"},
+             "shared_tests": {"path", "reason"}}
+
+
+class Refused(Exception):
+    def __init__(self, lines: list[str]):
+        super().__init__(lines[0])
+        self.lines = lines
+
+
+def _load(root: Path, rel: str) -> dict:
+    try:
+        doc = codec.read_unique(root / rel)
+    except (OSError, ValueError, RecursionError) as exc:
+        raise Refused([f"{rel} 读不了（{type(exc).__name__}）"]) from exc
+    if not isinstance(doc, dict):
+        raise Refused([f"{rel} 最外层必须是物件"])
+    return doc
+
+
+def migration_case(root: Path) -> str | None:
+    """B＝只有旧图纸；C＝有新格式图纸但还没产生 registry；None＝没图纸或已迁移。"""
+    def have(*rels):
+        found = [os.path.lexists(root / r) for r in rels]
+        if any(found) and not all(found):
+            raise Refused([f"图纸只有一半：{'、'.join(rels)}"])
+        return all(found)
+    root = Path(root)
+    if not (root / codec.REGISTRY_REL).is_file():
+        return None
+    if have("governance/model/charter.json", codec.BLUEPRINT_REL):
+        return None if "project" in _load(root, codec.BLUEPRINT_REL) else "C"
+    return "B" if have(*_OLD_FILES) else None
+
+
+def _drawing(root: Path, case: str) -> tuple[dict, dict, list | None, str]:
+    """(立项书, 图纸, 未转换清单, 对照表要记的图纸摘要)。"""
+    import _model_base as base
+    if case == "C":
+        blueprint = _load(root, codec.BLUEPRINT_REL)
+        return _load(root, "governance/model/charter.json"), blueprint, None, base.digest(blueprint)
+    import _model_convert as conv
+    charter, design = (_load(root, rel) for rel in _OLD_FILES)
+    new_charter, blueprint, left = conv.convert(charter, design)
+    return new_charter, blueprint, left, base.digest(design)
+
+
+def _source(root: Path, digest: str) -> dict:
+    return {"registry_sha256": hashlib.sha256((root / codec.REGISTRY_REL).read_bytes()).hexdigest(),
+            "blueprint_digest": digest}
+
+
+def code_map_skeleton(root: Path) -> dict:
+    case = migration_case(root)
+    if case is None:
+        raise Refused(["没有可迁移的图纸（或已经迁移过）"])
+    _charter, blueprint, _left, digest = _drawing(root, case)
+    registry = _load(root, codec.REGISTRY_REL)
+    return {"schema": MAP_SCHEMA, "source": _source(Path(root), digest),
+            "unassigned_capabilities": [c["id"] for c in blueprint["capabilities"]],
+            "unassigned_codes": [c["code"] for c in codec.iter_caps(registry)],
+            "bind": [], "new": [], "keep": [], "shared_tests": [], "change": {}, "rules_for": {}}
+
+
+def _map_errors(doc: dict, source: dict, blueprint: dict, old: dict, ledger: dict,
+                groups: list) -> list[str]:
+    allowed = {"schema", "source", "change", "rules_for", *_MAP_KEYS,
+               "unassigned_capabilities", "unassigned_codes"}
+    out = [f"对照表有不认得的字段：{k}" for k in sorted(set(doc) - allowed)]
+    for key, fields in _MAP_KEYS.items():
+        rows = doc.get(key, [])
+        if not isinstance(rows, list) or not all(
+                isinstance(r, dict) and set(r) <= fields for r in rows):
+            out.append(f"对照表 {key} 要是清单，每项只能有 {'、'.join(sorted(fields))}")
+    if out or doc.get("schema") != MAP_SCHEMA:
+        return out or [f"对照表 schema 要是 {MAP_SCHEMA}"]
+    if doc.get("unassigned_capabilities") or doc.get("unassigned_codes"):
+        out.append("还有未分配项（unassigned_*）")
+    if doc.get("source") != source:
+        out.append("对照表过期：source 和现在的 registry／图纸不符")
+    bind, new, keep = (doc.get(k, []) for k in ("bind", "new", "keep"))
+    caps = [c["id"] for c in blueprint["capabilities"]]
+    listed = [r.get("capability") for r in bind + new]
+    old_codes = [c["code"] for c in codec.iter_caps(old)]
+    mapped = [r.get("code") for r in bind + keep]
+    out += [f"图纸能力 {i} 要在 bind 或 new 里恰好出现一次" for i in caps if listed.count(i) != 1]
+    out += [f"图纸没有能力 {i}" for i in listed if i not in caps]
+    out += [f"registry code {c} 要在 bind 或 keep 里恰好出现一次"
+            for c in old_codes if mapped.count(c) != 1]
+    out += [f"registry 没有 code {c}" for c in mapped if c not in old_codes]
+    model = ledger.get("capability_model") or {}
+    used = set(old_codes) | {c.get("code") for p in model.get("projects") or []
+                             for m in p.get("modules") or [] for c in m.get("caps") or []}
+    used |= {str(x.get("code")) for x in ledger.get("retired_caps") or [] if isinstance(x, dict)}
+    used |= {c.get("code") for s in codec._blueprint_signatures(ledger)
+             for c in s.get("capabilities") or []}
+    codes = [r.get("code") for r in new]
+    out += [f"新编的 code {c} 已经用过（registry、账本、退役或签过字）或重复"
+            for c in codes if c in used or codes.count(c) > 1]
+    out += [f"new 的 group 不在 registry 模块里：{r.get('group')}"
+            for r in new if r.get("group") not in groups]
+    ids = set(caps) | {r.get("id") for r in keep}
+    out += [f"keep 的 id 和图纸能力重复：{r.get('id')}" for r in keep if r.get("id") in caps]
+    out += [f"change 不合法：{k}={v}" for k, v in (doc.get("change") or {}).items()
+            if k not in ids or v not in ("new", "extend", "keep")]
+    rules = {r["id"] for r in blueprint["rules"]}
+    out += [f"rules_for 指向不存在的规则或能力：{k}" for k, v in (doc.get("rules_for") or {}).items()
+            if k not in rules or not set(v) <= ids]
+    return out
+
+
+def _compose(blueprint: dict, fields: dict, doc: dict) -> dict:
+    """按对照表组出带 project 的图纸；绑定能力的 registry 字段一律取自 registry。"""
+    design = {c["id"]: c for c in blueprint["capabilities"]}
+    by_code = {c["code"]: c for c in fields["capabilities"]}
+    caps = {}
+    for row in doc["bind"]:
+        have, take = dict(design[row["capability"]]), by_code[row["code"]]
+        clash = [k for k in ("impl", "tests") if k in have and have[k] != take.get(k)]
+        if clash:
+            raise Refused([f"能力 {have['id']} 图纸与 registry 的 {'、'.join(clash)} 不同，请先改一致"])
+        for key in (*codec.CAP_COPY_KEYS, "extra"):
+            have.pop(key, None)
+        have.update({k: v for k, v in take.items() if k not in ("id", "name", "source_ref")},
+                    registry_name=take["name"])
+        caps[row["code"]] = have
+    for row in doc["keep"]:
+        caps[row["code"]] = {**by_code[row["code"]], "id": row["id"], "change": "keep"}
+    ordered = [caps[c["code"]] for c in fields["capabilities"]]
+    for row in doc["new"]:
+        ordered.append({**design[row["capability"]], "code": row["code"], "group": row["group"],
+                        "domain": row.get("domain"), "impl": list(row.get("impl") or []),
+                        "tests": list(row.get("tests") or [])})
+    change, rules_for = doc.get("change") or {}, doc.get("rules_for") or {}
+    for cap in ordered:
+        if cap["id"] in change:
+            cap["change"] = change[cap["id"]]
+    rules = [{**r, "for": rules_for[r["id"]]} if r["id"] in rules_for else r
+             for r in blueprint["rules"]]
+    return {**blueprint, "project": fields["project"], "code_groups": fields["code_groups"],
+            "capabilities": ordered, "rules": rules}
+
+
+def registry_diff(old: dict, new: dict, added: set) -> list[str]:
+    """旧 registry 与产生的逐栏比；允许的差异只有：多出显式 code、``_`` 开头的键、新编能力。
+
+    缺席与空清单算不同。
+    """
+    out = [f"registry 顶层多出字段：{k}" for k in new
+           if not k.startswith("_") and k not in ("project", "modules")]
+    if old.get("project") != new.get("project"):
+        out.append("project 区块不同")
+
+    def shape(registry):
+        return [{k: v for k, v in m.items() if k != "caps"} for m in registry["modules"]]
+    if shape(old) != shape(new):
+        out.append("模块的 code／name／src 不同")
+
+    def caps(registry):
+        raw = [c for m in registry["modules"] for c in m.get("caps") or []]
+        return {i["code"]: {k: v for k, v in c.items() if k != "code"}
+                for i, c in zip(codec.iter_caps(registry), raw)}
+    a, b = caps(old), caps(new)
+    if list(a) != [c for c in b if c not in added]:
+        out.append("能力的顺序或集合不同")
+    missing = object()
+    for code in [c for c in a if c in b]:
+        keys = sorted(k for k in {*a[code], *b[code]}
+                      if a[code].get(k, missing) != b[code].get(k, missing))
+        if keys:
+            out.append(f"{code} 字段不同：{'、'.join(keys)}")
+    return out
+
+
+def _rows(blueprint: dict, registry: dict, doc: dict, root: Path, ledger: dict) -> list[dict]:
+    """逐能力并排：图纸 id＋名称 ↔ code＋registry 名称；新编的附计算等级与重叠路径。"""
+    kinds = {r["code"]: k for k in ("bind", "keep", "new") for r in doc[k]}
+    names = {c["code"]: c["name"] for c in codec.iter_caps(registry)}
+    levels = {code: c["level_code"] for code, c in _caps(_build(root, registry, ledger)).items()}
+    paths = {c["code"]: set(c.get("impl") or []) | set(c.get("tests") or [])
+             for c in blueprint["capabilities"]}
+    rows = []
+    for cap in blueprint["capabilities"]:
+        code = cap["code"]
+        row = {"capability": cap["id"], "design_name": cap["name"], "code": code,
+               "registry_name": names[code], "kind": kinds[code]}
+        if kinds[code] == "new":
+            row["level"] = levels[code]
+            row["overlap"] = sorted(f"{p} ↔ {other}" for p in paths[code]
+                                    for other, theirs in paths.items()
+                                    if other != code and p in theirs)
+        rows.append(row)
+    return rows
+
+
+def _shared_errors(blueprint: dict, doc: dict) -> list[str]:
+    explained = {r.get("path") for r in doc.get("shared_tests", [])
+                 if str(r.get("reason") or "").strip()}
+    new = {r["code"] for r in doc["new"]}
+    tests = {c["code"]: set(c.get("tests") or []) for c in blueprint["capabilities"]}
+    return [f"新能力 {code} 的 tests 与 {other} 重叠：{path}（确要共用，在 shared_tests 写路径与理由）"
+            for code in sorted(new) for other in sorted(tests) if other != code
+            for path in sorted(tests[code] & tests[other]) if path not in explained]
+
+
+def prepare(root: Path) -> dict:
+    """在内存里做完整个迁移并验证；回要写的档与并排表。任何一关不过抛 Refused。"""
+    with contextlib.redirect_stdout(io.StringIO()):  # 生成器的 WARN 不该混进 plan 输出
+        return _prepare(Path(root).resolve())
+
+
+def _prepare(root: Path) -> dict:
+    import _model_export as export
+    import _model_format as fmt
+    from gen_test_records import build_plan
+    case = migration_case(root)
+    if case is None:
+        raise Refused(["没有可迁移的图纸（或已经迁移过）"])
+    charter, blueprint, left, digest = _drawing(root, case)
+    old = _load(root, codec.REGISTRY_REL)
+    ledger = _load(root, "governance/DECISION_LEDGER.json")
+    if not (root / MAP_REL).is_file():
+        raise Refused([f"缺对照表 {MAP_REL}；用 upgrade.py code-map 产生骨架后填写"])
+    doc = _load(root, MAP_REL)
+    try:
+        fields = fields_from_registry(old)
+        errors = _map_errors(doc, _source(root, digest), blueprint, old, ledger,
+                             [g["code"] for g in fields["code_groups"]])
+        if errors:
+            raise Refused(["对照表不过：", *errors])
+        doc = {"bind": [], "new": [], "keep": [], **doc}
+        blueprint = _compose(blueprint, fields, doc)
+        errors = fmt.charter_errors(charter) or fmt.blueprint_errors(charter, blueprint)[0]
+        errors = errors or fmt.landings(root, blueprint)[1]
+        errors += _shared_errors(blueprint, doc)
+        if errors:
+            raise Refused(["图纸不过：", *errors])
+        base = codec.registry_from_blueprint(blueprint, {})
+        errors = codec.code_problems(base, ledger, old, unmarked=True)
+        if errors:
+            raise Refused(["code 不稳定：", *errors])
+        records, _warnings = export._records(root, base, old,
+                                             root / "governance" / "test_report.json", build_plan)
+        declared = {p for m in old["modules"] for c in m.get("caps") or []
+                    for p in c.get("test_records") or []}
+        if declared - set(records):
+            raise Refused(["registry 宣告的测试记录不是产生器的输出，先跑 gen_test_records："
+                           + "、".join(sorted(declared - set(records)))])
+        registry = codec.registry_from_blueprint(blueprint, records)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise Refused([f"资料读不出来：{type(exc).__name__}: {str(exc)[:200]}"]) from exc
+    added = {r["code"] for r in doc["new"]}
+    errors = registry_diff(old, registry, added)
+    if errors:
+        raise Refused(["逐栏比对有差异：", *errors])
+    trimmed = copy.deepcopy(registry)
+    for module in trimmed["modules"]:
+        module["caps"] = [c for c in module["caps"] if c["code"] not in added]
+    errors = ab_compare(root, old, trimmed)
+    if errors:
+        raise Refused(["A/B 等级比对有差异：", *errors])
+    out = {codec.BLUEPRINT_REL: blueprint, codec.REGISTRY_REL: registry}
+    if case == "B":
+        out["governance/model/charter.json"] = charter
+        out["governance/model/not_converted.json"] = {"schema": "model-convert-left/1",
+                                                      "not_converted": left}
+    return {
+        "files": {rel: json.dumps(d, ensure_ascii=False, indent=2) + "\n" for rel, d in out.items()},
+        "rows": _rows(blueprint, registry, doc, root, ledger),
+        "shared_tests": doc.get("shared_tests", []),
+        "code_map_sha256": hashlib.sha256((root / MAP_REL).read_bytes()).hexdigest(),
+    }

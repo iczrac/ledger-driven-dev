@@ -109,6 +109,7 @@ from registry_codec import NOTES_SCHEMA  # noqa: E402
 from registry_codec import normalize_projects  # noqa: E402
 from registry_codec import projection_opted_out  # noqa: E402
 from registry_codec import registry_guarded  # noqa: E402
+import _model_migrate as migrate  # noqa: E402
 from ledger_io import (WriteAborted, all_or_nothing, board_synced, load_ledger,
                        sha256_bytes, sha256_file, write_ledger)  # noqa: E402
 from ledger_decide import _acquire  # noqa: E402
@@ -149,7 +150,7 @@ BACKUP_ROOT = ".ledger-upgrade/backups"
 # 回滚防护比整本账本，只跳过这些纯重算、没有人手写的顶层键。宁可多拒，不可少比。
 DERIVED_LEDGER_KEYS = ("capability_model", "last_updated", "test_results")
 # apply 之后被改过就拒绝回滚的手写文件。
-GUARDED_FILES = ("governance/registry.json",)
+GUARDED_FILES = ("governance/registry.json", *migrate.MODEL_FILES)
 NO_ROLLBACK_NOTE = "账本一旦写入新内容（事件、决策、经验、工作项等，含 post_upgrade 重算产生的）就不能再回滚"
 
 # 目标项目内的相对路径 → 方法论仓库内的权威来源
@@ -210,6 +211,9 @@ MIGRATIONS: list[dict] = [
          name="初始化 agent 笔记区（agent-notes/1）", approval=False,
          note="只新增空 items 数组；笔记只经 agent_gateway note-add 写入，确认须人批准。"
               "没有这个容器时 agent_notes_valid 永远 na，经验无处落地"),
+    dict(id="M13-model-blueprint", field="registry", kind="model-migration",
+         name="把手写 registry 转成图纸并改为产物（--with-model 启用）", approval=True,
+         note="按 governance/model/code_map.json 绑定，不猜名；逐栏比对或等级 A/B 有差异就不写"),
 ]
 
 # v1.4.0：基线不可后补。升级动作之前先导出一次观察包，才能 diff 出升级带来的改善。
@@ -422,7 +426,30 @@ def _migrate_registry_test_records(target: Path, approved_by: str) -> list[str]:
     return notes
 
 
-def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
+def _plan_model(target: Path, with_model: bool) -> tuple[dict, list, list]:
+    """M13 的计划部分：回 (要并进 plan 的键, 要做的迁移, 阻挡项)。"""
+    mid = "M13-model-blueprint"
+    try:
+        case = migrate.migration_case(target)
+        if case and with_model:
+            prepared = migrate.prepare(target)
+            return ({"model": {k: prepared[k] for k in ("rows", "shared_tests")}},
+                    [m for m in MIGRATIONS if m["id"] == mid], [])
+    except migrate.Refused as exc:
+        if not with_model:
+            return {}, [], []
+        return {}, [], [dict(id="model_migration", reason="；".join(exc.lines),
+                             fix=f"按原因修正后重跑；对照表在 {migrate.MAP_REL}")]
+    if case:
+        why = "手写 registry 可转成图纸产物；加 --with-model 启用"
+    elif with_model and not (Path(target) / "governance" / "model").is_dir():
+        why = "没有图纸，暂不迁移（清册模式延后）"
+    else:
+        return {}, [], []
+    return {"deferred": [{"id": mid, "reason": why}]}, [], []
+
+
+def plan(target: Path, source_root: Path = SOURCE_ROOT, with_model: bool = False) -> dict:
     """只读、确定性的升级计划。不写任何文件，不含时间戳。"""
     target = Path(target)
     gov = target / "governance"
@@ -491,6 +518,9 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
         if not isinstance(ledger.get("agent_notes"), dict):
             needed.append(MIGRATIONS[11])
 
+    model, more, model_blocks = _plan_model(target, with_model) if ledger else ({}, [], [])
+    needed += more
+    blocks += model_blocks
     noop = bool(ledger) and not needed and not blocks
     # **本体摘要重绑定不是迁移**：plan.noop=true 时 apply 仍可能只碰
     # ``governance_meta.ontology_digest`` 一个字段（见 apply 里的「noop 重绑定」
@@ -511,6 +541,8 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
     writes = ["governance/DECISION_LEDGER.json", board_rel]
     if any(m["kind"] == "registry-migration" for m in needed):
         writes.append("governance/registry.json")
+    if "model" in model:
+        writes += ["governance/registry.json", *migrate.MODEL_FILES]
     if any(m["kind"] == "tool-sync" for m in needed):
         writes += [r["path"] for r in rows if r["state"] != "in-sync"]
     if any(m["kind"] == "asset-install" for m in needed):
@@ -542,6 +574,7 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
         "backup": {"root": BACKUP_ROOT,
                    "files": ["governance/DECISION_LEDGER.json", board_rel,
                              "governance/registry.json", *TOOLING,
+                             *(migrate.MODEL_FILES if "model" in model else ()),
                              "governance/ASSET_MANIFEST.json",
                              *[r["path"] for r in installed_bundle(source_root)["files"]]],
                    "manifest": "manifest.json"},
@@ -550,6 +583,7 @@ def plan(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
         # 要照抄的是 verify 的 post_upgrade_required，那里已换成绝对路径。
         "pre_upgrade": [] if noop else list(PRE_UPGRADE),
         "post_upgrade": [] if noop else list(POST_UPGRADE),
+        **model,
         "approval_required": True,
     }
 
@@ -670,20 +704,22 @@ def _refuse_if_newer(target: Path, bdir: Path, manifest: dict) -> None:
 
 def apply(target: Path, approved_by: str, *,
           source_root: Path = SOURCE_ROOT, p: dict | None = None,
-          prune_retired: bool = False) -> dict:
+          prune_retired: bool = False, with_model: bool = False) -> dict:
     """应用升级：人批准 → 备份 → 加字段 → 同步工具 → 记录 append-only 日志。"""
     if not approved_by:
         raise ValueError("升级必须提供 --approved-by（人工批准）；AI 不得自行升级治理骨架")
     target = Path(target)
     with _write_lock(target):  # 拿到锁后才读账本、算计划、做备份
         return _apply_locked(target, approved_by, source_root,
-                             p or plan(target, source_root), prune_retired)
+                             p or plan(target, source_root, with_model), prune_retired)
 
 
 def _apply_locked(target: Path, approved_by: str, source_root: Path, p: dict,
                   prune_retired: bool) -> dict:
     if p["blocks"]:
-        raise ValueError("升级被前置条件阻止：" + "；".join(b["id"] for b in p["blocks"]))
+        raise ValueError("升级被前置条件阻止：" + "；".join(
+            f"{b['id']}（{b['reason']}）" if b["id"] == "model_migration" else b["id"]
+            for b in p["blocks"]))
     if p["noop"]:
         # 本体摘要重绑定：账本 governance_meta.ontology_digest 由本函数（M5 路径）
         # 写入，但 plan.noop=true 时（只改本体权威源、无需迁移）结构上永远走不到
@@ -721,8 +757,9 @@ def _apply_locked(target: Path, approved_by: str, source_root: Path, p: dict,
     gov = target / "governance"
     ledger = load_ledger(gov)
     raw = (gov / "DECISION_LEDGER.json").read_bytes()
-    bid = _snapshot(target, raw, p)
     ids = [m["id"] for m in p["migrations"]]
+    model = migrate.prepare(target) if "M13-model-blueprint" in ids else None  # 写任何档之前
+    bid = _snapshot(target, raw, p)
     if "M11-lesson-notes" in ids:
         # 写任何文件之前先在副本上试迁：迁不动就整个升级不动手。
         migrate_lesson_items(copy.deepcopy(ledger), approved_by)
@@ -832,6 +869,13 @@ def _apply_locked(target: Path, approved_by: str, source_root: Path, p: dict,
                     "backup": bid, "risk": p["risk"],
                     "assets_digest": assets["digest"][:16],
                     "board_skeleton": meta["board_skeleton"]["digest"][:16]})
+        if model:
+            step[0] = "写图纸与 registry"
+            for rel, text in model["files"].items():
+                path = _safe_rel(rel, target)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            log[-1]["code_map_sha256"] = model["code_map_sha256"]
         step[0] = "写账本与看板"
         write_ledger(gov, ledger)
         step[0] = "记录升级后状态"
@@ -1001,7 +1045,7 @@ def _rollback_locked(target: Path, backup_id: str, approved_by: str) -> dict:
     # 升级前不存在的安装产物，回滚时按白名单移除；不碰用户自己的 .workbuddy 文件
     removals = [str(rel) for rel in manifest.get("created", [])
                 if str(rel).startswith(".workbuddy/")
-                or str(rel) == "governance/ASSET_MANIFEST.json"]
+                or str(rel) in ("governance/ASSET_MANIFEST.json", *migrate.MODEL_FILES)]
     _refuse_if_newer(target, bdir, manifest)
     gov = target / "governance"
     paths = [str(item["path"]) for item in manifest.get("files", [])] + removals + [
@@ -1079,6 +1123,15 @@ def _render(result: dict) -> str:
                  (", ".join(m["id"] for m in result["migrations"]) or "无（noop）")]
         for r in result["tools"]:
             lines.append(f"  工具 {r['path']}: {r['state']}")
+        for d in result.get("deferred", []):
+            lines.append(f"  [暂缓] {d['id']}：{d['reason']}")
+        for r in (result.get("model") or {}).get("rows", []):
+            extra = (f" {r['level']}" + (f" 重叠 {'、'.join(r['overlap'])}" if r["overlap"] else "")
+                     if r["kind"] == "new" else "")
+            lines.append(f"  [{r['kind']}] {r['capability']} {r['design_name']} ↔ "
+                         f"{r['code']} {r['registry_name']}{extra}")
+        for r in (result.get("model") or {}).get("shared_tests", []):
+            lines.append(f"  [共用测试] {r['path']}：{r['reason']}")
         lines.append(f"  资产 {result['assets']['file_count']} 个 · 摘要 "
                      f"{result['assets']['digest'][:12]}（项目记录 "
                      f"{str(result['assets']['recorded_digest'])[:12] or '缺失'}）")
@@ -1113,12 +1166,14 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--target", default=".", help="被治理项目根目录")
     sub = ap.add_subparsers(dest="command", required=True)
-    for name in ("plan", "apply", "verify", "rollback", "check"):
+    for name in ("plan", "apply", "verify", "rollback", "check", "code-map"):
         p = sub.add_parser(name)
         p.add_argument("--json", action="store_true")
         p.add_argument("--approved-by", default="", help="人工批准人（apply/rollback 必需）")
         p.add_argument("--prune-retired", action="store_true",
                        help="apply 时移除不再下发且未被改动的旧技能副本（默认只在 plan 里列出，不删）")
+        p.add_argument("--with-model", action="store_true",
+                       help="plan／apply：启用 M13，把手写 registry 转成图纸并改为产物")
         p.add_argument("--backup-id", default="", help="rollback 的备份 id")
         p.add_argument("--source-root", default=str(SOURCE_ROOT),
                        help="方法论仓库根（测试可指向副本）")
@@ -1139,12 +1194,15 @@ def main(argv: list[str] | None = None) -> int:
         print("目标目录不存在", file=sys.stderr)
         return 2
     try:
+        if args.command == "code-map":
+            print(json.dumps(migrate.code_map_skeleton(target), ensure_ascii=False, indent=2))
+            return 0
         if args.command == "plan":
-            result = plan(target, source_root)
+            result = plan(target, source_root, args.with_model)
             rc = 2 if result["blocks"] else 0
         elif args.command == "apply":
             result = apply(target, args.approved_by, source_root=source_root,
-                           prune_retired=args.prune_retired)
+                           prune_retired=args.prune_retired, with_model=args.with_model)
             rc = 0
         elif args.command == "verify":
             result = verify(target, source_root)
@@ -1154,6 +1212,9 @@ def main(argv: list[str] | None = None) -> int:
             rc = 0
     except ValueError as exc:
         print(f"拒绝：{exc}", file=sys.stderr)
+        return 1
+    except migrate.Refused as exc:
+        print("拒绝：" + "\n  ".join(exc.lines), file=sys.stderr)
         return 1
     except (OSError, KeyError) as exc:
         why = " ".join(str(exc).split())[:200]

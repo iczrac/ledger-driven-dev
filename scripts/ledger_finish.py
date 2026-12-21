@@ -308,6 +308,10 @@ def finish(root: Path, approved_by: str, close_decisions: bool,
     try:
         reg = step_precheck(root)
         ok("precheck", "骨架与 git 就绪")
+        from _model_format import unsigned_warning
+        warning = unsigned_warning(root)
+        if warning:
+            print(warning)
         ok("append-only", step_append_only(root, base))  # 先于任何写入：手改在重算前就拦下
         derived_test, derived_src = derive_dirs(reg)
         test_dir, source_dirs = test_dir or derived_test, source_dirs or derived_src

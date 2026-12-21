@@ -5,13 +5,13 @@
     "model": 16,
     "code": 159,
     "config": 8,
-    "tests": 166,
+    "tests": 167,
     "docs": 51,
     "derived": 153,
     "ci": 3,
     "unowned": 0
   },
-  "total": 556,
+  "total": 557,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1835,6 +1835,11 @@
     },
     {
       "path": "tests/adoption/test_done_refusal_writes_nothing.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/test_model_m13.py",
       "owner": "tests",
       "rule": "test source"
     },

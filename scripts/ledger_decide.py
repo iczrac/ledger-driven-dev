@@ -433,6 +433,10 @@ def main_done(args: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
         print("拒绝结案：缺 --approved-by 或 --reason；结案是人的决定，不能省略批准人与理由",
               file=sys.stderr)
         return 2
+    from _model_format import unsigned_warning
+    warning = unsigned_warning(root)
+    if warning:
+        print(warning, file=sys.stderr)
     lh = _acquire(root)
     try:
         rc, refusal = preview_close(root, path, args.id, who, why,

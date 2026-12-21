@@ -1166,6 +1166,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/adoption/test_model_m13.py",
+      "type": "component",
+      "label": "test_model_m13.py",
+      "path": "tests/adoption/test_model_m13.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/adoption/test_registry_gate.py",
       "type": "component",
       "label": "test_registry_gate.py",
@@ -2838,6 +2845,31 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/_model_migrate.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_migrate.py",
+      "to": "component:scripts/_model_convert.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_migrate.py",
+      "to": "component:scripts/_model_export.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_migrate.py",
+      "to": "component:scripts/_model_format.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_migrate.py",
+      "to": "component:scripts/gen_test_records.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/_model_signcmd.py",
       "to": "component:scripts/_decision_record.py",
       "kind": "depends"
@@ -3109,6 +3141,11 @@
     },
     {
       "from": "component:scripts/ledger_decide.py",
+      "to": "component:scripts/_model_format.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_decide.py",
       "to": "component:scripts/board_path.py",
       "kind": "depends"
     },
@@ -3125,6 +3162,11 @@
     {
       "from": "component:scripts/ledger_finish.py",
       "to": "component:scripts/_cmdline.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/ledger_finish.py",
+      "to": "component:scripts/_model_format.py",
       "kind": "depends"
     },
     {
@@ -3275,6 +3317,11 @@
     {
       "from": "component:scripts/upgrade.py",
       "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/_model_migrate.py",
       "kind": "depends"
     },
     {
@@ -3434,6 +3481,31 @@
     },
     {
       "from": "component:tests/adoption/test_done_refusal_writes_nothing.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_model_m13.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_model_m13.py",
+      "to": "component:scripts/_model_format.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_model_m13.py",
+      "to": "component:scripts/_model_migrate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_model_m13.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_model_m13.py",
       "to": "component:tests/_downstream.py",
       "kind": "depends"
     },
@@ -5635,6 +5707,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_done_refusal_writes_nothing.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_model_m13.py",
       "kind": "contains"
     },
     {
