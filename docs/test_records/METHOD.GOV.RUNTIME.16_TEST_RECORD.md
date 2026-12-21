@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.RUNTIME.16
 - cap_name: 运行时风险入口（v2.15.0）：STATE 事件 → 精确能力点映射 → next_queue 只读重排
 - source_report: governance/test_report.json
-- source_digest: eacf46b5de3813bb
-- source_sha256: d692b2eb824e195251d919baabcff7ca6de7841a0d7e8517f7e3b51bf7861809
-- report_generated_at: 2026-12-21 17:01 HKT
-- generated_at: 2026-12-21T17:01:00+08:00
+- source_digest: f8bbf2112447b021
+- source_sha256: a3c96bfb339378847644df37163cb2b75073c4c86457b978c2d7b0a88a2dfc05
+- report_generated_at: 2026-12-21 17:30 HKT
+- generated_at: 2026-12-21T17:30:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/core/test_runtime_signals.py"]
 - 声明未覆盖: []

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+能力進度再收緊（R2 工作單 2 窄範圍複核修正）：有 extend 的能力（能力本身或它實現的模組裡有檔案標 extend），沒有屬於自己的 planned 落點就不記「已有證據」，降為「施工中」並警告；這類能力除非自己是 new，共用模組裡的 new 檔不算它的進度。沒有改動、項目全缺的能力仍記「施工中」，另外警告。未升版、未打 tag。
+
 能力進度定義收緊（R2 工作單 2 獨立複核修正）。項目＝`for` 含它的規則落點、它實現的模組的 files、它的 impl／tests；待做項＝planned 落點、change=new 的檔案、新能力的 impl／tests。依序套用：① 有 planned 落點的規則 `for` 必填且非空，否則 check 失敗；② 能力是 new／extend 或任一檔案是 new／extend 卻沒有待做項，記「已規劃」並警告；③ 待做項一個都沒出現，記「已規劃」；④ 有項目且全部都在，記「已有證據」；⑤ 其他記「施工中」，沒有項目記「已規劃」。另：新格式三個模型檔拒絕重複鍵（state.json 判漂移）；立項書 `versions` 定為 `{version, date, note}`；`convert --out` 另寫完整的 `not_converted.json`。未升版、未打 tag。
 
 新圖紙格式與狀態層（R2 工作單 2）：`governance/model/` 三個檔，`charter.json`、`blueprint.json` 手寫（圖紙可放資料欄位、CLI／函式／JSON 介面、門檻值、檔案與寫入範圍、能力的 new／extend／keep），`state.json` 由 `model_core state --write` 計算（落點 planned／present、能力進度、等級按 `code` 取自能力模型，取不到標未知）；手寫 `state`／`status` 判錯，手改 `state.json` 判漂移，摘要只算兩個手寫檔。落點可標 `planned`：檔案還沒出現時檢查通過並列出清單。`model_core convert` 唯讀讀舊格式、輸出新格式，搬不過去的逐項列出。範例在 `examples/r2-demo/`。舊格式照舊可用；新舊格式都新增：空圖紙判錯、rule／test_intent／port 重複 id 判錯、`external` 端口不算孤端口、落點檔名的 Unicode 正規化要一致、大小寫提示一次給完整正確寫法。未升版、未打 tag。

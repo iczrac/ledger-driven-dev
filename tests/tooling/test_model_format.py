@@ -506,6 +506,99 @@ class ProgressRulesTest(_Project):
         self.assertEqual(self.progress(blueprint)[0], "施工中")
 
 
+class ExtendNeedsOwnPlannedTest(_Project):
+    """有 extend 的能力，沒有屬於自己的 planned 落點就不能算「已有證據」。"""
+
+    NEW, OLD = "src/n.py", "src/old.py"
+
+    def states(self, caps, modules, rules=None, exist=(NEW, OLD)) -> tuple[dict, list[str]]:
+        """caps: [(id, change)]；modules: [(realizes, [(path, change)])]。"""
+        blueprint = _blueprint()
+        for key in ("data", "interfaces", "test_intents", "dependencies"):
+            del blueprint[key]
+        blueprint["capabilities"] = [
+            {"id": i, "name": i, "source_ref": "unsourced", **({"change": c} if c else {})}
+            for i, c in caps]
+        blueprint["modules"] = [
+            {"id": f"MOD-{n}", "name": "m", "realizes": realizes,
+             "files": [{"path": p, **({"change": c} if c else {})} for p, c in files]}
+            for n, (realizes, files) in enumerate(modules)]
+        blueprint["rules"] = rules or [
+            {"id": "RUL-ALL", "title": "t", "for": [i for i, _ in caps],
+             "checked_by": [{"ref": f"test:{LANDING}"}]}]
+        for rel in exist:
+            self.write(rel, "X = 1\n")
+        rc, report, out = self.check(blueprint=blueprint)
+        self.assertEqual(rc, 0, out)
+        rc, out = self.core("state")
+        self.assertEqual(rc, 0, out)
+        return ({c["id"]: c["progress"] for c in json.loads(out)["capabilities"]},
+                report["warnings"])
+
+    def assert_warned(self, warnings: list[str], *words: str) -> None:
+        self.assertTrue(any(all(w in line for w in words) for line in warnings), warnings)
+
+    def planned(self, rule: str, cap: str, ref: str = f"test:{LANDING}") -> dict:
+        return {"id": rule, "title": "t", "for": [cap],
+                "checked_by": [{"ref": ref, "planned": True}]}
+
+    def test_n1_untouched_extend_file_is_not_covered_by_a_new_file(self):
+        for change, modules in (
+                ("extend", [(["A"], [(self.NEW, "new"), (self.OLD, "extend")])]),
+                (None, [(["A"], [(self.NEW, "new")]), (["A"], [(self.OLD, "extend")])])):
+            with self.subTest(change=change):
+                progress, warnings = self.states([("A", change)], modules)
+                self.assertNotEqual(progress["A"], "已有證據")
+                self.assert_warned(warnings, "A", "extend", "planned", "for")
+
+    def test_n2_shared_module_does_not_lend_another_capabilitys_new_file(self):
+        progress, warnings = self.states(
+            [("A", "new"), ("B", "extend")], [(["A", "B"], [(self.NEW, "new"), (self.OLD, None)])])
+        self.assertEqual(progress["A"], "已有證據")
+        self.assertNotEqual(progress["B"], "已有證據")
+        self.assert_warned(warnings, "B", "planned", "for")
+
+    def test_borrowed_new_file_is_not_even_progress(self):
+        progress, _ = self.states(
+            [("A", "new"), ("B", "extend")], [(["A", "B"], [(self.NEW, "new")])],
+            rules=[self.planned("RUL-B", "B", "test:tests/test_later.py")])
+        self.assertEqual(progress["B"], "已規劃")
+
+    def test_new_capability_that_also_extends_a_file_is_capped(self):
+        progress, warnings = self.states(
+            [("A", "new")], [(["A"], [(self.NEW, "new"), (self.OLD, "extend")])])
+        self.assertEqual(progress["A"], "施工中")
+        self.assert_warned(warnings, "能力 A 有擴充", self.OLD, "planned", "for 寫 A")
+
+    def test_own_planned_landing_that_exists_allows_proven(self):
+        for change in ("extend", "new"):
+            with self.subTest(change=change):
+                progress, warnings = self.states(
+                    [("A", change)], [(["A"], [(self.NEW, "new"), (self.OLD, "extend")])],
+                    rules=[self.planned("RUL-A", "A")])
+                self.assertEqual((progress["A"], warnings), ("已有證據", []))
+
+    def test_planned_landing_of_another_capability_does_not_count(self):
+        for change in ("extend", "new"):
+            with self.subTest(change=change):
+                progress, warnings = self.states(
+                    [("A", change), ("Y", None)],
+                    [(["A"], [(self.NEW, "new"), (self.OLD, "extend")])],
+                    rules=[self.planned("RUL-Y", "Y"),
+                           {"id": "RUL-A", "title": "t", "for": ["A"],
+                            "checked_by": [{"ref": f"test:{LANDING}"}]}])
+                self.assertNotEqual(progress["A"], "已有證據")
+                self.assert_warned(warnings, "A", "planned")
+
+    def test_keep_capability_with_every_old_file_gone_is_warned(self):
+        progress, warnings = self.states(
+            [("A", "keep")], [(["A"], [("src/gone.py", None)])],
+            rules=[{"id": "RUL-X", "title": "t",
+                    "checked_by": [{"ref": f"test:{LANDING}"}]}])
+        self.assertEqual(progress["A"], "施工中")
+        self.assert_warned(warnings, "A", "被刪", "new")
+
+
 class StrictFilesTest(_Project):
 
     def stored(self) -> dict:

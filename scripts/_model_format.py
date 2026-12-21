@@ -289,12 +289,14 @@ def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tup
     """這一版要做的事做了沒；回 (progress, warning)。沒做完的絕不能算已有證據，寧可少報。
 
     項目＝for 含本能力的規則落點、本能力模組的 files、本能力的 impl／tests。
-    待做項＝planned 落點、change=new 的檔案、新能力的 impl／tests。依序套用：
+    待做項＝planned 落點、change=new 的檔案、新能力的 impl／tests。有 extend（能力或任一檔案）
+    的能力，只有自己 change=new 時，new 檔才算它的待做項（不借用共用模組裡別人的新檔）。依序套用：
     1. planned 落點的規則必須寫 for（在 blueprint_errors 檢查）。
     2. 能力是 new／extend，或任一檔案是 new／extend，卻沒有待做項：已規劃並警告。
     3. 有待做項但一個都還沒出現：已規劃。
     4. 有項目且全部都在：已有證據。
     5. 其他：施工中；沒有任何項目：已規劃。
+    最後加上限：有 extend 卻沒有屬於自己的 planned 落點，已有證據降為施工中並警告。
     """
     def there(path: str) -> bool:
         return not core.landing_error(root, f"script:{path}")
@@ -304,8 +306,13 @@ def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tup
     files = [f for m in blueprint["modules"] if cap["id"] in m.get("realizes", [])
              for f in m.get("files", [])]
     declared = cap.get("impl", []) + cap.get("tests", [])
-    todo = [c["present"] for c in mine if c["planned"]]
-    todo += [there(f["path"]) for f in files if f.get("change") == "new"]
+    extended = [f"檔案 {f['path']} 標 extend" for f in files if f.get("change") == "extend"]
+    if cap.get("change") == "extend":
+        extended.insert(0, "能力標 extend")
+    own_planned = [c["present"] for c in mine if c["planned"]]
+    todo = list(own_planned)
+    if not extended or cap.get("change") == "new":
+        todo += [there(f["path"]) for f in files if f.get("change") == "new"]
     if cap.get("change") == "new":
         todo += [there(p) for p in declared]
     items = ([c["present"] for c in mine] + [there(f["path"]) for f in files]
@@ -314,15 +321,25 @@ def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tup
     changed = [f"能力標 {cap['change']}"] if cap.get("change") in ("new", "extend") else []
     changed += [f"檔案 {f['path']} 標 {f['change']}" for f in files
                 if f.get("change") in ("new", "extend")]
+    add_planned = (f"請為這次改動補一個 planned 落點（通常是新測試），for 寫 {cap['id']}")
     if changed and not todo:
+        fix = add_planned if extended else (
+            f"請補 planned 落點（該規則的 for 要含 {cap['id']}），或把要新建的檔案標 change=new")
         return PLANNED, (
             f"能力 {cap['id']} 不能算{PROVEN}，進度記{PLANNED}：有改動（{'、'.join(changed)}），"
-            f"但沒有任何待做項，只看舊檔案在不在分不出這一版做了沒。請補 planned 落點"
-            f"（該規則的 for 要含 {cap['id']}），或把要新建的檔案標 change=new")
+            f"但沒有任何待做項，只看舊檔案在不在分不出這一版做了沒。{fix}")
     if todo and not any(todo):
         return PLANNED, ""
     if items and all(items):
+        if extended and not own_planned:
+            return BUILDING, (
+                f"能力 {cap['id']} 有擴充（{'、'.join(extended)}），但沒有屬於它的 planned 落點，"
+                f"只看檔案在不在無法證明這次改動做了，進度記{BUILDING}；{add_planned}")
         return PROVEN, ""
+    if items and not changed and not todo and not any(items):
+        return BUILDING, (
+            f"能力 {cap['id']} 沒有標任何改動，但它的項目一個都不在，進度記{BUILDING}："
+            f"可能是舊檔被刪了，或要新建的檔案忘了標 change=new")
     return (BUILDING if items else PLANNED), ""
 
 
