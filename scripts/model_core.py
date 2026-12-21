@@ -377,6 +377,9 @@ def _run(argv: list[str] | None) -> int:
     ap.add_argument("--root", required=True, help="專案根目錄")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+    if not args.root:  # Path("") 等於目前目錄；多半是變數沒設，不能默默當成專案
+        print("[blueprint] --root 不能是空字串", file=sys.stderr)
+        return 2
     root = Path(args.root)
     if not root.is_dir():
         ap.error(f"--root 不是目錄：{args.root}")

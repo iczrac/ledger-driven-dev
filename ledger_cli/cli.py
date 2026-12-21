@@ -169,14 +169,17 @@ def _fail(message: str) -> int:
 def absolutize_root(args: list[str]) -> list[str]:
     """子脚本固定在本仓目录里跑：相对的 --root 要先按调用者的目录转成绝对路径。
 
-    只认名字恰好是 --root 的选项（含 --root=X）；"--" 之后原样保留。
+    只认名字恰好是 --root 的选项（含 --root=X）；"--" 之后原样保留。空字符串抛 ValueError：
+    多半是变量没设，放行会查到（或写到）本仓自己。
     """
     out, pending, literal = [], False, False
     for arg in args:
         if not literal:
-            if pending and arg and not arg.startswith("-"):
+            if (pending and not arg) or arg == "--root=":
+                raise ValueError("--root 不能是空字串")
+            if pending and not arg.startswith("-"):
                 arg = str(Path.cwd() / arg)
-            elif arg.startswith("--root=") and arg != "--root=":
+            elif arg.startswith("--root="):
                 arg = "--root=" + str(Path.cwd() / arg[len("--root="):])
         pending = not literal and arg == "--root"
         literal = literal or arg == "--"
@@ -234,13 +237,17 @@ def main(argv: list[str] | None = None) -> int:
     if not script.is_file():
         return _fail(f"清单登记脚本不存在：{row['script']}")
 
+    try:
+        child_args = absolutize_root(child_args)
+    except ValueError as exc:
+        return _fail(str(exc))
+
     interpreter, error = pick_interpreter(os.environ, sys.version_info, sys.executable,
                                           os.environ.get("PATH", ""))
     if error:
         return _fail(error)
     try:
-        completed = subprocess.run([interpreter, str(script), *absolutize_root(child_args)],
-                                   cwd=str(ROOT))
+        completed = subprocess.run([interpreter, str(script), *child_args], cwd=str(ROOT))
     except OSError as exc:
         return _fail(f"启动 {row['script']} 失败：{exc}")
     return completed.returncode

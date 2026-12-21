@@ -227,9 +227,28 @@ class ModelCoreTest(unittest.TestCase):
         here = str(Path.cwd())
         self.assertEqual(
             absolutize_root(["--root", "a", "--root=b/c", "--system-root", "d",
-                             "--root-x=e", "--root", "/abs", "--root=", "--", "--root", "f"]),
+                             "--root-x=e", "--root", "/abs", "--", "--root", "", "--root="]),
             ["--root", f"{here}/a", f"--root={here}/b/c", "--system-root", "d",
-             "--root-x=e", "--root", "/abs", "--root=", "--", "--root", "f"])
+             "--root-x=e", "--root", "/abs", "--", "--root", "", "--root="])
+
+    def test_empty_root_is_rejected_everywhere(self):
+        runs = [self.run_entry(self.project, command, *args)
+                for command in ("model_core", "ledger_append_only")
+                for args in (("--root", ""), ("--root=",))]
+        runs += [subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.project,
+                                capture_output=True, text=True)
+                 for args in (("--root", ""), ("--root=",))]
+        for res in runs:
+            with self.subTest(args=res.args[1:]):
+                self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+                self.assertEqual(res.stdout, "")
+                self.assertEqual(len(res.stderr.strip().splitlines()), 1, res.stderr)
+                self.assertIn("--root 不能是空字串", res.stderr)
+
+    def test_source_ref_must_resolve_in_the_charter(self):
+        design = _design()
+        design["capabilities"][0]["source_ref"] = f"{CHARTER}#nope"
+        self.assert_one_error(design, "capability CAP-ORDER", "source_ref", f"{CHARTER}#nope")
 
     def run_raw(self, charter=None, design=None) -> tuple[int, str]:
         """把其中一份模型檔換成原文後跑核心；不經 --json 解析。"""
