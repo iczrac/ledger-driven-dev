@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import _model_base as core
@@ -310,7 +311,11 @@ def capability_levels(root: Path) -> tuple[dict, list[str]]:
 
 
 def files_at(root: Path, path: str) -> list[Path]:
-    """路径、目录或 glob 指到的实际档案；展开时点开头的档与 __pycache__ 不算。"""
+    """路径、目录或 glob 指到的实际档案；展开时多出来的点档与 __pycache__ 不算。"""
+    if _path_problem(path):  # 项目外的一律不扫
+        return []
+    # 路径里字面写出的点段（.github、.env*）是指名要的，不滤
+    named = [s for s in path.split("/") if s.startswith(".") or s == "__pycache__"]
     if any(c in path for c in "*?["):
         base, hits = root, list(root.glob(path))
     else:
@@ -320,7 +325,8 @@ def files_at(root: Path, path: str) -> list[Path]:
         hits = [base]
     found = [f for h in hits for f in ([h] if h.is_file() else h.rglob("*"))]
     return [f for f in found if f.is_file() and not any(
-        x.startswith(".") or x == "__pycache__" for x in f.relative_to(base).parts)]
+        (x.startswith(".") or x == "__pycache__") and not any(fnmatchcase(x, s) for s in named)
+        for x in f.relative_to(base).parts)]
 
 
 def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tuple[str, str]:

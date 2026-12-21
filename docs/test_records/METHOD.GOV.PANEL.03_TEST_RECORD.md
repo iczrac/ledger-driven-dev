@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.PANEL.03
 - cap_name: 节点工作台
 - source_report: governance/test_report.json
-- source_digest: 792a4db2681e0184
-- source_sha256: e992eca40b3c50b8521deed28e7c11b12ef88b4063137c0fdae77589a822d9c2
-- report_generated_at: 2026-12-22 00:44 HKT
-- generated_at: 2026-12-22T00:44:00+08:00
+- source_digest: 40e1a591261b69d0
+- source_sha256: 91c706451e926586610b551820b5acc5933524803014120a43529cdda5defdc0
+- report_generated_at: 2026-12-22 01:38 HKT
+- generated_at: 2026-12-22T01:38:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/views/test_work_panel.py"]
 - 声明未覆盖: []

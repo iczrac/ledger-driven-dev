@@ -375,9 +375,18 @@ def _rows(blueprint: dict, registry: dict, doc: dict, root: Path, ledger: dict) 
 def _shared_errors(blueprint: dict, doc: dict, root: Path) -> list[str]:
     base = root / str(blueprint["project"].get("root") or ".")
     explained: set = set()
+    bad = []
     for row in doc.get("shared_tests", []):
-        if str(row.get("reason") or "").strip():
-            explained |= set(_named_files(base, str(row.get("path") or "")))
+        path = str(row.get("path") or "")
+        name = posixpath.normpath(path.split("::", 1)[0])  # 空字串与目录会变成 "." 或目录
+        if (name.startswith("/") or ".." in name.split("/") or any(c in name for c in "*?[")
+                or (base / name).is_dir()):
+            bad.append(f"shared_tests 的 path 只能写单一档案（项目内相对路径），不能是目录或 glob："
+                       f"「{path}」；要共用几个档就逐档各写一行")
+        elif str(row.get("reason") or "").strip():
+            explained |= set(_named_files(base, name))
+    if bad:
+        return bad
     new = {r["code"] for r in doc["new"]}
     tests = {c["code"]: _cap_files(base, c, "tests") for c in blueprint["capabilities"]}
     return [f"新能力 {code} 的 tests 与 {other} 重叠：{shown}（确要共用，在 shared_tests 写路径与理由）"
@@ -415,7 +424,7 @@ def _prepare(root: Path) -> dict:
         blueprint = _compose(blueprint, fields, doc)
         errors = fmt.charter_errors(charter) or fmt.blueprint_errors(charter, blueprint)[0]
         errors = errors or fmt.landings(root, blueprint)[1]
-        errors += _shared_errors(blueprint, doc, root)
+        errors = errors or _shared_errors(blueprint, doc, root)  # 路径有错就不扫档
         if errors:
             raise Refused(["图纸不过：", *errors])
         base = codec.registry_from_blueprint(blueprint, {})

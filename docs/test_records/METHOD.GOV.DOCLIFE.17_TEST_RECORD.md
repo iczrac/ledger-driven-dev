@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.DOCLIFE.17
 - cap_name: 文档信任硬门（契约/实现/单测齐备；check 仍 shadow，待人工批准升硬门）
 - source_report: governance/test_report.json
-- source_digest: 792a4db2681e0184
-- source_sha256: e992eca40b3c50b8521deed28e7c11b12ef88b4063137c0fdae77589a822d9c2
-- report_generated_at: 2026-12-22 00:44 HKT
-- generated_at: 2026-12-22T00:44:00+08:00
+- source_digest: 40e1a591261b69d0
+- source_sha256: 91c706451e926586610b551820b5acc5933524803014120a43529cdda5defdc0
+- report_generated_at: 2026-12-22 01:38 HKT
+- generated_at: 2026-12-22T01:38:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/routing/test_doc_lifecycle_core.py", "tests/routing/test_doc_lifecycle_skill.py", "tests/meta/test_doc_blocks.py", "tests/meta/test_doc_live_gate.py", "tests/meta/test_ci_committed_state.py"]
 - 声明未覆盖: []

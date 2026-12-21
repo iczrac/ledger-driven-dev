@@ -456,6 +456,59 @@ class OverlapSpellingTest(M13):
         self.assertEqual(row["overlap"], [f"tests/unit/test_store.py ↔ {STORE}"])
 
 
+class SharedPathTest(M13):
+    """2d：shared_tests 只能指单一档案；项目外的样式要正常拒绝。"""
+
+    def refused(self, change, needle: str):
+        self.setUp()
+        code_map(self.root, change)
+        before = files(self.root)
+        res = up(self.root, "plan", "--with-model", "--json")
+        self.assertNotIn("Traceback", res.stderr)
+        self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+        self.assertIn(needle, json.loads(res.stdout)["blocks"][0]["reason"])
+        res = self.apply()
+        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+        self.assertEqual(files(self.root), before)
+
+    def test_shared_path_must_be_one_file(self):
+        for path in (".", "", "tests", "tests/unit/", "**/*", "tests/unit/*.py",
+                     "tests/unit/test_stor?.py"):
+            with self.subTest(path=path):
+                def change(m):
+                    m["new"][0].update(tests=["tests/unit/test_store.py"])
+                    m["shared_tests"] = [{"path": path, "reason": "all"}]
+                self.refused(change, "只能写单一档案")
+
+    def test_shared_path_outside_the_project_is_refused(self):
+        for path in ("/etc/*", "/etc/hosts", "../**/*", "tests/../../x.py"):
+            with self.subTest(path=path):
+                self.refused(lambda m: m.update(
+                    shared_tests=[{"path": path, "reason": "r"}]), "只能写单一档案")
+
+    def test_bad_test_paths_stop_before_the_overlap_scan(self):
+        self.setUp()
+        for path in (f"{self.root}/tests/unit/*.py", "../**/*.py", "/etc/*"):
+            with self.subTest(path=path):
+                self.refused(lambda m: m["new"][0].update(tests=[path]), "项目内")
+
+    def test_no_overlap_report_once_a_path_is_bad(self):
+        self.setUp()
+        code_map(self.root, lambda m: m["new"][0].update(
+            tests=["../x.py", "tests/unit/test_store.py"]))
+        rc, doc = self.plan()
+        self.assertEqual(rc, 2, doc)
+        self.assertNotIn("重叠", doc["blocks"][0]["reason"])
+
+    def test_nothing_outside_the_root_is_scanned(self):
+        self.setUp()
+        outside = self.root.parent / "outside.py"
+        outside.write_text("x\n", encoding="utf-8")
+        for path in (str(outside), f"{self.root.parent}/*.py", "../*.py", "../outside.py"):
+            with self.subTest(path=path):
+                self.assertEqual(fmt.files_at(self.root, path), [])
+
+
 class UnguardedGateTest(M13):
     """2c-7：复核改坏后仍全绿的几道关卡。"""
 
@@ -535,6 +588,28 @@ class ProgressTest(unittest.TestCase):
                     state, _ = fmt._progress(root, {"id": "C", "impl": impl, "tests": tests},
                                              {"rules": [], "modules": []}, [])
                     self.assertNotEqual(state, fmt.PROVEN)
+
+    def test_dot_segments_written_in_the_path_count(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for rel in (".github/workflows/ci.yml", "cfg/.env.sample", ".ci/check.py",
+                        "a/.hooks/run.py", "tests/t.py"):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text("x\n", encoding="utf-8")
+            for impl in (".github/workflows/*.yml", "cfg/.env*", ".ci/*.py", "**/.hooks/*.py",
+                         "cfg/.*", ".github"):
+                with self.subTest(impl=impl):
+                    state, _ = fmt._progress(root, {"id": "C", "impl": [impl],
+                                                    "tests": ["tests/t.py"]},
+                                             {"rules": [], "modules": []}, [])
+                    self.assertEqual(state, fmt.PROVEN)
+            # 展开时多出来的点档与 __pycache__ 仍不算
+            (root / "cfg" / "__pycache__").mkdir()
+            (root / "cfg" / "__pycache__" / "a.pyc").write_bytes(b"x")
+            for path in ("cfg", "cfg/*", "c*"):
+                with self.subTest(path=path):
+                    self.assertEqual(fmt.files_at(root, path), [])
 
 
 class UnsignedWarningTest(M13):
