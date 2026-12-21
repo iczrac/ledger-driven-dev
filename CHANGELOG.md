@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+文件修訂（owner 2026-12-21 新方向，item 136）：`docs/GOALS.md` 升為 v1.2（ledger 做成 Orca 外掛；人不簽字，定版決策由 agent 依獨立複核做；插入 R2.5 外掛 MVP；「不做」清單改寫），`docs/R2_CHARTER.md` 加「2026-12-21 修訂」一節，原文不動。只改文件，程式、工具與技能尚未照新方向調整。未升版、未打 tag。
+
 能力進度再收緊（R2 工作單 2 窄範圍複核修正）：有 extend 的能力（能力本身或它實現的模組裡有檔案標 extend），沒有屬於自己的 planned 落點就不記「已有證據」，降為「施工中」並警告；這類能力除非自己是 new，共用模組裡的 new 檔不算它的進度。沒有改動、項目全缺的能力仍記「施工中」，另外警告。未升版、未打 tag。
 
 能力進度定義收緊（R2 工作單 2 獨立複核修正）。項目＝`for` 含它的規則落點、它實現的模組的 files、它的 impl／tests；待做項＝planned 落點、change=new 的檔案、新能力的 impl／tests。依序套用：① 有 planned 落點的規則 `for` 必填且非空，否則 check 失敗；② 能力是 new／extend 或任一檔案是 new／extend 卻沒有待做項，記「已規劃」並警告；③ 待做項一個都沒出現，記「已規劃」；④ 有項目且全部都在，記「已有證據」；⑤ 其他記「施工中」，沒有項目記「已規劃」。另：新格式三個模型檔拒絕重複鍵（state.json 判漂移）；立項書 `versions` 定為 `{version, date, note}`；`convert --out` 另寫完整的 `not_converted.json`。未升版、未打 tag。
