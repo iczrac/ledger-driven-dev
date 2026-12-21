@@ -11,7 +11,7 @@
       "generated_by": "scripts/ontology.py build",
       "inputs": "missing",
       "source_digest": "2f8448bf469f538bbdcebef41ec2898720cf9dbec0e6fca1451ab98573d658a9",
-      "content_digest": "sha256:4f30c48906921231c24286f0519fddfef7b604c42a464d4f0ebbe35f6488c4ed",
+      "content_digest": "sha256:bade57ac7a670059503fc04d3bf5a800f73c6480df7b1b1fe4af4e319910c0d5",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     },
@@ -21,7 +21,7 @@
       "generated_by": "missing",
       "inputs": "missing",
       "source_digest": "missing",
-      "content_digest": "sha256:1fb5c8bdba1a945279d6d0ec367a550f1682c006d0e4400aa0bbf499ba7f5662",
+      "content_digest": "sha256:9546290f8b5ec3e86da836627176712987d465419227bdad3bc2dc8106caa4ac",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     },
@@ -31,7 +31,7 @@
       "generated_by": "missing",
       "inputs": "missing",
       "source_digest": "missing",
-      "content_digest": "sha256:9cdaf75d982fed8faadb993acf20678134bc9d71662f5f615d09c62f0e5ac163",
+      "content_digest": "sha256:7739932c377475777507738ca3f8b5c357f4275370bd7f435becfabd6ba9f87c",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     },
@@ -41,7 +41,7 @@
       "generated_by": "missing",
       "inputs": "missing",
       "source_digest": "missing",
-      "content_digest": "sha256:1172a5276cb2a7f5b0fa28ce864f47988df6e9556137d0f7e721c69341866cd5",
+      "content_digest": "sha256:bd1c9d8c33f9b5f5bb3a6f9c2e8539cba27b14fc4b8fec21bafdc044d0c11758",
       "status": "missing",
       "note": "status 由 M5 計算；本描述檔不代替複核器判定。"
     }

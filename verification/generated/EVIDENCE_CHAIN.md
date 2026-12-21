@@ -6,8 +6,8 @@
 ## 图纸概况
 
 - 图纸 schema：`blueprint-graph/1`
-- 节点：系统 1 / 模块 18 / 组件 265 / 能力点 23
-- 边：contains 347 / depends 460
+- 节点：系统 1 / 模块 18 / 组件 267 / 能力点 23
+- 边：contains 349 / depends 463
 - 数据源：`python3 -m blueprint.cli scan --root . --registry governance/registry.json`
 
 ## 能力点 → 实现载体 → 证据

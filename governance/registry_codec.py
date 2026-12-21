@@ -11,6 +11,7 @@
 4. 责任扩张：registry codec ＋ 投影宣告 codec——消费方可在
    ``governance_meta.projection_policy`` 显式宣告 ``test_results: opt-out``，
    唯一判据在这里，生成器 / 校验器 / 升级器 / 工作台共用，不得各写一份。
+6. 由图纸产生 registry（``registry_from_blueprint``）：图纸是手写来源时 registry 是产物。
 5. agent_notes 只读判据：scope 解析、confirmed 匹配、结构校验与超期判定，
    网关 / 生成器 / 校验器 / 控制入口共用。笔记只是附注，任何派生计算不得读它。
 
@@ -19,6 +20,8 @@
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from copy import deepcopy
 from datetime import date, timedelta
@@ -160,6 +163,114 @@ def iter_caps(registry: dict) -> list[dict]:
                     "hints": list(cap.get("hints") or []),
                 })
     return out
+
+
+# ---------------- 由图纸产生 registry ----------------
+BLUEPRINT_REL = "governance/model/blueprint.json"
+GENERATED_SCHEMA = "registry-generated/1"
+# 图纸能力与 registry cap 同名搬移的字段；缺席与空清单原样区分。
+CAP_PATH_KEYS = ("impl", "tests")
+CAP_COPY_KEYS = ("impl", "tests", "serves", "hints", "committed", "target_level", "depends_on")
+# registry cap 里由固定字段产生的键；``extra`` 不得盖掉它们。
+CAP_OWN_KEYS = ("code", "name", "domain", "test_records") + CAP_COPY_KEYS
+GROUP_KEYS = ("code", "name", "src")
+
+
+def test_record_rel(test_record_dir: str, code: str) -> str:
+    """生成器唯一认可的测试记录路径（相对项目根）。"""
+    return f"{str(test_record_dir or 'docs/test_records').strip('/')}/{code}_TEST_RECORD.md"
+
+
+def _blueprint_digest(blueprint: dict) -> str:
+    """和 scripts/_model_base.digest 同一口径（本文件要下发，不能依赖方法仓脚本）。"""
+    payload = {k: v for k, v in blueprint.items() if k != "model_digest"}
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _need(condition, why: str) -> None:
+    if not condition:
+        raise ValueError(f"{BLUEPRINT_REL}：{why}")
+
+
+def _text(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _with_extra(out: dict, extra, own: tuple, who: str) -> dict:
+    _need(isinstance(extra, dict), f"{who} 的 extra 要是物件")
+    clash = sorted(set(extra) & set(own))
+    _need(not clash, f"{who} 的 extra 不得带 {'、'.join(clash)}")
+    out.update(deepcopy(extra))
+    return out
+
+
+def _generated_cap(cap: dict, groups: dict) -> tuple[str, str, dict]:
+    """图纸能力 → (code, group, registry cap)；只查和 registry 有关的部分。"""
+    who = f"能力 {cap.get('id')}"
+    for key in ("code", "group", "domain", "name"):
+        _need(_text(cap.get(key)), f"{who} 缺 {key}")
+    code, group = cap["code"], cap["group"]
+    _need(CODE_RE.fullmatch(code), f"{who} 的 code 不合法：{code}")
+    _need(group in groups, f"{who} 的 group 不在 code_groups 里：{group}")
+    _need("test_records" not in cap, f"{who} 不得手写 test_records（由工具产生）")
+    for key in CAP_PATH_KEYS:
+        if key not in cap:
+            continue
+        paths = cap[key]
+        _need(isinstance(paths, list) and all(_text(x) for x in paths), f"{who} 的 {key} 要是路径清单")
+        bad = [x for x in paths if x.startswith("/") or ".." in x.split("/")]
+        _need(not bad, f"{who} 的 {key} 路径要在项目内：{'、'.join(bad)}")
+    out = {"name": cap.get("registry_name") or cap["name"], "domain": cap["domain"], "code": code}
+    out.update({k: deepcopy(cap[k]) for k in CAP_COPY_KEYS if k in cap})
+    return code, group, _with_extra(out, cap.get("extra", {}), CAP_OWN_KEYS, who)
+
+
+def registry_from_blueprint(blueprint: dict, records: dict) -> dict:
+    """图纸 → registry 内容。纯函数：不读盘、不改输入；和 registry 有关的问题抛 ValueError。
+
+    ``records`` 是已经验证过的测试记录 {相对项目根的路径: sha256}；能力的 test_records
+    只从这里声明，且只认该能力的规范记录路径。
+    """
+    project = blueprint.get("project")
+    _need(isinstance(project, dict), "缺 project（没有它就不由图纸产生 registry）")
+    raw_groups = blueprint.get("code_groups")
+    _need(isinstance(raw_groups, list), "缺 code_groups")
+    groups: dict[str, dict] = {}
+    for raw in raw_groups:
+        _need(isinstance(raw, dict) and _text(raw.get("code")) and _text(raw.get("name")),
+              "code_groups 每一项都要有 code 和 name")
+        _need(raw["code"] not in groups, f"code_groups 的 code 重复：{raw['code']}")
+        module = {k: deepcopy(raw[k]) for k in GROUP_KEYS if k in raw}
+        module = _with_extra(module, raw.get("extra", {}), GROUP_KEYS + ("caps",),
+                             f"code_groups {raw['code']}")
+        groups[raw["code"]] = {**module, "caps": []}
+    id_map: dict[str, dict] = {}
+    seen: set = set()
+    declared: dict[str, str] = {}
+    caps = blueprint.get("capabilities")
+    _need(isinstance(caps, list) and all(isinstance(c, dict) for c in caps), "缺 capabilities")
+    for cap in caps:
+        _need(_text(cap.get("id")), "能力缺 id")
+        _need(cap["id"] not in seen, f"能力 id 重复：{cap['id']}")
+        seen.add(cap["id"])
+        code, group, entry = _generated_cap(cap, groups)
+        _need(code not in id_map, f"能力 code 重复：{code}")
+        id_map[code] = {"id": cap["id"], "group": group}
+        record = test_record_rel(project.get("test_record_dir"), code)
+        if record in records:
+            entry["test_records"] = [record]
+            declared[record] = records[record]
+        groups[group]["caps"].append(entry)
+    return {
+        "_generated": {
+            "schema": GENERATED_SCHEMA, "source": BLUEPRINT_REL,
+            "blueprint_digest": _blueprint_digest(blueprint),
+            "id_map": id_map, "records": declared,
+        },
+        "project": deepcopy(project),
+        "modules": list(groups.values()),
+    }
 
 
 # ---------------- agent_notes（agent 的计划 / 观察 / 教训）----------------

@@ -278,6 +278,7 @@
         "tests/tooling/test_model_core.py",
         "tests/tooling/test_model_format.py",
         "tests/tooling/test_model_sign.py",
+        "tests/tooling/test_registry_generated.py",
         "tests/tooling/test_artifact_envelope.py",
         "tests/tooling/test_coverage_map.py"
       ]

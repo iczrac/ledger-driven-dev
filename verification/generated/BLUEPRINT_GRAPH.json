@@ -592,6 +592,13 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/_model_migrate.py",
+      "type": "component",
+      "label": "_model_migrate.py",
+      "path": "scripts/_model_migrate.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/_model_sign.py",
       "type": "component",
       "label": "_model_sign.py",
@@ -1954,6 +1961,13 @@
       "type": "component",
       "label": "test_planner_plan.py",
       "path": "tests/tooling/test_planner_plan.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_registry_generated.py",
+      "type": "component",
+      "label": "test_registry_generated.py",
+      "path": "tests/tooling/test_registry_generated.py",
       "meta": {}
     },
     {
@@ -4649,6 +4663,21 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_registry_generated.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_registry_generated.py",
+      "to": "component:scripts/_model_migrate.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_registry_generated.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_system_model.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
@@ -5031,6 +5060,11 @@
     {
       "from": "module:scripts",
       "to": "component:scripts/_model_format.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/_model_migrate.py",
       "kind": "contains"
     },
     {
@@ -6046,6 +6080,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_planner_plan.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_registry_generated.py",
       "kind": "contains"
     },
     {

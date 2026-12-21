@@ -3,15 +3,15 @@
   "source": "git 跟踪与未忽略的工作树文件",
   "counts": {
     "model": 16,
-    "code": 156,
+    "code": 157,
     "config": 8,
-    "tests": 162,
+    "tests": 163,
     "docs": 51,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 548,
+  "total": 550,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1249,6 +1249,11 @@
       "rule": "implementation source"
     },
     {
+      "path": "scripts/_model_migrate.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
       "path": "scripts/_model_sign.py",
       "owner": "code",
       "rule": "implementation source"
@@ -2460,6 +2465,11 @@
     },
     {
       "path": "tests/tooling/test_planner_plan.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_registry_generated.py",
       "owner": "tests",
       "rule": "test source"
     },
