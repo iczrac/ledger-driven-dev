@@ -4,10 +4,10 @@
 - cap_code: METHOD.GOV.TRACE.24
 - cap_name: 追溯引擎：Git／文檔追溯與來源投影
 - source_report: governance/test_report.json
-- source_digest: 7f92e91e3b7594a1
-- source_sha256: e6bf79ce222bae3d23913fd298334b3914cfccc911c4a4c477b3713b39ecc56a
-- report_generated_at: 2026-12-21 14:33 HKT
-- generated_at: 2026-12-21T14:33:00+08:00
+- source_digest: 1d0f83b43ee1a2fd
+- source_sha256: bfdafc741588911630e153d3f159ed0213d5814d7f79a94a7de6ca277c36861b
+- report_generated_at: 2026-12-21 15:14 HKT
+- generated_at: 2026-12-21T15:14:00+08:00
 - time_basis: evidence_report
 - 覆盖: ["tests/traceability/test_trace_arch_git.py", "tests/traceability/test_trace_docs.py", "tests/routing/test_provenance_view.py"]
 - 声明未覆盖: []

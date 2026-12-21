@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+圖紙檢查核心的獨立複核修正（R2 工作單 1）：① 經 `./ledger` 傳相對的 `--root` 原先按本倉目錄解析（查到的是本倉自己，寫入類子命令也一樣），現按呼叫者目錄解析，只處理名稱恰好是 `--root` 的選項；② `model_core` 對欄位型別錯、不合法的落點路徑、巢狀過深的 JSON 回清楚訊息（退出碼 1），工具本身出錯回 2，`--root` 不是目錄由 1 改為 2；③ 落點的大小寫須與檔案系統完全一致，結尾 `/`、空段與 `.` 段判錯。更正上一條「本倉自身的檢查結果不變」的說明：port 缺 `id` 經 `system_model.py --json check` 仍丟 `KeyError: 'id'`（改在 `build_scene_manifest` 拋出），只有 `model_core` 單獨跑才是一般錯誤；port `id` 為 null、空字串或 0 時，`system_model.py` 比舊版多報一條錯誤。未升版、未打 tag。
+
 圖紙檢查拆出下游可用的核心（R2 工作單 1）：`scripts/model_core.py check --root <專案>` 只讀檢查該專案的立項書與圖紙（構件、追溯、規則落點），落點只認 `test:`／`script:` 並相對專案解析，不帶本倉的治理規則與投影；`system_model.py` 重用它的檢查，本倉自身的檢查結果不變。[R2 立項書](docs/R2_CHARTER.md) 入倉。未升版、未打 tag。
 
 活文档门禁第三次复核的补丁（2026-12-18；黄灯）：① 文档按 `NN-` 编号与 base 里的旧版配对，改名不再洗白；② 设了 `CI` 时找不到 base、退回后范围为空或在默认分支上退回一律判红（release.yml 改用上一个版本 tag 作 base），本机只警告；③ ack 要在该文件最后一次改动的提交或其后，只写文件名时名称在该文档监看清单里须唯一；④ 本机待贴的 ack 绑定 HEAD 与文件内容，HEAD 变了即失效并在下次 ack 时清掉；⑤ CI 的先验步骤补 rebuild_all 的 S1/S4/S5/S6 与 `rebuild_docs --check`，COVERAGE_MAP.json、DATA_FLOW.html 在干净 clone 里无法同代重算，在 ci.yml 与 docs/03 写明不在范围；⑥ 区块语法收到 `doc_blocks_syntax.py` 一处定义，模块说明改为现行做法。

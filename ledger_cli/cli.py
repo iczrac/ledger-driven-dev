@@ -7,7 +7,8 @@
 本模块只做三件事，绝不重写任何治理逻辑：
 
   1. ``ledger --list [--json]``：列出清单；``--json`` 原样输出清单文件字节；
-  2. ``ledger <command> [args...]``：把参数原样交给清单登记的子脚本；
+  2. ``ledger <command> [args...]``：把参数交给清单登记的子脚本（只有相对的 --root 会按
+     调用者目录转成绝对路径，其余原样）；
   3. 子进程的退出码原样返回，不重映射、不吞输出。
 
 因此本包只允许标准库 + subprocess，不 import 任何领域模块
@@ -165,6 +166,24 @@ def _fail(message: str) -> int:
     return 2
 
 
+def absolutize_root(args: list[str]) -> list[str]:
+    """子脚本固定在本仓目录里跑：相对的 --root 要先按调用者的目录转成绝对路径。
+
+    只认名字恰好是 --root 的选项（含 --root=X）；"--" 之后原样保留。
+    """
+    out, pending, literal = [], False, False
+    for arg in args:
+        if not literal:
+            if pending and arg and not arg.startswith("-"):
+                arg = str(Path.cwd() / arg)
+            elif arg.startswith("--root=") and arg != "--root=":
+                arg = "--root=" + str(Path.cwd() / arg[len("--root="):])
+        pending = not literal and arg == "--root"
+        literal = literal or arg == "--"
+        out.append(arg)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     parser = build_parser()
@@ -220,7 +239,8 @@ def main(argv: list[str] | None = None) -> int:
     if error:
         return _fail(error)
     try:
-        completed = subprocess.run([interpreter, str(script), *child_args], cwd=str(ROOT))
+        completed = subprocess.run([interpreter, str(script), *absolutize_root(child_args)],
+                                   cwd=str(ROOT))
     except OSError as exc:
         return _fail(f"启动 {row['script']} 失败：{exc}")
     return completed.returncode
