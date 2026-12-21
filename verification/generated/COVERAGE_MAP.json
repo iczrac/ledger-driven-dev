@@ -5,13 +5,13 @@
     "model": 16,
     "code": 156,
     "config": 8,
-    "tests": 161,
+    "tests": 162,
     "docs": 51,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 547,
+  "total": 548,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -2295,6 +2295,11 @@
     },
     {
       "path": "tests/meta/test_upgrade.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/meta/test_upgrade_atomic.py",
       "owner": "tests",
       "rule": "test source"
     },

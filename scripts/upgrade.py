@@ -47,7 +47,8 @@ v1.7.0 的可适配性收敛
 ----
 1. plan 只读、确定性，不产生时间戳；apply 才允许写，且必须人批准；
 2. 迁移只允许**加字段**，不改写 entries / history / capability_model；
-3. 每次 apply 先做带清单的备份，可 rollback；账本内 upgrade_log append-only；
+3. 每次 apply 先做带清单的备份，整批写成或整批还原；账本内 upgrade_log append-only。
+   rollback 只在账本与备份后状态一致时放行，有任何新内容就拒绝；
 4. 升级不是「结束」：必须按 post_upgrade 重新绑定证据并跑全套门禁；
 5. 不新建第二事实源：版本、迁移记录、备份索引都在账本内 governance_meta。
 
@@ -87,6 +88,7 @@ if _sys.version_info < (3, 10):
     raise SystemExit(2)
 
 import argparse
+import contextlib
 import copy
 import json
 import re
@@ -106,8 +108,10 @@ from registry_codec import migrate_lesson_items, cap_code as codec_cap_code  # n
 from registry_codec import NOTES_SCHEMA  # noqa: E402
 from registry_codec import normalize_projects  # noqa: E402
 from registry_codec import projection_opted_out  # noqa: E402
-from ledger_io import (board_synced, load_ledger, sha256_bytes, sha256_file,
-                       write_ledger)  # noqa: E402
+from ledger_io import (WriteAborted, all_or_nothing, board_synced, load_ledger,
+                       sha256_bytes, sha256_file, write_ledger)  # noqa: E402
+from ledger_decide import _acquire  # noqa: E402
+from _model_base import canonical, unique_keys  # noqa: E402
 from scenario_guard import _binding_fresh  # noqa: E402
 from board_contract import check as board_check  # noqa: E402
 from board_contract import normalize_board, template_digest  # noqa: E402
@@ -115,6 +119,7 @@ from method_assets import check as assets_check  # noqa: E402
 from method_assets import manifest as assets_manifest  # noqa: E402
 from _cmdline import absolutize, method_cmd  # noqa: E402
 from asset_bundle import (bundle as installed_bundle,  # noqa: E402
+                          METHOD_REPO_FILE,
                           check_definitions as installed_check,
                           install as install_assets,
                           install_plan as installed_plan,
@@ -140,6 +145,11 @@ LEDGER_SCHEMA_VERSION = "1.0"
 SUPPORTED_LEDGER_VERSIONS = {"1.0"}
 ACCESS_SCHEMA = "access/1"
 BACKUP_ROOT = ".ledger-upgrade/backups"
+# 回滚防护比整本账本，只跳过这些纯重算、没有人手写的顶层键。宁可多拒，不可少比。
+DERIVED_LEDGER_KEYS = ("capability_model", "last_updated", "test_results")
+# apply 之后被改过就拒绝回滚的手写文件。
+GUARDED_FILES = ("governance/registry.json",)
+NO_ROLLBACK_NOTE = "账本一旦写入新内容（事件、决策、经验、工作项等，含 post_upgrade 重算产生的）就不能再回滚"
 
 # 目标项目内的相对路径 → 方法论仓库内的权威来源
 TOOLING: dict[str, str] = {
@@ -572,6 +582,91 @@ def _snapshot(target: Path, ledger_bytes: bytes, p: dict) -> str:
     return bid
 
 
+@contextlib.contextmanager
+def _write_lock(target: Path):
+    """和 ledger_decide／sign 同一把写入锁；忙就退出，什么都不写。关文件即放锁。"""
+    handle = _acquire(target)
+    try:
+        yield
+    finally:
+        handle.close()
+
+
+@contextlib.contextmanager
+def _atomic(target: Path, paths: list[str]):
+    """整批写成，或这些文件回到原字节、本次新建出来的空目录删掉。"""
+    full = [_safe_rel(rel, target) for rel in dict.fromkeys(paths)]
+    missing_dirs = {d for f in full for d in f.parents if not d.exists()}
+    try:
+        with all_or_nothing(*full) as step:
+            yield step
+    except BaseException:
+        for directory in sorted(missing_dirs, key=lambda d: len(d.parts), reverse=True):
+            with contextlib.suppress(OSError):  # 非空或本来就没建出来
+                directory.rmdir()
+        raise
+
+
+@contextlib.contextmanager
+def _backup_on_abort(backup_id: str):
+    """写入中止时带上备份 id，好让使用者找得到。"""
+    try:
+        yield
+    except WriteAborted as exc:
+        exc.backup = backup_id
+        raise
+
+
+def _ledger_digests(path: Path) -> dict[str, str]:
+    """账本每个受保护顶层键的摘要；读不出唯一内容就抛 ValueError。"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+        if not isinstance(data, dict):
+            raise ValueError("账本必须是 JSON 对象")
+        return {key: sha256_bytes(canonical(value).encode("utf-8"))
+                for key, value in data.items() if key not in DERIVED_LEDGER_KEYS}
+    except (OSError, RecursionError, ValueError) as exc:
+        raise ValueError(f"账本读不了（{type(exc).__name__}: {str(exc)[:120]}）") from exc
+
+
+def _file_sha(path: Path) -> str | None:
+    return sha256_file(path) if path.is_file() else None
+
+
+def _record_after(target: Path, backup_id: str) -> None:
+    """把 apply 写完后的样子记进备份清单，供回滚判断之后有没有新内容。"""
+    path = target / BACKUP_ROOT / backup_id / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["after"] = {
+        "ledger": _ledger_digests(target / "governance" / "DECISION_LEDGER.json"),
+        "files": {rel: _file_sha(target / rel) for rel in GUARDED_FILES},
+    }
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _refuse_if_newer(target: Path, bdir: Path, manifest: dict) -> None:
+    """备份之后有新内容就拒绝回滚（账本只追加）；只读。"""
+    bid = manifest.get("backup_id") or bdir.name
+    after = manifest.get("after")
+    hint = f"回滚会盖掉它们。请往前修。没有写任何东西（备份 {bid}）"
+    try:
+        current = _ledger_digests(target / "governance" / "DECISION_LEDGER.json")
+        if isinstance(after, dict):
+            expected, files = after["ledger"], after.get("files", {})
+        else:  # 没有记录（旧备份或 apply 中途被杀）：账本必须和备份时一模一样
+            expected, files = _ledger_digests(bdir / "governance" / "DECISION_LEDGER.json"), {}
+    except ValueError as exc:
+        raise ValueError(f"{exc}；无法证明备份 {bid} 之后没有新内容，拒绝回滚，请人工修复。"
+                         "没有写任何东西") from exc
+    changed = sorted(k for k in {*current, *expected} if current.get(k) != expected.get(k))
+    if changed:
+        since = "升级之后" if isinstance(after, dict) else "这份备份没有升级后记录，且与备份时相比"
+        raise ValueError(f"{since}账本有改动（{'、'.join(changed)}）；{hint}")
+    edited = [rel for rel, sha in files.items() if _file_sha(_safe_rel(rel, target)) != sha]
+    if edited:
+        raise ValueError(f"升级之后 {'、'.join(edited)} 被改过；{hint}")
+
+
 def apply(target: Path, approved_by: str, *,
           source_root: Path = SOURCE_ROOT, p: dict | None = None,
           prune_retired: bool = False) -> dict:
@@ -579,7 +674,13 @@ def apply(target: Path, approved_by: str, *,
     if not approved_by:
         raise ValueError("升级必须提供 --approved-by（人工批准）；AI 不得自行升级治理骨架")
     target = Path(target)
-    p = p or plan(target, source_root)
+    with _write_lock(target):  # 拿到锁后才读账本、算计划、做备份
+        return _apply_locked(target, approved_by, source_root,
+                             p or plan(target, source_root), prune_retired)
+
+
+def _apply_locked(target: Path, approved_by: str, source_root: Path, p: dict,
+                  prune_retired: bool) -> dict:
     if p["blocks"]:
         raise ValueError("升级被前置条件阻止：" + "；".join(b["id"] for b in p["blocks"]))
     if p["noop"]:
@@ -602,7 +703,14 @@ def apply(target: Path, approved_by: str, *,
                         "approved_by": approved_by, "backup": bid,
                         "ontology_digest": want[:16],
                         "note": "noop 重绑定：本体权威源已变、无需迁移，只碰 ontology_digest"})
-            write_ledger(gov, ledger)
+            board = "governance/" + filename_for(target)
+            with _backup_on_abort(bid), _atomic(target, [
+                    "governance/DECISION_LEDGER.json", board,
+                    f"{BACKUP_ROOT}/{bid}/manifest.json"]) as step:
+                step[0] = "写账本"
+                write_ledger(gov, ledger)
+                step[0] = "记录升级后状态"
+                _record_after(target, bid)
             return {"schema": SCHEMA_APPLY, "noop": True, "backup": bid,
                     "ontology_rebound": True, "approved_by": approved_by,
                     "message": "本体摘要已重绑定（无需迁移）；继续 post_upgrade 复验"}
@@ -618,106 +726,119 @@ def apply(target: Path, approved_by: str, *,
         # 写任何文件之前先在副本上试迁：迁不动就整个升级不动手。
         migrate_lesson_items(copy.deepcopy(ledger), approved_by)
 
-    meta = ledger.get("governance_meta") if isinstance(ledger.get("governance_meta"), dict) else None
-    if "M1-governance-meta" in ids:
-        meta = _meta_template(p["from_method"])
-        ledger["governance_meta"] = meta
-    if meta is None:
-        meta = ledger["governance_meta"] = _meta_template(p["from_method"])
-    if "M2-access-registry" in ids:
-        ledger["access"] = _access_template()
+    # 技能安装器还会写 .gitignore 与方法仓指针；--prune-retired 会删旧副本。都要能还原。
+    extra = [".gitignore", METHOD_REPO_FILE, f"{BACKUP_ROOT}/{bid}/manifest.json"]
+    if prune_retired:
+        extra += [r["path"] for r in p["installed"]["retired"] if r["state"] == "unmodified"]
+    with _backup_on_abort(bid), _atomic(target, p["backup"]["files"] + extra) as step:
+        step[0] = "准备账本改动"
+        meta = ledger.get("governance_meta") if isinstance(ledger.get("governance_meta"), dict) else None
+        if "M1-governance-meta" in ids:
+            meta = _meta_template(p["from_method"])
+            ledger["governance_meta"] = meta
+        if meta is None:
+            meta = ledger["governance_meta"] = _meta_template(p["from_method"])
+        if "M2-access-registry" in ids:
+            ledger["access"] = _access_template()
 
-    for row in p["tools"]:
-        if row["state"] == "in-sync":
-            continue
-        src = source_root / row["source"]
-        dst = target / row["path"]
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
+        step[0] = "同步工具副本"
+        for row in p["tools"]:
+            if row["state"] == "in-sync":
+                continue
+            src = source_root / row["source"]
+            dst = target / row["path"]
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
 
-    # 骨架归一：统一快照已备份看板（路径由 board_path 解析），这里不再重复备份；
-    # 只换 CSS/DOM/JS 骨架，数据段随后由 write_ledger 用最终账本同步。
-    if "M6-board-skeleton" in ids:
-        normalize_board(gov, ledger, source_root,
-                        approved_by=approved_by, apply=True, backup_root=None)
+        step[0] = "重建看板骨架"
+        # 骨架归一：统一快照已备份看板（路径由 board_path 解析），这里不再重复备份；
+        # 只换 CSS/DOM/JS 骨架，数据段随后由 write_ledger 用最终账本同步。
+        if "M6-board-skeleton" in ids:
+            normalize_board(gov, ledger, source_root,
+                            approved_by=approved_by, apply=True, backup_root=None)
 
-    # M7：把技能安装成项目内可直接加载的只读副本，再绑定摘要。
-    # 统一快照已包含安装清单与副本路径，这里不重复备份、也不单独改账本。
-    if "M7-asset-install" in ids:
-        install_assets(target, approved_by=approved_by, apply=True,
-                       source_root=source_root, bind_ledger=False,
-                       prune_retired=prune_retired)
-    if "M8-work-panel" in ids:
-        ledger.setdefault("work_items", [])
-        if not projection_opted_out(ledger) and "test_results" not in ledger:
-            projection = test_results_from_report(gov)
-            if projection is not None:
-                ledger["test_results"] = projection
-        # v1.7.0：无报告不写 test_results，但必须写显式 activation 占位；
-        # null 会把「证据能力未激活」与「字段尚未升级」混为一谈。
-        if not isinstance(meta.get("activation"), dict):
-            meta["activation"] = {
-                "schema": "evidence-activation/1",
-                "state": "unbound",
-                "reason": "目标项目无 governance/test_report.json，证据能力未激活",
-                "all_active": False,
-            }
-    if "M9-goals" in ids:
-        # 只建空容器；目标由人经网关 goal-create 创建，升级本身不替人定目标。
-        goals = ledger.get("goals")
-        if not isinstance(goals, dict):
-            goals = {}
-        goals["schema"] = "goals/1"
-        goals.setdefault("items", [])
-        ledger["goals"] = goals
-    if "M10-test-records-path" in ids:
-        _migrate_registry_test_records(target, approved_by)
-    if "M11-lesson-notes" in ids:
-        migrate_lesson_items(ledger, approved_by)
-    if "M12-agent-notes" in ids:
-        # 只建空容器（M11 搬迁时可能已建好，这里不覆盖）；笔记由 agent 经网关写入。
-        notes = ledger.get("agent_notes")
-        if not isinstance(notes, dict):
-            ledger["agent_notes"] = {"schema": NOTES_SCHEMA, "items": []}
+        step[0] = "安装技能副本"
+        # M7：把技能安装成项目内可直接加载的只读副本，再绑定摘要。
+        # 统一快照已包含安装清单与副本路径，这里不重复备份、也不单独改账本。
+        if "M7-asset-install" in ids:
+            install_assets(target, approved_by=approved_by, apply=True,
+                           source_root=source_root, bind_ledger=False,
+                           prune_retired=prune_retired)
+        step[0] = "账本字段与 registry 迁移"
+        if "M8-work-panel" in ids:
+            ledger.setdefault("work_items", [])
+            if not projection_opted_out(ledger) and "test_results" not in ledger:
+                projection = test_results_from_report(gov)
+                if projection is not None:
+                    ledger["test_results"] = projection
+            # v1.7.0：无报告不写 test_results，但必须写显式 activation 占位；
+            # null 会把「证据能力未激活」与「字段尚未升级」混为一谈。
+            if not isinstance(meta.get("activation"), dict):
+                meta["activation"] = {
+                    "schema": "evidence-activation/1",
+                    "state": "unbound",
+                    "reason": "目标项目无 governance/test_report.json，证据能力未激活",
+                    "all_active": False,
+                }
+        if "M9-goals" in ids:
+            # 只建空容器；目标由人经网关 goal-create 创建，升级本身不替人定目标。
+            goals = ledger.get("goals")
+            if not isinstance(goals, dict):
+                goals = {}
+            goals["schema"] = "goals/1"
+            goals.setdefault("items", [])
+            ledger["goals"] = goals
+        if "M10-test-records-path" in ids:
+            _migrate_registry_test_records(target, approved_by)
+        if "M11-lesson-notes" in ids:
+            migrate_lesson_items(ledger, approved_by)
+        if "M12-agent-notes" in ids:
+            # 只建空容器（M11 搬迁时可能已建好，这里不覆盖）；笔记由 agent 经网关写入。
+            notes = ledger.get("agent_notes")
+            if not isinstance(notes, dict):
+                ledger["agent_notes"] = {"schema": NOTES_SCHEMA, "items": []}
 
-    assets = assets_manifest(source_root)
-    meta["method_version"] = METHOD_VERSION
-    meta["ledger_version"] = str(ledger.get("ledger_version", LEDGER_SCHEMA_VERSION))
-    meta["schema_version"] = LEDGER_SCHEMA_VERSION
-    meta["tools"] = {r["path"]: r["expected_sha256"] for r in p["tools"]}
-    meta["method_assets"] = {
-        "algorithm": assets["algorithm"], "digest": assets["digest"],
-        # installable_digest 只覆盖下游真正消费的组（skills/templates/standard）。
-        # M5 的触发以它为准：改 scripts/ 或 docs/ 不再让下游整包重批。
-        # 全量 digest 仍保留，供需要看全仓资产漂移的场合使用（向后兼容）。
-        "installable_digest": assets["installable_digest"],
-        "installable_groups": assets["installable_groups"],
-        "file_count": assets["file_count"], "counts": assets["counts"],
-        "source": "方法论仓库 tag（权威源，不复制；只读副本由 M7 安装）",
-    }
-    # 第七轴：本体投影摘要。只存可复算的 digest，不复制本体内容；
-    # ontology.py check --target P 会重算比对，删光派生文件也能复原。
-    meta["ontology_digest"] = expected_digest(source_root)
-    meta["board_skeleton"] = {
-        "digest": template_digest(source_root),
-        "source": "templates/index.html.template",
-        "note": "去 EMBED 后的骨架 sha256；禁止在项目内自定义版面",
-    }
-    meta["installed_assets"] = installed_binding(source_root)
-    applied = list(dict.fromkeys((meta.get("migrations_applied") or []) + ids))
-    meta["migrations_applied"] = applied
-    log = meta.setdefault("upgrade_log", [])
-    log.append({"seq": len(log) + 1, "at": _now(), "action": "apply",
-                "from": p["from_method"], "to": METHOD_VERSION,
-                "approved_by": approved_by, "migrations": ids,
-                "backup": bid, "risk": p["risk"],
-                "assets_digest": assets["digest"][:16],
-                "board_skeleton": meta["board_skeleton"]["digest"][:16]})
-    write_ledger(gov, ledger)
+        assets = assets_manifest(source_root)
+        meta["method_version"] = METHOD_VERSION
+        meta["ledger_version"] = str(ledger.get("ledger_version", LEDGER_SCHEMA_VERSION))
+        meta["schema_version"] = LEDGER_SCHEMA_VERSION
+        meta["tools"] = {r["path"]: r["expected_sha256"] for r in p["tools"]}
+        meta["method_assets"] = {
+            "algorithm": assets["algorithm"], "digest": assets["digest"],
+            # installable_digest 只覆盖下游真正消费的组（skills/templates/standard）。
+            # M5 的触发以它为准：改 scripts/ 或 docs/ 不再让下游整包重批。
+            # 全量 digest 仍保留，供需要看全仓资产漂移的场合使用（向后兼容）。
+            "installable_digest": assets["installable_digest"],
+            "installable_groups": assets["installable_groups"],
+            "file_count": assets["file_count"], "counts": assets["counts"],
+            "source": "方法论仓库 tag（权威源，不复制；只读副本由 M7 安装）",
+        }
+        # 第七轴：本体投影摘要。只存可复算的 digest，不复制本体内容；
+        # ontology.py check --target P 会重算比对，删光派生文件也能复原。
+        meta["ontology_digest"] = expected_digest(source_root)
+        meta["board_skeleton"] = {
+            "digest": template_digest(source_root),
+            "source": "templates/index.html.template",
+            "note": "去 EMBED 后的骨架 sha256；禁止在项目内自定义版面",
+        }
+        meta["installed_assets"] = installed_binding(source_root)
+        applied = list(dict.fromkeys((meta.get("migrations_applied") or []) + ids))
+        meta["migrations_applied"] = applied
+        log = meta.setdefault("upgrade_log", [])
+        log.append({"seq": len(log) + 1, "at": _now(), "action": "apply",
+                    "from": p["from_method"], "to": METHOD_VERSION,
+                    "approved_by": approved_by, "migrations": ids,
+                    "backup": bid, "risk": p["risk"],
+                    "assets_digest": assets["digest"][:16],
+                    "board_skeleton": meta["board_skeleton"]["digest"][:16]})
+        step[0] = "写账本与看板"
+        write_ledger(gov, ledger)
+        step[0] = "记录升级后状态"
+        _record_after(target, bid)
     return {"schema": SCHEMA_APPLY, "noop": False, "backup": bid,
             "from": p["from_method"], "to": METHOD_VERSION,
             "migrations": ids, "approved_by": approved_by,
-            "message": "升级完成；必须继续跑 post_upgrade 重新绑定证据并复验"}
+            "message": "升级完成；必须继续跑 post_upgrade 重新绑定证据并复验。" + NO_ROLLBACK_NOTE}
 
 
 def verify(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
@@ -732,7 +853,7 @@ def verify(target: Path, source_root: Path = SOURCE_ROOT) -> dict:
     try:
         ledger = load_ledger(gov)
     except ValueError as exc:
-        add("ledger_readable", "block", str(exc), "从备份 rollback 或人工修复")
+        add("ledger_readable", "block", str(exc), "人工修复（账本读不了时 rollback 会拒绝）")
         ledger = {}
     else:
         add("ledger_readable", "pass", "账本可解析")
@@ -860,46 +981,61 @@ def rollback(target: Path, backup_id: str, approved_by: str) -> dict:
     if not re.fullmatch(r"\d{8}T\d{6}Z-[0-9a-f]{8}", backup_id or ""):
         raise ValueError("备份 id 格式非法")
     target = Path(target)
+    with _write_lock(target):
+        return _rollback_locked(target, backup_id, approved_by)
+
+
+def _rollback_locked(target: Path, backup_id: str, approved_by: str) -> dict:
     bdir = target / BACKUP_ROOT / backup_id
     manifest_path = bdir / "manifest.json"
     if not manifest_path.is_file():
         raise ValueError(f"找不到备份 {backup_id}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for item in manifest.get("files", []):
+    restores = []
+    for item in manifest.get("files", []):  # 先全部验过再动手
         src = _safe_rel(str(item["path"]), bdir)
-        dst = _safe_rel(str(item["path"]), target)
         if not src.is_file():
             raise ValueError(f"备份缺文件：{item['path']}")
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
+        restores.append((src, _safe_rel(str(item["path"]), target)))
     # 升级前不存在的安装产物，回滚时按白名单移除；不碰用户自己的 .workbuddy 文件
-    for rel in manifest.get("created", []):
-        if not (str(rel).startswith(".workbuddy/") or
-                str(rel) == "governance/ASSET_MANIFEST.json"):
-            continue
-        p = _safe_rel(str(rel), target)
-        if p.is_file():
-            p.unlink()
+    removals = [str(rel) for rel in manifest.get("created", [])
+                if str(rel).startswith(".workbuddy/")
+                or str(rel) == "governance/ASSET_MANIFEST.json"]
+    _refuse_if_newer(target, bdir, manifest)
     gov = target / "governance"
-    # 回滚回执写在备份目录（运行时层），不进 governance/；
-    # 它记录「谁批准了这次恢复」，但不含项目状态，因此不是第二事实源。
-    (bdir / "rollback-receipt.json").write_text(json.dumps(
-        {"schema": "upgrade-rollback-receipt/1", "backup_id": backup_id,
-         "at": _now(), "approved_by": approved_by,
-         "restored": [str(i["path"]) for i in manifest.get("files", [])]},
-        ensure_ascii=False, indent=2), encoding="utf-8")
-    # 备份账本若本来就有 governance_meta（升级到一半再回滚），补记一条日志；
-    # 若备份是升级前状态，则账本严格恢复原样，不为了留痕而改写历史。
-    try:
-        ledger = load_ledger(gov)
-        meta = ledger.get("governance_meta")
-        if isinstance(meta, dict):
-            log = meta.setdefault("upgrade_log", [])
-            log.append({"seq": len(log) + 1, "at": _now(), "action": "rollback",
-                        "backup": backup_id, "approved_by": approved_by})
-            write_ledger(gov, ledger)
-    except ValueError:
-        pass
+    paths = [str(item["path"]) for item in manifest.get("files", [])] + removals + [
+        "governance/DECISION_LEDGER.json", "governance/" + filename_for(target),
+        f"{BACKUP_ROOT}/{backup_id}/rollback-receipt.json"]
+    with _backup_on_abort(backup_id), _atomic(target, paths) as step:
+        step[0] = "恢复备份文件"
+        for src, dst in restores:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+        step[0] = "移除升级新建的文件"
+        for rel in removals:
+            p = _safe_rel(rel, target)
+            if p.is_file():
+                p.unlink()
+        step[0] = "写回执与账本日志"
+        # 回滚回执写在备份目录（运行时层），不进 governance/；
+        # 它记录「谁批准了这次恢复」，但不含项目状态，因此不是第二事实源。
+        (bdir / "rollback-receipt.json").write_text(json.dumps(
+            {"schema": "upgrade-rollback-receipt/1", "backup_id": backup_id,
+             "at": _now(), "approved_by": approved_by,
+             "restored": [str(i["path"]) for i in manifest.get("files", [])]},
+            ensure_ascii=False, indent=2), encoding="utf-8")
+        # 备份账本若本来就有 governance_meta（升级到一半再回滚），补记一条日志；
+        # 若备份是升级前状态，则账本严格恢复原样，不为了留痕而改写历史。
+        try:
+            ledger = load_ledger(gov)
+            meta = ledger.get("governance_meta")
+            if isinstance(meta, dict):
+                log = meta.setdefault("upgrade_log", [])
+                log.append({"seq": len(log) + 1, "at": _now(), "action": "rollback",
+                            "backup": backup_id, "approved_by": approved_by})
+                write_ledger(gov, ledger)
+        except ValueError:
+            pass
     return {"schema": SCHEMA_APPLY, "action": "rollback", "backup": backup_id,
             "restored": [str(i["path"]) for i in manifest.get("files", [])],
             "approved_by": approved_by,
@@ -1018,6 +1154,11 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"拒绝：{exc}", file=sys.stderr)
         return 1
+    except WriteAborted as exc:
+        tail = (f"以下文件没能还原：{'、'.join(exc.left)}" if exc.left else "项目文件已全部还原")
+        print(f"{args.command} 失败：在「{exc.step}」这一步出错（{exc.why}）；{tail}"
+              f"（备份 {getattr(exc, 'backup', '?')}）", file=sys.stderr)
+        return 2
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True)
           if args.json else _render(result))
     return rc

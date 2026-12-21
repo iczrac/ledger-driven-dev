@@ -1726,6 +1726,13 @@
       "meta": {}
     },
     {
+      "id": "component:tests/meta/test_upgrade_atomic.py",
+      "type": "component",
+      "label": "test_upgrade_atomic.py",
+      "path": "tests/meta/test_upgrade_atomic.py",
+      "meta": {}
+    },
+    {
       "id": "component:tests/routing/__init__.py",
       "type": "component",
       "label": "__init__.py",
@@ -3178,6 +3185,11 @@
     },
     {
       "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
       "to": "component:scripts/asset_bundle.py",
       "kind": "depends"
     },
@@ -3194,6 +3206,11 @@
     {
       "from": "component:scripts/upgrade.py",
       "to": "component:scripts/gen_test_records.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/upgrade.py",
+      "to": "component:scripts/ledger_decide.py",
       "kind": "depends"
     },
     {
@@ -4188,6 +4205,21 @@
     },
     {
       "from": "component:tests/meta/test_upgrade.py",
+      "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_upgrade_atomic.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_upgrade_atomic.py",
+      "to": "component:scripts/upgrade.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/meta/test_upgrade_atomic.py",
       "to": "component:tests/_base.py",
       "kind": "depends"
     },
@@ -5849,6 +5881,11 @@
     {
       "from": "module:tests/meta",
       "to": "component:tests/meta/test_upgrade.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/meta",
+      "to": "component:tests/meta/test_upgrade_atomic.py",
       "kind": "contains"
     },
     {
