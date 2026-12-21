@@ -56,10 +56,12 @@ class PythonSelectTest(unittest.TestCase):
         path.chmod(0o755)
         return path
 
-    def _run(self, rel: str, **extra) -> subprocess.CompletedProcess:
+    def _run(self, rel: str, *args: str, **extra) -> subprocess.CompletedProcess:
         env = {k: v for k, v in os.environ.items() if k != "PYTHON"}
         env.update(PATH=str(self.bin), GIT_CEILING_DIRECTORIES=str(self.tmp), **extra)
-        return subprocess.run([str(self.bin / "bash"), str(self.repo / rel)], env=env,
+        if rel == "scripts/finalize.sh" and not args:
+            args = ("t",)  # 批准人必填
+        return subprocess.run([str(self.bin / "bash"), str(self.repo / rel), *args], env=env,
                               capture_output=True, text=True, timeout=120)
 
     def _assert_refused(self, res: subprocess.CompletedProcess):

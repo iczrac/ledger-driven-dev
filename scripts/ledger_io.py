@@ -92,15 +92,18 @@ def board_synced(gov: Path, ledger: dict) -> bool | None:
         return False
 
 
-def regenerate_projection(root: Path) -> tuple[bool, str]:
+def regenerate_projection(root: Path, scratch_ledger: Path | None = None) -> tuple[bool, str]:
     """下游项目：写入后用项目自带生成器重算投影，免去手动重跑。
+
+    给 scratch_ledger 时只重算到那份账本副本（不动看板），供「先判定、通过才写」使用。
 
     方法仓自身（scripts/ledger_decide.py 就在根下）走 rebuild_all，不在这里重算。
     """
     gen = root / "governance" / "build_capability_model.py"
     if (root / "scripts" / "ledger_decide.py").is_file() or not gen.is_file():
         return False, "skipped"
-    proc = subprocess.run([sys.executable, str(gen), "--root", str(root)],
+    extra = [] if scratch_ledger is None else ["--ledger", str(scratch_ledger), "--no-board"]
+    proc = subprocess.run([sys.executable, str(gen), "--root", str(root), *extra],
                           capture_output=True, text=True, cwd=str(root), check=False)
     if proc.returncode != 0:
         tail = (proc.stdout + proc.stderr).strip().splitlines()[-3:]

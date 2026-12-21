@@ -5,11 +5,15 @@
 
     python3 <方法倉>/scripts/model_core.py check --root <專案> [--json] [--stage charter]
     python3 <方法倉>/scripts/model_core.py state --root <專案> [--write]
+    python3 <方法倉>/scripts/model_core.py sign charter|blueprint --root <專案> \
+        --approved-by <人> --approval-ref <出處>
     python3 <方法倉>/scripts/model_core.py convert --root <專案> [--out <目錄>]
 
 有 <專案>/governance/model/（charter.json、blueprint.json）就按新格式檢查；否則讀
 <專案>/governance/system-model/ 下的舊格式 goal_charter.json 與 blueprint_design.json。
 check 只讀；state --write 只寫 governance/model/state.json；convert 只寫 --out 指的目錄。
+sign（只用於新格式）通過全部判定後，在 governance/DECISION_LEDGER.json 追加一筆簽字事件
+（看板內嵌資料一起更新；原本同步的 state.json 跟著重算）；被拒絕時不寫任何東西。
 規則落點只認 test:<檔案> 與 script:<檔案>，相對專案根目錄解析；新格式的落點可標 planned。
 退出碼：0 通過；1 未通過（含模型檔缺少、讀不了、欄位型別錯）；2 用法錯誤或工具本身出錯
 （不是檢查結果）。
@@ -236,8 +240,7 @@ def landing_errors(root: Path, design: dict) -> list[str]:
 
 
 def is_new_format(root: Path) -> bool:
-    return any(os.path.lexists(root / p)
-               for p in (_format().CHARTER, _format().BLUEPRINT, _format().STATE))
+    return _format().present(root)
 
 
 def _format():
@@ -287,6 +290,13 @@ def _print(report: dict, as_json: bool) -> None:
         print("  ✗ " + e)
     for w in report["warnings"]:
         print("  ! " + w)
+    for target, label in (("charter", "立項"), ("blueprint", "定版")):
+        doc = (report.get("signatures") or {}).get(target)
+        if doc:
+            version = f" v{doc['version']}" if doc["version"] else ""
+            by = (f"（{doc['approved_by']}，{doc['approval_ref']}）"
+                  if doc["status"] == "已簽" else "")
+            print(f"  {label}簽字：{doc['status']}{version if by else ''}{by}")
     planned = report.get("planned_missing") or []
     if planned:
         print(f"  已規劃、檔案還沒出現的落點 {len(planned)} 條（施工時必須補上）：")
@@ -354,8 +364,14 @@ def _run(argv: list[str] | None) -> int:
         description="圖紙檢查核心（下游專案用）",
         epilog="退出碼：0 通過；1 未通過（含模型檔缺少、讀不了、欄位型別錯）；"
                "2 用法錯誤或工具本身出錯（不是檢查結果）。")
-    ap.add_argument("command", nargs="?", choices=("check", "state", "convert"), default="check",
-                    help="check 只讀檢查；state 由工具算狀態；convert 舊格式轉新格式")
+    ap.add_argument("command", nargs="?", choices=("check", "state", "sign", "convert"),
+                    default="check",
+                    help="check 只讀檢查；state 由工具算狀態；sign 記一筆簽字；"
+                         "convert 舊格式轉新格式")
+    ap.add_argument("target", nargs="?", choices=("charter", "blueprint"),
+                    help="sign 用：簽立項（charter）或簽定版（blueprint）")
+    ap.add_argument("--approved-by", help="sign 用：批准人（必填）")
+    ap.add_argument("--approval-ref", help="sign 用：簽字出處，例如 item:<n>#<event>（必填）")
     ap.add_argument("--root", required=True, help="專案根目錄")
     ap.add_argument("--json", action="store_true", help="check 用：輸出 JSON")
     ap.add_argument("--stage", choices=("charter", "blueprint"),
@@ -365,6 +381,9 @@ def _run(argv: list[str] | None) -> int:
     args = ap.parse_args(argv)
     for flag, used, command in (("--json", args.json, "check"), ("--stage", args.stage, "check"),
                                 ("--write", args.write, "state"),
+                                ("--approved-by", args.approved_by is not None, "sign"),
+                                ("--approval-ref", args.approval_ref is not None, "sign"),
+                                ("target", args.target, "sign"),
                                 ("--out", args.out is not None, "convert")):
         if used and args.command != command:
             ap.error(f"{flag} 只能和 {command} 一起用")
@@ -375,6 +394,12 @@ def _run(argv: list[str] | None) -> int:
     root = Path(args.root)
     if not root.is_dir():
         ap.error(f"--root 不是目錄：{args.root}")
+    if args.command == "sign":
+        if not args.target:
+            ap.error("sign 需要指定 charter 或 blueprint")
+        import _model_signcmd
+        return _model_signcmd.sign(root, args.target, args.approved_by or "",
+                                args.approval_ref or "")
     if args.command == "state":
         return _state(root, args.write)
     if args.command == "convert":

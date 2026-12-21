@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 
 import _model_base as core
+import _model_sign as signing
 
 CHARTER = Path("governance/model/charter.json")
 BLUEPRINT = Path("governance/model/blueprint.json")
@@ -21,6 +22,8 @@ STATE_SCHEMA = "model-state/1"
 UNKNOWN = "未知"
 PLANNED, BUILDING, PROVEN = "已規劃", "施工中", "已有證據"
 COMPUTED_KEYS = ("state", "status")
+SIGN_KEYS = ("signed", "signed_by", "signed_at", "signature", "approval", "approval_ref",
+             "approved", "approved_by", "approved_at", "approved_version")
 
 
 class F:
@@ -153,6 +156,9 @@ def _validate_object(rel: Path, value: dict, fields: dict, field: str) -> list[s
         if key in COMPUTED_KEYS:
             errors.append(f"{rel.as_posix()} 的欄位 {prefix}{key} 不可手寫：期望沒有這個欄位，"
                           f"實際寫了值。狀態由狀態層（state.json）算，請刪掉它")
+        elif key in SIGN_KEYS:
+            errors.append(f"{rel.as_posix()} 的欄位 {prefix}{key} 不可手寫：簽字只認決策帳本"
+                          f"事件（model_core sign），請刪掉它")
         else:
             errors.append(_error(rel, prefix + key, "沒有這個欄位（不認得的欄位）", "寫了值"))
     for key, spec in fields.items():
@@ -343,8 +349,8 @@ def _progress(root: Path, cap: dict, blueprint: dict, checks: list[dict]) -> tup
     return (BUILDING if items else PLANNED), ""
 
 
-def compute_state(root: Path, charter: dict, blueprint: dict,
-                  checks: list[dict]) -> tuple[dict, list[str]]:
+def compute_state(root: Path, charter: dict, blueprint: dict, checks: list[dict],
+                  approved_version: int | None) -> tuple[dict, list[str]]:
     levels, warnings = capability_levels(root)
     capabilities = []
     for cap in blueprint["capabilities"]:
@@ -354,7 +360,7 @@ def compute_state(root: Path, charter: dict, blueprint: dict,
         capabilities.append({"id": cap["id"], "code": cap.get("code"), "level": level,
                              "evidence_tier": tier, "progress": progress})
     return {"schema": STATE_SCHEMA, "charter_digest": core.digest(charter),
-            "blueprint_digest": core.digest(blueprint), "approved_version": None,
+            "blueprint_digest": core.digest(blueprint), "approved_version": approved_version,
             "capabilities": capabilities, "checks": checks}, warnings
 
 
@@ -383,6 +389,10 @@ def check(root: Path, stage: str = "blueprint", drift: bool = True) -> tuple[dic
     errors = charter_errors(charter)
     warnings: list[str] = []
     state = None
+    history, ledger_problem = signing.read_signatures(root)
+    signed_charter = signing.document_status("charter", history["charter"],
+                                             report["charter_digest"], not errors)
+    report["signatures"] = {"charter": signed_charter}
     if stage == "blueprint":
         blueprint = core.load_object(root, BLUEPRINT, strict=True)
         report["blueprint_digest"] = core.digest(blueprint)
@@ -394,9 +404,16 @@ def check(root: Path, stage: str = "blueprint", drift: bool = True) -> tuple[dic
             checks, errors = landings(root, blueprint)
             planned_missing = [{"rule": c["rule"], "ref": c["ref"]} for c in checks
                                if c["planned"] and not c["present"]]
+        signed = signing.document_status(
+            "blueprint", history["blueprint"], report["blueprint_digest"], not errors,
+            (signed_charter["status"], report["charter_digest"]))
+        report["signatures"]["blueprint"] = signed
         if not errors:
-            state, more = compute_state(root, charter, blueprint, checks)
+            approved = signed["version"] if signed["status"] == signing.SIGNED else None
+            state, more = compute_state(root, charter, blueprint, checks, approved)
             warnings += more
+            # 簽字有效時這裡必然是空的：剛簽的那筆記錄本身就放行之後出現的檔案
+            warnings += signing.blocked_planned(blueprint, checks, history["blueprint"])
             if drift:
                 errors = _drift(root, state)
             modules = blueprint["modules"]
@@ -408,8 +425,14 @@ def check(root: Path, stage: str = "blueprint", drift: bool = True) -> tuple[dic
                 "rules": len(blueprint["rules"]),
                 "test_intents": len(blueprint.get("test_intents", []))}
         report["planned_missing"] = planned_missing
+    warnings += [s["invalid"] for s in report["signatures"].values() if s["invalid"]]
+    warnings += [ledger_problem] if ledger_problem else []
     report.update(errors=errors, warnings=warnings, ok=not errors)
     return report, state
+
+
+def present(root: Path) -> bool:
+    return any(os.path.lexists(root / p) for p in (CHARTER, BLUEPRINT, STATE))
 
 
 def write_state(root: Path, state: dict) -> None:

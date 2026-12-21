@@ -592,6 +592,20 @@
       "meta": {}
     },
     {
+      "id": "component:scripts/_model_sign.py",
+      "type": "component",
+      "label": "_model_sign.py",
+      "path": "scripts/_model_sign.py",
+      "meta": {}
+    },
+    {
+      "id": "component:scripts/_model_signcmd.py",
+      "type": "component",
+      "label": "_model_signcmd.py",
+      "path": "scripts/_model_signcmd.py",
+      "meta": {}
+    },
+    {
       "id": "component:scripts/_skill_scope.py",
       "type": "component",
       "label": "_skill_scope.py",
@@ -1121,6 +1135,13 @@
       "type": "component",
       "label": "test_discovery.py",
       "path": "tests/adoption/test_discovery.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/adoption/test_done_refusal_writes_nothing.py",
+      "type": "component",
+      "label": "test_done_refusal_writes_nothing.py",
+      "path": "tests/adoption/test_done_refusal_writes_nothing.py",
       "meta": {}
     },
     {
@@ -1891,6 +1912,13 @@
       "type": "component",
       "label": "test_model_format.py",
       "path": "tests/tooling/test_model_format.py",
+      "meta": {}
+    },
+    {
+      "id": "component:tests/tooling/test_model_sign.py",
+      "type": "component",
+      "label": "test_model_sign.py",
+      "path": "tests/tooling/test_model_sign.py",
       "meta": {}
     },
     {
@@ -2722,6 +2750,46 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/_model_format.py",
+      "to": "component:scripts/_model_sign.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_signcmd.py",
+      "to": "component:scripts/_decision_record.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_signcmd.py",
+      "to": "component:scripts/_model_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_signcmd.py",
+      "to": "component:scripts/_model_format.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_signcmd.py",
+      "to": "component:scripts/_model_sign.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_signcmd.py",
+      "to": "component:scripts/board_path.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_signcmd.py",
+      "to": "component:scripts/ledger_decide.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/_model_signcmd.py",
+      "to": "component:scripts/ledger_io.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/acceptance.py",
       "to": "component:scripts/board_path.py",
       "kind": "depends"
@@ -2932,6 +3000,11 @@
       "kind": "depends"
     },
     {
+      "from": "component:scripts/ledger_append_only.py",
+      "to": "component:scripts/_model_sign.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:scripts/ledger_control.py",
       "to": "component:scripts/_cmdline.py",
       "kind": "depends"
@@ -3004,6 +3077,11 @@
     {
       "from": "component:scripts/model_core.py",
       "to": "component:scripts/_model_format.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:scripts/model_core.py",
+      "to": "component:scripts/_model_signcmd.py",
       "kind": "depends"
     },
     {
@@ -3239,6 +3317,11 @@
     {
       "from": "component:tests/adoption/test_discovery.py",
       "to": "component:tests/_base.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/adoption/test_done_refusal_writes_nothing.py",
+      "to": "component:tests/_downstream.py",
       "kind": "depends"
     },
     {
@@ -4437,6 +4520,31 @@
       "kind": "depends"
     },
     {
+      "from": "component:tests/tooling/test_model_sign.py",
+      "to": "component:scripts/_model_sign.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_model_sign.py",
+      "to": "component:scripts/ledger_append_only.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_model_sign.py",
+      "to": "component:scripts/system_model.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_model_sign.py",
+      "to": "component:tests/_downstream.py",
+      "kind": "depends"
+    },
+    {
+      "from": "component:tests/tooling/test_model_sign.py",
+      "to": "component:tests/tooling/test_model_format.py",
+      "kind": "depends"
+    },
+    {
       "from": "component:tests/tooling/test_ontology_map.py",
       "to": "component:blueprint/cli.py",
       "kind": "depends"
@@ -4873,6 +4981,16 @@
     },
     {
       "from": "module:scripts",
+      "to": "component:scripts/_model_sign.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
+      "to": "component:scripts/_model_signcmd.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:scripts",
       "to": "component:scripts/_skill_scope.py",
       "kind": "contains"
     },
@@ -5289,6 +5407,11 @@
     {
       "from": "module:tests/adoption",
       "to": "component:tests/adoption/test_discovery.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/adoption",
+      "to": "component:tests/adoption/test_done_refusal_writes_nothing.py",
       "kind": "contains"
     },
     {
@@ -5839,6 +5962,11 @@
     {
       "from": "module:tests/tooling",
       "to": "component:tests/tooling/test_model_format.py",
+      "kind": "contains"
+    },
+    {
+      "from": "module:tests/tooling",
+      "to": "component:tests/tooling/test_model_sign.py",
       "kind": "contains"
     },
     {

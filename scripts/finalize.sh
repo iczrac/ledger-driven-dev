@@ -40,11 +40,15 @@
 #   - 长命令请用 run-long.sh 后台包装启动，避免前台 SIGTERM。
 #   - 路径由脚本自身位置推导，不硬编码用户名或绝对路径（跨机可拷贝）。
 #
-# 用法：bash scripts/finalize.sh [批准人]   # 批准人默认 iczrac
+# 用法：bash scripts/finalize.sh <批准人>   # 必填，没有默认值；缺了回 2，什么都不写
 
 set -euo pipefail
 
-APPROVED_BY="${1:-iczrac}"
+APPROVED_BY="${1:-}"
+if [ -z "${APPROVED_BY//[[:space:]]/}" ]; then
+  printf '[finalize] 缺批准人：用法 bash scripts/finalize.sh <批准人>（没有默认值）\n' >&2
+  exit 2
+fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$REPO_ROOT"

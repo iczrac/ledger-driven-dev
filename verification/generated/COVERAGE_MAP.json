@@ -3,15 +3,15 @@
   "source": "git 跟踪与未忽略的工作树文件",
   "counts": {
     "model": 16,
-    "code": 154,
+    "code": 156,
     "config": 8,
-    "tests": 158,
+    "tests": 160,
     "docs": 51,
     "derived": 153,
     "ci": 2,
     "unowned": 0
   },
-  "total": 542,
+  "total": 546,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -1249,6 +1249,16 @@
       "rule": "implementation source"
     },
     {
+      "path": "scripts/_model_sign.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
+      "path": "scripts/_model_signcmd.py",
+      "owner": "code",
+      "rule": "implementation source"
+    },
+    {
       "path": "scripts/_skill_scope.py",
       "owner": "code",
       "rule": "implementation source"
@@ -1800,6 +1810,11 @@
     },
     {
       "path": "tests/adoption/test_discovery.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/adoption/test_done_refusal_writes_nothing.py",
       "owner": "tests",
       "rule": "test source"
     },
@@ -2415,6 +2430,11 @@
     },
     {
       "path": "tests/tooling/test_model_format.py",
+      "owner": "tests",
+      "rule": "test source"
+    },
+    {
+      "path": "tests/tooling/test_model_sign.py",
       "owner": "tests",
       "rule": "test source"
     },

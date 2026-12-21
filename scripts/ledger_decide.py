@@ -393,6 +393,26 @@ def _acquire(root: Path):
     return lh
 
 
+def preview_close(root: Path, path: Path, decision_id: str, who: str, why: str,
+                  ref: str | None, level_override: str | None,
+                  regen: bool) -> tuple[int, str]:
+    """在账本副本上重算并判定能否结案；不动项目里任何文件。回 (退出码, 拒绝原因)。"""
+    original, _ = _read_ledger(path)
+    with tempfile.TemporaryDirectory(prefix="ldd-close-") as tmp:
+        copy = Path(tmp) / path.name
+        copy.write_bytes(original)
+        if regen:
+            ok, msg = regenerate_projection(root, copy)  # 先把证据重算到最新再判
+            if not ok and msg != "skipped":
+                return EXIT_EVIDENCE, f"重算投影失败（{msg}）；先修好再结案"
+        _, ledger = _read_ledger(copy)
+        try:
+            close_decision(ledger, decision_id, who, why, ref, level_override)
+        except ValueError as exc:
+            return EXIT_EVIDENCE, str(exc)
+    return 0, ""
+
+
 def main_done(args: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
     """决策结案：proposed → done。只认证据；放行时追加 decision_close 审计事件。"""
     if not args.id:
@@ -409,8 +429,14 @@ def main_done(args: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
         return 2
     lh = _acquire(root)
     try:
+        rc, refusal = preview_close(root, path, args.id, who, why,
+                                    args.approval_ref.strip() or None, args.target_level,
+                                    not args.no_regen)
+        if rc:
+            print(f"拒绝结案：{refusal}", file=sys.stderr)
+            return rc
         if not args.no_regen:
-            ok, msg = regenerate_projection(root)  # 先把证据重算到最新再判
+            ok, msg = regenerate_projection(root)  # 判定通过才写；写入前重算真账本
             if not ok and msg != "skipped":
                 print(f"拒绝结案：重算投影失败（{msg}）；先修好再结案", file=sys.stderr)
                 return EXIT_EVIDENCE

@@ -77,6 +77,11 @@ def _blueprint() -> dict:
     }
 
 
+def _progress_warnings(warnings: list[str]) -> list[str]:
+    """去掉簽字前的「planned 指向早已存在的檔」警告（那條由 test_model_sign 覆蓋）。"""
+    return [w for w in warnings if "早已存在" not in w]
+
+
 class _Project(unittest.TestCase):
 
     def setUp(self):
@@ -455,7 +460,8 @@ class ProgressRulesTest(_Project):
         self.assertEqual(rc, 0, out)
         rc, out = self.core("state")
         self.assertEqual(rc, 0, out)
-        return json.loads(out)["capabilities"][0]["progress"], report["warnings"]
+        return (json.loads(out)["capabilities"][0]["progress"],
+                _progress_warnings(report["warnings"]))
 
     def assert_unprovable(self, blueprint: dict, *words: str) -> None:
         progress, warnings = self.progress(blueprint)
@@ -533,7 +539,7 @@ class ExtendNeedsOwnPlannedTest(_Project):
         rc, out = self.core("state")
         self.assertEqual(rc, 0, out)
         return ({c["id"]: c["progress"] for c in json.loads(out)["capabilities"]},
-                report["warnings"])
+                _progress_warnings(report["warnings"]))
 
     def assert_warned(self, warnings: list[str], *words: str) -> None:
         self.assertTrue(any(all(w in line for w in words) for line in warnings), warnings)

@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import shutil
 import unittest
 from pathlib import Path
 
@@ -241,6 +242,25 @@ sys.exit(1)
         force_at = text.index("--stages S3 --force")
         self.assertLess(guard_at, force_at)
         self.assertIn("if ! python3 - <<'PY'", text)
+
+
+class ApproverRequiredTest(unittest.TestCase):
+    """批准人沒有預設值：不帶就回 2，什麼都不寫。"""
+
+    def test_missing_or_blank_approver_exits_2_without_writing(self):
+        for args in ((), ("",), ("  ",)):
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as td:
+                repo = Path(td)
+                (repo / "scripts").mkdir()
+                for name in ("finalize.sh", "select_python.sh"):
+                    shutil.copy2(ROOT / "scripts" / name, repo / "scripts" / name)
+                subprocess.run(["git", "init", "-q", str(repo)], check=True)
+                before = sorted(p.as_posix() for p in repo.rglob("*"))
+                res = subprocess.run(["bash", str(repo / "scripts" / "finalize.sh"), *args],
+                                     capture_output=True, text=True, timeout=120)
+                self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+                self.assertIn("批准人", res.stderr)
+                self.assertEqual(sorted(p.as_posix() for p in repo.rglob("*")), before)
 
 
 if __name__ == "__main__":

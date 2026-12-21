@@ -78,7 +78,8 @@
         "tests/adoption/test_trial01_round8.py",
         "tests/adoption/test_trial01_round9.py",
         "tests/adoption/test_trial01_round10.py",
-        "tests/adoption/test_trial01_round11.py"
+        "tests/adoption/test_trial01_round11.py",
+        "tests/adoption/test_done_refusal_writes_nothing.py"
       ]
     },
     {
@@ -249,6 +250,8 @@
         "scripts/_model_base.py",
         "scripts/_model_format.py",
         "scripts/_model_convert.py",
+        "scripts/_model_sign.py",
+        "scripts/_model_signcmd.py",
         "scripts/coverage_map.py"
       ],
       "files": [
@@ -272,6 +275,7 @@
         "tests/tooling/test_system_model.py",
         "tests/tooling/test_model_core.py",
         "tests/tooling/test_model_format.py",
+        "tests/tooling/test_model_sign.py",
         "tests/tooling/test_artifact_envelope.py",
         "tests/tooling/test_coverage_map.py"
       ]

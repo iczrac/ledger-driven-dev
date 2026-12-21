@@ -11,6 +11,8 @@ verify_ledger 只能查账本**内部**的一致性。真正不能被悄悄改�
      结案看生成器算出的能力等级，不采信账本里自填的字段；立项目标须高于立项当时的真实等级；
   5. 新条目必须有来历：带 target_level 的能力型决策，或有 decision_write 事件；
      都没有的手动新增条目判红；
+     新追加的签字事件（model_sign）字段必须齐全，定版版本号必须大于此前所有定版；
+     合并提交不得丢掉任一父提交的签字；
   6. 旧决策冻结名单 ``governance/LEGACY_DECISIONS.json``：一经提交不得再变（不得增、删、改），
      只有名单上的旧条目能免除来历要求。名单首次出现时，里面的 id 必须是上一版账本里已有的条目。
 
@@ -63,6 +65,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "templates"))
 sys.path.insert(0, str(HERE))
 from _cmdline import method_cmd  # noqa: E402
+from _model_sign import SIGN, shape_problems  # noqa: E402
 from registry_codec import (LEGACY_FREEZE_REL, LEGACY_FREEZE_SCHEMA,  # noqa: E402
                             decision_problems, legacy_freeze_ids)
 
@@ -118,6 +121,22 @@ def compare(old: dict | None, new: dict, old_freeze: str | None = None,
             if e.get("status") != "done" and cur.get("status") == "done" and did not in closes:
                 problems.append(f"{did}:status 转为 done，但这一版没有追加对应的 decision_close 事件")
 
+    top = 0  # 已见过的最大定版版本号
+    for i, ev in enumerate(new_events):
+        if ev.get("type") != SIGN:
+            continue
+        ch = ev.get("changes") or {}
+        version = ch.get("version") if ch.get("target") == "blueprint" else None
+        if i >= len(old_events):
+            bad = shape_problems(ch)
+            if type(version) is int and version <= top:
+                bad.append(f"version（须大于 {top}）")
+            if bad:
+                problems.append(f"签字事件 {ev.get('id') or ev.get('seq')} 字段缺失或不对："
+                                f"{'、'.join(bad)}")
+        if type(version) is int:
+            top = max(top, version)
+
     # 冻结名单：一经提交不得再变
     if old_freeze is not None and new_freeze != old_freeze:
         problems.append(f"{LEGACY_FREEZE_REL} 被改动或删除（冻结名单一经提交不得再变）")
@@ -147,6 +166,9 @@ def compare(old: dict | None, new: dict, old_freeze: str | None = None,
 def _semantic_key(ev: dict) -> tuple | None:
     """决策事件的语义键：合并时对方分支的决策可能被正规工具重写、换了 id/seq，语义不变。"""
     ch = ev.get("changes") or {}
+    if ev.get("type") == SIGN:
+        return ("sign", ch.get("target"), ch.get("digest"), ch.get("approved_by"),
+                ch.get("approval_ref"))
     if ev.get("type") == "decision_write":
         return ("write", ch.get("code"), ch.get("target_level"), bool(ch.get("release")))
     if ev.get("type") == "decision_close":
@@ -180,7 +202,7 @@ def compare_merge(base: dict | None, parents: list[dict | None], new: dict,
     for i, parent in enumerate(parents, 1):
         for key, n in _decision_keys(parent, base_n).items():
             if have.get(key, 0) < n:
-                problems.append(f"{label}：合并丢掉了第 {i} 个父提交新增的决策事件 {key}")
+                problems.append(f"{label}：合并丢掉了第 {i} 个父提交新增的决策／签字事件 {key}")
     return problems
 
 
